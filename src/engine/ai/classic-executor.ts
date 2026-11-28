@@ -5,7 +5,7 @@ import {
   classicInventoryBlock0x30EB,
   legalizeClassicProductionForCity,
 } from './classic-production.js';
-import { classicEscortStep } from './classic-escort.js';
+import { classicEscortStep, classicWarshipComputerEscort } from './classic-escort.js';
 import {
   classicHomeRepairStep,
   classicIdleNoneStep,
@@ -139,14 +139,31 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         if (step) g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
         if (!step) {
           const ship = g.units.find(u => u.id === unit.id);
-          if (ship?.order.kind === 'go-home') step = classicHomeRepairStep(g, ship, ops.routeStep, grade);
-          else if (ship?.order.kind === 'escort') {
-            const escort = classicEscortStep(g, ship, grade);
+          const escorting = ship ? classicWarshipComputerEscort(g, ship, grade) : { kind: 'skip' as const };
+          let escortSettled = false;
+          if (escorting.kind === 'attached' || escorting.kind === 'missed') g = escorting.game;
+          if (escorting.kind === 'attached') {
+            // Grade 1 reissues `0xC` every activation, then paths with `0x4600`.
+            g = ops.setOrder(g, unit.id, { kind: 'escort', targetId: escorting.targetId }, true);
+            const live = g.units.find(u => u.id === unit.id);
+            if (live) {
+              const escort = classicEscortStep(g, live, grade);
+              g = escort.game;
+              step = escort.step;
+            }
+            escortSettled = true;
+          } else if (escorting.kind === 'release' || escorting.kind === 'missed') {
+            g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+          }
+          const moving = g.units.find(u => u.id === unit.id);
+          if (!escortSettled && moving?.order.kind === 'go-home') step = classicHomeRepairStep(g, moving, ops.routeStep, grade);
+          else if (!escortSettled && moving?.order.kind === 'escort') {
+            const escort = classicEscortStep(g, moving, grade);
             g = escort.game;
             step = escort.step;
           }
-          else if (ship?.order.kind === 'patrol') step = classicPatrolStep(g, ship, grade);
-          else if (current.kind === 'army') {
+          else if (!escortSettled && moving?.order.kind === 'patrol') step = classicPatrolStep(g, moving, grade);
+          else if (!escortSettled && current.kind === 'army') {
             // ALG-AI-001 army activation: dispatch, reissue `0x1F238`, picker, type step `0x1F376`.
             const army = classicArmyActivation(
               g,
@@ -161,7 +178,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             step = army.step;
             wandered = army.wandered;
             armyHandled = true;
-          } else if (current.kind === 'transport') {
+          } else if (!escortSettled && current.kind === 'transport') {
             const cargo = embarkedCargoCount(g, current.id);
             const claimDest = cargo === 0 ? current.classicBoardGoal ?? null : null;
             if (cargo > 0 && current.classicBoardGoal) delete current.classicBoardGoal;
@@ -200,7 +217,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             } else if (cargo === 0 && classicOffshoreObjectives(g, view, faction).length) {
               step = classicEmptyTransportPortStep(g, faction, current, grade);
             }
-          } else if (ship) step = classicMoveToStep(g, ship, ops.routeStep, grade);
+          } else if (!escortSettled && moving) step = classicMoveToStep(g, moving, ops.routeStep, grade);
         }
         if (!step && !armyHandled) {
           if (current.order.kind === 'random') {

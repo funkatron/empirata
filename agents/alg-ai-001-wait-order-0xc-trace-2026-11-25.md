@@ -54,7 +54,7 @@ If `62F2 == 0`: status 1 (reissue). Else status `(84E[24A] == 0)` — reissue on
 |---|---|
 | Order 0xC + picker `0x4600` | `classicEscortStep` / `classicEscortCloseRangeGoal` — logic exists, but only for player-set `{kind:'escort', targetId}` |
 | `0x1D6AA` escort assignment | **none** |
-| `0x1DD44` attach to transport | **none** |
+| `0x1DD44` attach to transport | v0.7.9 `classicWarshipAttachTransport`: grade 1 only, random slot, first sea-reachable own transport. Grade 2 does not call it |
 | `0x421E` release when target dies | escort with a missing target — check `classicEscortStep` |
 | Order 5 = go to location | `move-to` |
 
