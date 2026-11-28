@@ -5,6 +5,7 @@ import { classicTilePassableChart } from './classic-passability.js';
 import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { nextRandom15 } from '../rng.js';
+import { STATS } from '../units.js';
 import { directions, playable } from '../world.js';
 
 /** ALG-AI-001: radius `n=3` pushed for the escort close-range call at `0x46C2`. */
@@ -18,6 +19,64 @@ const DOS_STATION_ADD_MAX = 98;
 
 function chebyshev(a: Coord, b: Coord): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+}
+
+/**
+ * `0x1D6AA` initial best distance. A candidate at this distance or farther is not chosen.
+ * The 100×60 map cannot reach it; the bound is what the compare uses.
+ */
+export const CLASSIC_ESCORT_ASSIGN_DISTANCE = 0x270f;
+
+const CLASSIC_ESCORT_CANDIDATES: ReadonlySet<Unit['kind']> = new Set(['destroyer', 'submarine', 'cruiser']);
+
+/**
+ * Orders the scan accepts: 0 and 3 (both `none`; 3 still has a wander heading),
+ * and loaded-transport sail orders 0xB and 0xD. A plain Move To is order 5 and is not eligible.
+ */
+function escortAssignOrderEligible(unit: Unit): boolean {
+  if (unit.order.kind === 'none') return true;
+  if (unit.order.kind !== 'move-to') return false;
+  return unit.classicSailOrder === 0xb || unit.classicSailOrder === 0xd;
+}
+
+function remainingShipHits(unit: Unit): number {
+  const left = STATS[unit.kind].hitPoints - unit.damage;
+  if (left > 0) return left;
+  return 0;
+}
+
+/**
+ * `0x1D6AA` [D]: while `17F6[ship]` is below `limit`, assign the nearest own
+ * destroyer, submarine, or cruiser whose order is 0, 3, 0xB, or 0xD.
+ * The scan runs from the last slot toward the first. Only a strictly smaller
+ * Chebyshev distance replaces the current choice, so a tie keeps the later slot.
+ * The chosen ship's order becomes `0xC` with `24A` = this ship, and `17F6`
+ * grows by that escort's remaining HP (`163C`, sign-extended). The tally never
+ * shrinks. A zero add cannot loop: the escort is no longer eligible.
+ * Callers pass the limit and already skip grade 1 (`ES:504` is 0).
+ */
+export function classicAssignShipEscorts(game: Game, ship: Unit, limit: number): void {
+  const live = game.units.find(u => u.id === ship.id);
+  if (!live) return;
+  let tally = live.classicEscortTally ?? 0;
+  while (tally < limit) {
+    let best = CLASSIC_ESCORT_ASSIGN_DISTANCE;
+    let chosen: Unit | null = null;
+    for (let i = game.units.length - 1; i >= 0; i--) {
+      const candidate = game.units[i]!;
+      if (candidate.aboard || candidate.owner !== live.owner) continue;
+      if (!CLASSIC_ESCORT_CANDIDATES.has(candidate.kind)) continue;
+      if (!escortAssignOrderEligible(candidate)) continue;
+      const away = chebyshev(candidate.position, live.position);
+      if (away >= best) continue;
+      best = away;
+      chosen = candidate;
+    }
+    if (!chosen) return;
+    chosen.order = { kind: 'escort', targetId: live.id };
+    tally += remainingShipHits(chosen);
+    live.classicEscortTally = tally;
+  }
 }
 
 function nearestFriendlyCityPosition(game: Game, owner: Unit['owner'], near: Coord): Coord | null {
@@ -153,7 +212,7 @@ function escortedUnitPresent(game: Game, unit: Unit): boolean {
  * Order 3 holds while the heading's neighbor is on the map (`0x3F0C` status 0).
  * An off-map neighbor, or no heading at all (order 0), returns status 1 and reissues.
  */
-function warshipOrderReissues(game: Game, unit: Unit): boolean {
+export function classicShipReissues(game: Game, unit: Unit): boolean {
   const heading = unit.classicWander?.direction;
   if (heading === undefined) return true;
   const delta = directions[heading];
@@ -231,8 +290,24 @@ function huntOrAttach(
  * is being reissued (no standing task, or its wander heading has left the map).
  * Grade 2: do not call `0x1DD44`. Keep an escort until that unit's slot is empty.
  * A finished move-to (order 5, already on the square) reissues on both grades.
- * `0x1D6AA` (assigning escorts onto a ship) is a separate writer and is not here.
+ * Grade 2 battleship reissue calls `0x1D6AA` first (limit 2). Grade 1 never does.
  */
+function assignBattleshipEscorts(game: Game, unit: Unit, grade: DosComputerGrade): void {
+  // `0x1D1F3`: ES:504 != 0, type byte exactly 7, tally < 2, limit immediate 2.
+  if (grade !== 2 || unit.kind !== 'battleship') return;
+  classicAssignShipEscorts(game, unit, 2);
+}
+
+function reissueWarship(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+  ifMiss: 'attach' | 'release' | 'skip',
+): ClassicWarshipEscort {
+  assignBattleshipEscorts(game, unit, grade);
+  return huntOrAttach(game, unit, grade, ifMiss);
+}
+
 export function classicWarshipComputerEscort(
   game: Game,
   unit: Unit,
@@ -241,18 +316,18 @@ export function classicWarshipComputerEscort(
   if (!CLASSIC_ESCORT_WARSHIPS.has(unit.kind) || unit.aboard) return { kind: 'skip' };
   const reissueEachTurn = classicEscortReissuedEveryTurn(grade);
   if (arrivedMoveTo(unit)) {
-    if (reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
-    return huntOrAttach(game, unit, grade, 'release');
+    if (reissueEachTurn) return reissueWarship(game, unit, grade, 'attach');
+    return reissueWarship(game, unit, grade, 'release');
   }
-  if (unit.order.kind === 'escort' && reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
+  if (unit.order.kind === 'escort' && reissueEachTurn) return reissueWarship(game, unit, grade, 'attach');
   if (unit.order.kind === 'escort') {
     if (escortedUnitPresent(game, unit)) return { kind: 'keep' };
-    return huntOrAttach(game, unit, grade, 'release');
+    return reissueWarship(game, unit, grade, 'release');
   }
   if (unit.order.kind !== 'none') return { kind: 'skip' };
-  if (!warshipOrderReissues(game, unit)) return { kind: 'skip' };
-  if (reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
-  return huntOrAttach(game, unit, grade, 'skip');
+  if (!classicShipReissues(game, unit)) return { kind: 'skip' };
+  if (reissueEachTurn) return reissueWarship(game, unit, grade, 'attach');
+  return reissueWarship(game, unit, grade, 'skip');
 }
 
 function attachOrMiss(game: Game, unit: Unit, grade: DosComputerGrade): ClassicWarshipEscort {

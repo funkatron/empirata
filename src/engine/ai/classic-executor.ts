@@ -5,7 +5,12 @@ import {
   classicInventoryBlock0x30EB,
   legalizeClassicProductionForCity,
 } from './classic-production.js';
-import { classicEscortStep, classicWarshipComputerEscort } from './classic-escort.js';
+import {
+  classicAssignShipEscorts,
+  classicEscortStep,
+  classicShipReissues,
+  classicWarshipComputerEscort,
+} from './classic-escort.js';
 import {
   classicHomeRepairStep,
   classicNearestRepairCity,
@@ -98,6 +103,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       const moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
       const hadMoveTo = moveToDestination !== null;
       let huntDestination: Coord | null = null;
+      let restoreEscortTarget: string | null = null;
       const cargo = embarkedCargoCount(g, unit.id);
       const grade = policy.grade;
       const sanitized = classicSanitizeTransportOrder(fresh, cargo);
@@ -190,6 +196,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           } else if (escorting.kind === 'attached') {
             // Grade 1 reissues `0xC` every activation, then paths with `0x4600`.
             g = ops.setOrder(g, unit.id, { kind: 'escort', targetId: escorting.targetId }, true);
+            restoreEscortTarget = escorting.targetId;
             const live = g.units.find(u => u.id === unit.id);
             if (live) {
               const escort = classicEscortStep(g, live, grade);
@@ -203,6 +210,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           const moving = g.units.find(u => u.id === unit.id);
           if (!escortSettled && moving?.order.kind === 'go-home') step = classicHomeRepairStep(g, moving, ops.routeStep, grade);
           else if (!escortSettled && moving?.order.kind === 'escort') {
+            restoreEscortTarget = moving.order.targetId;
             const escort = classicEscortStep(g, moving, grade);
             g = escort.game;
             step = escort.step;
@@ -239,7 +247,9 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               } else step = classicRouteStep(g, current, claimDest, grade);
             } else if (cargo > 0) {
               // `0x1D114`: sailing orders (0xB/0xD) persist as Move To until reached or blocked.
+              // `0x1D0E4` assigns escorts only when this reissue runs, grade 2, cargo != 0, limit 2.
               if (current.order.kind !== 'move-to') {
+                if (grade === 2) classicAssignShipEscorts(g, current, 2);
                 const re = classicLoadedTransportReissue(g, view, current, grade);
                 g = re.game;
                 if (re.destination) {
@@ -295,6 +305,11 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           } else if (current.order.kind === 'none') {
             // DOS order 0 (None) returns status 1 → type reissue `0x4462`; there is no
             // default bearing. See agents/alg-ai-001-none-order-trace-2026-11-24.md.
+            // `0x1D2EA`: a grade-2 carrier reissue (order 0, or order 3 whose heading
+            // left the map) assigns escorts up to limit 5. Order 0xA stays out.
+            if (grade === 2 && current.kind === 'carrier' && classicShipReissues(g, current)) {
+              classicAssignShipEscorts(g, current, 5);
+            }
             const idle = classicIdleNoneStep(g, current, grade);
             g = idle.game;
             step = idle.step;
@@ -340,6 +355,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             ? { kind: 'go-home' as const, destination: repairDestination }
             : { kind: 'go-home' as const };
           g = ops.setOrder(g, unit.id, order, true);
+        }
+      } else if (restoreEscortTarget && !huntDestination) {
+        // moveUnit clears the escort. Grade 2 keeps it, and a same-turn step
+        // would otherwise drop the order 0x1D6AA just wrote.
+        const sailor = g.units.find(u => u.id === unit.id);
+        const targetId = restoreEscortTarget;
+        const targetStillThere = sailor && g.units.some(u => u.id === targetId && !u.aboard);
+        if (sailor && targetStillThere) {
+          g = ops.setOrder(g, unit.id, { kind: 'escort', targetId }, true);
         }
       }
     }

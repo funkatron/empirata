@@ -127,6 +127,10 @@ export function importSave(json:string):Game {
       if(u.kind!=='transport'||(sail!==3&&sail!==0xb&&sail!==0xd))
         throw new Error('Invalid classic sailing order.');
     }
+    if(u.classicEscortTally!==undefined){
+      if(!finiteInt(u.classicEscortTally)||u.classicEscortTally<0)
+        throw new Error('Invalid classic escort tally.');
+    }
     if(u.aiAvoidObjective!==undefined){
       const a=u.aiAvoidObjective;
       if(u.kind!=='transport'||!a||!cityIds.has(a.id)||!finiteInt(a.until)||a.until<1)
