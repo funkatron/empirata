@@ -30,6 +30,9 @@ export const GOLDEN = {
     // v0.7.9: grade-1 warship escort (0x1DD44) draws only when a destroyer,
     // submarine, cruiser, or battleship is reissued. Neither seed builds one
     // in 150 rounds, so the hash and draw count stay.
+    // v0.7.10: a sighted enemy ship (classes 2–7) is stored on the save.
+    // These seeds never sight one, and no warship is reissued, so the hash
+    // and draw count stay. Modern games do not write the list.
     continents: { hash: '0730a12d50611ab5', draws: 19351 },
     islands: { hash: 'c3b088483316cf7e', draws: 433 },
   },

@@ -138,7 +138,8 @@ test('only an idle destroyer, submarine, cruiser, or battleship attaches, and a 
 test('a classic destroyer escorts a reachable transport for the turn, and grade 2 does not attach', () => {
   const g = fleet([
     unit('t', 'blue', 'transport', 41, 30),
-    unit('foe', 'red', 'transport', 42, 30),
+    // Far enough that nobody sights it, so the hunt list stays empty and escort still runs.
+    unit('foe', 'red', 'transport', 70, 30),
     unit('dd', 'blue', 'destroyer', 40, 30),
   ]);
   const next = playAiOpponent(g, 'blue');

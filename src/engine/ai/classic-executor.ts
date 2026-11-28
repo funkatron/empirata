@@ -94,6 +94,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       const hadGoHome = fresh.order.kind === 'go-home';
       const moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
       const hadMoveTo = moveToDestination !== null;
+      let huntDestination: Coord | null = null;
       const cargo = embarkedCargoCount(g, unit.id);
       const grade = policy.grade;
       const sanitized = classicSanitizeTransportOrder(fresh, cargo);
@@ -142,7 +143,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           const escorting = ship ? classicWarshipComputerEscort(g, ship, grade) : { kind: 'skip' as const };
           let escortSettled = false;
           if (escorting.kind === 'attached' || escorting.kind === 'missed') g = escorting.game;
-          if (escorting.kind === 'attached') {
+          if (escorting.kind === 'hunt') {
+            // Order 5: path to the remembered square. Contact may still replace the step.
+            // moveUnit clears standing orders, so the destination is restored after the step.
+            huntDestination = { ...escorting.destination };
+            g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: huntDestination }, true);
+            const live = g.units.find(u => u.id === unit.id);
+            if (live) step = classicMoveToStep(g, live, ops.routeStep, grade);
+            escortSettled = true;
+          } else if (escorting.kind === 'attached') {
             // Grade 1 reissues `0xC` every activation, then paths with `0x4600`.
             g = ops.setOrder(g, unit.id, { kind: 'escort', targetId: escorting.targetId }, true);
             const live = g.units.find(u => u.id === unit.id);
@@ -279,6 +288,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: moveToDestination }, true);
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
+      }
+      if (huntDestination) {
+        const hunter = g.units.find(u => u.id === unit.id);
+        const arrived = hunter
+          && hunter.position.x === huntDestination.x
+          && hunter.position.y === huntDestination.y;
+        if (hunter && !arrived) {
+          g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: huntDestination }, true);
+        }
       }
     }
     ops.log(

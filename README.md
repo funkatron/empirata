@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.10 — Classic warships hunt a remembered enemy ship
+
+A classic player keeps the five most recent places it saw each enemy ship type (DOS `0x1EB32`). When a destroyer, submarine, cruiser, or battleship is choosing a new order, it sails toward the remembered square its hunt mask accepts that it can reach by the shortest sea path (`0x1DE2A`). A destroyer or submarine hunts a destroyer, transport, or submarine. A cruiser also hunts cruisers and carriers. A battleship hunts every ship type. The same path length does not replace an earlier choice.
+
+The hunt is checked before the grade-1 escort attachment. On grade 2 an escort that is already underway is left alone. Reaching the square ends that order, and the ship chooses again.
+
+Not in this pass: the carrier's own hunt, which DOS turns into a station order after the carrier's station search. Armies and fighters are not stored in this list.
+
 ## Version 0.7.9 — Classic warships escort a reachable transport
 
 On grade 1, a destroyer, submarine, cruiser, or battleship that is choosing a new order runs DOS `0x1DD44`. It draws one random unit slot and takes the first own transport it can reach by sea, then escorts that ship for the turn. The escort does not stick: grade 1 throws the order away on the next activation and chooses again. A warship that is already wandering keeps wandering until that heading leaves the map.

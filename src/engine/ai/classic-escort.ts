@@ -1,5 +1,6 @@
 import type { Coord, Game, Unit } from '../types.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
+import { classicShipHunt } from './classic-hunt.js';
 import { classicTilePassableChart } from './classic-passability.js';
 import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
 import { getPlayerViewShared } from '../knowledge.js';
@@ -193,15 +194,42 @@ export type ClassicWarshipEscort =
   | { kind: 'skip' }
   | { kind: 'keep' }
   | { kind: 'release' }
+  | { kind: 'hunt'; destination: Coord }
   | { kind: 'attached'; game: Game; targetId: string }
   | { kind: 'missed'; game: Game };
 
+function arrivedMoveTo(unit: Unit): boolean {
+  if (unit.order.kind !== 'move-to') return false;
+  return unit.order.destination.x === unit.position.x && unit.order.destination.y === unit.position.y;
+}
+
 /**
- * Computer escort for one warship activation (`0x421E` / `0x1D1A6` / `0x1DD44`).
+ * Reissue tries the ship hunt `0x1DE2A` before `0x1DD44`. A hit is order 5
+ * (move to that remembered square). Grade 1 then attaches to a transport when
+ * the hunt misses. Grade 2 does not attach; a dead escort or a finished hunt
+ * is cleared so the ship can wander.
+ */
+function huntOrAttach(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+  ifMiss: 'attach' | 'release' | 'skip',
+): ClassicWarshipEscort {
+  const destination = classicShipHunt(game, unit, grade);
+  if (destination) return { kind: 'hunt', destination };
+  if (ifMiss === 'attach') return attachOrMiss(game, unit, grade);
+  if (ifMiss === 'release') return { kind: 'release' };
+  return { kind: 'skip' };
+}
+
+/**
+ * Computer escort for one warship activation (`0x421E` / `0x1D1A6` / `0x1DD44`),
+ * after the ship hunt on the same reissue.
  *
  * Grade 1 (`62F2` = 0): drop order `0xC` and call `0x1DD44` whenever the warship
  * is being reissued (no standing task, or its wander heading has left the map).
  * Grade 2: do not call `0x1DD44`. Keep an escort until that unit's slot is empty.
+ * A finished move-to (order 5, already on the square) reissues on both grades.
  * `0x1D6AA` (assigning escorts onto a ship) is a separate writer and is not here.
  */
 export function classicWarshipComputerEscort(
@@ -211,17 +239,19 @@ export function classicWarshipComputerEscort(
 ): ClassicWarshipEscort {
   if (!CLASSIC_ESCORT_WARSHIPS.has(unit.kind) || unit.aboard) return { kind: 'skip' };
   const reissueEachTurn = classicEscortReissuedEveryTurn(grade);
+  if (arrivedMoveTo(unit)) {
+    if (reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
+    return huntOrAttach(game, unit, grade, 'release');
+  }
+  if (unit.order.kind === 'escort' && reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
   if (unit.order.kind === 'escort') {
-    if (!reissueEachTurn) {
-      if (escortedUnitPresent(game, unit)) return { kind: 'keep' };
-      return { kind: 'release' };
-    }
-    return attachOrMiss(game, unit, grade);
+    if (escortedUnitPresent(game, unit)) return { kind: 'keep' };
+    return huntOrAttach(game, unit, grade, 'release');
   }
   if (unit.order.kind !== 'none') return { kind: 'skip' };
-  if (!reissueEachTurn) return { kind: 'skip' };
   if (!warshipOrderReissues(game, unit)) return { kind: 'skip' };
-  return attachOrMiss(game, unit, grade);
+  if (reissueEachTurn) return huntOrAttach(game, unit, grade, 'attach');
+  return huntOrAttach(game, unit, grade, 'skip');
 }
 
 function attachOrMiss(game: Game, unit: Unit, grade: DosComputerGrade): ClassicWarshipEscort {
