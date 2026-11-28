@@ -38,6 +38,7 @@ The helpers set the order byte (0xB objective, 0xD explore) and the target table
 - `classicTransportObjectivePick` now also requires a charted sea square beside the city (`0CBA`).
 - Loaded transport: `classicLoadedTransportReissue` (coin, objective pick, explore cell) writes a `move-to`; the order ends on arrival or when no step exists. Chebyshev distance replaces the `1A9E:006C` path length; grade-2 cap and the per-city tally are not modelled.
 - `classicArmyPortEmbarkStep` (adjacent in port) is no longer used by the AI.
+- `0x3E7C` hold/release and the `0x1E901` order 3/`0xD` reset are in v0.7.7. `0x45E4` is not.
 
 ## Campaign (classic grade 1, round 150; blue/red/neutral cities)
 | Run | main (0.7.5) | this PR |
@@ -51,5 +52,25 @@ The helpers set the order byte (0xB objective, 0xD explore) and the target table
 
 (Table above is from the first version, before `0x1D114`.) With `0x1D114` added: continents 17 `42/1/21`, 23 `8/33/23`, 41 `10/2/52`; islands 17 `1/2/61` (first capture round 147), 23 `2/4/58`, 41 `2/3/59`. Islands are still weaker than `main`: one army per sortie, and a landed army attacks a city alone.
 
+## `0x3E7C` boarding sentry [D] (2026-11-28)
+
+Order 1 dispatch. `SI = 24A` (the transport index from `0x1F6AA`). Status **1** unless all of these hold:
+
+- target type (`1AB2`) is 3
+- target order (`14E6`) is `0xE`
+- target owner (`17FA`) is the current player
+- the army's chart glyph at its own square is not class 3 (`6D44`)
+- target position (`84E`) is nonzero
+
+On success, `24A[transport] = army location` and status is **0**. Status 1 is the type reissue (`0x4462` / `0x1F238`). Image `145cfaba…`, bytes at `0x3E7C`.
+
+Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `classicBoardClaim`. While the claim holds, the army stays on Sentry and the transport's goal is refreshed to the army square. Otherwise the claim is cleared and the army reissue runs in that activation. The class-3 test is not applied (embarked armies are not activated). The status-0 picker `0x45E4` (path toward `84E[ship]`, and `0x4714` clears the order if that path fails) is not modelled: the transport still sails to the army.
+
+## First foreign city `0x1E901` [D] (2026-11-28)
+
+The chart routine (entry `0x1E901`; `0x1E930` is inside it) returns immediately when the glyph owner is the player. A city glyph (class `0xFF`) whose tally `51A` is 0 is a first chart: scan units from the high-water down, and for an own live type-3 within Chebyshev 10 (`0x1EDB7`: split `y*100+x`, abs both axes, return the larger) whose order is **3 or `0xD`**, set the order byte to 0. Then set the tally to 1. Order `0xB` is not cleared.
+
+Empirata: `classicSailOrder` records 3 / `0xB` / `0xD` on the loaded transport's Move To. The first time that city enters the player's chart and it is not theirs, orders 3 and `0xD` within 10 squares become None. The tally, and clearing it when a city changes hands, are not modelled, so a city already on the chart does not reset transports again.
+
 ## Still [?]
-Grade-2 cap use, order-3 wander target, claim release when the transport is lost (the sentried army keeps waiting), the reset of order 3/0xD transports when a new city is charted (not modelled), path length instead of Chebyshev distance, how `0xE` transports use their city target (`0x1D92C`).
+Grade-2 cap use, order-3 wander target (`03BF:0C46` is not written, so Empirata never tags sail order 3), path length instead of Chebyshev distance, how `0xE` transports use their city target (`0x1D92C`), and the status-0 sentry picker `0x45E4`.
