@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.8 — Classic ships attack or veer when an enemy is alongside
+
+A classic ship that already has a step now checks the DOS contact masks (`0x4A2A`, table `DS:4BD0` / `DS:4BDC`). An attack hit replaces the step: a destroyer closes on a fighter, destroyer, transport, or submarine; a cruiser or battleship closes on anyone; a carrier closes on a transport. A turn-away hit faces that neighbor and then turns three to five compass steps away (`rand % 3 + 3`) before the move is legalized. Grade 1 is the default. On grade 2 a ship sailing home does not take the attack step.
+
+A transport never attacks. It veers away from anything that is not another transport. Ships still ignore a fighter sitting on land.
+
+Not in this pass: the eight-direction helper `0x1DF56` and the explore probe that DOS can run before these masks on grade 1.
+
 ## Version 0.7.7 — Claimed armies leave Sentry when the transport is gone
 
 A classic army that sent a transport to pick it up stays on Sentry only while that ship is still its own, empty, and waiting (DOS `0x3E7C`). If the transport is destroyed, loaded by someone else, or sent on another order, the army goes back to its city task or wander on that same turn.
