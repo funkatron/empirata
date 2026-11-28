@@ -1,3 +1,4 @@
+import { classicRememberHuntSighting } from './ai/classic-hunt-memory.js';
 import { unitLabel } from './unit-names.js';
 import { clonePlain } from './clone.js';
 import type { City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
@@ -68,6 +69,7 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
       freshEnemies.add(enemy.id);
       previousSightings.set(enemy.id,{id:enemy.id,kind:enemy.kind,owner:enemy.owner,
         position:{...enemy.position}, observedRound:game.round});
+      classicRememberHuntSighting(game, faction, enemy.kind, enemy.position);
     }
   }
   for(const [id,sight] of previousSightings){

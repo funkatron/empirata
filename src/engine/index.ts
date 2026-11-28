@@ -32,6 +32,8 @@ export * from './ai/classic-mask.js';
 export * from './ai/classic-glyph.js';
 export * from './ai/classic-glyph-masks.js';
 export * from './ai/classic-escort.js';
+export * from './ai/classic-hunt.js';
+export * from './ai/classic-hunt-memory.js';
 export * from './ai/classic-resign.js';
 export * from './ai/modern-planners.js';
 export * from './ai/dos-production.js';

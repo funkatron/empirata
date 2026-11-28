@@ -37,9 +37,9 @@ If `8AD6 == 8AD8` (at the goal): order **9**, status 0. Else read the goal glyph
 
 | DOS | Empirata |
 |---|---|
-| Sighting memory per type | none (ALG-AI-002 `0xD02` ring is a different, untyped list) |
-| Hunt (order 5) | none |
-| Carrier order 0xA → 9 | none |
+| Sighting memory per type | v0.7.10 `classicRememberHuntSighting`: five locations for classes 2…7, classic policy only |
+| Hunt (order 5) | v0.7.10 `classicShipHunt` on warship reissue, before `0x1DD44`. Initial best word is not quoted in the trace; `0x7FFF` is used |
+| Carrier order 0xA → 9 | none (needs the carrier station search first) |
 
 ## Proposed engine change (not in this PR)
 

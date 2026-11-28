@@ -37,6 +37,8 @@ export type Unit = {
   aiAssembly?: {objective:string;startedRound:number;staging?:Coord;gathered?:boolean};
   aiObjective?: string;
 };
+/** Ship classes 2…7. DOS hunt memory `0x5A` holds five locations of each. */
+export type ClassicHuntKind = 'destroyer' | 'transport' | 'submarine' | 'cruiser' | 'carrier' | 'battleship';
 export type Sight = { id: string; kind: UnitType; owner: FactionId; position: Coord; observedRound: number };
 export type CityIntel = { id: string; owner: FactionId | null; production: UnitType | null; productionKnown: boolean };
 export type Knowledge = {
@@ -60,6 +62,11 @@ export type Game = {
   classicResignOffered?: Partial<Record<FactionId, boolean>>;
   /** Classic ALG-AI-004: awaiting human accept/decline (`human` responds for `computer`). */
   classicResignPending?: { computer: FactionId; human: FactionId; round: number };
+  /**
+   * DOS `0x1EB32`: five remembered enemy locations per ship type, per player.
+   * Slot 0 is the oldest until the list is full; a new location then goes in front.
+   */
+  classicHuntMemory?: Partial<Record<FactionId, Partial<Record<ClassicHuntKind, Array<Coord | null>>>>>;
   campaignMap?: {
     layout: 'continents' | 'islands' | 'archipelago';
     seed: number;

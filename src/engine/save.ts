@@ -50,6 +50,21 @@ export function importSave(json:string):Game {
       throw new Error('Invalid classic resign pending state.');
   }
   const validPosition=(pos:unknown)=>{const p=pos as Coord;return p&&finiteInt(p.x)&&finiteInt(p.y)&&playable(g as Game,p);};
+  if(g.classicHuntMemory!==undefined){
+    const memory=g.classicHuntMemory;
+    const huntKinds=['destroyer','transport','submarine','cruiser','carrier','battleship'];
+    if(!memory||typeof memory!=='object')throw new Error('Invalid classic hunt memory.');
+    for(const [faction,table] of Object.entries(memory)){
+      if(!validFaction(faction)||!table||typeof table!=='object')throw new Error('Invalid classic hunt memory.');
+      for(const [kind,slots] of Object.entries(table)){
+        if(!huntKinds.includes(kind)||!Array.isArray(slots)||slots.length!==5)throw new Error('Invalid classic hunt memory.');
+        for(const slot of slots){
+          if(slot===null)continue;
+          if(!validPosition(slot))throw new Error('Invalid classic hunt memory.');
+        }
+      }
+    }
+  }
   if(!finiteInt(g.round)||g.round!<1||!finiteInt(g.nextId)||g.nextId!<1||
     !finiteInt(g.nextEventId)||g.nextEventId!<1)throw new Error('Invalid counters.');
   if(!g.rng||!finiteInt(g.rng.seed)||g.rng.seed<0||g.rng.seed>0xffffffff||

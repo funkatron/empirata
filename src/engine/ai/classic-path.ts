@@ -92,6 +92,42 @@ export function classicUnitReachableGoal(
   return false;
 }
 
+/**
+ * Sea path length for `1A9E:006C`, or null when no path fits the budget.
+ * The ship's own square is length 0. `0x1DE2A` treats 0 as "no path".
+ */
+export function classicChartPathCost(
+  game: Game,
+  unit: Unit,
+  destination: Coord,
+  grade: DosComputerGrade,
+): number | null {
+  const goalIdx = index(game, destination);
+  const startIdx = index(game, unit.position);
+  if (startIdx === goalIdx) return 0;
+  const view = getPlayerViewShared(game, unit.owner);
+  const budget = classicPathBudget(unit.position, destination);
+  const visited = new Set<number>([startIdx]);
+  const queue: Array<{ idx: number; depth: number }> = [{ idx: startIdx, depth: 0 }];
+  for (let head = 0; head < queue.length; head++) {
+    const { idx: here, depth } = queue[head]!;
+    if (here === goalIdx) return depth;
+    if (depth >= budget) continue;
+    const x = here % game.width;
+    const y = Math.floor(here / game.width);
+    for (const direction of directions) {
+      const pos = { x: x + direction.x, y: y + direction.y };
+      if (!playable(game, pos)) continue;
+      const k = index(game, pos);
+      if (visited.has(k)) continue;
+      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) continue;
+      visited.add(k);
+      queue.push({ idx: k, depth: depth + 1 });
+    }
+  }
+  return null;
+}
+
 /** ALG-AI-001 goal step: BFS toward goal with DOS depth budget. */
 export function classicRouteStep(
   game: Game,
