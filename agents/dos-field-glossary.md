@@ -10,7 +10,7 @@ Add rows as traces confirm them; cite the trace note.
 |---|---|---|---|---|
 | `84E[u]` (word) | map location; 0 = unit slot empty / dead | `0xDFB6`, `0x1ED14`, `0x421E` | [D] | resign-accept, army-predicates |
 | `14E6[u]` (byte) | order byte | `0x1D7E1`, `0x1DF0A`, `0x4171` | [D] | wait-order-0xc |
-| `24A[u]` (word) | heading 0…7, or goal location (order 5 / 0xA / 0xF), or unit index (order 0xC, Sentry target) | `0x1D7FB`, `0x1DE01`, `0x1DF1A`, `0x1F9F5` | [D] | wait-order-0xc |
+| `24A[u]` (word) | heading 0…7, or goal location (order 5 / 0xA / 0xF), or unit index (order 0xC, Sentry target) | `0x1D7FB`, `0x1DE01`, `0x1DF1A`, `0x1F9F5`, `0x3E86` | [D] | `0x3E7C` reads the sentry target; on hold it writes the army loc into that unit's `24A` |
 | `17FA[u]` (byte) | owner (player 1…3) | `0xDFC5`, `0x1D711`, `0x1ED23` | [D] | resign-accept |
 | `1AB2[u]` (byte) | unit type 0 army … 7 battleship | `0xDFD9`, `0x1D72B`, `0x1DE54` | [D] | resign-accept |
 | `17F6[u]` (word) | sum of the remaining HP (`163C`) of escorts assigned to this unit | `0x1D6BB`, `0x1D81A` | [D] | wait-order-0xc, human-order-display |

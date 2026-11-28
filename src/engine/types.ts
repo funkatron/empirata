@@ -22,6 +22,13 @@ export type Unit = {
   classicWander?: { direction: number };
   /** Classic AI `0x1F6AA`: an army's square a waiting transport was sent to (DOS target table). */
   classicBoardGoal?: Coord;
+  /** Classic AI `0x1F6AA` / `0x3E7C`: the transport this sentry army claimed (DOS `24A` unit index). */
+  classicBoardClaim?: string;
+  /**
+   * DOS order byte while a loaded transport's Move To is in force:
+   * 3 wander, 0xB objective, 0xD explore. `0x1E901` clears 3 and 0xD.
+   */
+  classicSailOrder?: 3 | 0xb | 0xd;
   /** Modern AI only — see docs/MODERN_AI_UNIT_FIELDS.md */
   aiMissionProgress?: {round:number; bestDistance:number; metric:'sea'|'city'; cargo:number};
   aiAvoidObjective?: {id:string; until:number};

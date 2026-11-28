@@ -11,6 +11,9 @@
  *    b. twenty-slot list `0x1F5F4` — not modelled (writers untraced) [?];
  *    c. board a transport `0x1F6AA` — `classicArmyBoardingClaim`;
  *    d. wander order 0x10 (heading `0x4836` unless already wandering).
+ * Sentry after a claim is `0x3E7C`: keep it only while the transport is still an own empty
+ * type-3 on order 0xE; otherwise status 1 and this reissue runs again. The status-0 picker
+ * `0x45E4` (army paths toward the ship) is not modelled.
  * 3. Picker: 0xF → one step along the land path [? tie-break of `0x4714`]; 0x10 → `0x4542`.
  * 4. Type step `0x1F376`: adjacent non-own city (`12C2:115F`), explore probe
  *    (`03BF:0C6E`), attack mask 0xF0 (`0x4A2A`), else legalize the picker direction (`0x4C52`).
@@ -193,6 +196,24 @@ function directionIndexToward(from: Coord, to: Coord): number {
   return directions.findIndex(d => d.x === to.x - from.x && d.y === to.y - from.y);
 }
 
+/**
+ * `0x3E7C` [D]: a boarding sentry (order 1, `24A` = transport) stays only while that unit is a
+ * live own transport with no cargo. Order 0xE is Empirata `none` on an empty transport, or any
+ * empty transport that still has `classicBoardGoal` (the target table; `0x3D76` keeps 0xE).
+ * Status 1 — the caller reissues — when the transport is gone, owned by someone else, loaded,
+ * or no longer waiting. The chart class-3 test (army already on a transport glyph) is not
+ * applied: embarked armies are not activated. The status-0 picker `0x45E4` is not modelled.
+ */
+export function classicBoardingSentryHolds(game: Game, army: Unit): boolean {
+  const id = army.classicBoardClaim;
+  if (!id) return false;
+  const ship = game.units.find(u => u.id === id);
+  if (!ship || ship.owner !== army.owner || ship.kind !== 'transport' || ship.aboard) return false;
+  if (game.units.some(u => u.aboard === ship.id)) return false;
+  if (ship.classicBoardGoal) return true;
+  return ship.order.kind === 'none';
+}
+
 /** Own empty transport that is free to take an army (DOS order 0xE, unit type 3). */
 export function classicWaitingTransport(game: Game, ship: Unit, faction: FactionId): boolean {
   if (ship.owner !== faction || ship.kind !== 'transport' || ship.aboard) return false;
@@ -225,6 +246,8 @@ export function classicArmyBoardingClaim(
     const live = g.units.find(u => u.id === ship.id)!;
     live.classicBoardGoal = { ...army.position };
     g = setOrder(g, army.id, { kind: 'sentry' });
+    const claimedArmy = g.units.find(u => u.id === army.id);
+    if (claimedArmy) claimedArmy.classicBoardClaim = ship.id;
     return { game: g, claimed: true };
   }
   return { game: g, claimed: false };
@@ -248,6 +271,20 @@ export function classicArmyActivation(
   let unit = g.units.find(u => u.id === unitId);
   if (!unit || unit.kind !== 'army' || unit.aboard) return { game: g, step: null, wandered: false };
   let view = getPlayerViewShared(g, faction);
+
+  // `0x3E7C`: a claimed army stays on Sentry only while its transport is still waiting.
+  const claimId = unit.classicBoardClaim;
+  if (unit.order.kind === 'sentry' && claimId) {
+    if (classicBoardingSentryHolds(g, unit)) {
+      const ship = g.units.find(u => u.id === claimId);
+      if (ship) ship.classicBoardGoal = { ...unit.position };
+      return { game: g, step: null, wandered: false };
+    }
+    g = setOrder(g, { kind: 'none' });
+    unit = g.units.find(u => u.id === unitId)!;
+    delete unit.classicBoardClaim;
+    view = getPlayerViewShared(g, faction);
+  }
 
   // 1. Dispatch.
   let goal: Coord | null = null;

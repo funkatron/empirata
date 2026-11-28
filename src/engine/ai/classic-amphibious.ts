@@ -219,16 +219,30 @@ export function classicLoadedTransportReissue(
   view: PlayerView,
   ship: Unit,
   grade: DosComputerGrade,
-): { game: Game; destination: Coord | null } {
+): { game: Game; destination: Coord | null; sailOrder: 3 | 0xb | 0xd | null } {
   const coin = nextRandom15(game.rng);
   let g: Game = { ...game, rng: coin.next };
-  const objective = () => classicTransportObjectivePick(g, view, ship, grade);
-  const explore = () => {
-    const r = classicTransportExploreTarget(g, view);
-    g = r.game;
-    return r.target;
+  let sailOrder: 3 | 0xb | 0xd | null = null;
+  const takeObjective = (): Coord | null => {
+    const dest = classicTransportObjectivePick(g, view, ship, grade);
+    if (!dest) return null;
+    sailOrder = 0xb;
+    return dest;
   };
-  const destination =
-    coin.value % 2 !== 0 ? (objective() ?? explore()) : (explore() ?? objective());
-  return { game: g, destination };
+  const takeExplore = (): Coord | null => {
+    const found = classicTransportExploreTarget(g, view);
+    g = found.game;
+    if (!found.target) return null;
+    sailOrder = 0xd;
+    return found.target;
+  };
+  let destination: Coord | null = null;
+  if (coin.value % 2 !== 0) {
+    destination = takeObjective();
+    if (!destination) destination = takeExplore();
+  } else {
+    destination = takeExplore();
+    if (!destination) destination = takeObjective();
+  }
+  return { game: g, destination, sailOrder };
 }

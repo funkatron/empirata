@@ -71,6 +71,7 @@ function fillShip(g:Game,ship:Unit,portOnly=false,protectedCargo:ReadonlySet<str
     candidate.position={...ship.position};
     candidate.spent=movementAllowance(candidate);
     candidate.order={kind:'none'};
+    delete candidate.classicBoardClaim;
     if(candidate.kind==='fighter')candidate.fuel=MAX_FIGHTER_FUEL;
     occupied++;loaded++;
     log(g,ship.owner,'movement',`${unitLabel(candidate)} loaded aboard ${unitLabel(ship)}.`);
@@ -156,6 +157,7 @@ export function embarkArmy(game:Game,armyId:string,transportId:string,mutable=fa
   const aboard=g.units.filter(u=>u.aboard===ship.id);
   if(aboard.length>=(capacity(ship)??0))throw new Error('Transport is full.');
   army.aboard=ship.id;army.position={...ship.position};army.spent++;army.order={kind:'none'};
+  delete army.classicBoardClaim;
   if(ship.order.kind==='load-ship'&&aboard.length+1>=capacity(ship)!)ship.order={kind:'none'};
   log(g,army.owner,'movement',`${unitLabel(army)} boarded ${unitLabel(ship)} (${aboard.length+1}/${capacity(ship)}).`);
   updateAllKnowledge(g);

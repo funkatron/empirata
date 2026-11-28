@@ -179,12 +179,22 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               if (current.order.kind !== 'move-to') {
                 const re = classicLoadedTransportReissue(g, view, current, grade);
                 g = re.game;
-                if (re.destination) g = ops.setOrder(g, current.id, { kind: 'move-to', destination: re.destination }, true);
+                if (re.destination) {
+                  g = ops.setOrder(g, current.id, { kind: 'move-to', destination: re.destination }, true);
+                  const tagged = g.units.find(u => u.id === current.id);
+                  if (tagged && tagged.order.kind === 'move-to' && re.sailOrder !== null) {
+                    tagged.classicSailOrder = re.sailOrder;
+                  }
+                }
               }
               const sailing = g.units.find(u => u.id === current.id);
               if (sailing?.order.kind === 'move-to') {
                 step = classicMoveToStep(g, sailing, ops.routeStep, grade);
-                if (!step) g = ops.setOrder(g, current.id, { kind: 'none' }, true);
+                if (!step) {
+                  g = ops.setOrder(g, current.id, { kind: 'none' }, true);
+                  const stopped = g.units.find(u => u.id === current.id);
+                  if (stopped) delete stopped.classicSailOrder;
+                }
               }
             } else if (cargo === 0 && classicOffshoreObjectives(g, view, faction).length) {
               step = classicEmptyTransportPortStep(g, faction, current, grade);

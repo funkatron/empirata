@@ -21,8 +21,12 @@ export const GOLDEN = {
     // v0.7.3: classic army activation (0x1F238 / 0x1F454 / 0x1F376) replaces the
     // BFS-to-any-hostile-city step; one rand per city task and wander heading.
     // v0.7.6: army boarding 0x1F6AA and loaded-transport reissue 0x1D114 each draw rands.
-    continents: { hash: '2ee8eb29372d58bf', draws: 19119 },
-    islands: { hash: '278b914e6e860f51', draws: 433 },
+    // v0.7.7: 0x3E7C releases a boarding sentry when the transport is gone (extra
+    // reissue draws) and 0x1E901 clears nearby explore orders when a foreign city
+    // is first charted. Islands seed 17 keeps the same draw count; the save hash
+    // still moves because claim and sail-order fields are stored.
+    continents: { hash: '0730a12d50611ab5', draws: 19351 },
+    islands: { hash: 'c3b088483316cf7e', draws: 433 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

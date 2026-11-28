@@ -103,6 +103,15 @@ export function importSave(json:string):Game {
       if(u.kind!=='transport'||!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||b.x<0||b.y<0||b.x>=g.width||b.y>=g.height)
         throw new Error('Invalid classic boarding goal.');
     }
+    if(u.classicBoardClaim!==undefined){
+      if(u.kind!=='army'||typeof u.classicBoardClaim!=='string'||!u.classicBoardClaim)
+        throw new Error('Invalid classic boarding claim.');
+    }
+    if(u.classicSailOrder!==undefined){
+      const sail=u.classicSailOrder;
+      if(u.kind!=='transport'||(sail!==3&&sail!==0xb&&sail!==0xd))
+        throw new Error('Invalid classic sailing order.');
+    }
     if(u.aiAvoidObjective!==undefined){
       const a=u.aiAvoidObjective;
       if(u.kind!=='transport'||!a||!cityIds.has(a.id)||!finiteInt(a.until)||a.until<1)

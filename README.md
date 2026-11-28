@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.7 — Claimed armies leave Sentry when the transport is gone
+
+A classic army that sent a transport to pick it up stays on Sentry only while that ship is still its own, empty, and waiting (DOS `0x3E7C`). If the transport is destroyed, loaded by someone else, or sent on another order, the army goes back to its city task or wander on that same turn.
+
+The first time a player charts a neutral or enemy city, own transports that are exploring within 10 squares (DOS order `0xD`, and order 3 when it is used) drop that sailing order and choose again (`0x1E901`). An objective order (`0xB`) is left alone.
+
+The army still waits where it is: DOS would also path it toward the ship (`0x45E4`), and that picker is not modelled. The transport still comes to the army. Grade-2 caps and the per-city tally are still not modelled.
+
 ## Version 0.7.6 — Classic armies claim waiting transports (staged)
 
 A classic army that has no city task now does what DOS `0x1F6AA` does: it picks a random unit slot, scans all units once for an **empty own transport within 10 squares**, sends that transport to the army's square and goes on Sentry. The transport sails to the army, loads it with Load Ship, and then continues with its cargo. A loaded transport with no sailing order flips a coin (DOS `0x1D114`) between heading for the nearest known neutral or enemy city and exploring a random uncharted square. This replaces the old rule that an army could only board a transport already adjacent in port.

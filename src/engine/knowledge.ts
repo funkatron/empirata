@@ -1,6 +1,6 @@
 import { unitLabel } from './unit-names.js';
 import { clonePlain } from './clone.js';
-import type { City, CityIntel, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
+import type { City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
 
 /** ALG-012: recovered DOS 8x8 observer/target detection matrix. */
@@ -41,11 +41,14 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
   const freshEnemies=new Set<string>();
   const previousSightings=new Map(k.sightings.map(s=>[s.id,s]));
   const cityByCell=citiesByCell(game);
+  const knownCityIds=new Set(Object.keys(k.cities));
+  const firstForeignCities: Coord[]=[];
   for(const i of visible) {
     k.terrain[i]=game.tiles[i] ?? null;
     const pos={x:i%game.width,y:Math.floor(i/game.width)};
     const city=cityByCell.get(i);
     if(city){
+      const firstSight=!knownCityIds.has(city.id);
       const known=k.cities[city.id];
       const isOwned=city.owner===faction;
       const spyPresent=game.units.some(u=>u.owner===faction&&u.kind==='fighter'&&!u.aboard&&
@@ -55,6 +58,7 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
         production:revealProduction?city.production:(known?.production??null),
         productionKnown:revealProduction||(known?.productionKnown??false)};
       k.cities[city.id]=intel;
+      if(firstSight&&city.owner!==faction) firstForeignCities.push({...city.position});
     }
   }
   for(const enemy of game.units){
@@ -73,6 +77,26 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
   k.visible=Array.from(visible).sort((a,b)=>a-b);
   k.freshEnemies=Array.from(freshEnemies);
   k.sightings=Array.from(previousSightings.values()).sort((a,b)=>a.id.localeCompare(b.id));
+  for(const cityPos of firstForeignCities) classicChartResetSailingOrders(game, faction, cityPos);
+}
+
+/**
+ * `0x1E901` [D] (the chart routine noted at `0x1E930`): the first time this player charts a
+ * city it does not own, own transports on DOS order 3 or 0xD within Chebyshev 10 (`0x1EDB7`)
+ * drop that order so they reissue. Order 0xB is left alone. Empirata stores those bytes on
+ * `classicSailOrder` while the Move To lasts.
+ */
+function classicChartResetSailingOrders(game:Game, faction:FactionId, city:Coord): void {
+  for(const unit of game.units){
+    if(unit.owner!==faction||unit.kind!=='transport'||unit.aboard) continue;
+    const sail=unit.classicSailOrder;
+    if(sail!==3&&sail!==0xd) continue;
+    if(unit.order.kind!=='move-to') continue;
+    const dist=Math.max(Math.abs(unit.position.x-city.x), Math.abs(unit.position.y-city.y));
+    if(dist>10) continue;
+    unit.order={kind:'none'};
+    delete unit.classicSailOrder;
+  }
 }
 export function updateAllKnowledge(game:Game,activateSentries=true):void {
   for(const player of game.players) updateKnowledge(game,player.id);
