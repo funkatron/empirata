@@ -29,7 +29,7 @@
 | E3 | Contact step / masks `0x4A2A` + `12C2:115F` for ships (grade 1 path through `0x4B52`) | Medium | Changes |
 | E4 | ✅ Computer escort `0x1DD44` / order 0xC (grade-gated), v0.7.9. `0x1D6AA` still open | Medium | Changes |
 | E5 | ✅ Ship hunt `0x1DE2A` + 5-sighting memory, v0.7.10. Carrier order `0xA` still open | Medium | Changes |
-| E6 | Ship repair as order 8 (rename only if behaviour already matches) | Low | Probably unchanged |
+| E6 | ✅ Ship repair as order 8, v0.7.11. Pins the nearest own city and stays until HP is full | Low | Probably unchanged |
 
 **Success criteria per PR:** focused fixture tests for the DOS branch on grade 1 and grade 2; full suite green; new golden values recorded with the reason; a 3-seed classic CvC campaign comparison (`npm run evaluate:ai` subset or `compare` CI label) attached to the PR, showing city counts and round of first capture, before/after.
 

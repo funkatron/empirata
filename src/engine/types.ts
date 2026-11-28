@@ -7,7 +7,7 @@ export type UnitOrder =
   | { kind: 'move-to'; destination: Coord }
   | { kind: 'go-direction'; direction: Coord }
   | { kind: 'patrol'; from: Coord; to: Coord; outbound: boolean }
-  | { kind: 'go-home' }
+  | { kind: 'go-home'; destination?: Coord }
   | { kind: 'escort'; targetId: string };
 export type Player = { id: FactionId; label: string; productionEfficiency: number; combatEfficiency: 50 };
 export type City = {

@@ -4,6 +4,12 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.11 — Classic ships repair at one pinned city
+
+A classic ship at half strength or worse, other than a loaded transport, sails for the nearest friendly city (`1D09:07B2`, DOS order 8). That city stays the destination. A closer city that appears later does not replace it. The ship keeps the order while it is in port, repairing one point each turn, and only chooses a new order on the turn after it is fully repaired.
+
+An empty transport no longer drops that repair order at the start of its activation. Fighter fuel and a human Return Home order still head for the nearest friendly city without pinning one.
+
 ## Version 0.7.10 — Classic warships hunt a remembered enemy ship
 
 A classic player keeps the five most recent places it saw each enemy ship type (DOS `0x1EB32`). When a destroyer, submarine, cruiser, or battleship is choosing a new order, it sails toward the remembered square its hunt mask accepts that it can reach by the shortest sea path (`0x1DE2A`). A destroyer or submarine hunts a destroyer, transport, or submarine. A cruiser also hunts cruisers and carriers. A battleship hunts every ship type. The same path length does not replace an earlier choice.
