@@ -22,6 +22,7 @@ import {
 import { classicTacticalReissueOrder } from './classic-reissue.js';
 import { classicArmyActivation, classicArmyBoardingClaim } from './classic-army.js';
 import { classicResolveLegalDirection, classicRouteStep } from './classic-path.js';
+import { classicShipContactStep } from './classic-contact.js';
 import {
   classicAdvanceBearingWhenBlocked,
   classicDamagedShipSeeksPort,
@@ -242,6 +243,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (!wandered) {
         const live = g.units.find(u => u.id === unit.id);
         if (live?.classicWander) delete live.classicWander;
+      }
+      if (step) {
+        const live = g.units.find(u => u.id === unit.id);
+        if (live) {
+          // `0x1D50E` grade-1 contact: attack replaces the step; turn-away veers off that neighbor.
+          const contact = classicShipContactStep(g, getPlayerViewShared(g, faction), live, grade, step);
+          g = contact.game;
+          step = contact.step;
+        }
       }
       if (!step) continue;
       try {

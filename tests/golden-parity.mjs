@@ -25,6 +25,8 @@ export const GOLDEN = {
     // reissue draws) and 0x1E901 clears nearby explore orders when a foreign city
     // is first charted. Islands seed 17 keeps the same draw count; the save hash
     // still moves because claim and sail-order fields are stored.
+    // v0.7.8: ship contact masks (0x4A2A) were checked on these two seeds. No
+    // adjacent masked enemy changed a step, so the hash and draw count stay.
     continents: { hash: '0730a12d50611ab5', draws: 19351 },
     islands: { hash: 'c3b088483316cf7e', draws: 433 },
   },

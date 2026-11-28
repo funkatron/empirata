@@ -61,8 +61,8 @@ Returns 0 unless the unit is type 0 **and** its own chart glyph has class **3**.
 | DOS | Empirata |
 |---|---|
 | `12C2:115F` | none in the classic type step (conquest BFS is strategic, not adjacency) |
-| `0x4A2A` attack mask | none; `classicSentryEngageTarget` handles sentry engagement only |
-| Second mask turn-away | none |
+| `0x4A2A` attack mask | `classicShipContactStep` for ships that already have a step (v0.7.8). Army land mask stays `classicArmyAttackStep` |
+| Second mask turn-away | same function: `(threatDir + rand%3 + 3) & 7`, then `0x4C52`. Grade 2 go-home skips the attack call |
 | `12C2:0845` | none |
 
 ## Proposed engine change (not in this PR)

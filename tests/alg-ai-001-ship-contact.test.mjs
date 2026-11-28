@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  CLASSIC_DOS_DIRECTION_ORDER,
+  classicResolveLegalDirection,
+  classicShipContactStep,
+  getPlayerView,
+  makeAiVsAiLab,
+  nextRandom15,
+  playAiOpponent,
+  updateAllKnowledge,
+} from '../dist/engine/index.js';
+
+function shipGame(kind, enemy, order = { kind: 'none' }) {
+  const g = makeAiVsAiLab();
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) g.tiles[(30 + dy) * g.width + (40 + dx)] = 'sea';
+  }
+  const ship = {
+    id: 's', owner: 'blue', kind, position: { x: 40, y: 30 },
+    order, spent: 0, damage: 0, fuel: null, aboard: null,
+  };
+  const foe = {
+    id: 'e', owner: 'red', kind: enemy.kind, position: enemy.position,
+    order: { kind: 'none' }, spent: 0, damage: 0, fuel: enemy.kind === 'fighter' ? 20 : null, aboard: null,
+  };
+  g.units = [ship, foe];
+  if (enemy.land) g.tiles[enemy.position.y * g.width + enemy.position.x] = 'land';
+  updateAllKnowledge(g);
+  return g;
+}
+
+function veer(g, ship, threatDos, grade) {
+  const draw = nextRandom15(g.rng);
+  const dos = (threatDos + (draw.value % 3) + 3) & 7;
+  const turned = classicResolveLegalDirection(
+    { ...g, rng: draw.next },
+    ship,
+    CLASSIC_DOS_DIRECTION_ORDER[dos],
+    grade,
+  );
+  return turned.step;
+}
+
+test('grade 1 destroyer attacks an adjacent transport and ignores a land fighter', () => {
+  const attack = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } });
+  const planned = { x: 41, y: 30 };
+  const hit = classicShipContactStep(attack, getPlayerView(attack, 'blue'), attack.units[0], 1, planned);
+  assert.deepEqual(hit.step, { x: 41, y: 31 });
+  assert.equal(hit.game.rng.draws, attack.rng.draws);
+
+  const land = shipGame('destroyer', { kind: 'fighter', position: { x: 41, y: 31 }, land: true });
+  const skip = classicShipContactStep(land, getPlayerView(land, 'blue'), land.units[0], 1, planned);
+  assert.deepEqual(skip.step, planned);
+  assert.equal(skip.game.rng.draws, land.rng.draws);
+
+  const sea = shipGame('destroyer', { kind: 'fighter', position: { x: 41, y: 31 } });
+  const seaHit = classicShipContactStep(sea, getPlayerView(sea, 'blue'), sea.units[0], 1, planned);
+  assert.deepEqual(seaHit.step, { x: 41, y: 31 });
+});
+
+test('0x4A2A scans SE before E', () => {
+  const g = makeAiVsAiLab();
+  for (let dy = -2; dy <= 2; dy++) {
+    for (let dx = -2; dx <= 2; dx++) g.tiles[(30 + dy) * g.width + (40 + dx)] = 'sea';
+  }
+  g.units = [
+    { id: 's', owner: 'blue', kind: 'cruiser', position: { x: 40, y: 30 }, order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null },
+    { id: 'se', owner: 'red', kind: 'army', position: { x: 41, y: 31 }, order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null },
+    { id: 'e', owner: 'red', kind: 'army', position: { x: 41, y: 30 }, order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null },
+  ];
+  updateAllKnowledge(g);
+  const step = classicShipContactStep(g, getPlayerView(g, 'blue'), g.units[0], 1, { x: 40, y: 29 });
+  assert.deepEqual(step.step, { x: 41, y: 31 });
+});
+
+test('turn-away adds rand%3+3 to the threat direction and legalizes', () => {
+  const g = shipGame('destroyer', { kind: 'battleship', position: { x: 40, y: 31 } });
+  const planned = { x: 41, y: 30 };
+  const got = classicShipContactStep(g, getPlayerView(g, 'blue'), g.units[0], 1, planned);
+  assert.equal(got.game.rng.draws, g.rng.draws + 1);
+  assert.deepEqual(got.step, veer(g, g.units[0], 6, 1));
+});
+
+test('a transport does not attack, and a grade-2 ship on go-home skips the attack mask', () => {
+  const planned = { x: 41, y: 30 };
+  const transport = shipGame('transport', { kind: 'army', position: { x: 40, y: 31 } });
+  const fled = classicShipContactStep(transport, getPlayerView(transport, 'blue'), transport.units[0], 1, planned);
+  assert.equal(fled.game.rng.draws, transport.rng.draws + 1);
+  assert.deepEqual(fled.step, veer(transport, transport.units[0], 6, 1));
+
+  const repair = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } }, { kind: 'go-home' });
+  const grade2 = classicShipContactStep(repair, getPlayerView(repair, 'blue'), repair.units[0], 2, planned);
+  assert.deepEqual(grade2.step, planned);
+  assert.equal(grade2.game.rng.draws, repair.rng.draws);
+  const grade1 = classicShipContactStep(repair, getPlayerView(repair, 'blue'), repair.units[0], 1, planned);
+  assert.deepEqual(grade1.step, { x: 41, y: 31 });
+});
+
+test('a classic destroyer leaves its move-to to attack an adjacent transport', () => {
+  const g = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } });
+  g.aiPolicy = { kind: 'classic-dos', grade: 1 };
+  g.active = 'blue';
+  g.units[0].order = { kind: 'move-to', destination: { x: 41, y: 30 } };
+  const next = playAiOpponent(g, 'blue');
+  assert.equal(next.units.some(u => u.id === 'e'), false);
+  assert.ok(next.events.some(e => e.kind === 'combat'));
+});
