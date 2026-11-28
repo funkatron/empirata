@@ -140,7 +140,10 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
     unit.order={kind:'escort',targetId:target.id};
   }else if(order.kind==='go-home'){
     if(!g.cities.some(city=>city.owner===unit.owner))throw new Error('No friendly home city.');
-    unit.order={kind:'go-home'};
+    if(order.destination){
+      if(!playable(g,order.destination))throw new Error('Destination must be inside the playable map.');
+      unit.order={kind:'go-home',destination:{...order.destination}};
+    }else unit.order={kind:'go-home'};
   }else unit.order={kind:order.kind};
   if(order.kind==='skip'){settleFighterLoiter(g,unit);unit.spent=movementAllowance(unit);updateAllKnowledge(g);}
   return g;
@@ -237,8 +240,8 @@ function dockShip(g:Game,unit:Unit):void {
   unit.spent=movementAllowance(unit);
 }
 /** Explicit stay action: consume remaining movement and apply one dock repair tick. */
-export function stayUnit(game:Game,id:string):Game {
-  const g=clone(game),unit=g.units.find(u=>u.id===id);
+export function stayUnit(game:Game,id:string,mutable=false):Game {
+  const g=own(game,mutable),unit=g.units.find(u=>u.id===id);
   if(!unit||unit.owner!==g.active||unit.aboard)throw new Error('Active unembarked unit required.');
   if(unit.spent>=movementAllowance(unit))throw new Error('No movement remaining this turn.');
   dockShip(g,unit);
@@ -415,6 +418,9 @@ function executeStandingOrders(game:Game):Game {
       if(order.kind==='go-direction'){
         step={x:unit.position.x+order.direction.x,y:unit.position.y+order.direction.y};
       }else if(order.kind==='go-home'){
+        // A pinned city is DOS order 8. The classic executor takes that one step
+        // and docks in port. Standing orders still sail an unpinned go-home.
+        if(order.destination)break;
         const homes=g.cities.filter(city=>city.owner===unit.owner)
           .sort((a,b)=>Math.max(Math.abs(a.position.x-unit.position.x),Math.abs(a.position.y-unit.position.y))-
             Math.max(Math.abs(b.position.x-unit.position.x),Math.abs(b.position.y-unit.position.y)));
@@ -565,6 +571,7 @@ const modernAi = createModernAiExecutor({
 
 const classicAi = createClassicAiExecutor({
   moveUnit,
+  stayUnit,
   disembarkArmy,
   setOrder,
   selectProduction,

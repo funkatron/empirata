@@ -95,6 +95,7 @@ export function classicEscortCloseRangeGoal(
   const order = target.order;
   if (order.kind === 'move-to') return { game, goal: { ...order.destination } };
   if (order.kind === 'go-home') {
+    if (order.destination) return { game, goal: { ...order.destination } };
     const home = nearestFriendlyCityPosition(game, unit.owner, target.position);
     return { game, goal: home ? { ...home } : null };
   }

@@ -35,6 +35,7 @@ export function unitOrderGoals(game: Game, unit: Unit): Coord[] {
         },
       ];
     case 'go-home': {
+      if (order.destination) return [{ ...order.destination }];
       const home = nearestFriendlyCityPosition(game, unit.owner, unit.position);
       return home ? [{ ...home }] : [];
     }
@@ -60,6 +61,7 @@ function unitPathDestination(game: Game, unit: Unit): Coord | null {
     case 'move-to':
       return { ...order.destination };
     case 'go-home': {
+      if (order.destination) return { ...order.destination };
       const home = nearestFriendlyCityPosition(game, unit.owner, unit.position);
       return home ? { ...home } : null;
     }

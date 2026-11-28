@@ -8,6 +8,7 @@ import {
 import { classicEscortStep, classicWarshipComputerEscort } from './classic-escort.js';
 import {
   classicHomeRepairStep,
+  classicNearestRepairCity,
   classicIdleNoneStep,
   classicMoveToStep,
   classicPatrolStep,
@@ -38,6 +39,7 @@ import { resolveAiPolicy } from './policy.js';
 
 export type ClassicAiGameOps = {
   moveUnit: (game: Game, id: string, to: Coord, protectedCargo: ReadonlySet<string>, mutable: boolean) => Game;
+  stayUnit: (game: Game, id: string, mutable: boolean) => Game;
   disembarkArmy: (game: Game, armyId: string, to: Coord, mutable?: boolean) => Game;
   setOrder: (game: Game, unitId: string, order: import('../types.js').UnitOrder, mutable?: boolean) => Game;
   selectProduction: (game: Game, cityId: string, kind: UnitType, mutable?: boolean) => Game;
@@ -92,6 +94,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (!fresh) continue;
       const hadRandom = fresh.order.kind === 'random';
       const hadGoHome = fresh.order.kind === 'go-home';
+      let restoreGoHome = hadGoHome;
       const moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
       const hadMoveTo = moveToDestination !== null;
       let huntDestination: Coord | null = null;
@@ -128,13 +131,46 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       let step: Coord | null = null;
       let wandered = false;
       let armyHandled = false;
+      let repairDestination: Coord | null = null;
+      if (current.order.kind === 'go-home' && current.order.destination) {
+        repairDestination = { ...current.order.destination };
+      }
+      const repairingShip = current.kind !== 'army' && current.kind !== 'fighter';
+      if (repairDestination && repairingShip && current.damage === 0) {
+        // `0x4086`: status 1 once HP is full, so this activation reissues.
+        g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+        repairDestination = null;
+        restoreGoHome = false;
+        const healed = g.units.find(u => u.id === unit.id);
+        if (healed) current = healed;
+      }
       if (classicFighterMoveToExhausted(current)) {
         g = ops.setOrder(g, unit.id, { kind: 'go-home' }, true);
       }
       if (classicDamagedShipSeeksPort(current, cargo)) {
-        g = ops.setOrder(g, unit.id, { kind: 'go-home' }, true);
+        const pinned = classicNearestRepairCity(g, current);
+        if (pinned) {
+          repairDestination = pinned;
+          restoreGoHome = true;
+          g = ops.setOrder(g, unit.id, { kind: 'go-home', destination: pinned }, true);
+          const pinnedShip = g.units.find(u => u.id === unit.id);
+          if (pinnedShip) current = pinnedShip;
+        }
+      }
+      if (repairDestination) {
         const ship = g.units.find(u => u.id === unit.id);
-        if (ship) step = classicHomeRepairStep(g, ship, ops.routeStep, grade);
+        const onCity = ship
+          && ship.position.x === repairDestination.x
+          && ship.position.y === repairDestination.y;
+        if (ship && onCity && ship.damage > 0) {
+          try {
+            g = ops.stayUnit(g, unit.id, true);
+          } catch {
+            /* No movement left this activation. */
+          }
+        } else if (ship && !onCity) {
+          step = classicRouteStep(g, ship, repairDestination, grade);
+        }
       } else {
         step = classicSentryEngageTarget(view, current);
         if (step) g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
@@ -283,7 +319,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         if (hadRandom) g = ops.setOrder(g, unit.id, { kind: 'random' }, true);
-        else if (hadGoHome) g = ops.setOrder(g, unit.id, { kind: 'go-home' }, true);
         else if (hadMoveTo && moveToDestination && !armyHandled)
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: moveToDestination }, true);
       } catch {
@@ -296,6 +331,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           && hunter.position.y === huntDestination.y;
         if (hunter && !arrived) {
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: huntDestination }, true);
+        }
+      }
+      if (restoreGoHome) {
+        const sailor = g.units.find(u => u.id === unit.id);
+        if (sailor) {
+          const order = repairDestination
+            ? { kind: 'go-home' as const, destination: repairDestination }
+            : { kind: 'go-home' as const };
+          g = ops.setOrder(g, unit.id, order, true);
         }
       }
     }

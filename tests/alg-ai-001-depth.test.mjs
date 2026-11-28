@@ -39,6 +39,7 @@ test('classicSanitizeTransportOrder clears escort on empty transport', () => {
   assert.deepEqual(classicSanitizeTransportOrder(tr, 0), { kind: 'none' });
   assert.equal(classicSanitizeTransportOrder(tr, 1), null);
   assert.equal(classicSanitizeTransportOrder({ ...tr, order: { kind: 'load-ship' } }, 0), null);
+  assert.equal(classicSanitizeTransportOrder({ ...tr, order: { kind: 'go-home' } }, 0), null);
 });
 
 test('classicEscortStep moves toward a station tile beside the target', () => {

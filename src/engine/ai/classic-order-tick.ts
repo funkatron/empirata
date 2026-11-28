@@ -96,10 +96,13 @@ export function classicStandingOrderTick(order: UnitOrder): ClassicStandingOrder
   return null;
 }
 
-/** ALG-AI-001 `0x3D10`: ships at or below half HP seek a friendly port (empty transports only). */
+/**
+ * ALG-AI-001 `0x3D10`: ships at or below half HP seek a friendly port (empty transports only).
+ * An order that is already 8 (`go-home`) is left alone (`0x3D2E`).
+ */
 export function classicDamagedShipSeeksPort(unit: Unit, embarkedCargo: number): boolean {
   if (unit.kind === 'army' || unit.kind === 'fighter') return false;
-  if (unit.order.kind === 'load-ship') return false;
+  if (unit.order.kind === 'load-ship' || unit.order.kind === 'go-home') return false;
   const maxHp = STATS[unit.kind].hitPoints;
   if (unit.damage * 2 < maxHp) return false;
   if (unit.kind === 'transport' && embarkedCargo > 0) return false;
@@ -115,12 +118,15 @@ export function classicFighterMoveToExhausted(unit: Unit): boolean {
   return (unit.fuel ?? 0) <= threshold;
 }
 
-/** ALG-AI-001 `0x3D76`: empty transport clears non-load tactical orders. */
+/**
+ * ALG-AI-001 `0x3D76`: an empty transport or carrier clears a tactical order.
+ * Order 8 (repair / `go-home`) and Load Ship stay.
+ */
 export function classicSanitizeTransportOrder(unit: Unit, cargo: number): import('../types.js').UnitOrder | null {
   if (unit.kind !== 'transport' && unit.kind !== 'carrier') return null;
   if (cargo > 0) return null;
   const order = unit.order;
-  if (order.kind === 'load-ship' || order.kind === 'none' || order.kind === 'skip') return null;
+  if (order.kind === 'load-ship' || order.kind === 'none' || order.kind === 'skip' || order.kind === 'go-home') return null;
   return { kind: 'none' };
 }
 

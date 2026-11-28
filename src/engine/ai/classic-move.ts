@@ -21,7 +21,29 @@ function distance(a: Coord, b: Coord): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
 
-/** Nearest friendly city step for half-HP go-home (one activation, pass limit 1). */
+/**
+ * `1D09:07B2` [D]. Nearest own city. The search starts at `0x2710`, so a city
+ * that far away is not a hit. The same distance keeps the earlier city id.
+ */
+const CLASSIC_REPAIR_SEARCH_LIMIT = 0x2710;
+
+export function classicNearestRepairCity(game: Game, unit: Unit): Coord | null {
+  let best = CLASSIC_REPAIR_SEARCH_LIMIT;
+  let chosen: Coord | null = null;
+  let chosenId = '';
+  for (const city of game.cities) {
+    if (city.owner !== unit.owner) continue;
+    const away = distance(city.position, unit.position);
+    if (away > best) continue;
+    if (away === best && (chosenId === '' || city.id.localeCompare(chosenId) >= 0)) continue;
+    best = away;
+    chosen = { x: city.position.x, y: city.position.y };
+    chosenId = city.id;
+  }
+  return chosen;
+}
+
+/** Nearest friendly city step for an unpinned go-home (one activation, pass limit 1). */
 export function classicHomeRepairStep(
   game: Game,
   unit: Unit,

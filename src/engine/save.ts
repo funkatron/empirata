@@ -138,6 +138,9 @@ export function importSave(json:string):Game {
       !g.cities.some(c=>c.owner===u.owner&&equal(c.position,u.position)))
       throw new Error('Sentry fighter requires a friendly base.');
     if(kind==='move-to'&&!validPosition((u.order as Extract<UnitOrder,{kind:'move-to'}>).destination))throw new Error('Invalid Move To destination.');
+    if(kind==='go-home'&&(u.order as Extract<UnitOrder,{kind:'go-home'}>).destination!==undefined&&
+      !validPosition((u.order as Extract<UnitOrder,{kind:'go-home'}>).destination))
+      throw new Error('Invalid repair destination.');
     if(kind==='go-direction'){
       const d=(u.order as Extract<UnitOrder,{kind:'go-direction'}>).direction;
       if(!d||!finiteInt(d.x)||!finiteInt(d.y)||Math.max(Math.abs(d.x),Math.abs(d.y))!==1)
