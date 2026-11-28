@@ -27,7 +27,7 @@
 | E1 | ✅ Resign tally (#211) | Low | Unchanged |
 | E2 | **Army reissue chain** `0x1F238` + city task `0x1F454` (grade-gated radius/cap; random start; known-city check; pathfinder table `2AD8` over the player's chart). Persist the task as `move-to` (DOS order 0xF) and the wander as order 0x10. Keep adjacent-city capture as the contact step | **High** (strength) | Changes |
 | E3 | Contact step / masks `0x4A2A` + `12C2:115F` for ships (grade 1 path through `0x4B52`) | Medium | Changes |
-| E4 | Computer escort `0x1DD44` / order 0xC (grade-gated) | Medium | Changes |
+| E4 | ✅ Computer escort `0x1DD44` / order 0xC (grade-gated), v0.7.9. `0x1D6AA` still open | Medium | Changes |
 | E5 | Ship hunt `0x1DE2A` + 5-sighting memory | Medium | Changes |
 | E6 | Ship repair as order 8 (rename only if behaviour already matches) | Low | Probably unchanged |
 

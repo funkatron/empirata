@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.9 — Classic warships escort a reachable transport
+
+On grade 1, a destroyer, submarine, cruiser, or battleship that is choosing a new order runs DOS `0x1DD44`. It draws one random unit slot and takes the first own transport it can reach by sea, then escorts that ship for the turn. The escort does not stick: grade 1 throws the order away on the next activation and chooses again. A warship that is already wandering keeps wandering until that heading leaves the map.
+
+On grade 2 the computer does not call `0x1DD44`. An escort it already has lasts until that transport is gone.
+
+Not in this pass: `0x1D6AA`, which assigns a nearby idle destroyer, submarine, or cruiser to guard a transport or carrier up to a strength limit.
+
 ## Version 0.7.8 — Classic ships attack or veer when an enemy is alongside
 
 A classic ship that already has a step now checks the DOS contact masks (`0x4A2A`, table `DS:4BD0` / `DS:4BDC`). An attack hit replaces the step: a destroyer closes on a fighter, destroyer, transport, or submarine; a cruiser or battleship closes on anyone; a carrier closes on a transport. A turn-away hit faces that neighbor and then turns three to five compass steps away (`rand % 3 + 3`) before the move is legalized. Grade 1 is the default. On grade 2 a ship sailing home does not take the attack step.

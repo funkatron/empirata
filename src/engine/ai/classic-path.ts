@@ -52,12 +52,17 @@ export function classicArmyReachableOnChart(
   return false;
 }
 
-/** ALG-AI-001 `1A9E:006C` / `0x400E`: goal reachable within DOS path budget on chart masks. */
+/**
+ * ALG-AI-001 `1A9E:006C` / `0x400E`: goal reachable within DOS path budget on chart masks.
+ * `allowFriendlyOnGoal` is for a destination that is another unit's square (`0x1DD44`).
+ * DOS passability there is the chart glyph. Movement still refuses to path onto a friend.
+ */
 export function classicUnitReachableGoal(
   game: Game,
   unit: Unit,
   destination: Coord,
   grade: DosComputerGrade,
+  allowFriendlyOnGoal = false,
 ): boolean {
   const start = unit.position;
   const goalIdx = index(game, destination);
@@ -78,7 +83,8 @@ export function classicUnitReachableGoal(
       if (!playable(game, pos)) continue;
       const k = index(game, pos);
       if (visited.has(k)) continue;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) continue;
+      const goalSquare = allowFriendlyOnGoal && k === goalIdx;
+      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare)) continue;
       visited.add(k);
       queue.push({ idx: k, depth: depth + 1 });
     }

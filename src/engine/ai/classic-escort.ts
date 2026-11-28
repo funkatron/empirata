@@ -1,10 +1,10 @@
 import type { Coord, Game, Unit } from '../types.js';
-import type { DosComputerGrade } from './classic-grades.js';
+import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
 import { classicTilePassableChart } from './classic-passability.js';
 import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { nextRandom15 } from '../rng.js';
-import { playable } from '../world.js';
+import { directions, playable } from '../world.js';
 
 /** ALG-AI-001: radius `n=3` pushed for the escort close-range call at `0x46C2`. */
 export const CLASSIC_ESCORT_STATION_RADIUS = 3;
@@ -125,6 +125,109 @@ export function classicEscortNavigationGoal(
   if (close.goal) return close;
   if (target.order.kind === 'go-home') return classicEscortStationGoal(close.game, unit, target, grade);
   return close;
+}
+
+/** Types 2, 4, 5, and 7 share warship reissue `1D09:0116`. */
+const CLASSIC_ESCORT_WARSHIPS: ReadonlySet<Unit['kind']> = new Set([
+  'destroyer',
+  'submarine',
+  'cruiser',
+  'battleship',
+]);
+
+/** Grade flag `62F2` (`62E8[5]`): 0 on grade 1, so order `0xC` is reissued every activation. */
+function classicEscortReissuedEveryTurn(grade: DosComputerGrade): boolean {
+  return dosAiModeFlags(grade)[5] === 0;
+}
+
+function escortedUnitPresent(game: Game, unit: Unit): boolean {
+  const order = unit.order;
+  if (order.kind !== 'escort') return false;
+  const targetId = order.targetId;
+  return game.units.some(t => t.id === targetId);
+}
+
+/**
+ * Order 3 holds while the heading's neighbor is on the map (`0x3F0C` status 0).
+ * An off-map neighbor, or no heading at all (order 0), returns status 1 and reissues.
+ */
+function warshipOrderReissues(game: Game, unit: Unit): boolean {
+  const heading = unit.classicWander?.direction;
+  if (heading === undefined) return true;
+  const delta = directions[heading];
+  if (!delta) return true;
+  const next = { x: unit.position.x + delta.x, y: unit.position.y + delta.y };
+  return !playable(game, next);
+}
+
+/**
+ * `0x1DD44` [D]: one `rand() %` slot count, then every unit once, wrapping.
+ * The first own live transport whose square has a sea path of length at least 1
+ * (`1A9E:006C` nonzero) wins. A zero-length path (already on that square) does not.
+ * Empty DOS slots are not in Empirata's unit list, same as `0x1F6AA`.
+ * The draw happens whether or not a transport qualifies.
+ */
+export function classicWarshipAttachTransport(
+  game: Game,
+  warship: Unit,
+  grade: DosComputerGrade,
+): { game: Game; targetId: string | null } {
+  const units = game.units;
+  if (!units.length) return { game, targetId: null };
+  const draw = nextRandom15(game.rng);
+  const next: Game = { ...game, rng: draw.next };
+  const first = draw.value % units.length;
+  for (let n = 0; n < units.length; n++) {
+    const ship = units[(first + n) % units.length]!;
+    if (ship.id === warship.id || ship.owner !== warship.owner || ship.kind !== 'transport' || ship.aboard) {
+      continue;
+    }
+    if (ship.position.x === warship.position.x && ship.position.y === warship.position.y) continue;
+    if (!classicUnitReachableGoal(next, warship, ship.position, grade, true)) continue;
+    return { game: next, targetId: ship.id };
+  }
+  return { game: next, targetId: null };
+}
+
+export type ClassicWarshipEscort =
+  | { kind: 'skip' }
+  | { kind: 'keep' }
+  | { kind: 'release' }
+  | { kind: 'attached'; game: Game; targetId: string }
+  | { kind: 'missed'; game: Game };
+
+/**
+ * Computer escort for one warship activation (`0x421E` / `0x1D1A6` / `0x1DD44`).
+ *
+ * Grade 1 (`62F2` = 0): drop order `0xC` and call `0x1DD44` whenever the warship
+ * is being reissued (no standing task, or its wander heading has left the map).
+ * Grade 2: do not call `0x1DD44`. Keep an escort until that unit's slot is empty.
+ * `0x1D6AA` (assigning escorts onto a ship) is a separate writer and is not here.
+ */
+export function classicWarshipComputerEscort(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+): ClassicWarshipEscort {
+  if (!CLASSIC_ESCORT_WARSHIPS.has(unit.kind) || unit.aboard) return { kind: 'skip' };
+  const reissueEachTurn = classicEscortReissuedEveryTurn(grade);
+  if (unit.order.kind === 'escort') {
+    if (!reissueEachTurn) {
+      if (escortedUnitPresent(game, unit)) return { kind: 'keep' };
+      return { kind: 'release' };
+    }
+    return attachOrMiss(game, unit, grade);
+  }
+  if (unit.order.kind !== 'none') return { kind: 'skip' };
+  if (!reissueEachTurn) return { kind: 'skip' };
+  if (!warshipOrderReissues(game, unit)) return { kind: 'skip' };
+  return attachOrMiss(game, unit, grade);
+}
+
+function attachOrMiss(game: Game, unit: Unit, grade: DosComputerGrade): ClassicWarshipEscort {
+  const attached = classicWarshipAttachTransport(game, unit, grade);
+  if (attached.targetId) return { kind: 'attached', game: attached.game, targetId: attached.targetId };
+  return { kind: 'missed', game: attached.game };
 }
 
 /** ALG-AI-001 escort: one step toward `classicEscortNavigationGoal`. */

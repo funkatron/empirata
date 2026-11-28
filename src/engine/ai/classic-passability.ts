@@ -48,6 +48,7 @@ export function classicTilePassableChart(
   unit: Unit,
   pos: Coord,
   grade: DosComputerGrade,
+  ignoreFriendlyStack = false,
 ): boolean {
   if (!playable(game, pos)) return false;
   const cellIdx = pos.y * game.width + pos.x;
@@ -58,7 +59,7 @@ export function classicTilePassableChart(
     view.ownUnits.some(
       u => !u.aboard && u.id !== unit.id && u.position.x === pos.x && u.position.y === pos.y,
     ) && !cell.city;
-  if (friendlyStack) return false;
+  if (friendlyStack && !ignoreFriendlyStack) return false;
   if (cell.city) return cell.city.owner === faction;
   const playerIndex = classicDosPlayerIndex(game, faction);
   const glyphCandidates = classicChartGlyphsForViewCell(game, view, faction, pos);
