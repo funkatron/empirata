@@ -156,6 +156,10 @@ export function importSave(json:string):Game {
       throw new Error('Invalid classic fighter city order.');
     if(u.classicFighterCityOrder===true&&u.kind!=='fighter')
       throw new Error('Invalid classic fighter city order.');
+    if(u.classicFighterListOrder!==undefined&&u.classicFighterListOrder!==true)
+      throw new Error('Invalid classic fighter list order.');
+    if(u.classicFighterListOrder===true&&u.kind!=='fighter')
+      throw new Error('Invalid classic fighter list order.');
     if(u.classicStationOrder!==undefined&&u.classicStationOrder!==true)
       throw new Error('Invalid classic station order.');
     if(u.classicStationAt!==undefined&&!validPosition(u.classicStationAt))

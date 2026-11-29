@@ -50,7 +50,7 @@ Authoritative **order** for post–v0.5.2 classic work. Update status as PRs lan
 
 Closed with the tranche, not left as next work:
 
-- The 10-slot fighter list (`player*0x3C+0x78`) has no gameplay store. Empirata leaves it empty, so a full tank still draws `rand() % 3`.
+- The 10-slot fighter list (`player*0x3C+0x78`) has no gameplay store. Empirata leaves it empty. v0.7.26 walks the 20-slot army ring when the full-tank draw is 0, and again when the carrier search misses.
 - The `0x4C52` DOSBox byte run is the evidence. A campaign save is not outstanding.
 - The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
 - iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work.

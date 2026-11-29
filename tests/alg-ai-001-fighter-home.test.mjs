@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classicFighterHandledThisActivation,
+  classicFighterListOrderHolds,
   classicFighterOrder6Holds,
   classicFighterTask,
   classicOrder3RandomTick,
@@ -51,6 +52,14 @@ function lab(units, cities = []) {
 
 function city(id, x, y) {
   return { id, position: { x, y }, owner: 'blue', production: 'army', progress: 1, firstCycle: false };
+}
+
+function armyRing(first, second) {
+  const slots = [];
+  for (let i = 0; i < 20; i++) slots.push(null);
+  if (first) slots[0] = first;
+  if (second) slots[1] = second;
+  return slots;
 }
 
 function seedWhere(pred) {
@@ -117,6 +126,74 @@ test('a full tank draws rand%3 and remainder 2 wanders without homing', () => {
   assert.equal(task.game.units[0].classicHomeCarrierId, undefined);
   assert.equal(task.game.units[1].classicCarrierLink, undefined);
   assert.equal(task.game.rng.draws, 1);
+});
+
+test('a full tank with remainder 0 flies to the first remembered army inside the halved radius', () => {
+  const g = lab([fighter(40, 30, 20), carrier('cv', 43, 30)]);
+  g.rng = seedWhere(value => value % 3 === 0);
+  g.classicArmyRing = { blue: armyRing({ x: 48, y: 30 }, { x: 42, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'list');
+  assert.deepEqual(task.destination, { x: 48, y: 30 });
+  assert.equal(task.game.units[0].classicFighterListOrder, true);
+  assert.equal(task.game.units[0].classicHomeCarrierId, undefined);
+  assert.equal(task.game.rng.draws, 1);
+});
+
+test('remainder 0 skips a slot outside the radius and an empty slot', () => {
+  const g = lab([fighter(40, 30, 20)]);
+  g.rng = seedWhere(value => value % 3 === 0);
+  g.classicArmyRing = { blue: armyRing({ x: 51, y: 30 }, { x: 44, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'list');
+  assert.deepEqual(task.destination, { x: 44, y: 30 });
+});
+
+test('remainder 2 wanders even when a remembered army is close', () => {
+  const g = lab([fighter(40, 30, 20), carrier('cv', 43, 30)]);
+  g.rng = seedWhere(value => value % 3 === 2);
+  g.classicArmyRing = { blue: armyRing({ x: 42, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'wander');
+  assert.equal(task.game.units[0].classicFighterListOrder, undefined);
+  assert.equal(task.game.rng.draws, 1);
+});
+
+test('remainder 1 misses the carrier and then takes the remembered army', () => {
+  const g = lab([fighter(40, 30, 20)]);
+  g.rng = seedWhere(value => value % 3 === 1);
+  g.classicArmyRing = { blue: armyRing({ x: 46, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'list');
+  assert.deepEqual(task.destination, { x: 46, y: 30 });
+  assert.equal(task.game.rng.draws, 2);
+});
+
+test('a short tank that misses the carrier still takes a remembered army inside its fuel', () => {
+  const g = lab([fighter(40, 30, 8)]);
+  g.classicArmyRing = { blue: armyRing({ x: 48, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'list');
+  assert.deepEqual(task.destination, { x: 48, y: 30 });
+  assert.equal(task.game.rng.draws, 1);
+});
+
+test('a short tank ignores a remembered army farther than the fuel', () => {
+  const g = lab([fighter(40, 30, 8)]);
+  g.classicArmyRing = { blue: armyRing({ x: 49, y: 30 }) };
+  const task = classicFighterTask(g, g.units[0], 1, 0);
+  assert.equal(task.kind, 'wander');
+});
+
+test('the list order holds while the square is inside the fuel', () => {
+  const unit = fighter(40, 30, 8);
+  unit.classicFighterListOrder = true;
+  unit.order = { kind: 'move-to', destination: { x: 48, y: 30 } };
+  assert.equal(classicFighterListOrderHolds(unit), true);
+  unit.order = { kind: 'move-to', destination: { x: 40, y: 30 } };
+  assert.equal(classicFighterListOrderHolds(unit), false);
+  unit.order = { kind: 'move-to', destination: { x: 49, y: 30 } };
+  assert.equal(classicFighterListOrderHolds(unit), false);
 });
 
 test('a full tank skips an own city within 5 and still homes', () => {
@@ -272,4 +349,10 @@ test('the home id and the city flag survive a save', () => {
   parsed.units[0].classicHomeCarrierId = 'cv';
   parsed.units[0].classicFighterCityOrder = 'yes';
   assert.throws(() => importSave(JSON.stringify(parsed)), /fighter city order/);
+  parsed.units[0].classicFighterCityOrder = true;
+  parsed.units[0].classicFighterListOrder = true;
+  const listed = importSave(JSON.stringify(parsed));
+  assert.equal(listed.units[0].classicFighterListOrder, true);
+  parsed.units[0].classicFighterListOrder = 'yes';
+  assert.throws(() => importSave(JSON.stringify(parsed)), /fighter list order/);
 });

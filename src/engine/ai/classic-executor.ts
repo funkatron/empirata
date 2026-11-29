@@ -22,6 +22,7 @@ import { classicAccountStandingTallies } from './classic-tally.js';
 import {
   classicFighterEnteringOrder,
   classicFighterHandledThisActivation,
+  classicFighterListOrderHolds,
   classicFighterOrder6Holds,
   classicFighterOrder7Holds,
   classicFighterTask,
@@ -273,10 +274,16 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             fighterHandled = true;
             hadMoveTo = false;
             moveToDestination = null;
+            const standingList = Boolean(
+              current.classicFighterListOrder
+              && current.order.kind === 'move-to'
+              && classicFighterListOrderHolds(current),
+            );
             const standingHome = Boolean(
               current.classicHomeCarrierId
               && current.order.kind === 'move-to'
               && !current.classicFighterCityOrder
+              && !current.classicFighterListOrder
               && classicFighterOrder6Holds(g, current),
             );
             const standingCity = Boolean(
@@ -284,7 +291,11 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               && current.order.kind === 'move-to'
               && classicFighterOrder7Holds(current),
             );
-            if (standingHome && current.classicHomeCarrierId) {
+            if (standingList && current.order.kind === 'move-to') {
+              const destination = { x: current.order.destination.x, y: current.order.destination.y };
+              const live = g.units.find(u => u.id === unit.id);
+              if (live) step = classicRouteStep(g, live, destination, grade);
+            } else if (standingHome && current.classicHomeCarrierId) {
               const carrierId = current.classicHomeCarrierId;
               const carrier = g.units.find(u => u.id === carrierId);
               if (carrier) {
@@ -319,6 +330,23 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 const sailing = g.units.find(u => u.id === unit.id);
                 if (sailing) step = classicRouteStep(g, sailing, task.destination, grade);
                 fighterCityDestination = { x: task.destination.x, y: task.destination.y };
+              } else if (task.kind === 'list') {
+                if (live) {
+                  delete live.classicFighterCityOrder;
+                  live.classicFighterListOrder = true;
+                }
+                const alreadyThere = Boolean(
+                  live
+                  && live.position.x === task.destination.x
+                  && live.position.y === task.destination.y,
+                );
+                if (alreadyThere) {
+                  if (live) delete live.classicFighterListOrder;
+                } else {
+                  g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: task.destination }, true);
+                  const sailing = g.units.find(u => u.id === unit.id);
+                  if (sailing) step = classicRouteStep(g, sailing, task.destination, grade);
+                }
               } else {
                 const idle = classicIdleNoneStep(g, current, grade);
                 g = idle.game;
