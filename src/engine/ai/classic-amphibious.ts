@@ -5,6 +5,7 @@ import { classicKnownHostileCityTiles } from './classic-move.js';
 import { cityAt, directions, isCoastal, playable, terrainAt } from '../world.js';
 import { nextRandom15 } from '../rng.js';
 import { dosAiModeFlags } from './classic-grades.js';
+import { classicWanderHeadingRoll } from './classic-order-tick.js';
 import {
   classicCityTallyOf,
   classicCommitTransportCityTally,
@@ -233,16 +234,24 @@ export function classicTransportExploreTarget(
 }
 
 /**
- * `0x1D114` [D]: a loaded transport with no sailing order flips a coin (`rand % 2`): odd tries the
- * objective (`0xDA38`, order 0xB) then the explore cell (order 0xD); even tries them in the
- * other order. If neither yields a target DOS sets order 3 with a wander target (not modelled).
+ * `0x1D114` [D]: a loaded transport flips a coin (`rand % 2`): odd tries the objective
+ * (`0xDA38`, order 0xB) then the explore cell (order 0xD); even tries them in the other
+ * order. When both miss, `0x1D16C` writes order 3 and a `03BF:0C46` heading unless the
+ * order byte is already 3, in which case the heading stays.
  */
 export function classicLoadedTransportReissue(
   game: Game,
   view: PlayerView,
   ship: Unit,
   grade: DosComputerGrade,
-): { game: Game; destination: Coord | null; sailOrder: 3 | 0xb | 0xd | null; cityId: string | null } {
+): {
+  game: Game;
+  destination: Coord | null;
+  sailOrder: 3 | 0xb | 0xd | null;
+  cityId: string | null;
+  /** Compass index from `0x4836`. Null when the order was already 3, or a target was found. */
+  wanderHeading: number | null;
+} {
   const coin = nextRandom15(game.rng);
   let g: Game = { ...game, rng: coin.next };
   let sailOrder: 3 | 0xb | 0xd | null = null;
@@ -270,5 +279,18 @@ export function classicLoadedTransportReissue(
     destination = takeExplore();
     if (!destination) destination = takeObjective();
   }
-  return { game: g, destination, sailOrder, cityId };
+  if (destination) {
+    return { game: g, destination, sailOrder, cityId, wanderHeading: null };
+  }
+  if (ship.classicSailOrder === 3) {
+    return { game: g, destination: null, sailOrder: 3, cityId: null, wanderHeading: null };
+  }
+  const rolled = classicWanderHeadingRoll(g);
+  return {
+    game: rolled.game,
+    destination: null,
+    sailOrder: 3,
+    cityId: null,
+    wanderHeading: rolled.directionIndex,
+  };
 }

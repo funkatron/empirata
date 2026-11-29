@@ -368,6 +368,17 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                     if (re.sailOrder === 0xb && re.cityId) tagged.classicSailCityId = re.cityId;
                     else delete tagged.classicSailCityId;
                   }
+                } else if (re.sailOrder === 3) {
+                  // `0x1D16C`: order 3 keeps the unit idle. The heading is `24A`.
+                  // A later miss leaves it. The order-3 tick below legalizes the step.
+                  const tagged = g.units.find(u => u.id === current.id);
+                  if (tagged) {
+                    tagged.classicSailOrder = 3;
+                    delete tagged.classicSailCityId;
+                    if (re.wanderHeading !== null) {
+                      tagged.classicWander = { direction: re.wanderHeading };
+                    }
+                  }
                 }
               }
               const sailing = g.units.find(u => u.id === current.id);

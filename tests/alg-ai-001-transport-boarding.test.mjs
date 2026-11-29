@@ -103,7 +103,7 @@ test('waiting transport must be own, empty and on no tactical order', () => {
   assert.equal(classicWaitingTransport(g, g.units[1], 'blue'), false);
 });
 
-import { classicTransportExploreTarget, classicLoadedTransportReissue, getPlayerView } from '../dist/engine/index.js';
+import { classicTransportExploreTarget, classicLoadedTransportReissue, getPlayerView, playAiOpponent } from '../dist/engine/index.js';
 
 test('0x1D114 reissue draws a coin plus explore tries and returns a playable target or null', () => {
   const g = lab([{ position: { x: 10, y: 20 } }]);
@@ -115,9 +115,57 @@ test('0x1D114 reissue draws a coin plus explore tries and returns a playable tar
   if (r.destination) {
     assert.ok(r.destination.x >= 0 && r.destination.x < g.width && r.destination.y >= 0 && r.destination.y < g.height);
     assert.ok(r.sailOrder === 0xb || r.sailOrder === 0xd);
+    assert.equal(r.wanderHeading, null);
   } else {
-    assert.equal(r.sailOrder, null);
+    assert.equal(r.sailOrder, 3);
+    assert.equal(typeof r.wanderHeading, 'number');
   }
+});
+
+test('0x1D16C rolls one heading when both targets miss, and a later miss keeps it', () => {
+  const g = lab([{ position: { x: 10, y: 20 } }]);
+  g.units.push({
+    id: 'cargo', owner: 'blue', kind: 'army', position: { x: 10, y: 20 },
+    order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: 't0',
+  });
+  g.cities = [];
+  updateAllKnowledge(g);
+  const view = getPlayerView(g, 'blue');
+  const charted = {
+    ...view,
+    cells: view.cells.map((cell, i) => ({ ...cell, terrain: g.tiles[i], city: null })),
+  };
+  const ship = g.units.find(u => u.id === 't0');
+  const before = g.rng.draws;
+  const first = classicLoadedTransportReissue(g, charted, ship, 1);
+  assert.equal(first.destination, null);
+  assert.equal(first.sailOrder, 3);
+  assert.equal(first.cityId, null);
+  assert.equal(typeof first.wanderHeading, 'number');
+  assert.ok(first.wanderHeading >= 0 && first.wanderHeading <= 7);
+  assert.equal(first.game.rng.draws, before + 12);
+  ship.classicSailOrder = 3;
+  const again = classicLoadedTransportReissue(first.game, charted, ship, 1);
+  assert.equal(again.destination, null);
+  assert.equal(again.sailOrder, 3);
+  assert.equal(again.wanderHeading, null);
+  assert.equal(again.game.rng.draws, first.game.rng.draws + 11);
+});
+
+test('a loaded transport with nothing to sail to wanders under sail order 3', () => {
+  const g = lab([{ position: { x: 5, y: 2 } }]);
+  g.units.push({
+    id: 'cargo', owner: 'blue', kind: 'army', position: { x: 5, y: 2 },
+    order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: 't0',
+  });
+  g.cities = [];
+  g.knowledge.blue.terrain = g.tiles.slice();
+  const turned = playAiOpponent(g, 'blue');
+  const ship = turned.units.find(u => u.id === 't0');
+  assert.equal(ship.order.kind, 'none');
+  assert.equal(ship.classicSailOrder, 3);
+  assert.equal(typeof ship.classicWander.direction, 'number');
+  assert.notDeepEqual(ship.position, { x: 10, y: 20 });
 });
 
 test('0x4924 explore target tries at most 10 random cells and only takes uncharted ones', () => {
@@ -165,6 +213,32 @@ test('0x1E901 clears explore orders within 10 of a newly charted foreign city an
   g.units.push(own);
   updateAllKnowledge(g);
   assert.equal(g.units.find(u => u.id === 'own').order.kind, 'move-to');
+});
+
+test('0x1E901 clears a wandering loaded transport within 10 of a newly charted foreign city', () => {
+  const g = lab([]);
+  g.cities.push({ id: 'far', position: { x: 50, y: 25 }, owner: null, production: null, progress: 0, firstCycle: true });
+  g.units = [
+    { id: 'spot', owner: 'blue', kind: 'army', position: { x: 51, y: 25 }, order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null },
+    {
+      id: 'near', owner: 'blue', kind: 'transport', position: { x: 50, y: 24 },
+      order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null,
+      classicSailOrder: 3, classicWander: { direction: 4 },
+    },
+    {
+      id: 'far-ship', owner: 'blue', kind: 'transport', position: { x: 50, y: 14 },
+      order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null,
+      classicSailOrder: 3, classicWander: { direction: 2 },
+    },
+  ];
+  updateAllKnowledge(g);
+  const near = g.units.find(u => u.id === 'near');
+  assert.equal(near.order.kind, 'none');
+  assert.equal(near.classicSailOrder, undefined);
+  assert.equal(near.classicWander, undefined);
+  const farShip = g.units.find(u => u.id === 'far-ship');
+  assert.equal(farShip.classicSailOrder, 3);
+  assert.deepEqual(farShip.classicWander, { direction: 2 });
 });
 
 test('boarding claim and sailing order survive a save and reject bad values', () => {

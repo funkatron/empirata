@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.17 — Classic loaded transports wander when both searches miss
+
+A loaded transport that cannot find a city and cannot find an uncharted square sets sail order 3 and a wander heading. The next time both searches miss, it keeps that heading and keeps wandering. Charting a foreign city within 10 squares still clears the wander.
+
 ## Version 0.7.16 — Classic computers remember which cities they have charted
 
 Each classic player keeps a word for every city. The word stays 0 until that player charts the city while someone else holds it, and then it becomes 1. Charting it again does not reset exploring transports. Capturing the city sets the capturer's word back to 0, so the next time it is seen in foreign hands the reset runs again. Another player's word is left alone.
