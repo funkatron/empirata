@@ -2,7 +2,8 @@
  * ALG-AI-001 classic army activation [D unless marked]
  * (`agents/alg-ai-001-army-reissue-trace-2026-11-26.md`).
  *
- * Pipeline for one land army (not aboard):
+ * Pipeline for one army. An embarked army uses the class-3 chain and does not
+ * walk the land reissue. A land step from that chain is a disembark.
  * 1. Order dispatch. Order 0xF (Empirata `move-to`) ends (`0x4418`) when the goal's chart
  *    owner is the player, or the land pathfinder `1A9E:000C` can no longer reach it.
  *    Orders 0 / 0x10 (Empirata `none`, with or without `classicWander`) always end.
@@ -452,7 +453,7 @@ export function classicArmyActivation(
 ): ClassicArmyActivation {
   let g = game;
   let unit = g.units.find(u => u.id === unitId);
-  if (!unit || unit.kind !== 'army' || unit.aboard) return { game: g, step: null, wandered: false };
+  if (!unit || unit.kind !== 'army') return { game: g, step: null, wandered: false };
   classicForgetArmyRingSquare(g, faction, unit.position);
   let view = getPlayerViewShared(g, faction);
 

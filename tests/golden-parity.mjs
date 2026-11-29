@@ -73,8 +73,10 @@ export const GOLDEN = {
     // before contact. Continents uses 1299 fewer draws. Islands uses 4 fewer.
     // v0.7.29: a loaded transport ranks cities by sea path length. These
     // seeds keep the same hash and draw count.
-    continents: { hash: '9a7577120b48993d', draws: 10241 },
-    islands: { hash: 'd614440a21b9c264', draws: 1217 },
+    // v0.7.30: an embarked army runs the class-3 chain and can step ashore.
+    // Continents uses 1729 fewer draws. Islands uses 90 more.
+    continents: { hash: '9e938b10fe17116b', draws: 8512 },
+    islands: { hash: 'c75a4324cbd44afb', draws: 1307 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },
