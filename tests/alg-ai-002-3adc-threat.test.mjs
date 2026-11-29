@@ -149,6 +149,35 @@ test('Destroyer gate still outranks 0x3ADC on grade B', () => {
   assert.equal(chooseClassicCityProduction(game, 'red', city, 2), 'destroyer');
 });
 
+test('0x356A switches a long non-army build when a remembered army would finish first', () => {
+  const { game, city } = landCorridorGame();
+  city.production = 'fighter';
+  city.progress = 1;
+  city.firstCycle = true;
+  assert.equal(chooseClassicCityProduction(game, 'red', city, 1), 'army');
+});
+
+test('0x356A leaves a build that finishes before a fresh army, and leaves an army build', () => {
+  const late = landCorridorGame();
+  late.city.production = 'fighter';
+  late.city.progress = 7;
+  late.city.firstCycle = true;
+  assert.equal(chooseClassicCityProduction(late.game, 'red', late.city, 1), 'fighter');
+
+  const armyBuild = landCorridorGame();
+  armyBuild.city.production = 'army';
+  armyBuild.city.progress = 1;
+  armyBuild.city.firstCycle = true;
+  assert.equal(chooseClassicCityProduction(armyBuild.game, 'red', armyBuild.city, 1), 'army');
+
+  const empty = landCorridorGame();
+  empty.city.production = 'fighter';
+  empty.city.progress = 1;
+  empty.city.firstCycle = true;
+  empty.game.classicArmyRing = { red: Array(20).fill(null) };
+  assert.equal(chooseClassicCityProduction(empty.game, 'red', empty.city, 1), 'fighter');
+});
+
 test('Without path threat, transport-adjacent pressure prefers army on coastal 0x3B45 [D]', () => {
   const { game, city } = landCorridorGame({ blockApproach: true });
   const pick = chooseClassicCityProduction(game, 'red', city, 1);

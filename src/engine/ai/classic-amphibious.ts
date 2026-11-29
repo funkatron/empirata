@@ -125,8 +125,9 @@ export function classicTransportLandingChoice(
 /**
  * `1E46:08E3` [D]. True when a remembered army is within 14 of the city and
  * the land path to it is 1 through 15 steps. `0x1D92C` then skips the city.
+ * `0x356A` uses the same test to interrupt a longer build.
  */
-function classicRememberedArmyNearCity(game: Game, view: PlayerView, faction: FactionId, city: Coord): boolean {
+export function classicRememberedArmyNearCity(game: Game, view: PlayerView, faction: FactionId, city: Coord): boolean {
   const slots = game.classicArmyRing?.[faction];
   if (!slots) return false;
   for (const slot of slots) {
