@@ -12,14 +12,14 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.7.26):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
+**Product (v0.7.27):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
 
 **Live queue:** [Q31 multi-track handoff](../agents/q31-multi-track-handoff-2026-11-21.md) and [classic migration slices](../agents/classic-migration-slices.md). Do not reopen finished Q31 tracks:
 
 - **B (production):** ship-mix **#104** and own-unit inventory **#184** are on `main`.
 - **C (map / CI / docs):** coastline **#76** and **#95**, Actions Node 24 **#96**, and the performance baseline **#94** are on `main`. The workstream ledger date is refreshed in this documentation slice.
 
-**Done on main through v0.7.25:** escort station including the carrier `n=10` probe at `0x1D39F` (v0.7.13), the `0xDF58` crush-order trace, the DOSBox `0x4C52` byte run, and lab order paths. Three findings are closed: the 10-slot fighter list has no gameplay writer and stays empty; the `0x4C52` run did not activate a campaign save, and that is not remaining work; the boarding class-3 glyph test stays unmodelled because an embarked army is not activated.
+**Done on main through v0.7.25:** escort station including the carrier `n=10` probe at `0x1D39F` (v0.7.13), the `0xDF58` crush-order trace, the DOSBox `0x4C52` byte run, and lab order paths. Three findings are closed: the 10-slot fighter list has no gameplay writer and stays empty; the `0x4C52` run did not activate a campaign save, and that is not remaining work; v0.7.27 drops a boarding wait when a transport is on the army's square. An embarked army is still not activated.
 
 **UI:** Order paths in the lab are v0.7.25. The destinations control in computer vs computer stays in the spectator card.
 

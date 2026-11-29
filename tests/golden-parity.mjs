@@ -65,8 +65,12 @@ export const GOLDEN = {
     // v0.7.22: a failed land path toward a waiting transport takes the
     // 09C4 fallback step. Continents uses 1317 fewer draws. Islands uses
     // 128 more.
+    // v0.7.26: a full tank can fly to a remembered army. These seeds keep
+    // the same hash and draw count.
+    // v0.7.27: an army standing on a transport drops the boarding wait.
+    // Continents stays. Islands uses 151 fewer draws.
     continents: { hash: '5aaecc1b62d79fa7', draws: 11540 },
-    islands: { hash: '16e31a7186888adc', draws: 1372 },
+    islands: { hash: '1e9b8a0031ab7e68', draws: 1221 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

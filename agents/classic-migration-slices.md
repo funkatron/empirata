@@ -52,7 +52,7 @@ Closed with the tranche, not left as next work:
 
 - The 10-slot fighter list (`player*0x3C+0x78`) has no gameplay store. Empirata leaves it empty. v0.7.26 walks the 20-slot army ring when the full-tank draw is 0, and again when the carrier search misses.
 - The `0x4C52` DOSBox byte run is the evidence. A campaign save is not outstanding.
-- The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
+- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. An embarked army is still not activated.
 - iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work.
 
 **Policy:** patch semver (0.5.x) for shipped UI/behavior; **0.6.0** minor when classic became default (slice E). Further 0.6.x patches through 0.6.x classic expansion (F).

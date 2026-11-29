@@ -39,7 +39,7 @@ Closed findings, not open work:
 
 - The 10-slot fighter list at `player*0x3C+0x78` has no gameplay store. It stays empty. A full tank still draws `rand() % 3`. v0.7.26 walks the 20-slot army ring on remainder 0, and after a carrier miss.
 - `0x4C52` is closed by the DOSBox byte run. A campaign save was never activated, and that is not a remaining task.
-- The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
+- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. An embarked army is still not activated.
 
 ## Local traces vs cloud GUI
 
