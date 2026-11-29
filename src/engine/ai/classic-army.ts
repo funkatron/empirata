@@ -13,7 +13,7 @@
  *    d. wander order 0x10 (heading `0x4836` unless already wandering).
  * Sentry after a claim is `0x3E7C`: keep it only while the transport is still an own empty
  * type-3 on order 0xE; otherwise status 1 and this reissue runs again. The status-0 picker
- * `0x45E4` (army paths toward the ship) is not modelled.
+ * `0x45E4` steps toward the ship on the land chart and clears the order when that path fails.
  * 3. Picker: 0xF → one step along the land path [? tie-break of `0x4714`]; 0x10 → `0x4542`.
  * 4. Type step `0x1F376`: adjacent non-own city (`12C2:115F`), explore probe
  *    (`03BF:0C6E`), attack mask 0xF0 (`0x4A2A`), else legalize the picker direction (`0x4C52`).
@@ -234,7 +234,7 @@ function directionIndexToward(from: Coord, to: Coord): number {
  * empty transport that still has `classicBoardGoal` (the target table; `0x3D76` keeps 0xE).
  * Status 1 — the caller reissues — when the transport is gone, owned by someone else, loaded,
  * or no longer waiting. The chart class-3 test (army already on a transport glyph) is not
- * applied: embarked armies are not activated. The status-0 picker `0x45E4` is not modelled.
+ * applied: embarked armies are not activated. The status-0 picker is `0x45E4`.
  */
 export function classicBoardingSentryHolds(game: Game, army: Unit): boolean {
   const id = army.classicBoardClaim;
@@ -289,7 +289,7 @@ export function classicArmyBoardingClaim(
  * One classic army activation. `setOrder` writes the Empirata order for the DOS order the
  * activation ends with (0xF → `move-to`, 0x10 → `none` + `classicWander`).
  * `claimTransport` is `0x1F6AA` (`classicArmyBoardingClaim`): when it claims a transport the
- * army is on Sentry and takes no step; otherwise the army goes on to wander.
+ * army is on Sentry. A later activation paths toward that ship (`0x45E4`).
  */
 export function classicArmyActivation(
   game: Game,
@@ -311,6 +311,17 @@ export function classicArmyActivation(
     if (classicBoardingSentryHolds(g, unit)) {
       const ship = g.units.find(u => u.id === claimId);
       if (ship) ship.classicBoardGoal = { ...unit.position };
+      // `0x45E4` pushes the transport's square into `0x4714`. The army mask
+      // does not cross charted sea. Already there stays. A failed path sets
+      // the order byte to 0. `1E46:09C4` would then pick a fallback direction;
+      // this slice stands still on that failure and reissues next time.
+      let path: Coord | null | 'here' = null;
+      if (ship) path = classicLandPath2AD8(g, view, unit.position, ship.position);
+      if (path === 'here') return { game: g, step: null, wandered: false };
+      if (path) return { game: g, step: path, wandered: false };
+      g = setOrder(g, { kind: 'none' });
+      unit = g.units.find(u => u.id === unitId)!;
+      delete unit.classicBoardClaim;
       return { game: g, step: null, wandered: false };
     }
     g = setOrder(g, { kind: 'none' });

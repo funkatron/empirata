@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.20 — Classic armies walk toward the transport they are waiting for
+
+An army that has claimed a transport steps toward it across charted land. It stays put when it is already on that square. When the ship is on charted sea, or no land path reaches it, the army drops the wait and looks for other work next turn. The transport still sails to the army.
+
 ## Version 0.7.19 — Classic carriers leave a station that has no charted city nearby
 
 A carrier that has reached its station stays there while a city it has charted is within 6 squares. A city it has always owned does not count. When none are close enough, it leaves and looks for new work.
