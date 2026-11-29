@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRulesLab,makeCloseQuartersLab,nextRandom,getPlayerView,
+import {makeRulesLab,makeCloseQuartersLab,nextRandom15,getPlayerView,
   importSave,exportSave,moveUnit} from '../dist/engine/index.js';
 const unit=(g,id)=>g.units.find(u=>u.id===id);
 const neighbor=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
@@ -47,9 +47,10 @@ test('S-004 city assaults roll 50% chance and remove attacking army either way',
 test('S-005 both conquest outcomes are reachable through seeded rolls',()=>{
   const seeds=[];
   for(let seed=1;seed<20000&&seeds.length<2;seed++){
-    const {value}=nextRandom({seed,draws:0});
-    if(value<.5&&!seeds.some(x=>x.win))seeds.push({seed,win:true});
-    if(value>=.5&&!seeds.some(x=>!x.win))seeds.push({seed,win:false});
+    const {value}=nextRandom15({seed,draws:0});
+    const win=50>=value%100;
+    if(win&&!seeds.some(x=>x.win))seeds.push({seed,win:true});
+    if(!win&&!seeds.some(x=>!x.win))seeds.push({seed,win:false});
   }
   assert.equal(seeds.length,2);
   for(const {seed,win} of seeds){

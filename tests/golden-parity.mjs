@@ -77,12 +77,17 @@ export const GOLDEN = {
     // Continents uses 1729 fewer draws. Islands uses 90 more.
     // v0.7.31: a grade 2 ship checks neighbor masks before the probe.
     // These seeds stay on grade 1, so the hash and draw count are unchanged.
-    continents: { hash: '9e938b10fe17116b', draws: 8512 },
-    islands: { hash: 'c75a4324cbd44afb', draws: 1307 },
+    // v0.7.32: a city assault captures when combat efficiency is at least
+    // rand % 100, without the grade factor. Continents uses 11218 more
+    // draws. Islands uses 4 more.
+    continents: { hash: '35d2c875acfb41bf', draws: 19730 },
+    islands: { hash: '89058f453781270b', draws: 1311 },
   },
   modern: {
-    continents: { hash: 'f9e6126b9092f628', draws: 88 },
-    islands: { hash: '0013ed01ab048f73', draws: 29 },
+    // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
+    // Islands uses 7 fewer.
+    continents: { hash: 'cff49f935b8a8db3', draws: 90 },
+    islands: { hash: '2750939d6fecd19a', draws: 22 },
   },
 };
 
