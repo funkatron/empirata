@@ -52,7 +52,8 @@ Closed with the tranche, not left as next work:
 
 - The 10-slot fighter list (`player*0x3C+0x78`) has no gameplay store. Empirata leaves it empty. v0.7.26 walks the 20-slot army ring when the full-tank draw is 0, and again when the carrier search misses.
 - The `0x4C52` DOSBox byte run is the evidence. A campaign save is not outstanding.
-- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. An embarked army is still not activated.
+- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. v0.7.30 activates an army that is already aboard: open sea stays aboard, and a land step disembarks.
+- v0.7.28 runs the ship explore probe before contact. `0x1DF56` does not change that step. v0.7.29 ranks a loaded transport's city by sea path length. The stay-fuel subtract is recorded in ALG-010; a carrier square skips it, and an owned city still refuels.
 - iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work.
 
 **Policy:** patch semver (0.5.x) for shipped UI/behavior; **0.6.0** minor when classic became default (slice E). Further 0.6.x patches through 0.6.x classic expansion (F).
