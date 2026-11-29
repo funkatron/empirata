@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.25 — Order paths in the lab
+
+Selecting a unit draws its route. In the lab, Order paths on the map key also marks every visible destination, and it starts on. Computer vs computer keeps the selected route when that destinations box is off. Changing the selection drops the previous route immediately.
+
 ## Version 0.7.24 — Classic cities drop a long build when a remembered army is close
 
 A city that is already building something other than an army switches to an army when a remembered enemy army can reach it and a new army would be done first. A build that is closer to finished than a fresh army stays on its current unit. An army that is already in the factory stays there.
