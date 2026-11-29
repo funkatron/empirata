@@ -50,6 +50,9 @@ export const GOLDEN = {
     // v0.7.17: a loaded transport that misses both targets draws a wander
     // heading (`0x1D16C`) and then the order-3 tick. These seeds always
     // find a city or an uncharted cell first, so the hash and draw count stay.
+    // v0.7.18: a sighted enemy army is stored on the save. These seeds never
+    // sight one, so the hash and draw count stay. Modern games do not write
+    // the list.
     continents: { hash: '026a85106123cc2c', draws: 5271 },
     islands: { hash: '0e95bdf794a447f3', draws: 938 },
   },

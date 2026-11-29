@@ -41,6 +41,7 @@ import {
 } from './classic-amphibious.js';
 import { classicTacticalReissueOrder } from './classic-reissue.js';
 import { classicArmyActivation, classicArmyBoardingClaim } from './classic-army.js';
+import { classicForgetArmyRingSquare } from './classic-army-ring.js';
 import { classicResolveLegalDirection, classicRouteStep } from './classic-path.js';
 import { classicShipContactStep } from './classic-contact.js';
 import {
@@ -112,6 +113,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
     for (const unit of actives()) {
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
+      classicForgetArmyRingSquare(g, faction, fresh.position);
       const hadRandom = fresh.order.kind === 'random';
       const hadGoHome = fresh.order.kind === 'go-home';
       let restoreGoHome = hadGoHome;

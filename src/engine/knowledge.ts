@@ -1,3 +1,4 @@
+import { classicRememberArmyLocation } from './ai/classic-army-ring.js';
 import { classicRememberHuntSighting } from './ai/classic-hunt-memory.js';
 import { classicMarkForeignChart, classicSeedLegacyCityTally } from './ai/classic-tally.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
@@ -74,6 +75,7 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
       previousSightings.set(enemy.id,{id:enemy.id,kind:enemy.kind,owner:enemy.owner,
         position:{...enemy.position}, observedRound:game.round});
       classicRememberHuntSighting(game, faction, enemy.kind, enemy.position);
+      if(enemy.kind==='army') classicRememberArmyLocation(game, faction, enemy.position);
     }
   }
   for(const [id,sight] of previousSightings){

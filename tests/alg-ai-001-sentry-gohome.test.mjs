@@ -14,6 +14,7 @@ import {
 
 function sentryEncounter(kind = 'army', target = 'army') {
   const g = makeRulesLab();
+  g.aiPolicy = { kind: 'classic-dos', grade: 1 };
   const base = g.units[0];
   g.cities = [];
   g.tiles.fill('sea');

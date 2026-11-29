@@ -8,7 +8,7 @@
  *    Orders 0 / 0x10 (Empirata `none`, with or without `classicWander`) always end.
  * 2. Type reissue `0x1F238` (land branch), when the order ended:
  *    a. if `(turns[p] ^ unitIndex) & 1`: city task `0x1F454`;
- *    b. twenty-slot list `0x1F5F4` — not modelled (writers untraced) [?];
+ *    b. twenty-slot list `0x1F5F4` — first remembered enemy army within 12 with a land path;
  *    c. board a transport `0x1F6AA` — `classicArmyBoardingClaim`;
  *    d. wander order 0x10 (heading `0x4836` unless already wandering).
  * Sentry after a claim is `0x3E7C`: keep it only while the transport is still an own empty
@@ -22,6 +22,7 @@ import type { Coord, FactionId, Game, PlayerView, Unit, UnitOrder, UnitType } fr
 import { directions, index, playable } from '../world.js';
 import { nextRandom15 } from '../rng.js';
 import { getPlayerViewShared } from '../knowledge.js';
+import { classicForgetArmyRingSquare } from './classic-army-ring.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
 import {
   classicAddCityTally,
@@ -165,6 +166,24 @@ export function classicArmyCityTaskActive(game: Game, view: PlayerView, unit: Un
   return classicLandPath2AD8(game, view, unit.position, goal) !== null;
 }
 
+/**
+ * `0x1F5F4` [D]. The first ring slot within Chebyshev 12 whose land path is nonzero
+ * is the order-5 square. `1A9E:004C` is the path; this uses the chart land path.
+ */
+export function classicArmyRingDestination(game: Game, view: PlayerView, unit: Unit): Coord | null {
+  const slots = game.classicArmyRing?.[unit.owner];
+  if (!slots) return null;
+  for (const slot of slots) {
+    if (!slot) continue;
+    const distance = Math.max(Math.abs(unit.position.x - slot.x), Math.abs(unit.position.y - slot.y));
+    if (distance > 12) continue;
+    const path = classicLandPath2AD8(game, view, unit.position, slot);
+    if (path === null || path === 'here') continue;
+    return { x: slot.x, y: slot.y };
+  }
+  return null;
+}
+
 /** `12C2:115F`: first adjacent city glyph not owned by the player, scanning DOS 7 … 0. */
 export function classicAdjacentForeignCityStep(game: Game, view: PlayerView, unit: Unit): Coord | null {
   for (const dos of DOS_SCAN_7_TO_0) {
@@ -283,6 +302,7 @@ export function classicArmyActivation(
   let g = game;
   let unit = g.units.find(u => u.id === unitId);
   if (!unit || unit.kind !== 'army' || unit.aboard) return { game: g, step: null, wandered: false };
+  classicForgetArmyRingSquare(g, faction, unit.position);
   let view = getPlayerViewShared(g, faction);
 
   // `0x3E7C`: a claimed army stays on Sentry only while its transport is still waiting.
@@ -320,6 +340,15 @@ export function classicArmyActivation(
       g = task.game;
       if (task.destination) {
         goal = task.destination;
+        g = setOrder(g, { kind: 'move-to', destination: goal });
+        unit = g.units.find(u => u.id === unitId)!;
+        view = getPlayerViewShared(g, faction);
+      }
+    }
+    if (!goal) {
+      const remembered = classicArmyRingDestination(g, view, unit);
+      if (remembered) {
+        goal = remembered;
         g = setOrder(g, { kind: 'move-to', destination: goal });
         unit = g.units.find(u => u.id === unitId)!;
         view = getPlayerViewShared(g, faction);
