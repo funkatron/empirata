@@ -42,7 +42,7 @@ One caller, `0x3E2B`. Cities run from high index down. A city whose tally word `
 
 `0x4714` returns `0xFFFF` when the goal is the unit's own square `8AD8`. Otherwise it builds a per-player mask (army `8AD0 == 0` uses base `0x618`, fighter uses `0x67E`, another type uses `0x6E4` when flag `62FA` is 0 and `0x74A` otherwise) and calls `1A9E:014A`. A zero return sets the order byte to 0 and calls `1E46:09C4`. The direction word comes back in the local at `[bp-2]`.
 
-The army-sentry status-0 path is therefore "path to the claimed unit's square, and clear the order if that path fails." Empirata v0.7.20 steps along the land chart and clears the order when that path fails. The transport still sails to the army. `1E46:09C4`'s fallback direction is not in that slice.
+The army-sentry status-0 path is therefore "path to the claimed unit's square, and clear the order if that path fails." Empirata v0.7.20 steps along the land chart and clears the order when that path fails. The transport still sails to the army. Empirata v0.7.22 runs `1E46:09C4` on that failure.
 
 ## Picker `0x46FC` [D]
 

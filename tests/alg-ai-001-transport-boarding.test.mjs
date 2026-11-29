@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   classicArmyActivation,
   classicArmyBoardingClaim,
+  classicGoalFallbackStep,
   classicWaitingTransport,
   exportSave,
   importSave,
@@ -67,6 +68,50 @@ test('0x45E4 stays put on the ship square and drops the wait when the ship is ch
   assert.equal(dropped.step, null);
   assert.equal(dropped.game.units.find(u => u.id === 'a').order.kind, 'none');
   assert.equal(dropped.game.units.find(u => u.id === 'a').classicBoardClaim, undefined);
+  assert.equal(dropped.game.rng.draws, claimed.rng.draws);
+});
+
+test('1E46:09C4 steps onto the land square toward a charted-sea ship', () => {
+  const far = lab([{ position: { x: 10, y: 23 } }]);
+  far.tiles[23 * far.width + 10] = 'sea';
+  const claimed = classicArmyBoardingClaim(far, 'blue', far.units[0], set).game;
+  claimed.knowledge.blue.terrain[23 * far.width + 10] = 'sea';
+  const before = claimed.rng.draws;
+  const stepped = activate(claimed);
+  assert.deepEqual(stepped.step, { x: 10, y: 24 });
+  assert.equal(stepped.game.rng.draws, before);
+  assert.equal(stepped.game.units.find(u => u.id === 'a').order.kind, 'none');
+  assert.equal(stepped.game.units.find(u => u.id === 'a').classicBoardClaim, undefined);
+});
+
+test('1E46:09C4 rolls one coin when the straight step is charted sea', () => {
+  const blocked = lab([{ position: { x: 10, y: 22 } }]);
+  blocked.tiles[24 * blocked.width + 10] = 'sea';
+  blocked.tiles[22 * blocked.width + 10] = 'sea';
+  const claimed = classicArmyBoardingClaim(blocked, 'blue', blocked.units[0], set).game;
+  claimed.knowledge.blue.terrain[22 * blocked.width + 10] = 'sea';
+  const before = claimed.rng.draws;
+  const stepped = activate(claimed);
+  assert.equal(stepped.step.y, 24);
+  assert.ok(stepped.step.x === 9 || stepped.step.x === 11);
+  assert.equal(stepped.game.rng.draws, before + 1);
+  assert.equal(stepped.game.units.find(u => u.id === 'a').order.kind, 'none');
+});
+
+test('1E46:09C4 takes the longer axis when the quadrant step is blocked', () => {
+  const g = lab([{ position: { x: 13, y: 23 } }]);
+  g.tiles[24 * g.width + 11] = 'sea';
+  g.tiles[23 * g.width + 13] = 'sea';
+  g.tiles[25 * g.width + 11] = 'land';
+  const claimed = classicArmyBoardingClaim(g, 'blue', g.units[0], set).game;
+  claimed.knowledge.blue.terrain[23 * g.width + 13] = 'sea';
+  updateAllKnowledge(claimed);
+  const army = claimed.units.find(u => u.id === 'a');
+  const before = claimed.rng.draws;
+  const view = getPlayerView(claimed, 'blue');
+  const fallback = classicGoalFallbackStep(claimed, view, army, { x: 13, y: 23 }, 1);
+  assert.deepEqual(fallback.step, { x: 11, y: 25 });
+  assert.equal(fallback.game.rng.draws, before);
 });
 
 function claimedGame() {

@@ -62,8 +62,11 @@ export const GOLDEN = {
     // v0.7.21: an empty transport searches for an inland army city and
     // otherwise rolls a fresh heading every activation. Continents uses
     // 3907 more draws. Islands uses 159 fewer.
-    continents: { hash: '33ff9ddcb161c68f', draws: 12857 },
-    islands: { hash: '3afbefd663653681', draws: 1244 },
+    // v0.7.22: a failed land path toward a waiting transport takes the
+    // 09C4 fallback step. Continents uses 1317 fewer draws. Islands uses
+    // 128 more.
+    continents: { hash: '5aaecc1b62d79fa7', draws: 11540 },
+    islands: { hash: '16e31a7186888adc', draws: 1372 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },
