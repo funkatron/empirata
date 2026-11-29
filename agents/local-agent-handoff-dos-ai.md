@@ -1,6 +1,6 @@
-# Local agent handoff — DOS AI parity (post–v0.6.16 / Q31)
+# Local agent handoff — DOS AI parity (Q31 closed, v0.7.25)
 
-**`main`** through **v0.6.16** (#178) + Q30 traces (#177–#180) + observer **#181**.
+**`main`** is **v0.7.25** (order paths, #242) plus the 2026-11-29 ledger refresh (#243). The table below is the older movement and observer history. Q31 is closed.
 
 ## Done on `main` (movement + Q30 + observer)
 
@@ -24,16 +24,22 @@
 
 See **`agents/q28-post-q27-slices.md`**, **`agents/q29-i1-escort-station-ooda-plan.md`**, **`agents/q30-j1-escort-first-hit-ooda-plan.md`**.
 
-## Q31 (active — all tracks)
+## Q31 (closed 2026-11-29)
 
-**Master plan:** **`agents/q31-multi-track-handoff-2026-11-21.md`**
+**Master plan:** **`agents/q31-multi-track-handoff-2026-11-21.md`**. Row list: **`agents/classic-migration-slices.md`**.
 
 | Track | Focus |
 |-------|--------|
-| **A** | A1 done (v0.6.17 random window); J2 DOSBox `0x4C52`; J3 `0xDF58` trace |
-| **B** | **done** — ship-mix **#104**, inventory **#184** |
-| **C** | **done** except optional workstream refresh — coast **#76/#95**, CI **#96**, docs **#94** |
-| **D** | Observer path polish (human lab paths, cache invalidation, smoke) |
+| **A** | done — random window v0.6.17; `0x4C52` byte run; `0xDF58` re-checked |
+| **B** | done — ship-mix **#104**, inventory **#184** |
+| **C** | done — coast **#76/#95**, CI **#96**, docs **#94**, ledger refresh 2026-11-29 |
+| **D** | done — observer paths **v0.7.25**. iPad pan, pinch, and menu gestures were checked in use and work |
+
+Closed findings, not open work:
+
+- The 10-slot fighter list at `player*0x3C+0x78` has no gameplay store. It stays empty. A full tank still draws `rand() % 3`.
+- `0x4C52` is closed by the DOSBox byte run. A campaign save was never activated, and that is not a remaining task.
+- The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
 
 ## Local traces vs cloud GUI
 

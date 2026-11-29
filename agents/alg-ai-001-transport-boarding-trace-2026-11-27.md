@@ -64,7 +64,7 @@ Order 1 dispatch. `SI = 24A` (the transport index from `0x1F6AA`). Status **1** 
 
 On success, `24A[transport] = army location` and status is **0**. Status 1 is the type reissue (`0x4462` / `0x1F238`). Image `145cfaba…`, bytes at `0x3E7C`.
 
-Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `classicBoardClaim`. While the claim holds, the army stays on Sentry and the transport's goal is refreshed to the army square. Otherwise the claim is cleared and the army reissue runs in that activation. The class-3 test is not applied (embarked armies are not activated). The status-0 picker `0x45E4` (path toward `84E[ship]`, and `0x4714` clears the order if that path fails) is not modelled: the transport still sails to the army.
+Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `classicBoardClaim`. While the claim holds, the army stays on Sentry and the transport's goal is refreshed to the army square. Otherwise the claim is cleared and the army reissue runs in that activation. Closed 2026-11-29: the class-3 test stays unmodelled, because an embarked army is not activated. The status-0 picker `0x45E4` is modelled as of v0.7.20: the army steps along the land chart toward the ship, and the order clears when that path fails. v0.7.22 then takes the `1E46:09C4` fallback step. The transport still sails to the army.
 
 ## First foreign city `0x1E901` [D] (2026-11-28)
 
@@ -72,5 +72,8 @@ The chart routine (entry `0x1E901`; `0x1E930` is inside it) returns immediately 
 
 Empirata: `classicSailOrder` records 3 / `0xB` / `0xD` on the loaded transport's Move To. v0.7.16 stores the tally. Orders 3 and `0xD` within 10 squares become None only while that word is 0, and the word then becomes 1. Capture stores 0 for the capturer, so the next foreign sight resets again.
 
-## Still [?]
-Path length instead of Chebyshev distance. `0x1D92C` (empty transport, order `0xE`) and the status-0 sentry picker `0x45E4` are [D] as of 2026-11-29 and are not in the engine (`agents/alg-ai-001-remaining-traces-2026-11-29.md`). The order-3 heading is v0.7.17: a loaded transport that misses both targets stores sail order 3 and a `03BF:0C46` heading, and a later miss does not roll again. The grade-2 cap is [D] as of v0.7.16 (`0x1F516` for armies, `0x1DA8C` / `0x1DBA1` for transports).
+## Remaining [?]
+
+Path length instead of Chebyshev distance is still open.
+
+`0x1D92C` (empty transport, order `0xE`) is in the engine as of v0.7.21, and the status-0 sentry picker `0x45E4` is in the engine as of v0.7.20. Both are [D]. The order-3 heading is v0.7.17: a loaded transport that misses both targets stores sail order 3 and a `03BF:0C46` heading, and a later miss does not roll again. The grade-2 cap is [D] as of v0.7.16 (`0x1F516` for armies, `0x1DA8C` / `0x1DBA1` for transports).
