@@ -142,6 +142,31 @@ test('order 8, a carrier with 180C still -1, and a transport on 0xB skip the pro
   assert.deepEqual(sailing.step, planned);
 });
 
+test('grade 2 attacks before the uncharted probe, and a miss still probes once', () => {
+  const planned = { x: 41, y: 30 };
+  const threatened = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } });
+  threatened.knowledge.blue.terrain[28 * threatened.width + 42] = null;
+  const attack = classicShipContactStep(threatened, getPlayerView(threatened, 'blue'), threatened.units[0], 2, planned);
+  assert.deepEqual(attack.step, { x: 41, y: 31 });
+  assert.equal(attack.game.rng.draws, threatened.rng.draws);
+
+  const clear = shipGame('destroyer', { kind: 'army', position: { x: 44, y: 30 } });
+  clear.knowledge.blue.terrain[28 * clear.width + 42] = null;
+  const probed = classicShipContactStep(clear, getPlayerView(clear, 'blue'), clear.units[0], 2, planned);
+  assert.deepEqual(probed.step, { x: 41, y: 29 });
+  assert.equal(probed.game.rng.draws, clear.rng.draws);
+});
+
+test('a grade 2 transport on order 0xE keeps its heading when the masks miss', () => {
+  const g = shipGame('transport', { kind: 'transport', position: { x: 39, y: 30 } });
+  g.units[0].classicSailOrder = 0xe;
+  g.knowledge.blue.terrain[28 * g.width + 42] = null;
+  const planned = { x: 41, y: 30 };
+  const stayed = classicShipContactStep(g, getPlayerView(g, 'blue'), g.units[0], 2, planned);
+  assert.deepEqual(stayed.step, planned);
+  assert.equal(stayed.game.rng.draws, g.rng.draws);
+});
+
 test('a classic destroyer leaves its move-to to attack an adjacent transport', () => {
   const g = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } });
   g.aiPolicy = { kind: 'classic-dos', grade: 1 };

@@ -120,11 +120,40 @@ function classicShipExploreStep(
 }
 
 /**
+ * One `0x4A2A` pair. An attack hit replaces the step. A turn-away hit adds
+ * `rand % 3 + 3` and legalizes. `hit` is false when neither mask matches.
+ */
+function classicContactMaskPair(
+  game: Game,
+  view: PlayerView,
+  ship: Unit,
+  grade: DosComputerGrade,
+  planned: Coord,
+  skipAttack: boolean,
+): { game: Game; step: Coord | null; hit: boolean } {
+  const masks = SHIP_MASKS[ship.kind];
+  if (!masks) return { game, step: planned, hit: false };
+  if (!skipAttack) {
+    const attack = firstMaskHit(game, view, ship, masks.attack);
+    if (attack) return { game, step: attack.pos, hit: true };
+  }
+  const flee = firstMaskHit(game, view, ship, masks.flee);
+  if (!flee) return { game, step: planned, hit: false };
+  const draw = nextRandom15(game.rng);
+  const dos = (flee.dos + (draw.value % 3) + 3) & 7;
+  const engine = CLASSIC_DOS_DIRECTION_ORDER[dos]!;
+  const next = { ...game, rng: draw.next };
+  const turned = classicResolveLegalDirection(next, ship, engine, grade);
+  return { game: next, step: turned.step, hit: true };
+}
+
+/**
  * Ship type-step contact `0x1D50E` [D].
- * Grade 1 (`62F4` = 0) uses the late pair: an attack hit replaces the step; a turn-away hit
- * sets the direction to that neighbor, then adds `rand % 3 + 3` and legalizes (`0x4C52`).
- * Grade 2 uses the early pair and skips the attack call when the order is 8 (go-home).
- * `0x485E` runs first and, on a hit, returns that step before either mask pair.
+ * Grade 1 (`62F4` = 0) skips the early pair. `0x485E` runs, and a hit returns
+ * that step. A miss uses the late pair.
+ * Grade 2 runs the early pair first and skips the attack call when the order
+ * is 8 (go-home). A hit returns before the probe. A miss still probes, except
+ * a transport on order `0xE`, and the late pair does not run.
  * `0x1DF56` is called from here only when the order is not `0xE`, and the body
  * returns at once unless the order is `0xE`, so the call does not change the step.
  */
@@ -137,20 +166,19 @@ export function classicShipContactStep(
 ): { game: Game; step: Coord | null } {
   const masks = SHIP_MASKS[ship.kind];
   if (!masks) return { game, step: planned };
+  const grade2 = dosAiModeFlags(grade)[6] === 1;
+  if (grade2) {
+    const early = classicContactMaskPair(game, view, ship, grade, planned, ship.order.kind === 'go-home');
+    if (early.hit) return { game: early.game, step: early.step };
+    if (ship.kind === 'transport' && ship.classicSailOrder === 0xe) {
+      return { game: early.game, step: planned };
+    }
+    const explored = classicShipExploreStep(early.game, view, ship, grade, planned);
+    if (explored) return { game: early.game, step: explored };
+    return { game: early.game, step: planned };
+  }
   const explored = classicShipExploreStep(game, view, ship, grade, planned);
   if (explored) return { game, step: explored };
-  const grade2 = dosAiModeFlags(grade)[6] === 1;
-  const repairing = ship.order.kind === 'go-home';
-  if (!grade2 || !repairing) {
-    const attack = firstMaskHit(game, view, ship, masks.attack);
-    if (attack) return { game, step: attack.pos };
-  }
-  const flee = firstMaskHit(game, view, ship, masks.flee);
-  if (!flee) return { game, step: planned };
-  const draw = nextRandom15(game.rng);
-  const dos = (flee.dos + (draw.value % 3) + 3) & 7;
-  const engine = CLASSIC_DOS_DIRECTION_ORDER[dos]!;
-  const next = { ...game, rng: draw.next };
-  const turned = classicResolveLegalDirection(next, ship, engine, grade);
-  return { game: next, step: turned.step };
+  const late = classicContactMaskPair(game, view, ship, grade, planned, false);
+  return { game: late.game, step: late.step };
 }
