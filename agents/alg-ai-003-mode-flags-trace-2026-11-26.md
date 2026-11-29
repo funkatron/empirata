@@ -33,7 +33,7 @@ Grade 1 → all 0. Grade 2 → all 1.
 |---|---|---|---|
 | 0 | `62E8` | `0x35C5`, `0x361A`, `0x36D1`, `0x3756` (`0x30EB`) | Production/inventory branches (ALG-AI-002 already uses this) |
 | 1 | `62EA` | `0x3DB4` (`0x3BFC`); `0x1F8DA` (`0x1F7B8`) | Production branch when `8ADA ≠ 5`; fighter tasking calls `0x1FB92(unit, 1)` only when set |
-| 2 | `62EC` | `0x1F887` (`0x1F7B8`); `0x1FD60` (`0x1FB92`) | Fighter tasking: a branch taken only when the unit's order byte `14E6[u] == 3`; in `0x1FB92`, distance padding `d += (d − 1)/5 + 1` |
+| 2 | `62EC` | `0x1F887` (`0x1F7B8`); `0x1FD60` (`0x1FB92`) | Fighter tasking: a branch taken only when the unit's order byte `14E6[u] == 3`. In the `0x1FB92` search, distance padding `d += (d − 1)/5 + 1` only when this flag is set. The already-homed path always pads |
 | 3 | `62EE` | `0x4283` (order `0xD` dispatch `0x424A`) | When set and `8AD0 ≥ 4`: a `rand() % 10` test |
 | 4 | `62F0` | `0x3A27`, `0x3A9C` (`0x39A9` ship mix) | When set: `E06[8AC2] = 7` (ALG-AI-002) |
 | 5 | `62F2` | `0x4224` (order `0xC` dispatch `0x421E`); `0x1D231` (`0x1D1A6`) | 0 → order `0xC` status 1 (reissue every activation), **and** `0x1D1A6` calls `0x1DD44` (attach escort to a transport). Set → keep escort until the target dies; no `0x1DD44` call here |
