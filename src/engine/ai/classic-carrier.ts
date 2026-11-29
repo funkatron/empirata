@@ -10,9 +10,8 @@ import { index, playable } from '../world.js';
 export const CLASSIC_CARRIER_STATION_RADIUS = 10;
 
 /**
- * DOS `180C`. Absent means the spawn value `-1`: no fighter has stored this
- * carrier, and the carrier's count has not been incremented. Homing is not
- * implemented, so nothing in this pass writes another value.
+ * DOS `180C` on a carrier. Absent means the spawn value `-1`.
+ * A homed fighter increments it (`-1` becomes `0`).
  */
 export function classicCarrierLink(unit: Unit): number {
   if (unit.classicCarrierLink === undefined) return -1;

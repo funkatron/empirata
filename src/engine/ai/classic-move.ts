@@ -219,17 +219,16 @@ export function classicCityArmyExploreProbe(game: Game, unit: Unit, grade: DosCo
  * `undefined` with no draw. Otherwise draw `rand()`; on `% 16 == 0` step the heading
  * one ring place by the unit parity (`8ADC`). Picker `0x45A2` then legalizes it.
  * Fighters: `0x3F64` skips `0x3F0C` (no draw) when fuel is at or below the threshold
- * (14 when `180C >= 0`, else 10). Empirata uses the same threshold as
- * `classicFighterMoveToExhausted` (10 when not aboard) and keeps the heading; what the
- * DOS fighter reissue then writes is untraced [?].
+ * (14 when `180C >= 0`, else 10) and keeps the heading.
  */
 export function classicOrder3RandomTick(
   game: Game,
   unit: Unit,
   heading: number,
 ): { game: Game; directionIndex: number | undefined } {
-  if (unit.kind === 'fighter' && !unit.aboard && (unit.fuel ?? 0) <= 10) {
-    return { game, directionIndex: heading };
+  if (unit.kind === 'fighter' && !unit.aboard) {
+    const threshold = unit.classicHomeCarrierId ? 14 : 10;
+    if ((unit.fuel ?? 0) <= threshold) return { game, directionIndex: heading };
   }
   const d = directions[heading]!;
   if (!playable(game, { x: unit.position.x + d.x, y: unit.position.y + d.y })) {

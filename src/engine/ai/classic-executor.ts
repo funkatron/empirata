@@ -17,6 +17,13 @@ import {
   classicStationChartKeepsGoing,
 } from './classic-carrier.js';
 import {
+  classicFighterEnteringOrder,
+  classicFighterHandledThisActivation,
+  classicFighterOrder6Holds,
+  classicFighterOrder7Holds,
+  classicFighterTask,
+} from './classic-fighter.js';
+import {
   classicHomeRepairStep,
   classicNearestRepairCity,
   classicIdleNoneStep,
@@ -110,6 +117,9 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       let huntDestination: Coord | null = null;
       let stationDestination: Coord | null = null;
       let carrierHeld = false;
+      let fighterHandled = false;
+      let homeCarrierId: string | null = null;
+      let fighterCityDestination: Coord | null = null;
       let restoreEscortTarget: string | null = null;
       const cargo = embarkedCargoCount(g, unit.id);
       const grade = policy.grade;
@@ -239,6 +249,66 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             step = escort.step;
           }
           else if (!escortSettled && moving?.order.kind === 'patrol') step = classicPatrolStep(g, moving, grade);
+          else if (!escortSettled && classicFighterHandledThisActivation(g, current)) {
+            // `0x3F9A` / `0x1F7B8`: keep order 6 while the carrier is in fuel range,
+            // else task. Order 7 holds while the city is still inside the fuel.
+            fighterHandled = true;
+            hadMoveTo = false;
+            moveToDestination = null;
+            const standingHome = Boolean(
+              current.classicHomeCarrierId
+              && current.order.kind === 'move-to'
+              && !current.classicFighterCityOrder
+              && classicFighterOrder6Holds(g, current),
+            );
+            const standingCity = Boolean(
+              current.classicFighterCityOrder
+              && current.order.kind === 'move-to'
+              && classicFighterOrder7Holds(current),
+            );
+            if (standingHome && current.classicHomeCarrierId) {
+              const carrierId = current.classicHomeCarrierId;
+              const carrier = g.units.find(u => u.id === carrierId);
+              if (carrier) {
+                const destination = { x: carrier.position.x, y: carrier.position.y };
+                g = ops.setOrder(g, unit.id, { kind: 'move-to', destination }, true);
+                const live = g.units.find(u => u.id === unit.id);
+                if (live) step = classicRouteStep(g, live, destination, grade, true);
+                homeCarrierId = carrierId;
+              }
+            } else if (standingCity && current.order.kind === 'move-to') {
+              const destination = { x: current.order.destination.x, y: current.order.destination.y };
+              const live = g.units.find(u => u.id === unit.id);
+              if (live) step = classicRouteStep(g, live, destination, grade);
+              fighterCityDestination = destination;
+            } else {
+              const task = classicFighterTask(g, current, grade, classicFighterEnteringOrder(current));
+              g = task.game;
+              const live = g.units.find(u => u.id === unit.id);
+              if (live) delete live.classicWander;
+              if (task.kind === 'home') {
+                if (live) {
+                  delete live.classicFighterCityOrder;
+                  live.classicHomeCarrierId = task.carrierId;
+                }
+                g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: task.destination }, true);
+                const sailing = g.units.find(u => u.id === unit.id);
+                if (sailing) step = classicRouteStep(g, sailing, task.destination, grade, true);
+                homeCarrierId = task.carrierId;
+              } else if (task.kind === 'city') {
+                if (live) live.classicFighterCityOrder = true;
+                g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: task.destination }, true);
+                const sailing = g.units.find(u => u.id === unit.id);
+                if (sailing) step = classicRouteStep(g, sailing, task.destination, grade);
+                fighterCityDestination = { x: task.destination.x, y: task.destination.y };
+              } else {
+                const idle = classicIdleNoneStep(g, current, grade);
+                g = idle.game;
+                step = idle.step;
+                wandered = idle.wandered;
+              }
+            }
+          }
           else if (!escortSettled && current.kind === 'army') {
             // ALG-AI-001 army activation: dispatch, reissue `0x1F238`, picker, type step `0x1F376`.
             const army = classicArmyActivation(
@@ -322,7 +392,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             }
           } else if (!escortSettled && moving) step = classicMoveToStep(g, moving, ops.routeStep, grade);
         }
-        if (!step && !armyHandled && !carrierHeld) {
+        if (!step && !armyHandled && !carrierHeld && !fighterHandled) {
           if (current.order.kind === 'random') {
             const rotated = classicRandomOrderTick(g, current);
             g = rotated.game;
@@ -414,6 +484,36 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: moveToDestination }, true);
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
+      }
+      if (homeCarrierId) {
+        const sailor = g.units.find(u => u.id === unit.id);
+        const carrier = sailor ? g.units.find(u => u.id === homeCarrierId && !u.aboard) : undefined;
+        if (sailor && !sailor.aboard && carrier) {
+          const destination = { x: carrier.position.x, y: carrier.position.y };
+          const away = Math.max(
+            Math.abs(destination.x - sailor.position.x),
+            Math.abs(destination.y - sailor.position.y),
+          );
+          if (away >= 1 && away <= (sailor.fuel ?? 0)) {
+            g = ops.setOrder(g, unit.id, { kind: 'move-to', destination }, true);
+            const homed = g.units.find(u => u.id === unit.id);
+            if (homed) homed.classicHomeCarrierId = homeCarrierId;
+          }
+        }
+      }
+      if (fighterCityDestination) {
+        const sailor = g.units.find(u => u.id === unit.id);
+        if (sailor && !sailor.aboard) {
+          const away = Math.max(
+            Math.abs(fighterCityDestination.x - sailor.position.x),
+            Math.abs(fighterCityDestination.y - sailor.position.y),
+          );
+          if (away >= 1 && away <= (sailor.fuel ?? 0)) {
+            g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: fighterCityDestination }, true);
+            const heading = g.units.find(u => u.id === unit.id);
+            if (heading) heading.classicFighterCityOrder = true;
+          }
+        }
       }
       if (stationDestination) {
         const sailor = g.units.find(u => u.id === unit.id);

@@ -35,11 +35,19 @@ export type Unit = {
    */
   classicEscortTally?: number;
   /**
-   * DOS `180C`. Absent is the spawn value `-1`. A homed fighter would store
-   * its carrier's index here and increment the carrier's word. Nothing writes
-   * it yet.
+   * DOS `180C` on a carrier: the homed-fighter count. Absent is the spawn
+   * value `-1`. The first home stores `0`. A fighter does not use this field.
    */
   classicCarrierLink?: number;
+  /**
+   * DOS `180C` on a fighter: the carrier it is homed to (order 6, `24A`).
+   * Absent means the word is still `-1`.
+   */
+  classicHomeCarrierId?: string;
+  /**
+   * DOS order 7 from `0x1FA10`: Move To an own city, and the home was cleared.
+   */
+  classicFighterCityOrder?: true;
   /**
    * DOS order `0xA`. The Move To becomes Sentry on arrival (`0x4152`).
    * The flag stays on that hold so `0x3D76` does not clear it. Grade 2
