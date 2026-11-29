@@ -38,6 +38,14 @@ import {
   classicWanderHeadingRoll,
 } from './classic-order-tick.js';
 
+/**
+ * `1E46:09C4` quadrant table at `DS:0x530a`. Index is `xCode * 3 + yCode`.
+ * xCode is 2 when the goal is east, 1 when it shares x, 0 when it is west.
+ * yCode is 2 when the goal is south, 1 when it shares y, 0 when it is north.
+ * DOS indices: 0 E, 1 NE, 2 N, 3 NW, 4 W, 5 SW, 6 S, 7 SE. `-1` is no step.
+ */
+const GOAL_QUADRANT_DIRECTION: ReadonlyArray<number> = Object.freeze([3, 4, 5, 2, -1, 6, 1, 0, 7]);
+
 /** DOS directions are scanned 7 … 0 (SE, S, SW, W, NW, N, NE, E) by `115F` and `0x4A2A`. */
 const DOS_SCAN_7_TO_0: ReadonlyArray<number> = Object.freeze([7, 6, 5, 4, 3, 2, 1, 0]);
 /** `0x485E` probe order (DOS indices). */
@@ -317,6 +325,86 @@ export function classicArmyBoardingClaim(
   return { game: g, claimed: false };
 }
 
+function axisCode(goal: number, from: number): number {
+  if (goal > from) return 2;
+  if (goal === from) return 1;
+  return 0;
+}
+
+function dosNeighbor(
+  game: Game,
+  view: PlayerView,
+  unit: Unit,
+  grade: DosComputerGrade,
+  dos: number,
+): Coord | null {
+  if (dos < 0 || dos > 7) return null;
+  const engine = CLASSIC_DOS_DIRECTION_ORDER[dos];
+  if (engine === undefined) return null;
+  const delta = directions[engine];
+  if (!delta) return null;
+  const pos = { x: unit.position.x + delta.x, y: unit.position.y + delta.y };
+  if (!playable(game, pos)) return null;
+  if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) return null;
+  return pos;
+}
+
+/**
+ * `1E46:09C4` [D]. Called when `0x4714` cannot path to the goal. The first
+ * try is the quadrant toward that square. A blocked try on one axis rolls
+ * `rand() % 2` and probes the two neighboring compass points. A blocked try
+ * with both axes open probes the longer axis, then one derived heading.
+ * `12C2:099C` is the chart step. Its foreign-glyph side effect (`637a`) is
+ * not copied here: a blocked sea tile keeps searching.
+ */
+export function classicGoalFallbackStep(
+  game: Game,
+  view: PlayerView,
+  unit: Unit,
+  goal: Coord,
+  grade: DosComputerGrade,
+): { game: Game; step: Coord | null } {
+  const from = unit.position;
+  const xCode = axisCode(goal.x, from.x);
+  const yCode = axisCode(goal.y, from.y);
+  const primary = GOAL_QUADRANT_DIRECTION[xCode * 3 + yCode] ?? -1;
+  const primaryStep = dosNeighbor(game, view, unit, grade, primary);
+  if (primaryStep) return { game, step: primaryStep };
+  const dx = Math.abs(goal.x - from.x);
+  const dy = Math.abs(goal.y - from.y);
+  if (dx === dy) return { game, step: null };
+  const reach = dx > dy ? dx : dy;
+  if (reach === 1) return { game, step: null };
+  if (dx === 0 || dy === 0) {
+    const draw = nextRandom15(game.rng);
+    const cursor: Game = { ...game, rng: draw.next };
+    let sign = -1;
+    if (draw.value % 2 === 0) sign = 1;
+    const toward = dosNeighbor(cursor, view, unit, grade, (primary + sign) & 7);
+    if (toward) return { game: cursor, step: toward };
+    const other = dosNeighbor(cursor, view, unit, grade, (primary - sign) & 7);
+    if (other) return { game: cursor, step: other };
+    return { game: cursor, step: null };
+  }
+  let candidate = -1;
+  if (dy > dx) {
+    if (yCode === 0) candidate = 2;
+    if (yCode === 2) candidate = 6;
+  } else if (xCode === 0) {
+    candidate = 4;
+  } else if (xCode === 2) {
+    candidate = 0;
+  }
+  const along = dosNeighbor(game, view, unit, grade, candidate);
+  if (along) return { game, step: along };
+  const gap = dx > dy ? dx - dy : dy - dx;
+  if (gap <= 1) return { game, step: null };
+  const turned = ((candidate << 1) - primary) & 7;
+  const aside = dosNeighbor(game, view, unit, grade, turned);
+  if (aside) return { game, step: aside };
+  return { game, step: null };
+}
+
 /**
  * One classic army activation. `setOrder` writes the Empirata order for the DOS order the
  * activation ends with (0xF → `move-to`, 0x10 → `none` + `classicWander`).
@@ -345,8 +433,7 @@ export function classicArmyActivation(
       if (ship) ship.classicBoardGoal = { ...unit.position };
       // `0x45E4` pushes the transport's square into `0x4714`. The army mask
       // does not cross charted sea. Already there stays. A failed path sets
-      // the order byte to 0. `1E46:09C4` would then pick a fallback direction;
-      // this slice stands still on that failure and reissues next time.
+      // the order byte to 0 and `1E46:09C4` picks a fallback step.
       let path: Coord | null | 'here' = null;
       if (ship) path = classicLandPath2AD8(g, view, unit.position, ship.position);
       if (path === 'here') return { game: g, step: null, wandered: false };
@@ -354,7 +441,9 @@ export function classicArmyActivation(
       g = setOrder(g, { kind: 'none' });
       unit = g.units.find(u => u.id === unitId)!;
       delete unit.classicBoardClaim;
-      return { game: g, step: null, wandered: false };
+      if (!ship) return { game: g, step: null, wandered: false };
+      const fallback = classicGoalFallbackStep(g, view, unit, ship.position, grade);
+      return { game: fallback.game, step: fallback.step, wandered: false };
     }
     g = setOrder(g, { kind: 'none' });
     unit = g.units.find(u => u.id === unitId)!;

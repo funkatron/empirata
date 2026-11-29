@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.22 — Classic armies step around a ship they cannot walk to
+
+When the land path to a waiting transport fails, the army still takes one step toward that ship if the chart allows it. A straight step onto charted sea tries the two neighboring compass points, and that try uses one random draw. An adjacent ship on charted sea still leaves the army where it is. The wait is dropped either way, and the transport still sails to the army.
+
 ## Version 0.7.21 — Classic empty transports look for an inland army city
 
 An empty transport searches its own cities that are building armies and have no charted sea beside them. It sails to the closest one it can reach, unless a remembered enemy army is already close to that city. When none qualify, it picks a new wander heading every turn.
