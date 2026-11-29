@@ -1,6 +1,6 @@
-# Local agent handoff — DOS AI parity (Q31 closed, v0.7.25)
+# Local agent handoff — DOS AI parity (Q31 closed, v0.7.30)
 
-**`main`** is **v0.7.25** (order paths, #242) plus the 2026-11-29 ledger refresh (#243). The table below is the older movement and observer history. Q31 is closed.
+The engine through **v0.7.30** is the ship explore probe, the sealift path length, and embarked-army activation. The table below is the older movement and observer history. Q31 is closed.
 
 ## Done on `main` (movement + Q30 + observer)
 
@@ -39,7 +39,10 @@ Closed findings, not open work:
 
 - The 10-slot fighter list at `player*0x3C+0x78` has no gameplay store. It stays empty. A full tank still draws `rand() % 3`. v0.7.26 walks the 20-slot army ring on remainder 0, and after a carrier miss.
 - `0x4C52` is closed by the DOSBox byte run. A campaign save was never activated, and that is not a remaining task.
-- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. An embarked army is still not activated.
+- The boarding class-3 glyph test is v0.7.27. A transport on the army's square drops the wait. v0.7.30 activates an army that is already aboard: open sea stays aboard, and a land step disembarks.
+- `0x1DF56` is called from `0x1D50E` only when the order is not `0xE`, and the body returns unless the order is `0xE`. It does not change the ship step. v0.7.28 runs the `0x485E` probe before the contact masks.
+- `0xDA38` stores sea path length minus 1 (v0.7.29). Chebyshev is only the gate that must be strictly under that best.
+- `0x18BFF` subtracts `(move points − 1)` on a stay when the chart glyph class is not 6. Class 6 skips it. `settleFighterLoiter` already covers the airborne case. An owned city still refuels.
 
 ## Local traces vs cloud GUI
 
