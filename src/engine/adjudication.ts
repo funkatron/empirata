@@ -12,6 +12,8 @@ import {STATS, movementAllowance} from './units.js';
 import {resolveCargoOverload} from './cargo-overload.js';
 import {playable, terrainAt, cityAt, equal, isCoastal} from './world.js';
 import {updateAllKnowledge} from './knowledge.js';
+import {classicClearCityTally} from './ai/classic-tally.js';
+import {isClassicDosPolicy, resolveAiPolicy} from './ai/policy.js';
 
 export type HitBy = 'attacker' | 'defender';
 export type CombatRecord = {attackerId:string; defenderId:string; hits:HitBy[]};
@@ -128,6 +130,8 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
     }
     removeUnitAndCargo(g,army.id); // Victorious army becomes an immobile city garrison
     city.owner=army.owner;
+    // `0x19809`: the capturer's tally word for this city goes back to 0.
+    if(isClassicDosPolicy(resolveAiPolicy(g))) classicClearCityTally(g, army.owner, city.id);
     // Captured-city production transfer/initialization timing needs executable verification.
     // The lab leaves the city's factory unassigned instead of copying enemy production.
     city.production=null;city.progress=0;city.firstCycle=true;

@@ -32,7 +32,7 @@ Orders 0, 0x10 and 0x11 dispatch to status 1 (`0x3E00`), so a wandering army re-
 
 ## 2. City task `0x1F454` [D]
 
-`start = rand() % 6384` (city count); visit every city once, wrapping. Skip when `0x51A[p][city] == 0` (unknown). Grade 1 (`62F6 == 0`): Chebyshev ≤ **12** (`0x1F59C`) and `1A9E:000C(armyLoc, cityLoc) ≠ 0` → order **0xF**, `24A = cityLoc`, return 1. Grade 2: ≤ 20 plus the per-city cap `(120 − 6368[p]) / 10` and the `91B2` write [staged].
+`start = rand() % 6384` (city count); visit every city once, wrapping. Skip when `0x51A[p][city] == 0` (unknown). Grade 1 (`62F6 == 0`): Chebyshev ≤ **12** (`0x1F59C`) and `1A9E:000C(armyLoc, cityLoc) ≠ 0` → order **0xF**, `24A = cityLoc`, return 1. Grade 2: ≤ 20, and the tally must be strictly under `(120 − 6368[p]) / 10` (`0x1F516`, `cwd; idiv 10`, `jl`). A hit stores the city at `91B2` and increments the tally (`0x1F55C`) before writing order `0xF`. Empirata v0.7.16 applies that cap and the increment. It does not keep `91B2` as a second fallback word: the accept path already writes the order.
 
 `1A9E:000C` uses table `DS:2AD8`: the goal itself must pass, so only a **neutral** city can be a goal (player cities, own included, are blocked).
 
