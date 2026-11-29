@@ -8,18 +8,20 @@
 
 **Migration:** (1) reconcile recovered ALG claims with actual engine/tests, since the ruleset mapping table contains stale pre-implementation statuses; (2) add a game-level policy/difficulty setting and original grade parameters with save/replay coverage; (3) implement classic production and movement in bounded deterministic steps; (4) make Classic DOS the default once the minimum classic policy is usable and visibly distinguish incomplete features until then. Keep both factions symmetrical and verify CI/Copilot before merge. No merge or deployment without authorization.
 
-## Current status (2026-11-23)
+## Current status (2026-11-29)
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.6.18):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
+**Product (v0.7.24 on main, v0.7.25 path UI beside it):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
 
 **Live queue:** [Q31 multi-track handoff](../agents/q31-multi-track-handoff-2026-11-21.md) and [classic migration slices](../agents/classic-migration-slices.md). Do not reopen finished Q31 tracks:
 
 - **B (production):** ship-mix **#104** and own-unit inventory **#184** are on `main`.
-- **C (map / CI / docs):** coastline **#76** and **#95**, Actions Node 24 **#96**, and the performance baseline **#94** are on `main`.
+- **C (map / CI / docs):** coastline **#76** and **#95**, Actions Node 24 **#96**, and the performance baseline **#94** are on `main`. The workstream ledger date is refreshed in this documentation slice.
 
-**Next:** Track **A** classic parity. **A1** is on `main` as v0.6.17: `1D09:03C2` draws `rand()` twice per probe inside a `(2n+1)²` window (`n=3`). Still open: DOSBox `0x4C52` rim evidence (**A2**), the `0xDF58` static trace (**A3**), and the separate `n=10` reissue caller at `0x1D39F` (not escort). Track **D** (observer path polish) can run beside those. Optional **C4** is a `WORKSTREAM_STATUS.md` date refresh only.
+**Done on main through v0.7.24:** escort station including the carrier `n=10` probe at `0x1D39F` (v0.7.13), the `0xDF58` crush-order trace, and the DOSBox `0x4C52` byte run. The 10-slot fighter table still has no gameplay writer. A live Empire save was not activated for that DOSBox run.
+
+**UI:** Order paths in the lab are v0.7.25. The destinations control in computer vs computer stays in the spectator card.
 
 **Engine queue (historical):** The [review-driven execution queue](#review-driven-execution-queue-2026-11-09) **P0**–**P4** is **closed**. Playwright capture stays opt-in.
 
