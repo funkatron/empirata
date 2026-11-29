@@ -64,7 +64,7 @@ Order 1 dispatch. `SI = 24A` (the transport index from `0x1F6AA`). Status **1** 
 
 On success, `24A[transport] = army location` and status is **0**. Status 1 is the type reissue (`0x4462` / `0x1F238`). Image `145cfaba…`, bytes at `0x3E7C`.
 
-Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `classicBoardClaim`. While the claim holds, the army stays on Sentry and the transport's goal is refreshed to the army square. Otherwise the claim is cleared and the army reissue runs in that activation. v0.7.27 models the class-3 test: a transport on the army's square drops the sentry, and the reissue does not claim that transport again. An embarked army is still not activated. The status-0 picker `0x45E4` is modelled as of v0.7.20: the army steps along the land chart toward the ship, and the order clears when that path fails. v0.7.22 then takes the `1E46:09C4` fallback step. The transport still sails to the army.
+Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `classicBoardClaim`. While the claim holds, the army stays on Sentry and the transport's goal is refreshed to the army square. Otherwise the claim is cleared and the army reissue runs in that activation. v0.7.27 models the class-3 test: a transport on the army's square drops the sentry, and the reissue does not claim that transport again. v0.7.30 activates an embarked army on that chain. Open sea stays aboard, and a land step disembarks. The status-0 picker `0x45E4` is modelled as of v0.7.20: the army steps along the land chart toward the ship, and the order clears when that path fails. v0.7.22 then takes the `1E46:09C4` fallback step. The transport still sails to the army.
 
 ## First foreign city `0x1E901` [D] (2026-11-28)
 

@@ -169,11 +169,11 @@ return turns
 
 At the default **50%** efficiency, `turns == base` exactly. 100% halves times; 25% doubles. Matches the manual’s efficiency description **[M]+[D]**.
 
-Cruiser **first = 36** in the binary table — agrees with disk `README.DOC`, not the manual’s 42/35 typo and not Empirata’s current `35`.
+Cruiser **first = 36** in the binary table — agrees with disk `README.DOC`, not the manual’s 42/35 typo. Empirata’s `STATS.cruiser.first` is 36.
 
 **Turn deadline bookkeeping [D]:** per-player word `DS:6D8E` increments each player turn (`0xE853`, `0xFB76`). City progress/deadline at `+0x18F4` is set to `6D8E + turns` when production is (re)armed (`0xEB29`). City produces when `6D8E >= city.18F4`.
 
-**Empirata:** `requiredProductionTurns` only allows 50% and uses `STATS.cruiser.first = 35`. Parity: **differs** (cruiser 35 vs 36); efficiency scaling **unimplemented**.
+**Empirata:** `requiredProductionTurns` is `(50 * base) / efficiency`, capped at 999, and `STATS.cruiser.first` is 36. Parity: **matches** the turn count.
 
 ---
 
@@ -195,7 +195,7 @@ So the numeric saturation limit is **1000 unit slots** (indices `0..999`), not a
 
 **Embarked-slot accounting [D]:** free-slot test is `ES:1654[i] == 0` (`0x1EC02`). Cargo units are full unit records (own slot, type, HP/fuel); boarding does not free `1654`. Therefore armies-in-transports and fighters-on-carriers **do** consume the global 1000 slots. High-water index `ES:6D9E` tracks the densest live index for scans.
 
-**Empirata:** no global unit-cap halt (MF-09). Parity: **unimplemented**.
+**Empirata:** `beginTurn` skips a completion when `units.length >= DOS_UNIT_SLOT_LIMIT` (1000) and logs the overpopulation line. Cargo occupies a slot. Parity: **matches** the cap.
 
 ---
 
@@ -213,7 +213,7 @@ Per current player (`ES:6CB4`):
 
 Turn-count formula and first/repeat tables are **resolved in ALG-006**. Function `0xF40F` also copies per-player tables into working cells, including the combat round-count byte consumed at `ES:6366` (see ALG-002).
 
-**Empirata:** `beginTurn` + `requiredProductionTurns` / `selectProduction`. Parity: **partial** (phase shape matches; cruiser first and efficiency scaling differ — ALG-006).
+**Empirata:** `beginTurn` + `requiredProductionTurns` / `selectProduction`. Parity: **partial** (phase shape matches; the turn-count formula is ALG-006).
 
 ---
 
@@ -247,7 +247,7 @@ else:
   continue movement bookkeeping
 ```
 
-Special case: when a local type field equals `6` (`cmp … 0x6D44, 6`) and another arg is `-1`, an extra bulk fuel subtraction can run before the per-step decrement (`0x18BFF–0x18C2F`) **[?]** meaning (possible transport/carrier interaction).
+Stay burn **[D]** (`0x18BFF–0x18C2F`): when the direction argument is `-1`, and the destination chart glyph’s class (`6D44`) is not 6 (carrier), and move points at `19D4` are greater than 1, fuel loses `(move points − 1)` before the normal decrement. Class 6 skips that extra subtract. Empirata `settleFighterLoiter` drops every unused move for an airborne fighter that is not aboard and not on an owned city. Aboard covers the carrier skip, because a fighter on a carrier square is cargo. A stay on an owned city still refuels and does not dump the tank.
 
 Max fuel constant `20` is **[M]** / **[D]** (`DS:63B9`). Full refuel to 20 on friendly city or carrier — ALG-013. Ship HP shares `163C`/`63B8` (not fighter).
 
@@ -580,7 +580,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG | Empirata implementation evidence | Status / remaining validation |
 |---|---|---|
 | ALG-001 RNG recurrence | `src/engine/rng.ts` | recurrence implemented; startup seed/draw schedule need trace parity |
-| ALG-002 HP combat | `src/engine/combat.ts`, `tests/alg-002-combat.test.mjs` | DOS stop after HP ≤ 0 and the per-hit HP write are [D] (Q-01, Q-03). Empirata's weighted hit test differs from the `%200` threshold. No live DOSBox fight was logged |
+| ALG-002 HP combat | `src/engine/combat.ts`, `tests/alg-002-combat.test.mjs` | DOS stop after HP ≤ 0 and the per-hit HP write are [D] (Q-01, Q-03). `resolveCombat` uses the `%200` threshold (`combatHitThreshold`). No live DOSBox fight was logged |
 | ALG-002b animation | — | presentation-only; not a rules blocker |
 | ALG-003 damage table | `src/engine/units.ts` | table-level verification remains |
 | ALG-004 city assault | `resolveCityAssault` | seeded boundary parity needs verification |

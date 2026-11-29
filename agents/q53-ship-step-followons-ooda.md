@@ -24,3 +24,7 @@
 ## Act
 
 Branch each slice `cursor/<desc>-8ab4`, stack the later PRs, and run the focused tests plus the classic goldens.
+
+## Result
+
+The fuel window is recorded in ALG-010 and was not given a second subtraction. `settleFighterLoiter` already drops unused airborne moves, and a fighter on a carrier is cargo.
