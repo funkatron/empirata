@@ -1,9 +1,10 @@
 import type { City, FactionId, Game, UnitType } from '../types.js';
-import { STATS } from '../units.js';
+import { requiredProductionTurns, STATS } from '../units.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { directions, isCoastal, terrainAt } from '../world.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { dosAiGradeBFlag } from './classic-grades.js';
+import { classicRememberedArmyNearCity } from './classic-amphibious.js';
 import { classicArmyReachableOnChart } from './classic-path.js';
 
 const MAX_TRACKED_THREATS = 20;
@@ -196,9 +197,35 @@ export function classicShipMixProduction(counts: Record<UnitType, number>): Unit
   return 'battleship';
 }
 
+function playerProductionEfficiency(game: Game, faction: FactionId): number {
+  const player = game.players.find(p => p.id === faction);
+  if (!player) return 50;
+  return player.productionEfficiency;
+}
+
+/**
+ * `0x356A` [D]. A build that is not an army is replaced when a remembered army
+ * can reach the city (`1E46:08E3`) and a fresh army would finish before the
+ * current deadline. `6D8E + armyCost < 18F4` is remaining turns greater than
+ * a first-cycle army on this city's clock. An army build is left alone, and
+ * so is a build with no clock tick yet (`progress === 0`), which re-enters
+ * the chooser instead.
+ */
+function classicInterruptForNearbyArmy(game: Game, faction: FactionId, city: City): boolean {
+  if (city.production === null || city.production === 'army') return false;
+  const efficiency = playerProductionEfficiency(game, faction);
+  const required = requiredProductionTurns(city.production, city.firstCycle, efficiency);
+  const remaining = required - city.progress;
+  const armyCost = requiredProductionTurns('army', true, efficiency);
+  if (remaining <= armyCost) return false;
+  const view = getPlayerViewShared(game, faction);
+  return classicRememberedArmyNearCity(game, view, faction, city.position);
+}
+
 /**
  * Full ALG-AI-002 `0x3490` heuristic tree (Empirata staging).
- * Preserves in-progress production; honors grade-B gates via `dosAiGradeBFlag`.
+ * An in-progress build stays unless `0x356A` switches it to an army.
+ * Grade-B gates use `dosAiGradeBFlag`.
  */
 export function chooseClassicCityProduction(
   game: Game,
@@ -207,7 +234,10 @@ export function chooseClassicCityProduction(
   grade: DosComputerGrade,
   inventory?: Record<UnitType, number>,
 ): UnitType {
-  if (city.production !== null && city.progress > 0) return city.production;
+  if (city.production !== null && city.progress > 0) {
+    if (classicInterruptForNearbyArmy(game, faction, city)) return 'army';
+    return city.production;
+  }
   const counts = inventory ?? classicInventoryBlock0x30EB(game, faction);
   const coastal = isCoastal(game, city.position);
   const neighbors = coastalNeighborCounts(game, city);

@@ -354,8 +354,9 @@ function dosNeighbor(
  * try is the quadrant toward that square. A blocked try on one axis rolls
  * `rand() % 2` and probes the two neighboring compass points. A blocked try
  * with both axes open probes the longer axis, then one derived heading.
- * `12C2:099C` is the chart step. Its foreign-glyph side effect (`637a`) is
- * not copied here: a blocked sea tile keeps searching.
+ * `12C2:099C` is the chart step. It stores `637a` only when `63C0` for the
+ * current player is nonzero, which is a human chart copy. A computer returns
+ * before that store, so a blocked tile keeps searching.
  */
 export function classicGoalFallbackStep(
   game: Game,
