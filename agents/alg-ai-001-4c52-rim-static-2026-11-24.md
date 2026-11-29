@@ -40,3 +40,13 @@ Not run. A live save is not required to answer the stay-vs-wander question; the 
 ## Proposed engine change
 
 None. Do not add a north-rim special case.
+
+## Re-check 2026-11-29
+
+```text
+RUN_ID: 4c52-rim-recheck-2026-11-29
+IMAGE_SHA256: 145cfabac7ecac70c92a63539fb2d6a2b626e3249c44e5f4cc58ad43a922358b (227408)
+FINDING: 0x4C52 still has no X or Y compare. An odd unit index steps +1, an even index steps -1, and the loop bound is 8. Exhaust writes direction -1.
+EMPIRATA_GAP: none in the legalizer. DOSBox was not run; this machine has no DOSBox and no save to activate.
+NOTES: 0x4C6E test bit 0 of the unit index; 0x4C74 / 0x4C7A signs; 0x4C89 count 8; 0x4CAA call 12C2:099C; 0x4CC9 call 0x4B52; 0x4CEC mov word, 0xFFFF
+```

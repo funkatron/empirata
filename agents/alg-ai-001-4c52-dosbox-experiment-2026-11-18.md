@@ -53,4 +53,4 @@ NOTES:
 
 ## Status
 
-Protocol only — **no DOSBox run captured in-repo** for I2 merge. Next: execute one run and attach `RUN_ID` row.
+No DOSBox run is in the repo. The 2026-11-24 static trace, re-checked 2026-11-29, answers the rim question without one: `0x4C52` never reads the unit's coordinates, and exhaust writes `−1`. A later DOSBox log can still be pasted below. It is not required to keep the rim heuristic out.
