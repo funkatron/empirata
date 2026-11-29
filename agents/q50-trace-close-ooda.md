@@ -14,7 +14,8 @@
 
 ## Decide
 
-- Mark J2 / A2 and J3 / A3 done in the slice tracker. Append a re-check block to each trace. Leave the DOSBox protocol open for a future pasted log.
+- Mark J2 / A2 and J3 / A3 done in the slice tracker. Append a re-check block to each trace.
+- DOSBox 0.74-3 then executed the real `0x4C52` bytes. The log is under `agents/evaluation/4c52-dosbox-runs/`. The callees were stubbed because the unpacked game has no map or save here.
 
 ## Act
 

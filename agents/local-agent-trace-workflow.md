@@ -65,7 +65,7 @@ Do not run long GUI playtests; if runtime proof needs eyes, stop after logging D
 | TRACE_ID | Goal | Command block |
 |----------|------|----------------|
 | **`escort-03c2-static`** | J1 gap: **20-angle** vs eight-dir at `1D09:03C2`; find loop bound / first-hit | See **Escort station static** below |
-| **`4c52-rim-runtime`** | Done as static **[D]** (`agents/alg-ai-001-4c52-rim-static-2026-11-24.md`). A DOSBox log is still uncaptured | See **DOSBox `0x4C52`** below |
+| **`4c52-rim-runtime`** | Done. Static trace plus DOSBox 0.74-3 log `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt` | See **DOSBox `0x4C52`** below |
 | **`3adc-stale-static`** | Re-verify `0x3ADC` slot freshness (already [D]; optional) | `python3 tools/disasm_alg_ai_002_3adc.py "$EMPIRE_IMAGE" --report /tmp/3adc.txt` |
 | **`resign-df58`** | Done (`agents/alg-ai-004-df58-crush-order-trace-2026-11-24.md`, corrected 2026-11-25) | Re-check only |
 

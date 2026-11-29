@@ -1,0 +1,25 @@
+RUN_ID: 4c52-dosbox-2026-11-29
+DOSBOX: 0.74-3
+IMAGE_SHA256: 145cfabac7ecac70c92a63539fb2d6a2b626e3249c44e5f4cc58ad43a922358b
+BYTES: Empire image file span 0x4C52-0x4CF8, executed in DOSBox. Not a pasted disassembly.
+CALLEES: 12C2:099C and 0x4B52 were stubs. Each returned the scripted pass bit for that probe. No map, font, EMPIRE.CMD, or save was available, so a live unit was not activated.
+COMPASS: 0 E, 1 NE, 2 N, 3 NW, 4 W, 5 SW, 6 S, 7 SE
+DELTAS: 1, -99, -100, -101, -1, 99, 100, 101
+LOC 0096: x=50 y=1 (150). LOC 0BEA: x=50 y=30 (3050). POST FFFF is direction -1.
+
+CASE north-all-099c-fail UNIT 0000 LOC 0096 PRE 0002 POST FFFF AX 0000 N099 0008 DIRS 02 01 00 07 06 05 04 03 N4B 0000 LOCS
+CASE north-rim-all-4b-fail UNIT 0000 LOC 0096 PRE 0002 POST FFFF AX 0000 N099 0008 DIRS 02 01 00 07 06 05 04 03 N4B 0008 LOCS 0032 0033 0097 00FB 00FA 00F9 0095 0031
+CASE interior-all-4b-fail UNIT 0000 LOC 0BEA PRE 0002 POST FFFF AX 0000 N099 0008 DIRS 02 01 00 07 06 05 04 03 N4B 0008 LOCS 0B86 0B87 0BEB 0C4F 0C4E 0C4D 0BE9 0B85
+CASE even-north-then-ne UNIT 0000 LOC 0096 PRE 0002 POST 0001 AX 0001 N099 0002 DIRS 02 01 N4B 0001 LOCS 0033
+CASE odd-north-then-nw UNIT 0001 LOC 0096 PRE 0002 POST 0003 AX 0001 N099 0002 DIRS 02 03 N4B 0001 LOCS 0031
+
+Reading:
+- An even unit index steps -1. From north the probes are 2, 1, 0, 7, 6, 5, 4, 3.
+- An odd unit index steps +1. After north fails, the next probe is 3 (NW), and that direction is written.
+- When every probe fails, the direction word becomes -1 and AX is 0. The same eight directions are tried at y=1 and at y=30.
+- The neighbor indexes passed to 0x4B52 are location plus the compass delta. North from 150 is 50 (0x32), which is y=0. The function still treats that probe like any other failure. It does not have a separate rim result.
+- The unpacked EMPIRE.EXE was started in the same DOSBox. It returned to DOS immediately. No EMPIRE.CMD, fonts, or map were mounted, so there is no live-save PRE_DIR from a campaign unit.
+
+Empirata, same day, after npm run build:
+node --test tests/alg-ai-001-rim.test.mjs tests/alg-ai-001-islands-rim-regression.test.mjs
+7 passed, 0 failed.
