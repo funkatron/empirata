@@ -404,6 +404,16 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
 }
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
+/** Classic computer movement is one executor step. Human escort still uses standing orders. */
+function classicComputerTurn(game:Game):boolean {
+  if(!isClassicDosPolicy(resolveAiPolicy(game))) return false;
+  if(game.scenario==='ai-vs-ai') return true;
+  if(game.active!=='red') return false;
+  if(game.scenario==='user-vs-computer') return true;
+  if(game.scenario==='ai-invasion') return true;
+  if(game.scenario==='close-quarters') return true;
+  return false;
+}
 function executeStandingOrders(game:Game):Game {
   let g=game;
   const ordered=g.units.filter(u=>u.owner===g.active&&['move-to','go-direction','patrol','go-home','escort'].includes(u.order.kind)).map(u=>u.id);
@@ -427,6 +437,9 @@ function executeStandingOrders(game:Game):Game {
         if(homes.some(city=>equal(unit.position,city.position))){unit.order={kind:'none'};break;}
         for(const home of homes){step=routeStep(g,unit,home.position);if(step)break;}
       }else if(order.kind==='escort'){
+        // DOS order 0xC on a computer ship is stepped by the classic executor.
+        // Standing orders would spend the whole move allowance first.
+        if(classicComputerTurn(g))break;
         const target=g.units.find(other=>other.id===order.targetId&&other.owner===unit.owner&&!other.aboard);
         if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement',`${id}: escort target unavailable.`);break;}
         const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));

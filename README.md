@@ -4,6 +4,12 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.12 — Classic grade 2 assigns ship escorts
+
+On grade 2, a battleship, a loaded transport, or a carrier that is choosing a new order calls DOS `0x1D6AA`. The nearest own destroyer, submarine, or cruiser that is idle, wandering, or sailing a loaded-transport order is told to escort that ship. A tie keeps the later ship. Each assignment adds that escort's remaining hit points to a tally that never goes back down. A battleship or loaded transport stops at 2. A carrier stops at 5.
+
+Grade 1 does not call this. A carrier that is already wandering, a transport that is already sailing, and an empty transport do not either. The carrier's station order is still not in this pass.
+
 ## Version 0.7.11 — Classic ships repair at one pinned city
 
 A classic ship at half strength or worse, other than a loaded transport, sails for the nearest friendly city (`1D09:07B2`, DOS order 8). That city stays the destination. A closer city that appears later does not replace it. The ship keeps the order while it is in port, repairing one point each turn, and only chooses a new order on the turn after it is fully repaired.

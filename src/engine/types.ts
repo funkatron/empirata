@@ -29,6 +29,11 @@ export type Unit = {
    * 3 wander, 0xB objective, 0xD explore. `0x1E901` clears 3 and 0xD.
    */
   classicSailOrder?: 3 | 0xb | 0xd;
+  /**
+   * DOS `17F6`: remaining HP of escorts `0x1D6AA` has assigned to this ship.
+   * The tally only increases. Absent means zero.
+   */
+  classicEscortTally?: number;
   /** Modern AI only — see docs/MODERN_AI_UNIT_FIELDS.md */
   aiMissionProgress?: {round:number; bestDistance:number; metric:'sea'|'city'; cargo:number};
   aiAvoidObjective?: {id:string; until:number};
