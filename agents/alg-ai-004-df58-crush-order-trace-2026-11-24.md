@@ -36,4 +36,14 @@ This function does not delete units or rewrite city owner bytes. The routine at 
 
 ## Proposed engine change (not in this PR)
 
-On accept, do not delete units inside the dialog handler. Leave the computer in play with `classicResignOffered` set, and let the existing elimination check fire only when that side has no cities and no armies. Do not show a crushed message on the accept path.
+Withdrawn. The 2026-11-25 correction reads `0xD8F1` as −9999, so accept crushes the computer at once. Empirata already ends the game on accept.
+
+## Re-check 2026-11-29
+
+```text
+RUN_ID: resign-df58-recheck-2026-11-29
+IMAGE_SHA256: 145cfabac7ecac70c92a63539fb2d6a2b626e3249c44e5f4cc58ad43a922358b (227408)
+FINDING: The prologue still matches the corrected trace. Four tally words are zeroed, owner 0 included, then each city's 1098 byte increments that owner's word.
+EMPIRATA_GAP: none. classicResignCityTally adds neutral cities and compares with cityCount >> 2.
+NOTES: 0xDF58 push bp; 0xDF5F count 4; 0xDF6B store 0 at [bp+si-0xe]; 0xDF8E owner byte 1098; 0xDF98 inc tally
+```

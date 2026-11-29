@@ -20,7 +20,7 @@
 **Local agent (A1–A3):** `tools/disasm_empire_anchor.py`, DOSBox for A2.  
 **Cloud agent:** tests, fixtures after **[D]** is written — do not implement 20-angle without trace cites.
 
-**Suggested order within A:** **A1** is implemented. Next: **A3** (`0xDF58` trace) and **A2** (DOSBox `0x4C52`). The `n=10` caller at `0x1D39F` is a separate slice.
+**Suggested order within A:** **A1** is implemented. **A3** (`0xDF58`) and **A2** (`0x4C52`) are recorded. The DOSBox log is `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`. The `n=10` caller at `0x1D39F` later shipped as the carrier station probe.
 
 ### Track A — paste prompt
 

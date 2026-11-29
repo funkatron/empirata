@@ -53,4 +53,12 @@ NOTES:
 
 ## Status
 
-Protocol only — **no DOSBox run captured in-repo** for I2 merge. Next: execute one run and attach `RUN_ID` row.
+DOSBox 0.74-3 executed the real `0x4C52` bytes on 2026-11-29. Log: `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`.
+
+The two callees were stubs, because no map, fonts, `EMPIRE.CMD`, or save is on this machine. The run still shows the function's own result:
+
+- Even unit index, heading north: probes 2, 1, 0, 7, 6, 5, 4, 3. Odd index steps the other way, so the second probe is 3.
+- Eight failures write direction `−1` at both `y=1` and `y=30`.
+- A failed north probe followed by a passing neighbor writes that neighbor (NE for an even index, NW for an odd index). The north step's map index is passed to `0x4B52` as location plus −100. There is no separate rim result.
+
+The unpacked `EMPIRE.EXE` returned to DOS immediately, so this is not a campaign-unit log.

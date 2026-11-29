@@ -27,7 +27,7 @@ It is not still None. Order 0's dispatch is `mov ax,1`, so `0x4462` runs first:
 
 ## DOSBox
 
-Not run. A live save is not required to answer the stay-vs-wander question; the picker table already does. A DOSBox run would only show the same reissue on one unit.
+Run on 2026-11-29 in DOSBox 0.74-3. The log is `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`. The real `0x4C52` bytes write `−1` after eight failures, and they try the same directions at `y=1` and at `y=30`. The callees were stubbed. The unpacked game returned before a save could be activated.
 
 ## Empirata mapping
 
@@ -40,3 +40,13 @@ Not run. A live save is not required to answer the stay-vs-wander question; the 
 ## Proposed engine change
 
 None. Do not add a north-rim special case.
+
+## Re-check 2026-11-29
+
+```text
+RUN_ID: 4c52-rim-recheck-2026-11-29
+IMAGE_SHA256: 145cfabac7ecac70c92a63539fb2d6a2b626e3249c44e5f4cc58ad43a922358b (227408)
+FINDING: 0x4C52 still has no X or Y compare. An odd unit index steps +1, an even index steps -1, and the loop bound is 8. Exhaust writes direction -1.
+EMPIRATA_GAP: none in the legalizer. DOSBox 0.74-3 later executed these bytes; see the 2026-11-29 run log. The callees were stubbed. No save was activated.
+NOTES: 0x4C6E test bit 0 of the unit index; 0x4C74 / 0x4C7A signs; 0x4C89 count 8; 0x4CAA call 12C2:099C; 0x4CC9 call 0x4B52; 0x4CEC mov word, 0xFFFF
+```

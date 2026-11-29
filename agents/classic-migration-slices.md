@@ -38,8 +38,8 @@ Authoritative **order** for post–v0.5.2 classic work. Update status as PRs lan
 | Slice | Deliverable | Status |
 |-------|-------------|--------|
 | **J1b / A1** | Escort station 20-probe random window | done (v0.6.17) — `idiv (2n+1)`, `n=3`; one roll per activation |
-| **J2 / A2** | DOSBox `0x4C52` rim evidence | pending |
-| **J3 / A3** | ALG-AI-004 `0xDF58` static trace | pending |
+| **J2 / A2** | DOSBox `0x4C52` rim evidence | DOSBox 0.74-3 run `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`. Real `0x4C52` bytes write `−1` after eight failures at `y=1` and at `y=30`. Callees were stubbed. No campaign save was activated |
+| **J3 / A3** | ALG-AI-004 `0xDF58` static trace | done (2026-11-24, accept correction 2026-11-25, re-checked 2026-11-29). Owner 0 is zeroed; resign is before crush; accept crushes at once |
 | **B1** | DOS production ship-mix | done (#104) |
 | **B2** | DOS production own-unit inventory (`PlayerView`) | done (#184) |
 | **C1** | Diagonal shoreline / shared sea atlas | done (#76, #95) |
