@@ -62,7 +62,7 @@ Next classic work is Track A. See agents/q31-multi-track-handoff-2026-11-21.md.
 | **C3** | Performance / integration doc baseline | **done** (#94) | `docs/PERFORMANCE_AI_INTEGRATION.md` |
 | **C4** | `WORKSTREAM_STATUS` date refresh | **done** (2026-11-29) | — |
 
-**C1–C4 are on the documentation slice.** Coastline, Actions, and the performance baseline were already on `main`.
+**C1–C3** are on `main`. **C4** is this documentation slice.
 
 ### Track C — paste prompt
 
