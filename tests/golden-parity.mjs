@@ -37,8 +37,10 @@ export const GOLDEN = {
     // seeds never do that, so the hash and draw count stay.
     // v0.7.12: 0x1D6AA runs only on grade 2. These games are grade 1, so the
     // hash and draw count stay.
+    // v0.7.13: a grade-1 carrier probes n=10 around a fighter city. Continents
+    // never reaches that probe. Islands uses one fewer draw.
     continents: { hash: '0730a12d50611ab5', draws: 19351 },
-    islands: { hash: 'c3b088483316cf7e', draws: 433 },
+    islands: { hash: '51b2232a1d37feaa', draws: 432 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

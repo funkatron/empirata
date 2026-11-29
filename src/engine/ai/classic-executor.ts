@@ -12,6 +12,11 @@ import {
   classicWarshipComputerEscort,
 } from './classic-escort.js';
 import {
+  classicCarrierReissue,
+  classicGrade2CarrierClearsOrder,
+  classicStationChartKeepsGoing,
+} from './classic-carrier.js';
+import {
   classicHomeRepairStep,
   classicNearestRepairCity,
   classicIdleNoneStep,
@@ -100,9 +105,11 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       const hadRandom = fresh.order.kind === 'random';
       const hadGoHome = fresh.order.kind === 'go-home';
       let restoreGoHome = hadGoHome;
-      const moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
-      const hadMoveTo = moveToDestination !== null;
+      let moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
+      let hadMoveTo = moveToDestination !== null;
       let huntDestination: Coord | null = null;
+      let stationDestination: Coord | null = null;
+      let carrierHeld = false;
       let restoreEscortTarget: string | null = null;
       const cargo = embarkedCargoCount(g, unit.id);
       const grade = policy.grade;
@@ -124,6 +131,22 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         current = g.units.find(u => u.id === unit.id);
       }
       if (!current || current.order.kind === 'load-ship') continue;
+      // `0x3DD1`: grade 2, `62EA` set, `180C < 0`, order byte other than 5.
+      // The clear makes this activation order 0, so the heading must not keep it idle.
+      if (classicGrade2CarrierClearsOrder(current, grade)) {
+        if (current.order.kind !== 'none' || current.classicWander || current.classicStationOrder) {
+          g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+          const cleared = g.units.find(u => u.id === unit.id);
+          if (cleared) {
+            delete cleared.classicWander;
+            delete cleared.classicStationOrder;
+            current = cleared;
+          }
+          moveToDestination = null;
+          hadMoveTo = false;
+        }
+      }
+      if (!current) continue;
       const view = !reissue && cachedView ? cachedView : getPlayerViewShared(g, faction);
       const landing = current.kind === 'transport' ? classicTransportLandingChoice(g, view, current) : null;
       if (landing?.kind === 'disembark') {
@@ -272,9 +295,34 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             } else if (cargo === 0 && classicOffshoreObjectives(g, view, faction).length) {
               step = classicEmptyTransportPortStep(g, faction, current, grade);
             }
+          } else if (
+            !escortSettled &&
+            current.kind === 'carrier' &&
+            current.classicStationOrder &&
+            current.order.kind === 'move-to'
+          ) {
+            // `0x4152`: at the goal the order becomes 9. A chart byte other than
+            // 0 or 2 returns status 1 and this activation reissues.
+            const dest = current.order.destination;
+            const atGoal = current.position.x === dest.x && current.position.y === dest.y;
+            if (atGoal) {
+              g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
+              const holding = g.units.find(u => u.id === unit.id);
+              if (holding) holding.classicStationOrder = true;
+              carrierHeld = true;
+            } else if (!classicStationChartKeepsGoing(g, current.owner, dest)) {
+              g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+              delete current.classicWander;
+              delete current.classicStationOrder;
+              moveToDestination = null;
+              hadMoveTo = false;
+            } else {
+              stationDestination = { x: dest.x, y: dest.y };
+              step = classicMoveToStep(g, current, ops.routeStep, grade);
+            }
           } else if (!escortSettled && moving) step = classicMoveToStep(g, moving, ops.routeStep, grade);
         }
-        if (!step && !armyHandled) {
+        if (!step && !armyHandled && !carrierHeld) {
           if (current.order.kind === 'random') {
             const rotated = classicRandomOrderTick(g, current);
             g = rotated.game;
@@ -305,15 +353,43 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           } else if (current.order.kind === 'none') {
             // DOS order 0 (None) returns status 1 → type reissue `0x4462`; there is no
             // default bearing. See agents/alg-ai-001-none-order-trace-2026-11-24.md.
-            // `0x1D2EA`: a grade-2 carrier reissue (order 0, or order 3 whose heading
-            // left the map) assigns escorts up to limit 5. Order 0xA stays out.
-            if (grade === 2 && current.kind === 'carrier' && classicShipReissues(g, current)) {
-              classicAssignShipEscorts(g, current, 5);
+            // `0x1D29E`: a reissuing carrier assigns grade-2 escorts, then looks for a
+            // fighter city (`E06 == 1`) farther than 10 and probes `n=10`. A miss hunts.
+            // `0x1DC3C` is not implemented, so a double miss still wanders.
+            let carrierIssued = false;
+            if (current.kind === 'carrier' && !current.aboard && classicShipReissues(g, current)) {
+              if (grade === 2) classicAssignShipEscorts(g, current, 5);
+              const issued = classicCarrierReissue(g, current, grade);
+              g = issued.game;
+              const live = g.units.find(u => u.id === unit.id);
+              if (issued.destination && live) {
+                carrierIssued = true;
+                const arrived =
+                  live.position.x === issued.destination.x && live.position.y === issued.destination.y;
+                if (arrived) {
+                  g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
+                  const holding = g.units.find(u => u.id === unit.id);
+                  if (holding) holding.classicStationOrder = true;
+                  carrierHeld = true;
+                } else if (classicStationChartKeepsGoing(g, live.owner, issued.destination)) {
+                  stationDestination = { ...issued.destination };
+                  g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: stationDestination }, true);
+                  const sailing = g.units.find(u => u.id === unit.id);
+                  if (sailing) {
+                    sailing.classicStationOrder = true;
+                    step = classicMoveToStep(g, sailing, ops.routeStep, grade);
+                  }
+                } else {
+                  carrierIssued = false;
+                }
+              }
             }
-            const idle = classicIdleNoneStep(g, current, grade);
-            g = idle.game;
-            step = idle.step;
-            wandered = idle.wandered;
+            if (!carrierIssued) {
+              const idle = classicIdleNoneStep(g, current, grade);
+              g = idle.game;
+              step = idle.step;
+              wandered = idle.wandered;
+            }
           }
         }
       }
@@ -338,6 +414,21 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: moveToDestination }, true);
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
+      }
+      if (stationDestination) {
+        const sailor = g.units.find(u => u.id === unit.id);
+        const arrived = sailor
+          && sailor.position.x === stationDestination.x
+          && sailor.position.y === stationDestination.y;
+        if (sailor && arrived) {
+          g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
+          const holding = g.units.find(u => u.id === unit.id);
+          if (holding) holding.classicStationOrder = true;
+        } else if (sailor) {
+          g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: stationDestination }, true);
+          const sailing = g.units.find(u => u.id === unit.id);
+          if (sailing) sailing.classicStationOrder = true;
+        }
       }
       if (huntDestination) {
         const hunter = g.units.find(u => u.id === unit.id);

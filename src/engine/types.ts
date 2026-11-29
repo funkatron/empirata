@@ -34,6 +34,18 @@ export type Unit = {
    * The tally only increases. Absent means zero.
    */
   classicEscortTally?: number;
+  /**
+   * DOS `180C`. Absent is the spawn value `-1`. A homed fighter would store
+   * its carrier's index here and increment the carrier's word. Nothing writes
+   * it yet.
+   */
+  classicCarrierLink?: number;
+  /**
+   * DOS order `0xA`. The Move To becomes Sentry on arrival (`0x4152`).
+   * The flag stays on that hold so `0x3D76` does not clear it. Grade 2
+   * deletes it while `180C` is negative.
+   */
+  classicStationOrder?: true;
   /** Modern AI only — see docs/MODERN_AI_UNIT_FIELDS.md */
   aiMissionProgress?: {round:number; bestDistance:number; metric:'sea'|'city'; cargo:number};
   aiAvoidObjective?: {id:string; until:number};

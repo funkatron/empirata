@@ -99,17 +99,21 @@ function clampStationAxis(value: number, min: number, max: number): number {
  * ALG-AI-001 `1D09:03C2` (`0x1D452`): up to 20 probes in an `(2n+1)²` window around the escort
  * target; two `25E6:0F64` draws per probe; first chart-passable reachable tile wins.
  */
-export function classicEscortStationCandidates(
+/**
+ * `0x1D452` window around `center`. Escort close-range passes the target and `n=3`.
+ * The carrier reissue passes the fighter city and `n=10`.
+ */
+export function classicStationWindowGoal(
   game: Game,
   unit: Unit,
-  target: Unit,
+  center: Coord,
   grade: DosComputerGrade,
   radius: number = CLASSIC_ESCORT_STATION_RADIUS,
-): { game: Game; candidates: Coord[] } {
+): { game: Game; goal: Coord | null } {
   const view = getPlayerViewShared(game, unit.owner);
   const span = 2 * radius + 1;
-  const baseY = target.position.y - radius;
-  const baseX = target.position.x - radius;
+  const baseY = center.y - radius;
+  const baseX = center.x - radius;
   let rng = game.rng;
 
   for (let probe = 0; probe < CLASSIC_ESCORT_STATION_PROBE_COUNT; probe++) {
@@ -125,9 +129,21 @@ export function classicEscortStationCandidates(
     if (!playable(game, p)) continue;
     if (!classicTilePassableChart(game, view, unit.owner, unit, p, grade)) continue;
     if (!classicUnitReachableGoal(game, unit, p, grade)) continue;
-    return { game: { ...game, rng }, candidates: [p] };
+    return { game: { ...game, rng }, goal: p };
   }
-  return { game: { ...game, rng }, candidates: [] };
+  return { game: { ...game, rng }, goal: null };
+}
+
+export function classicEscortStationCandidates(
+  game: Game,
+  unit: Unit,
+  target: Unit,
+  grade: DosComputerGrade,
+  radius: number = CLASSIC_ESCORT_STATION_RADIUS,
+): { game: Game; candidates: Coord[] } {
+  const probed = classicStationWindowGoal(game, unit, target.position, grade, radius);
+  if (!probed.goal) return { game: probed.game, candidates: [] };
+  return { game: probed.game, candidates: [probed.goal] };
 }
 
 export function classicEscortStationGoal(
