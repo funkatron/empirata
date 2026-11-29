@@ -268,19 +268,25 @@ else:                             // carrier path
   cargo_type = 1 (fighter)
 
 count = 0
-for unit_index from high_water down to 1:    // ES:6D9E downward
-  if unit on ship tile and type == cargo_type:
-    count++
-    // keep first `capacity` cargo (high index first)
-    if count > capacity:
-      destroy unit via 0x19CBE
-      killed++
+index = ES:6D9E
+loop:                         // body visits 6D9E−1 … 0
+  index -= 1
+  stop when the pre-decrement value was 0
+  if unit position != DS:918C or type != cargo_type: continue
+  count++
+  unit position = ship position
+  // Human only (ES:63C0[player] != 0). Chart class 0xFF at 918C sets an
+  // army's order to 1, and count == capacity there stops the scan. Chart
+  // class 0xFF at the ship position sets the cargo order to 0.
+  if count > capacity:
+    destroy unit via 0x19CBE
+    killed++
 if killed: show "... is overloaded!" + 0x19C5B(killed, cargo_type)
 ```
 
-**Survivor policy [D]:** scan **high unit index → low**; the first `capacity` matching cargo survive; later ones are destroyed. No RNG in selection.
+**Survivor policy [D]:** the visited slots run from `6D9E−1` down through 0. The first `capacity` matching cargo survive. Later ones are destroyed. No RNG in selection. A human whose chart class at `918C` is `0xFF` can leave the scan when `count == capacity`, so lower slots stay aboard.
 
-**Empirata:** `moveUnit` **rejects** overloaded transport moves (MF-03) instead of destroying surplus. Parity: **differs**.
+**Empirata:** `moveUnit` and a damaged winner in `adjudicateCombat` destroy that surplus through `resolveCargoOverload`. A transport keeps `2 * remaining HP` armies. A carrier keeps `remaining HP` fighters. The highest unit-array indices survive, and no draw is used. The array stands in for `6D9E`. The human `0xFF` stop is not applied. Parity: **partial**.
 
 ---
 
@@ -589,7 +595,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |
 | ALG-009 capture reset | capture / production code | capture timing and reset need dedicated DOS fixture |
 | ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D] and match at high level. The type-6 bulk subtraction at `0x18BFF–0x18C2F` is still [?] |
-| ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | deterministic survivor policy tested |
+| ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | surplus is destroyed on a move and after combat. The highest array index is kept. DOS slot identity and the human `0xFF` stop are not modeled |
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
 | ALG-013 docking | `stayUnit`, `dockShip`, `tests/alg-013-docking.test.mjs` | stay and arrival repair are tested. The turn spine and the single dock tick are [D] (Q-08). There is no separate begin-turn repair loop |
 | ALG-AI-001 move/order | `classicEscortStationCandidates`, `classicResolveLegalDirection`, `classicEscortCloseRangeGoal`, `classicWarshipComputerEscort`, `classicAssignShipEscorts`, `classicShipHunt`, `classicNearestRepairCity`; `agents/alg-ai-001-4c52-empirata-parity-2026-11-18.md` | **staged partial**: chart (v0.6.9); rim/`0x4C52` (v0.6.10); escort `0x4600` (v0.6.12); station `1D09:03C2` 20× random `(2n+1)²` probe (v0.6.17); DOS ring rotation + rim heuristic removed; None = type reissue / wander / garrison (v0.6.18); grade-1 warship `0x1DD44` (v0.7.9); warship hunt `0x1DE2A` and 5-slot sighting memory (v0.7.10); ship repair order 8 pins the nearest own city and stays until HP is full (v0.7.11); grade-2 `0x1D6AA` escort assignment (v0.7.12). Carrier order `0xA` stations near a fighter city (v0.7.13). Later slices through v0.7.24 cover fighter homing, station release, remembered armies, empty-transport search, loaded-transport wander, city tallies, sentry paths, order 9 hold, a fallback step around a blocked ship, production from the army ring, and the mid-build army interrupt |
