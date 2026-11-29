@@ -47,10 +47,26 @@ test('0x3E7C keeps the sentry and retargets the transport while it is still wait
   claimed.units.find(u => u.id === 'a').position = { x: 11, y: 25 };
   delete claimed.units.find(u => u.id === 't0').classicBoardGoal;
   const act = activate(claimed);
-  assert.equal(act.step, null);
+  assert.deepEqual(act.step, { x: 10, y: 24 });
   assert.equal(act.wandered, false);
   assert.equal(act.game.units.find(u => u.id === 'a').order.kind, 'sentry');
   assert.deepEqual(act.game.units.find(u => u.id === 't0').classicBoardGoal, { x: 11, y: 25 });
+});
+
+test('0x45E4 stays put on the ship square and drops the wait when the ship is charted sea', () => {
+  const aboard = lab([{ position: { x: 10, y: 25 } }]);
+  const waiting = classicArmyBoardingClaim(aboard, 'blue', aboard.units[0], set).game;
+  const same = activate(waiting);
+  assert.equal(same.step, null);
+  assert.equal(same.game.units.find(u => u.id === 'a').order.kind, 'sentry');
+
+  const sea = lab([{ position: { x: 10, y: 24 } }]);
+  sea.tiles[24 * sea.width + 10] = 'sea';
+  const claimed = classicArmyBoardingClaim(sea, 'blue', sea.units[0], set).game;
+  const dropped = activate(claimed);
+  assert.equal(dropped.step, null);
+  assert.equal(dropped.game.units.find(u => u.id === 'a').order.kind, 'none');
+  assert.equal(dropped.game.units.find(u => u.id === 'a').classicBoardClaim, undefined);
 });
 
 function claimedGame() {
