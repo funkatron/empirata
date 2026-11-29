@@ -5,7 +5,7 @@ RUN_ID: fighter-home-1dc3c-2026-11-28
 TRACE_ID: fighter-home-1dc3c
 IMAGE_SHA256: 145cfabac7ecac70c92a63539fb2d6a2b626e3249c44e5f4cc58ad43a922358b (227408)
 FINDING: 0x1FB92 homes a fighter onto an own carrier (order 6, 24A = carrier index, 180C updated). 0x1DC3C sails a ship to a known non-neutral city (order 0xB, 24A = city location).
-EMPIRATA_GAP: 0x1DC3C still does not run. 0x1FB92 and 0x1FA10 run in v0.7.14. The 0x1F94E lists are empty, so a full tank only draws rand()%3.
+EMPIRATA_GAP: 0x1FB92 and 0x1FA10 run in v0.7.14. 0x1DC3C runs in v0.7.15. The 0x1F94E lists are empty, so a full tank only draws rand()%3.
 NOTES: tasking 0x1F7B8; home 0x1FB92; city drop 0x1FA10; order 6 dispatch 0x3F9A; city order 0x1DC3C; order 0xB dispatch 0x41C0
 ```
 
@@ -124,7 +124,7 @@ So a long trip toward the ship's own city is dropped, and arriving next to the c
 |---|---|
 | `0x1FB92` order 6 and the `180C` count | v0.7.14 `classicFighterTask`. Carrier count is `classicCarrierLink`. The fighter stores `classicHomeCarrierId` |
 | `0x1FA10` order 7, which clears the home | v0.7.14, between the two home calls. `classicFighterCityOrder` |
-| `0x1DC3C` order `0xB` | not called |
+| `0x1DC3C` order `0xB` | v0.7.15 `classicShipCityOrder`. The ship stores `classicCitySail`. A carrier calls it after the station probe and the hunt miss. A warship calls it when the reissue coin is odd |
 | Order 6 dispatch `0x3F9A` | v0.7.14. A step onto the carrier boards. The count is not decremented |
 
 ## Not in this trace

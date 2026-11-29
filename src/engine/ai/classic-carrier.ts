@@ -2,6 +2,7 @@ import type { Coord, FactionId, Game, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { dosAiModeFlags } from './classic-grades.js';
 import { classicShipHunt } from './classic-hunt.js';
+import { classicCityOrderKeeps, classicShipCityOrder } from './classic-city-order.js';
 import { CLASSIC_ESCORT_ASSIGN_DISTANCE, classicStationWindowGoal } from './classic-escort.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { index, playable } from '../world.js';
@@ -72,13 +73,18 @@ export function classicCarrierFighterCity(
   return chosen;
 }
 
-export type ClassicCarrierReissue = { game: Game; destination: Coord | null };
+export type ClassicCarrierReissue = {
+  game: Game;
+  destination: Coord | null;
+  /** `station` is order `0xA`. `city` is order `0xB`. */
+  order: 'station' | 'city' | null;
+};
 
 /**
  * Carrier reissue `0x1D29E` after the grade-2 escort call.
  * `180C < 0`: probe `n=10` around the fighter city when it is farther than 10.
  * A miss, or `180C >= 0`, tries the ship hunt `0x1DE2A`. Either hit is order
- * `0xA`. `0x1DC3C` is not implemented; a miss leaves the caller to wander.
+ * `0xA`. Both missing calls `0x1DC3C`, which writes order `0xB`.
  */
 export function classicCarrierReissue(
   game: Game,
@@ -91,10 +97,14 @@ export function classicCarrierReissue(
     if (city) {
       const probed = classicStationWindowGoal(cursor, carrier, city, grade, CLASSIC_CARRIER_STATION_RADIUS);
       cursor = probed.game;
-      if (probed.goal) return { game: cursor, destination: probed.goal };
+      if (probed.goal) return { game: cursor, destination: probed.goal, order: 'station' };
     }
   }
   const hunted = classicShipHunt(cursor, carrier, grade);
-  if (hunted) return { game: cursor, destination: { x: hunted.x, y: hunted.y } };
-  return { game: cursor, destination: null };
+  if (hunted) return { game: cursor, destination: { x: hunted.x, y: hunted.y }, order: 'station' };
+  const city = classicShipCityOrder(cursor, carrier, grade);
+  if (city && classicCityOrderKeeps(carrier, city.position, city.owner)) {
+    return { game: cursor, destination: city.position, order: 'city' };
+  }
+  return { game: cursor, destination: null, order: null };
 }

@@ -54,6 +54,11 @@ export type Unit = {
    * deletes it while `180C` is negative.
    */
   classicStationOrder?: true;
+  /**
+   * DOS order `0xB` from `0x1DC3C`. Move To is the city. Dispatch drops it
+   * when the ship is under 2 away, or the city is its own and farther than 10.
+   */
+  classicCitySail?: true;
   /** Modern AI only — see docs/MODERN_AI_UNIT_FIELDS.md */
   aiMissionProgress?: {round:number; bestDistance:number; metric:'sea'|'city'; cargo:number};
   aiAvoidObjective?: {id:string; until:number};

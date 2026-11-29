@@ -16,6 +16,7 @@ import {
   classicGrade2CarrierClearsOrder,
   classicStationChartKeepsGoing,
 } from './classic-carrier.js';
+import { classicCityOrderKeeps, classicCitySailStep } from './classic-city-order.js';
 import {
   classicFighterEnteringOrder,
   classicFighterHandledThisActivation,
@@ -116,6 +117,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       let hadMoveTo = moveToDestination !== null;
       let huntDestination: Coord | null = null;
       let stationDestination: Coord | null = null;
+      let citySailDestination: Coord | null = null;
       let carrierHeld = false;
       let fighterHandled = false;
       let homeCarrierId: string | null = null;
@@ -144,12 +146,13 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       // `0x3DD1`: grade 2, `62EA` set, `180C < 0`, order byte other than 5.
       // The clear makes this activation order 0, so the heading must not keep it idle.
       if (classicGrade2CarrierClearsOrder(current, grade)) {
-        if (current.order.kind !== 'none' || current.classicWander || current.classicStationOrder) {
+        if (current.order.kind !== 'none' || current.classicWander || current.classicStationOrder || current.classicCitySail) {
           g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
           const cleared = g.units.find(u => u.id === unit.id);
           if (cleared) {
             delete cleared.classicWander;
             delete cleared.classicStationOrder;
+            delete cleared.classicCitySail;
             current = cleared;
           }
           moveToDestination = null;
@@ -217,8 +220,18 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           const ship = g.units.find(u => u.id === unit.id);
           const escorting = ship ? classicWarshipComputerEscort(g, ship, grade) : { kind: 'skip' as const };
           let escortSettled = false;
-          if (escorting.kind === 'attached' || escorting.kind === 'missed') g = escorting.game;
-          if (escorting.kind === 'hunt') {
+          if ('game' in escorting && escorting.game) g = escorting.game;
+          if (escorting.kind === 'city') {
+            hadMoveTo = false;
+            citySailDestination = { ...escorting.destination };
+            g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: citySailDestination }, true);
+            const sailing = g.units.find(u => u.id === unit.id);
+            if (sailing) {
+              sailing.classicCitySail = true;
+              step = classicCitySailStep(g, sailing, citySailDestination, grade);
+            }
+            escortSettled = true;
+          } else if (escorting.kind === 'hunt') {
             // Order 5: path to the remembered square. Contact may still replace the step.
             // moveUnit clears standing orders, so the destination is restored after the step.
             huntDestination = { ...escorting.destination };
@@ -390,6 +403,25 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               stationDestination = { x: dest.x, y: dest.y };
               step = classicMoveToStep(g, current, ops.routeStep, grade);
             }
+          } else if (
+            !escortSettled &&
+            current.classicCitySail &&
+            current.order.kind === 'move-to'
+          ) {
+            hadMoveTo = false;
+            const dest = current.order.destination;
+            const city = g.cities.find(c => c.position.x === dest.x && c.position.y === dest.y);
+            const keeps = Boolean(city) && classicCityOrderKeeps(current, dest, city ? city.owner : null);
+            if (!keeps) {
+              g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+              const cleared = g.units.find(u => u.id === unit.id);
+              if (cleared) delete cleared.classicCitySail;
+              moveToDestination = null;
+              hadMoveTo = false;
+            } else {
+              citySailDestination = { x: dest.x, y: dest.y };
+              step = classicCitySailStep(g, current, citySailDestination, grade);
+            }
           } else if (!escortSettled && moving) step = classicMoveToStep(g, moving, ops.routeStep, grade);
         }
         if (!step && !armyHandled && !carrierHeld && !fighterHandled) {
@@ -425,14 +457,24 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             // default bearing. See agents/alg-ai-001-none-order-trace-2026-11-24.md.
             // `0x1D29E`: a reissuing carrier assigns grade-2 escorts, then looks for a
             // fighter city (`E06 == 1`) farther than 10 and probes `n=10`. A miss hunts.
-            // `0x1DC3C` is not implemented, so a double miss still wanders.
+            // Both missing, `0x1DC3C` writes order `0xB` when a known city qualifies.
             let carrierIssued = false;
             if (current.kind === 'carrier' && !current.aboard && classicShipReissues(g, current)) {
               if (grade === 2) classicAssignShipEscorts(g, current, 5);
               const issued = classicCarrierReissue(g, current, grade);
               g = issued.game;
               const live = g.units.find(u => u.id === unit.id);
-              if (issued.destination && live) {
+              if (issued.order === 'city' && issued.destination && live) {
+                carrierIssued = true;
+                hadMoveTo = false;
+                citySailDestination = { ...issued.destination };
+                g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: citySailDestination }, true);
+                const sailing = g.units.find(u => u.id === unit.id);
+                if (sailing) {
+                  sailing.classicCitySail = true;
+                  step = classicCitySailStep(g, sailing, citySailDestination, grade);
+                }
+              } else if (issued.destination && live) {
                 carrierIssued = true;
                 const arrived =
                   live.position.x === issued.destination.x && live.position.y === issued.destination.y;
@@ -513,6 +555,18 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             const heading = g.units.find(u => u.id === unit.id);
             if (heading) heading.classicFighterCityOrder = true;
           }
+        }
+      }
+      if (citySailDestination) {
+        const heading = citySailDestination;
+        const sailor = g.units.find(u => u.id === unit.id);
+        const city = g.cities.find(c => c.position.x === heading.x && c.position.y === heading.y);
+        const owner = city ? city.owner : null;
+        const keeps = Boolean(sailor && city) && classicCityOrderKeeps(sailor!, heading, owner);
+        if (sailor && keeps) {
+          g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: citySailDestination }, true);
+          const sailing = g.units.find(u => u.id === unit.id);
+          if (sailing) sailing.classicCitySail = true;
         }
       }
       if (stationDestination) {

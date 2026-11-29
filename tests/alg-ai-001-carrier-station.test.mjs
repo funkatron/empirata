@@ -58,7 +58,10 @@ test('the fighter-city scan keeps the later city on a tie and ignores a city wit
   assert.equal(classicCarrierFighterCity(near, near.units[0]), null);
   const before = near.rng.draws;
   const skipped = classicCarrierReissue(near, near.units[0], 1);
-  assert.equal(skipped.destination, null);
+  // The station probe does not run inside 10. The city is still known and
+  // exactly 10 away, so order 0xB keeps it. That call does not draw.
+  assert.equal(skipped.order, 'city');
+  assert.deepEqual(skipped.destination, { x: 40, y: 40 });
   assert.equal(skipped.game.rng.draws, before);
 });
 

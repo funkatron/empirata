@@ -41,8 +41,10 @@ export const GOLDEN = {
     // never reaches that probe. Islands uses one fewer draw.
     // v0.7.14: a reissued fighter draws for homing (and a full tank draws
     // rand()%3). Continents uses 322 more draws. Islands uses 9 more.
-    continents: { hash: '71fae78b2503d13c', draws: 19673 },
-    islands: { hash: 'b454a2891dfdb2ce', draws: 441 },
+    // v0.7.15: a warship whose hunt misses draws rand()%2 before it escorts.
+    // Continents uses 25 more draws. Islands uses 4 more.
+    continents: { hash: '26bf369b4d8619ee', draws: 19698 },
+    islands: { hash: '286569b34379905c', draws: 445 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

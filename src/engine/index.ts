@@ -34,6 +34,7 @@ export * from './ai/classic-glyph-masks.js';
 export * from './ai/classic-escort.js';
 export * from './ai/classic-carrier.js';
 export * from './ai/classic-fighter.js';
+export * from './ai/classic-city-order.js';
 export * from './ai/classic-hunt.js';
 export * from './ai/classic-hunt-memory.js';
 export * from './ai/classic-resign.js';
