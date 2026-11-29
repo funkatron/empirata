@@ -46,6 +46,6 @@ Authoritative **order** for post–v0.5.2 classic work. Update status as PRs lan
 | **C2** | GitHub Actions Node 24 majors | done (#96) |
 | **C3** | Performance integration baseline | done (#94) |
 | **C4** | `WORKSTREAM_STATUS` refresh | pending (optional) |
-| **D1–D4** | Observer path polish | pending |
+| **D1–D4** | Observer path polish | done (v0.7.25). Lab order paths use the destinations toggle and start on. Selection clears the cached route. Smoke counts the path stroke |
 
 **Policy:** patch semver (0.5.x) for shipped UI/behavior; **0.6.0** minor when classic became default (slice E). Further 0.6.x patches through 0.6.x classic expansion (F).

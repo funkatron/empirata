@@ -48,7 +48,7 @@ let observer:'blue'|'red'='blue';
 let spectatorMode:'both'|'blue'|'red'='both';
 // Observer-only preference; not part of game state or either AI's knowledge.
 let revealSpectatorTerrain=true;
-let showSpectatorOrderGoals=false;
+let showSpectatorOrderGoals=true;
 let pathOverlayKey='';
 let pathOverlay:Coord[]|null=null;
 let playback:ReturnType<typeof setTimeout>|null=null;
@@ -144,6 +144,10 @@ function overlayUnitId():string|null {
   if(game.scenario!=='ai-vs-ai')return selectedUnit;
   return spectatorContact??selectedUnit;
 }
+function clearOrderPath():void {
+  pathOverlayKey='';
+  pathOverlay=null;
+}
 function pathForSelection():Coord[]|null {
   const id=overlayUnitId();
   if(!id)return null;
@@ -181,8 +185,9 @@ function drawGoalMarker(px:number,py:number,color:string,secondary=false):void {
   ctx.restore();
 }
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
-  if(game.scenario!=='ai-vs-ai')return;
   const goalsOn=showSpectatorOrderGoals;
+  // The lab uses the same destinations toggle. Computer vs computer still draws the selected route when that toggle is off.
+  if(game.scenario!=='ai-vs-ai'&&!goalsOn)return;
   const path=pathForSelection();
   const pathId=overlayUnitId();
   if(goalsOn){
@@ -266,6 +271,15 @@ function publishMapPaintProbe():void {
     reset(){renderer.resetPaintStats();},
     paintOnce:()=>paint(),
     refreshOnce(){refresh();paint();},
+    orderGoals:()=>showSpectatorOrderGoals,
+    selectionPathLength(){const path=pathForSelection();return path?path.length:0;},
+    countPathStrokes(){
+      let strokes=0;
+      const stroke=ctx.stroke.bind(ctx);
+      ctx.stroke=()=>{strokes++;stroke();};
+      try{paint();}finally{ctx.stroke=stroke;}
+      return strokes;
+    },
     invalidateAndPaint(){invalidateMapLayer();paint();},
     setReveal(enabled:boolean){
       revealSpectatorTerrain=enabled;
@@ -474,6 +488,7 @@ function showCityStack(pos:Coord):boolean {
     list.append(button);
   };
   const select=(unit:string|null,contact:string|null,cityId:string|null)=>{
+    clearOrderPath();
     selectedUnit=unit;spectatorContact=contact;
     selectedCity=view.ownCities.some(c=>c.id===cityId)?cityId:null;
     spectatorCity=selectedCity?null:cityId;
@@ -560,6 +575,7 @@ function paintOrderPreview():void {
 }
 function tapTile(pos:Coord,allowPicker=true):void {
   if(allowPicker&&zoomToCellForTap(pos))return;
+  clearOrderPath();
   if(game.scenario==='ai-vs-ai'){
     if(allowPicker&&showCityStack(pos))return;
     if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
@@ -688,6 +704,7 @@ function refresh():void {
   (el('spectatorSide') as HTMLSelectElement).value=spectatorMode;
   (el('spectatorTerrain') as HTMLInputElement).checked=revealSpectatorTerrain;
   (el('spectatorOrderGoals') as HTMLInputElement).checked=showSpectatorOrderGoals;
+  (el('labOrderGoals') as HTMLInputElement).checked=showSpectatorOrderGoals;
   if(game.scenario==='ai-vs-ai'){
     el('spectatorNow').textContent=
       spectatorMode==='both'
@@ -1028,10 +1045,18 @@ el('classicGame').addEventListener('click',()=>startScenario('classic-lab'));
 el('invasionGame').addEventListener('click',()=>startScenario('ai-invasion'));
 el('aiSkirmishGame').addEventListener('click',()=>startScenario('ai-skirmish'));
 el('aiVsAiGame').addEventListener('click',()=>startScenario('ai-vs-ai'));
-el('spectatorOrderGoals').addEventListener('change',()=>{
-  showSpectatorOrderGoals=(el('spectatorOrderGoals') as HTMLInputElement).checked;
-  pathOverlayKey='';
+function setOrderGoalsFrom(input:HTMLInputElement):void {
+  showSpectatorOrderGoals=input.checked;
+  clearOrderPath();
+  (el('spectatorOrderGoals') as HTMLInputElement).checked=showSpectatorOrderGoals;
+  (el('labOrderGoals') as HTMLInputElement).checked=showSpectatorOrderGoals;
   paint();
+}
+el('spectatorOrderGoals').addEventListener('change',()=>{
+  setOrderGoalsFrom(el('spectatorOrderGoals') as HTMLInputElement);
+});
+el('labOrderGoals').addEventListener('change',()=>{
+  setOrderGoalsFrom(el('labOrderGoals') as HTMLInputElement);
 });
 el('spectatorTerrain').addEventListener('change',()=>{
   revealSpectatorTerrain=(el('spectatorTerrain') as HTMLInputElement).checked;

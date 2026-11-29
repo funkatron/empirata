@@ -77,10 +77,10 @@ Do not reopen #76, #94, #95, or #96. Optional leftover: refresh docs/WORKSTREAM_
 
 | Slice | Deliverable | Scope | Notes |
 |-------|-------------|-------|-------|
-| **D1** | Order paths in **human lab** scenarios (optional) | `src/ui/main.ts` | Today `paintOrderOverlays` returns unless `ai-vs-ai`; gate with same toggle |
-| **D2** | Path refresh on selection change without waiting for paint cache key | `main.ts` | Invalidate `pathOverlayKey` in `tapTile` / stack `select()` |
-| **D3** | Discoverability: spectator note or default-on destinations in dev | `public/index.html` | Spatial stability — checkbox position fixed |
-| **D4** | Smoke: optional Playwright assert path stroke when fixture has move order | `smoke/observer.mjs` | Only if stable fixture added |
+| **D1** | Order paths in **human lab** scenarios | `src/ui/main.ts` | done (v0.7.25). Lab overlay uses the destinations toggle |
+| **D2** | Path refresh on selection change | `main.ts` | done. `tapTile` and stack `select()` clear the path cache |
+| **D3** | Discoverability | `public/index.html` | done. Destinations start on. The computer-vs-computer checkbox stays in place. The lab switch is on the map key |
+| **D4** | Smoke: path stroke when a fixture has a move order | `smoke/observer.mjs` | done. Close Quarters counts canvas strokes with the route on and off |
 
 **Depends on:** **#181** on `main` (done). **No engine change** unless D1 needs export only.
 
@@ -113,7 +113,7 @@ Edit src/ + public/. computerUse or smoke for CvC. No sidebar roundProgress regr
 - [x] **A1:** `1D09:03C2` random window is in the engine (v0.6.17), one probe per activation. **A2/A3** evidence still open.  
 - [x] **B:** Ship-mix **#104** and inventory **#184** on `main`  
 - [x] **C:** Coast **#76/#95**, Actions **#96**, and performance doc **#94** on `main` (optional `WORKSTREAM_STATUS` refresh remains)  
-- [ ] **D:** At least **D2** shipped; D1/D4 if time  
+- [x] **D:** D1–D4 shipped in v0.7.25  
 - [ ] **Hygiene:** `local-agent-handoff-dos-ai.md` + slice tracker list Q31 rows **done/pending**
 
 ---

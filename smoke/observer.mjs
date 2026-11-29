@@ -133,3 +133,41 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
     await new Promise(done=>server.close(done));
   }
 });
+
+test('Close Quarters draws a move order and drops those strokes when Order paths is off',async()=>{
+  const root=fileURLToPath(new URL('../dist/',import.meta.url));
+  const server=createServer(async(req,res)=>{
+    try{
+      const route=new URL(req.url??'/','http://localhost').pathname;
+      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
+      if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
+      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html'})[extname(path)]??'application/octet-stream');
+      res.end(await readFile(path));
+    }catch{res.writeHead(404);res.end();}
+  });
+  await new Promise(done=>server.listen(0,'127.0.0.1',done));
+  let browser;
+  try{
+    browser=await webkit.launch({headless:true});
+    const page=await browser.newPage({viewport:{width:1280,height:800}});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.waitForFunction(()=>document.querySelector('#moveToButton')&&window.empirataMapPaintProbe);
+    assert.equal(await page.locator('#labOrderGoals').isChecked(),true);
+    assert.equal(await page.locator('#spectatorCard').isHidden(),true);
+    assert.equal(await page.locator('#spectatorOrderGoals').isChecked(),true);
+    await page.locator('#moveToButton').click();
+    await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:12,y:25}));
+    await page.locator('#orderConfirm').click();
+    await page.waitForFunction(()=>window.empirataMapPaintProbe.selectionPathLength()>1);
+    const on=await page.evaluate(()=>window.empirataMapPaintProbe.countPathStrokes());
+    await page.locator('#labOrderGoals').click();
+    assert.equal(await page.locator('#labOrderGoals').isChecked(),false);
+    const off=await page.evaluate(()=>window.empirataMapPaintProbe.countPathStrokes());
+    assert.ok(on>off,`expected the route to add strokes (${on} on, ${off} off)`);
+    assert.deepEqual(errors,[]);
+  }finally{
+    if(browser)await browser.close();
+    await new Promise(done=>server.close(done));
+  }
+});
