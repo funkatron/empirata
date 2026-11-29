@@ -65,6 +65,17 @@ export function importSave(json:string):Game {
       }
     }
   }
+  if(g.classicArmyRing!==undefined){
+    const ring=g.classicArmyRing;
+    if(!ring||typeof ring!=='object')throw new Error('Invalid classic army ring.');
+    for(const [faction,slots] of Object.entries(ring)){
+      if(!validFaction(faction)||!Array.isArray(slots)||slots.length!==20)throw new Error('Invalid classic army ring.');
+      for(const slot of slots){
+        if(slot===null)continue;
+        if(!validPosition(slot))throw new Error('Invalid classic army ring.');
+      }
+    }
+  }
   if(!finiteInt(g.round)||g.round!<1||!finiteInt(g.nextId)||g.nextId!<1||
     !finiteInt(g.nextEventId)||g.nextEventId!<1)throw new Error('Invalid counters.');
   if(!g.rng||!finiteInt(g.rng.seed)||g.rng.seed<0||g.rng.seed>0xffffffff||

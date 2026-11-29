@@ -104,6 +104,8 @@ export type Game = {
    * Slot 0 is the oldest until the list is full; a new location then goes in front.
    */
   classicHuntMemory?: Partial<Record<FactionId, Partial<Record<ClassicHuntKind, Array<Coord | null>>>>>;
+  /** Classic AI `0x1EA94`: twenty remembered enemy-army squares. Slot 19 fills first. */
+  classicArmyRing?: Partial<Record<FactionId, Array<Coord | null>>>;
   campaignMap?: {
     layout: 'continents' | 'islands' | 'archipelago';
     seed: number;

@@ -66,4 +66,4 @@ The gameplay insert is `0x1EA94`, called only from the chart routine at `0x1EA5C
 
 `0x3ADC` only reads the ring. A nonzero slot with a nonzero `1A9E:004C` path against `ds:0x8ACC` sets production word `E06` to 0 and returns 1.
 
-The fighter's second `0x1F94E` call (`0x1F862`) reads 20 words at `+0xD02`. Until a charted enemy army has been inserted, that list is empty too.
+The fighter's second `0x1F94E` call (`0x1F862`) reads 20 words at `+0xD02`. Empirata v0.7.18 inserts a charted enemy army and sends an army to the first slot within 12. The 10-slot table is still unwritten. `0x3ADC` still only reads the ring.

@@ -38,6 +38,7 @@ export * from './ai/classic-city-order.js';
 export * from './ai/classic-tally.js';
 export * from './ai/classic-hunt.js';
 export * from './ai/classic-hunt-memory.js';
+export * from './ai/classic-army-ring.js';
 export * from './ai/classic-resign.js';
 export * from './ai/modern-planners.js';
 export * from './ai/dos-production.js';

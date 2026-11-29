@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.18 — Classic armies remember enemy armies they have seen
+
+Charting an enemy army stores that square in a list of twenty. The list fills from the end. A square already stored is left alone, and a full list drops the oldest square to make room at the front. An army with no city to take walks to the first remembered square within 12 that it can reach. Standing on a remembered square forgets it.
+
 ## Version 0.7.17 — Classic loaded transports wander when both searches miss
 
 A loaded transport that cannot find a city and cannot find an uncharted square sets sail order 3 and a wander heading. The next time both searches miss, it keeps that heading and keeps wandering. Charting a foreign city within 10 squares still clears the wander.
