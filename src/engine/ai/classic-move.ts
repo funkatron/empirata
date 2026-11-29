@@ -207,8 +207,8 @@ export function classicCityArmyExploreProbe(game: Game, unit: Unit, grade: DosCo
  *   `0x485E` finds uncharted land two steps out; then it wanders with a fresh heading;
  * - other army: order `0x10` wander, heading from `0x4836` unless already wandering,
  *   step via `0x4542` (`classicArmyWanderStep`);
- * - ships / fighters: order 3 with a `0x4836` heading. The order-3 picker `0x45A2` is
- *   not traced yet, so they use the plain `0x4C52` sweep from that heading [?].
+ * - ships / fighters: order 3 with a `0x4836` heading. Picker `0x45A2` legalizes it
+ *   (`classicOrder3RandomTick`, then the `0x4C52` sweep).
  * The heading is kept on `unit.classicWander` (DOS `ES:24A`).
  */
 /**

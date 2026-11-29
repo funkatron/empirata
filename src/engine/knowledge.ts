@@ -89,19 +89,21 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
 /**
  * `0x1E901` [D]: when this player charts a city it does not own and the tally word is 0,
  * own transports on DOS order 3 or 0xD within Chebyshev 10 (`0x1EDB7`) drop that order.
- * The word then becomes 1 (`0x1EA21`). A later sight leaves it, and order 0xB, alone.
+ * Order 3 may be a wander (order kind None) or a Move To. The word then becomes 1
+ * (`0x1EA21`). A later sight leaves it, and order 0xB, alone.
  */
 function classicChartResetSailingOrders(game:Game, faction:FactionId, city:Coord): void {
   for(const unit of game.units){
     if(unit.owner!==faction||unit.kind!=='transport'||unit.aboard) continue;
     const sail=unit.classicSailOrder;
     if(sail!==3&&sail!==0xd) continue;
-    if(unit.order.kind!=='move-to') continue;
+    if(sail===0xd&&unit.order.kind!=='move-to') continue;
     const dist=Math.max(Math.abs(unit.position.x-city.x), Math.abs(unit.position.y-city.y));
     if(dist>10) continue;
     unit.order={kind:'none'};
     delete unit.classicSailOrder;
     delete unit.classicSailCityId;
+    delete unit.classicWander;
   }
 }
 export function updateAllKnowledge(game:Game,activateSentries=true):void {

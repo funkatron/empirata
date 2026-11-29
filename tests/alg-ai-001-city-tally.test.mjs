@@ -160,6 +160,7 @@ test('grade 2 transports honor the neutral and enemy caps, and a hit adds cargo'
   const fresh = getPlayerView(issued, 'blue');
   const loaded = classicLoadedTransportReissue(issued, fresh, issued.units.find(u => u.id === 't0'), 1);
   assert.equal(loaded.sailOrder, 0xb);
+  assert.equal(loaded.wanderHeading, null);
   assert.equal(loaded.cityId, 'port');
   assert.equal(classicCityTallyOf(loaded.game, 'blue', 'port'), 2);
   assert.equal(loaded.game.rng.draws, 1);
