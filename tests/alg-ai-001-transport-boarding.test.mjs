@@ -10,6 +10,7 @@ import {
   exportSave,
   importSave,
   makeAiVsAiLab,
+  playBlueOpponent,
   setOrder,
   updateAllKnowledge,
 } from '../dist/engine/index.js';
@@ -319,6 +320,42 @@ test('0x1E901 clears a wandering loaded transport within 10 of a newly charted f
   const farShip = g.units.find(u => u.id === 'far-ship');
   assert.equal(farShip.classicSailOrder, 3);
   assert.deepEqual(farShip.classicWander, { direction: 2 });
+});
+
+test('an embarked army on open sea stays aboard', () => {
+  const g = lab([{ position: { x: 50, y: 40 } }]);
+  g.cities = [];
+  g.units[0].position = { x: 50, y: 40 };
+  g.units[0].aboard = 't0';
+  for (let y = 38; y <= 42; y++) {
+    for (let x = 48; x <= 52; x++) g.tiles[y * g.width + x] = 'sea';
+  }
+  const act = activate(g);
+  assert.equal(act.step, null);
+  assert.equal(act.wandered, false);
+  const played = playBlueOpponent(act.game);
+  assert.equal(played.units.find(u => u.id === 'a').aboard, 't0');
+});
+
+test('an embarked army beside uncharted land steps off', () => {
+  const g = lab([{ position: { x: 50, y: 40 } }]);
+  g.cities = [];
+  const army = g.units[0];
+  army.position = { x: 50, y: 40 };
+  army.aboard = 't0';
+  army.classicWander = { direction: 2 };
+  for (let y = 38; y <= 42; y++) {
+    for (let x = 48; x <= 52; x++) g.tiles[y * g.width + x] = 'sea';
+  }
+  g.tiles[39 * g.width + 50] = 'land';
+  g.tiles[38 * g.width + 50] = 'land';
+  const act = activate(g);
+  assert.deepEqual(act.step, { x: 50, y: 39 });
+  assert.equal(act.wandered, true);
+  const played = playBlueOpponent(act.game);
+  const landed = played.units.find(u => u.id === 'a');
+  assert.equal(landed.aboard, null);
+  assert.deepEqual(landed.position, { x: 50, y: 39 });
 });
 
 test('boarding claim and sailing order survive a save and reject bad values', () => {

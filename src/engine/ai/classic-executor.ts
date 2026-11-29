@@ -110,7 +110,14 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
   function runAlgAi001Tranche(turnGame: Game, faction: FactionId, policy: Extract<AiPolicy, { kind: 'classic-dos' }>): Game {
     let g = turnGame;
     const protectedCargo = new Set<string>();
-    const actives = () => g.units.filter(u => u.owner === faction && !u.aboard).sort((a, b) => a.id.localeCompare(b.id));
+    const actives = () =>
+      g.units
+        .filter(u => {
+          if (u.owner !== faction) return false;
+          if (!u.aboard) return true;
+          return u.kind === 'army';
+        })
+        .sort((a, b) => a.id.localeCompare(b.id));
     for (const unit of actives()) {
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
@@ -622,6 +629,15 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         }
       }
       if (!step) continue;
+      const moving = g.units.find(u => u.id === unit.id);
+      if (moving && moving.kind === 'army' && moving.aboard) {
+        try {
+          g = ops.disembarkArmy(g, unit.id, step, true);
+        } catch {
+          /* The class-3 step is not a legal landing. */
+        }
+        continue;
+      }
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         if (hadRandom) g = ops.setOrder(g, unit.id, { kind: 'random' }, true);
