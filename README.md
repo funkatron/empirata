@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.29 — Classic transports measure a sealift by the sea path
+
+A loaded transport still looks at Chebyshev distance first. The city it keeps is the one whose sea path is no longer than that running best, and the best becomes the path length minus one. A nearby city behind a wall loses to a farther city with a short lane.
+
 ## Version 0.7.28 — Classic ships look two steps out before they react to a neighbor
 
 A ship that already has a heading checks that heading's family first. The first sea step whose square two steps farther is still uncharted becomes the move, and the usual attack or turn-away does not run. A ship sailing home, a transport on a city sail, and a carrier that has not yet counted a fighter keep the heading they already had.

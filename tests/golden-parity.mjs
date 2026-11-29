@@ -71,6 +71,8 @@ export const GOLDEN = {
     // Continents stays. Islands uses 151 fewer draws.
     // v0.7.28: a ship with a heading takes an uncharted two-step probe
     // before contact. Continents uses 1299 fewer draws. Islands uses 4 fewer.
+    // v0.7.29: a loaded transport ranks cities by sea path length. These
+    // seeds keep the same hash and draw count.
     continents: { hash: '9a7577120b48993d', draws: 10241 },
     islands: { hash: 'd614440a21b9c264', draws: 1217 },
   },

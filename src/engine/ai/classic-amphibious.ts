@@ -1,6 +1,6 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
-import { classicArmyReachableOnChart, classicRoutePath, classicRouteStep } from './classic-path.js';
+import { classicArmyReachableOnChart, classicChartPathCost, classicRoutePath, classicRouteStep } from './classic-path.js';
 import { classicLandPathSteps } from './classic-army.js';
 import { classicKnownHostileCityTiles } from './classic-move.js';
 import { cityAt, directions, isCoastal, playable, terrainAt } from '../world.js';
@@ -222,12 +222,39 @@ export function classicArmyPortEmbarkStep(
   return null;
 }
 /**
+ * Sea length of `1A9E:006C` to a city. A city square is not sea, so a charted
+ * sea square beside it stands in and the length gains that last step. Zero
+ * does not count.
+ */
+function classicObjectivePathLength(
+  game: Game,
+  ship: Unit,
+  city: Coord,
+  grade: DosComputerGrade,
+  view: PlayerView,
+): number | null {
+  const direct = classicChartPathCost(game, ship, city, grade);
+  if (direct !== null && direct > 0) return direct;
+  let best: number | null = null;
+  for (const sea of seaApproachesForLand(view, city)) {
+    const cost = classicChartPathCost(game, ship, sea, grade);
+    if (cost === null) continue;
+    const via = cost + 1;
+    if (best === null || via < best) best = via;
+  }
+  if (best === null || best === 0) return null;
+  return best;
+}
+
+/**
  * `0xDA38` objective pick for a loaded transport [D]: skip a city whose tally is 0.
  * Grade 2 also skips a neutral city at `120 − combat/10` and an enemy city at
  * `180 − combat/10` (`0x1DAAE`, strict `<`). The nearest remaining enemy city and
  * the nearest remaining neutral city that the ship can route to compete; the
  * neutral one wins when its distance `>> flag[62FC]` is smaller (flag is 0 on
- * grade 1). Distance is Chebyshev here; DOS uses the path length of `1A9E:006C`.
+ * grade 1). Chebyshev must be strictly under the running best, and `1A9E:006C`
+ * must be nonzero and no greater than that best. The best then becomes the
+ * path length minus 1.
  * Returns the sea tile to sail to and the city the cargo add belongs to.
  */
 export function classicTransportObjectivePick(
@@ -251,14 +278,18 @@ export function classicTransportObjectivePick(
     }
     const info = view.cells[city.y * view.width + city.x]?.city;
     const slot = info?.owner === null ? 'neutral' : 'enemy';
-    const d = chebyshev(city, ship.position);
+    const cheb = chebyshev(city, ship.position);
     const best = slot === 'neutral' ? neutral : enemy;
-    if (best && (d > best.d || (d === best.d && (city.y > best.city.y || (city.y === best.city.y && city.x > best.city.x))))) continue;
+    // `1E46:0957` must be strictly under the running best before the path is measured.
+    if (best && cheb >= best.d) continue;
     // `1E46:0CBA`: the city needs at least one charted sea square beside it.
     if (!seaApproachesForLand(view, city).length) continue;
+    const path = classicObjectivePathLength(game, ship, city, grade, view);
+    if (path === null || path === 0) continue;
+    if (best && path > best.d) continue;
     const tile = classicSealiftApproachTile(view, ship, city);
     if (chebyshev(tile, ship.position) > 0 && !classicRouteStep(game, ship, tile, grade)) continue;
-    const chosen = { d, city, cityId: live.id };
+    const chosen = { d: path - 1, city, cityId: live.id };
     if (slot === 'neutral') neutral = chosen;
     else enemy = chosen;
   }
