@@ -58,7 +58,7 @@ So player escort targets **an own ship** (not any unit), stored as a unit index 
 `163C` is a far pointer to a 1000-byte per-unit array allocated at `0x0900` (`malloc(0x3E8)`). It is ship HP and fighter fuel (ruleset ALG-002 combat, ALG-010 fuel burn, the repair `INC` at `0x18D01`). Therefore:
 
 - `17F6[X] += 163C[escort]` (`0x1D802`–`0x1D81A`) totals the **remaining HP** of the escorts assigned to `X`.
-- Fighter tasking `0x1F7B8` copies fuel into `91B4`. It skips the fighter unless fuel ≥ `63B9` (20, full tank), then halves it and subtracts 4 when `180C[u] < 0`. `91B4` is therefore the **outbound radius**.
+- Fighter tasking `0x1F7B8` copies fuel into `91B4`. It skips the fighter unless fuel ≥ `63B9` (20, full tank), then halves it and subtracts 4 when `180C[u] >= 0`. `91B4` is therefore the **outbound radius**. The sign was corrected from the bytes on 2026-11-28 (`0x1F7FA` skips the subtract when the word is negative).
 
 ## 4. Chart glyph labels (contact-tables trace) — still [?]
 
