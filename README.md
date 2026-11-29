@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.27 — Classic armies drop a boarding wait when they are standing on a transport
+
+An army waiting for a transport leaves that wait when a transport is on its square. The chart glyph there is a transport. Out at sea, with no land or city beside it, the army stays put and does not claim the transport again. Next to land it looks for a city, and it wanders only when uncharted land is still two steps away.
+
 ## Version 0.7.26 — Classic fighters follow a remembered army when the coin says so
 
 A full fuel tank still misses the empty 10-slot list and draws `rand() % 3`. Remainder 2 wanders. Remainder 0 flies to the first remembered enemy army inside the halved fuel radius. Remainder 1 looks for a carrier and a city first, and takes that army only when both miss. A tank under 20 skips the draw, and it takes a remembered army only after the carrier and the city both miss.

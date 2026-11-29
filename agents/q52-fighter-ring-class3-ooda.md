@@ -12,7 +12,7 @@ No writer is added for the 10-slot list. The DOSBox campaign save stays closed. 
 
 ## Decide
 
-v0.7.26 reads the army ring from the existing `classicArmyRing`. v0.7.27 drops a boarding sentry when a transport occupies the army's square, and the reissue follows the class-3 chain instead of claiming that transport again.
+v0.7.26 reads the army ring from the existing `classicArmyRing`. v0.7.27 drops a boarding sentry when a transport occupies the army's square, and the reissue follows the class-3 chain (`0845`, city task, explore probe) instead of claiming that transport again.
 
 ## Act
 

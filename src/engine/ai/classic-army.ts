@@ -12,7 +12,10 @@
  *    c. board a transport `0x1F6AA` — `classicArmyBoardingClaim`;
  *    d. wander order 0x10 (heading `0x4836` unless already wandering).
  * Sentry after a claim is `0x3E7C`: keep it only while the transport is still an own empty
- * type-3 on order 0xE; otherwise status 1 and this reissue runs again. The status-0 picker
+ * type-3 on order 0xE and the army's square is not a transport glyph. Otherwise status 1
+ * and this reissue runs again. An army on a transport glyph takes the class-3 chain
+ * (`12C2:0845`, then `0x1F454`, then the explore probe) and does not call `0x1F6AA`.
+ * The status-0 picker
  * `0x45E4` steps toward the ship on the land chart and clears the order when that path fails.
  * 3. Picker: 0xF → one step along the land path [? tie-break of `0x4714`]; 0x10 → `0x4542`.
  * 4. Type step `0x1F376`: adjacent non-own city (`12C2:115F`), explore probe
@@ -31,6 +34,7 @@ import {
   classicPlayerCombat,
 } from './classic-tally.js';
 import { classicPathBudget, classicTilePassableChart } from './classic-passability.js';
+import { classicCityArmyExploreProbe } from './classic-move.js';
 import { classicArmyWanderStep, classicResolveLegalDirection } from './classic-path.js';
 import {
   CLASSIC_DOS_DIRECTION_ORDER,
@@ -273,11 +277,36 @@ function directionIndexToward(from: Coord, to: Coord): number {
  * live own transport with no cargo. Order 0xE is Empirata `none` on an empty transport, or any
  * empty transport that still has `classicBoardGoal` (the target table; `0x3D76` keeps 0xE).
  * Status 1 — the caller reissues — when the transport is gone, owned by someone else, loaded,
- * or no longer waiting. Closed: the chart class-3 test (army already on a transport
- * glyph) stays unmodelled, because an embarked army is not activated. The status-0
- * picker is `0x45E4`.
+ * or no longer waiting, or the army's square is a transport glyph (class 3).
+ * The status-0 picker is `0x45E4`.
  */
+export function classicArmyOnTransportGlyph(game: Game, army: Unit): boolean {
+  for (const unit of game.units) {
+    if (unit.kind !== 'transport' || unit.aboard) continue;
+    if (unit.position.x !== army.position.x || unit.position.y !== army.position.y) continue;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * `12C2:0845` [D]: an army on a transport glyph stays when no on-map neighbour
+ * is a city or land. Own sea alongside does not count.
+ */
+function classicTransportSeaAlongside(game: Game, army: Unit): boolean {
+  for (const delta of directions) {
+    const pos = { x: army.position.x + delta.x, y: army.position.y + delta.y };
+    if (!playable(game, pos)) continue;
+    for (const city of game.cities) {
+      if (city.position.x === pos.x && city.position.y === pos.y) return false;
+    }
+    if (game.tiles[index(game, pos)] === 'land') return false;
+  }
+  return true;
+}
+
 export function classicBoardingSentryHolds(game: Game, army: Unit): boolean {
+  if (classicArmyOnTransportGlyph(game, army)) return false;
   const id = army.classicBoardClaim;
   if (!id) return false;
   const ship = game.units.find(u => u.id === id);
@@ -468,7 +497,30 @@ export function classicArmyActivation(
 
   // 2. Type reissue `0x1F238`.
   let wanderHeading: number | null = null;
-  if (!goal) {
+  let reissueOnLand = !goal;
+  if (!goal && classicArmyOnTransportGlyph(g, unit)) {
+    reissueOnLand = false;
+    if (!classicTransportSeaAlongside(g, unit)) {
+      const task = classicArmyCityTask(g, view, unit, grade);
+      g = task.game;
+      if (task.destination) {
+        goal = task.destination;
+        g = setOrder(g, { kind: 'move-to', destination: goal });
+        unit = g.units.find(u => u.id === unitId)!;
+        view = getPlayerViewShared(g, faction);
+      } else if (classicCityArmyExploreProbe(g, unit, grade)) {
+        let heading = unit.classicWander?.direction;
+        if (heading === undefined) {
+          const roll = classicWanderHeadingRoll(g);
+          g = roll.game;
+          heading = roll.directionIndex;
+        }
+        wanderHeading = heading;
+        unit = g.units.find(u => u.id === unitId)!;
+      }
+    }
+  }
+  if (reissueOnLand) {
     if (classicArmyCityTaskTurn(g, unit)) {
       const task = classicArmyCityTask(g, view, unit, grade);
       g = task.game;

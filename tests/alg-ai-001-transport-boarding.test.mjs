@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {
   classicArmyActivation,
   classicArmyBoardingClaim,
+  classicArmyOnTransportGlyph,
+  classicBoardingSentryHolds,
   classicGoalFallbackStep,
   classicWaitingTransport,
   exportSave,
@@ -54,13 +56,30 @@ test('0x3E7C keeps the sentry and retargets the transport while it is still wait
   assert.deepEqual(act.game.units.find(u => u.id === 't0').classicBoardGoal, { x: 11, y: 25 });
 });
 
-test('0x45E4 stays put on the ship square and drops the wait when the ship is charted sea', () => {
-  const aboard = lab([{ position: { x: 10, y: 25 } }]);
-  const waiting = classicArmyBoardingClaim(aboard, 'blue', aboard.units[0], set).game;
-  const same = activate(waiting);
-  assert.equal(same.step, null);
-  assert.equal(same.game.units.find(u => u.id === 'a').order.kind, 'sentry');
+test('a transport on the army square is a class-3 glyph, so the sentry does not hold', () => {
+  const stacked = lab([{ position: { x: 10, y: 25 } }]);
+  const claimed = classicArmyBoardingClaim(stacked, 'blue', stacked.units[0], set).game;
+  const army = claimed.units.find(u => u.id === 'a');
+  assert.equal(classicArmyOnTransportGlyph(claimed, army), true);
+  assert.equal(classicBoardingSentryHolds(claimed, army), false);
+});
 
+test('an army on open sea beside its transport stays, and does not claim it again', () => {
+  const stacked = lab([{ position: { x: 50, y: 40 } }]);
+  stacked.units[0].position = { x: 50, y: 40 };
+  for (let y = 39; y <= 41; y++) {
+    for (let x = 49; x <= 51; x++) stacked.tiles[y * stacked.width + x] = 'sea';
+  }
+  const claimed = classicArmyBoardingClaim(stacked, 'blue', stacked.units[0], set).game;
+  const stayed = activate(claimed);
+  const army = stayed.game.units.find(u => u.id === 'a');
+  assert.equal(stayed.step, null);
+  assert.equal(stayed.wandered, false);
+  assert.equal(army.order.kind, 'none');
+  assert.equal(army.classicBoardClaim, undefined);
+});
+
+test('0x45E4 drops the wait when the ship is charted sea', () => {
   const sea = lab([{ position: { x: 10, y: 24 } }]);
   sea.tiles[24 * sea.width + 10] = 'sea';
   const claimed = classicArmyBoardingClaim(sea, 'blue', sea.units[0], set).game;
