@@ -1,7 +1,9 @@
 import type { Coord, Game, PlayerView, Unit, UnitType } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { dosAiModeFlags } from './classic-grades.js';
+import { classicCarrierLink } from './classic-carrier.js';
 import { CLASSIC_DOS_DIRECTION_ORDER } from './classic-order-tick.js';
+import { classicTilePassableChart } from './classic-passability.js';
 import { classicResolveLegalDirection } from './classic-path.js';
 import { nextRandom15 } from '../rng.js';
 import { directions, index, playable } from '../world.js';
@@ -58,13 +60,73 @@ function firstMaskHit(
   return null;
 }
 
+function dosIndexOfNeighbor(from: Coord, to: Coord): number | null {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  for (let dos = 0; dos < 8; dos++) {
+    const delta = directions[CLASSIC_DOS_DIRECTION_ORDER[dos]!]!;
+    if (delta.x === dx && delta.y === dy) return dos;
+  }
+  return null;
+}
+
 /**
- * Ship type-step contact `0x1D50E` [D], masks only.
+ * `0x1D50E` skips `0x485E` for order 8, for a transport on order `0xB`, and for a
+ * carrier whose `180C` is still the spawn value `-1`.
+ */
+function classicShipExploreSkipped(ship: Unit): boolean {
+  if (ship.order.kind === 'go-home') return true;
+  if (ship.kind === 'transport' && ship.classicSailOrder === 0xb) return true;
+  if (ship.kind === 'carrier' && classicCarrierLink(ship) < 0) return true;
+  return false;
+}
+
+/**
+ * `03BF:0C6E` (`0x485E`) [D] on a ship that already has a direction.
+ * Start at that direction with bit 0 set, then add 2. After four tries the
+ * next add also includes 1, so the scan finishes the other four headings.
+ * The first passable neighbor whose tile two steps out is still uncharted
+ * (chart glyph 0) replaces the direction. `0x1D50E` then returns before the
+ * grade-1 masks.
+ */
+function classicShipExploreStep(
+  game: Game,
+  view: PlayerView,
+  ship: Unit,
+  grade: DosComputerGrade,
+  planned: Coord,
+): Coord | null {
+  if (classicShipExploreSkipped(ship)) return null;
+  const start = dosIndexOfNeighbor(ship.position, planned);
+  if (start === null) return null;
+  let heading = start | 1;
+  let counter = 8;
+  while (counter > 0) {
+    const dos = heading & 7;
+    const first = neighbour(ship.position, dos);
+    const passable =
+      playable(game, first) &&
+      classicTilePassableChart(game, view, ship.owner, ship, first, grade);
+    if (passable) {
+      const delta = directions[CLASSIC_DOS_DIRECTION_ORDER[dos]!]!;
+      const second = { x: ship.position.x + 2 * delta.x, y: ship.position.y + 2 * delta.y };
+      if (playable(game, second) && view.cells[index(game, second)]?.terrain === null) return first;
+    }
+    counter -= 1;
+    heading += 2;
+    if (counter === 4) heading += 1;
+  }
+  return null;
+}
+
+/**
+ * Ship type-step contact `0x1D50E` [D].
  * Grade 1 (`62F4` = 0) uses the late pair: an attack hit replaces the step; a turn-away hit
  * sets the direction to that neighbor, then adds `rand % 3 + 3` and legalizes (`0x4C52`).
  * Grade 2 uses the early pair and skips the attack call when the order is 8 (go-home).
- * Not modelled here: `0x1DF56` and the explore probe `0x485E`, which in DOS can run before
- * the grade-1 pair and steal the step.
+ * `0x485E` runs first and, on a hit, returns that step before either mask pair.
+ * `0x1DF56` is called from here only when the order is not `0xE`, and the body
+ * returns at once unless the order is `0xE`, so the call does not change the step.
  */
 export function classicShipContactStep(
   game: Game,
@@ -75,6 +137,8 @@ export function classicShipContactStep(
 ): { game: Game; step: Coord | null } {
   const masks = SHIP_MASKS[ship.kind];
   if (!masks) return { game, step: planned };
+  const explored = classicShipExploreStep(game, view, ship, grade, planned);
+  if (explored) return { game, step: explored };
   const grade2 = dosAiModeFlags(grade)[6] === 1;
   const repairing = ship.order.kind === 'go-home';
   if (!grade2 || !repairing) {

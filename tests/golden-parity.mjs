@@ -69,8 +69,10 @@ export const GOLDEN = {
     // the same hash and draw count.
     // v0.7.27: an army standing on a transport drops the boarding wait.
     // Continents stays. Islands uses 151 fewer draws.
-    continents: { hash: '5aaecc1b62d79fa7', draws: 11540 },
-    islands: { hash: '1e9b8a0031ab7e68', draws: 1221 },
+    // v0.7.28: a ship with a heading takes an uncharted two-step probe
+    // before contact. Continents uses 1299 fewer draws. Islands uses 4 fewer.
+    continents: { hash: '9a7577120b48993d', draws: 10241 },
+    islands: { hash: 'd614440a21b9c264', draws: 1217 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

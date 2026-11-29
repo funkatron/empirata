@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.28 — Classic ships look two steps out before they react to a neighbor
+
+A ship that already has a heading checks that heading's family first. The first sea step whose square two steps farther is still uncharted becomes the move, and the usual attack or turn-away does not run. A ship sailing home, a transport on a city sail, and a carrier that has not yet counted a fighter keep the heading they already had.
+
 ## Version 0.7.27 — Classic armies drop a boarding wait when they are standing on a transport
 
 An army waiting for a transport leaves that wait when a transport is on its square. The chart glyph there is a transport. Out at sea, with no land or city beside it, the army stays put and does not claim the transport again. Next to land it looks for a city, and it wanders only when uncharted land is still two steps away.
