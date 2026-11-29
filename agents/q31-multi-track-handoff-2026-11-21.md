@@ -12,8 +12,8 @@
 | Slice | Deliverable | Branch hint | Depends on | Evidence gate |
 |-------|-------------|-------------|------------|---------------|
 | **A1 / J1b** | **Done (v0.6.17).** 20 probes, two `rand()` draws, `idiv (2n+1)`, `n=3`. One roll per activation. | `agents/alg-ai-001-03c2-rand-tile-2026-11-23.md` | Trace **[D]** | `alg-ai-001-escort-station.test.mjs` |
-| **A2 / J2** | DOSBox **`0x4C52`** rim A/B per `agents` I2 protocol | `cursor/j2-4c52-dosbox-evidence-85b7` | **#173** doc | Evidence `agents/alg-ai-001-4c52-*.md`; optional fixture only if mismatch |
-| **A3 / J3** | ALG-AI-004 **`0xDF58`** crush-order static trace | `cursor/j3-df58-static-trace-85b7` | disasm workflow | New `agents/alg-ai-004-df58-trace-*.md`; ruleset ALG-AI-004 row |
+| **A2 / J2** | **Done.** DOSBox 0.74-3 log `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt` | — | — | Callees were stubbed. No campaign save |
+| **A3 / J3** | **Done.** `0xDF58` crush order, corrected 2026-11-25 | — | — | Owner 0 is zeroed. Accept crushes at once |
 
 **Read first:** `docs/DOS_ALGORITHM_RULESET.md` (ALG-AI-001 escort station), `agents/alg-ai-001-03c2-static-trace-2026-11-19.md`, `agents/local-agent-trace-workflow.md`.
 
@@ -60,15 +60,15 @@ Next classic work is Track A. See agents/q31-multi-track-handoff-2026-11-21.md.
 | **C1** | Coast / diagonal shoreline | **done** (#76, #95) | Do not reopen coastline PRs |
 | **C2** | GitHub Actions Node 24 majors | **done** (#96) | — |
 | **C3** | Performance / integration doc baseline | **done** (#94) | `docs/PERFORMANCE_AI_INTEGRATION.md` |
-| **C4** | Optional: `WORKSTREAM_STATUS` date refresh | pending | `cursor/workstream-status-refresh-85b7` |
+| **C4** | `WORKSTREAM_STATUS` date refresh | **done** (2026-11-29) | — |
 
-**C1–C3 are on `main`.** Only optional **C4** remains.
+**C1–C4 are on the documentation slice.** Coastline, Actions, and the performance baseline were already on `main`.
 
 ### Track C — paste prompt
 
 ```text
-Track C coastline, Actions Node 24, and the performance baseline are already on main.
-Do not reopen #76, #94, #95, or #96. Optional leftover: refresh docs/WORKSTREAM_STATUS.md (C4).
+Track C coastline, Actions Node 24, the performance baseline, and the 2026-11-29 ledger refresh are recorded.
+Do not reopen #76, #94, #95, or #96.
 ```
 
 ---
@@ -110,9 +110,9 @@ Edit src/ + public/. computerUse or smoke for CvC. No sidebar roundProgress regr
 
 ## Definition of done (Q31 tranche)
 
-- [x] **A1:** `1D09:03C2` random window is in the engine (v0.6.17), one probe per activation. **A2/A3** evidence still open.  
+- [x] **A1:** `1D09:03C2` random window is in the engine (v0.6.17), one probe per activation. **A2/A3** evidence is recorded.  
 - [x] **B:** Ship-mix **#104** and inventory **#184** on `main`  
-- [x] **C:** Coast **#76/#95**, Actions **#96**, and performance doc **#94** on `main` (optional `WORKSTREAM_STATUS` refresh remains)  
+- [x] **C:** Coast **#76/#95**, Actions **#96**, performance doc **#94**, and the 2026-11-29 ledger refresh  
 - [x] **D:** D1–D4 shipped in v0.7.25  
 - [ ] **Hygiene:** `local-agent-handoff-dos-ai.md` + slice tracker list Q31 rows **done/pending**
 
