@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.23 — Classic cities build an army when a remembered army can reach them
+
+A classic city switches to army production when any square in its remembered-army list has a land path to that city. The list is the twenty squares where enemy armies were charted. A charted ship or fighter does not count. The square still counts after that army has moved on, until the list drops it.
+
 ## Version 0.7.22 — Classic armies step around a ship they cannot walk to
 
 When the land path to a waiting transport fails, the army still takes one step toward that ship if the chart allows it. A straight step onto charted sea tries the two neighboring compass points, and that try uses one random draw. An adjacent ship on charted sea still leaves the army where it is. The wait is dropped either way, and the transport still sails to the army.

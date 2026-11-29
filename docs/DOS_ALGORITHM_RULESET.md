@@ -508,7 +508,7 @@ So computer movement is **order-driven pathing toward a stored goal** over these
 | no carriers (`181C==0`) | `6` |
 | transports `< 2` | `3` |
 | has transports, no destroyers, `62F0≠0` | `2` (destroyer) |
-| `0x3ADC`: any of ~20 tracked enemy locs path-reachable | `0` (army) — “threat / invasion” |
+| `0x3ADC`: any remembered army-ring slot path-reachable | `0` (army) — “threat / invasion” |
 | `0x3B45`: fighter pressure — if `3*fighters < armies` or transport-adjacent (`8AC8==0`), else army; coastal branches compare fighter count vs `cityCount/2` | `1` (fighter) or `0` |
 | `0x393A` early branch (`0x35B9`, only when `8AC4==0` land-neighbors): `cityCount>1` → transport if `15E0==0` else army; `cityCount<=1` → `0x39A9` ship-mix (`0x3966`) |
 
@@ -519,7 +519,7 @@ Nearby-enemy scout `0x383D` counts owned units within distance `<= 6` of the cit
 - **Reachability [D]:** Loop bound **`0x14` (20)** at `0x3AF8`; stride **2** bytes per slot (`0x3AFF`). Each nonempty slot word is a **map index**; `call 1A9E:004C` with army mask and chart `ES:234`. Direction **threat cell → city**; first success forces type **0** (army). Caller `0x377D` inside `0x3490`.
 - **Slot source [D]:** Per-player ring at base **`player×0x28+0xD02`** (`0x3AE2`–`0x3AF0`), walker `0x2C86`. Filled from the sight chain (`0x1EA5C` → **`0x1EA94`**) on hostile chart events — **not** `0x383D` live-unit scan and **not** hidden `84E[]` coordinates.
 - **Stale vs fresh [D]:** Ring stores **map indices only**; loop skips **`0`** sentinels. **No** in-loop test on a fresh/age byte before the pathfinder (`agents/alg-ai-002-3adc-slot-trace-2026-11-17.md`, Raiden static pass). Therefore **stale and fresh chart contacts** both count until cleared from the ring/chart. Manual p. 19 last-known semantics **[M]** align.
-- **Empirata:** `classicTrackedThreatLocations` includes stale `view.enemies` (cap 20) — matches DOS policy.
+- **Empirata v0.7.23:** `classicCityPathInvasionThreat` walks `classicArmyRing` from slot 0 and forces army production on the first land path to the city. A charted ship or fighter is not a slot. A ring square still counts after the army leaves, until the slot is cleared.
 - **Optional [T]:** DOSBox Cases A/B in the slot-trace doc for runtime corroboration.
 
 **Empirata:** experimental AI production is separate; do not treat current Empirata build orders as DOS-accurate.

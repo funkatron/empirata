@@ -76,6 +76,7 @@ function landCorridorGame({ blockApproach = false } = {}) {
     nextId: 100,
     nextEventId: 1,
     events: [],
+    aiPolicy: { kind: 'classic-dos', grade: 1 },
   };
   for (const faction of ['blue', 'red', 'green']) g.knowledge[faction] = emptyKnowledge(g);
   updateAllKnowledge(g);
@@ -107,6 +108,10 @@ test('Tracked threat list includes stale last-known coordinates', () => {
   const locs = classicTrackedThreatLocations(game, 'red', city);
   assert.ok(locs.some(p => p.x === 12 && p.y === 1));
   assert.equal(classicCityPathInvasionThreat(game, 'red', city, 1), true);
+  game.classicArmyRing = { red: Array(20).fill(null) };
+  assert.equal(classicCityPathInvasionThreat(game, 'red', city, 1), false);
+  game.classicArmyRing.red[19] = { x: 12, y: 1 };
+  assert.equal(classicCityPathInvasionThreat(game, 'red', city, 1), true);
 });
 
 test('0x3ADC reachability follows charted land corridor', () => {
@@ -115,6 +120,18 @@ test('0x3ADC reachability follows charted land corridor', () => {
   const from = { x: 12, y: 1 };
   assert.equal(classicArmyReachableOnChart(game, view, 'red', from, city.position), true);
   assert.equal(classicCityPathInvasionThreat(game, 'red', city, 1), true);
+});
+
+test('0x3ADC ignores a charted enemy ship that is not in the army ring', () => {
+  const { game, city } = landCorridorGame();
+  game.units.push({
+    id: 'b-ship', owner: 'blue', kind: 'destroyer', position: { x: 14, y: 0 },
+    damage: 0, spent: 0, fuel: null, order: { kind: 'none' }, aboard: null,
+  });
+  game.tiles[0 * game.width + 14] = 'sea';
+  updateAllKnowledge(game);
+  game.classicArmyRing = { red: Array(20).fill(null) };
+  assert.equal(classicCityPathInvasionThreat(game, 'red', city, 1), false);
 });
 
 test('0x3ADC reachability false when sea wall blocks army path', () => {

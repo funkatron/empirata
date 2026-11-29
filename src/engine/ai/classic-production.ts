@@ -90,8 +90,8 @@ function trackedThreatRank(
 }
 
 /**
- * Tracked cells for `0x3ADC` (~20 slots).
- * Includes stale last-known coordinates until knowledge clears them (ALG-AI-002; manual [M]).
+ * Chart contacts ranked for a 20-slot cap. `0x3ADC` does not read this list.
+ * Its slots are the army ring at `player * 0x28 + 0xD02`.
  */
 export function classicTrackedThreatLocations(game: Game, faction: FactionId, city: City) {
   const view = getPlayerViewShared(game, faction);
@@ -113,16 +113,24 @@ export function classicTrackedThreatLocations(game: Game, faction: FactionId, ci
     .map(({ x, y }) => ({ x, y }));
 }
 
-/** `0x3ADC`: any tracked enemy location army-reachable to this city on the faction chart. */
+/**
+ * `0x3ADC` [D]. Walks the 20-slot army ring from slot 0. A zero slot is skipped.
+ * The first slot with a land path to this city (`1A9E:004C`, threat square toward
+ * the city) forces production to army (`E06 = 0`). A charted ship or fighter
+ * that was never stored in the ring does not.
+ */
 export function classicCityPathInvasionThreat(
   game: Game,
   faction: FactionId,
   city: City,
   _grade: DosComputerGrade,
 ): boolean {
+  const ring = game.classicArmyRing?.[faction];
+  if (!ring) return false;
   const view = getPlayerViewShared(game, faction);
-  for (const loc of classicTrackedThreatLocations(game, faction, city)) {
-    if (classicArmyReachableOnChart(game, view, faction, loc, city.position)) return true;
+  for (const slot of ring) {
+    if (!slot) continue;
+    if (classicArmyReachableOnChart(game, view, faction, slot, city.position)) return true;
   }
   return false;
 }
