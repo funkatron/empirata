@@ -132,7 +132,7 @@ export function classicFighterMoveToExhausted(unit: Unit): boolean {
 export function classicSanitizeTransportOrder(unit: Unit, cargo: number): import('../types.js').UnitOrder | null {
   if (unit.kind !== 'transport' && unit.kind !== 'carrier') return null;
   if (cargo > 0) return null;
-  if (unit.kind === 'carrier' && unit.classicStationOrder) return null;
+  if (unit.kind === 'carrier' && (unit.classicStationOrder || unit.classicCitySail)) return null;
   const order = unit.order;
   if (order.kind === 'load-ship' || order.kind === 'none' || order.kind === 'skip' || order.kind === 'go-home') return null;
   return { kind: 'none' };

@@ -1,6 +1,7 @@
 import type { Coord, Game, Unit } from '../types.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
 import { classicShipHunt } from './classic-hunt.js';
+import { classicCityOrderKeeps, classicShipCityOrder } from './classic-city-order.js';
 import { classicTilePassableChart } from './classic-passability.js';
 import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
 import { getPlayerViewShared } from '../knowledge.js';
@@ -267,10 +268,11 @@ export function classicWarshipAttachTransport(
 }
 
 export type ClassicWarshipEscort =
-  | { kind: 'skip' }
+  | { kind: 'skip'; game?: Game }
   | { kind: 'keep' }
-  | { kind: 'release' }
+  | { kind: 'release'; game: Game }
   | { kind: 'hunt'; destination: Coord }
+  | { kind: 'city'; game: Game; destination: Coord }
   | { kind: 'attached'; game: Game; targetId: string }
   | { kind: 'missed'; game: Game };
 
@@ -293,9 +295,18 @@ function huntOrAttach(
 ): ClassicWarshipEscort {
   const destination = classicShipHunt(game, unit, grade);
   if (destination) return { kind: 'hunt', destination };
-  if (ifMiss === 'attach') return attachOrMiss(game, unit, grade);
-  if (ifMiss === 'release') return { kind: 'release' };
-  return { kind: 'skip' };
+  // `0x1D21D`: hunt missed, then `rand() % 2`. Nonzero calls `0x1DC3C`.
+  const coin = nextRandom15(game.rng);
+  const cursor: Game = { ...game, rng: coin.next };
+  if (coin.value % 2 !== 0) {
+    const city = classicShipCityOrder(cursor, unit, grade);
+    if (city && classicCityOrderKeeps(unit, city.position, city.owner)) {
+      return { kind: 'city', game: cursor, destination: city.position };
+    }
+  }
+  if (ifMiss === 'attach') return attachOrMiss(cursor, unit, grade);
+  if (ifMiss === 'release') return { kind: 'release', game: cursor };
+  return { kind: 'skip', game: cursor };
 }
 
 /**

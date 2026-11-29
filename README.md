@@ -4,13 +4,17 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.15 — Classic ships sail to a known city
+
+A classic carrier whose station probe and ship hunt both miss, and a classic warship whose hunt misses on an odd coin flip, sail to a known city that is not neutral. Grade 2 still flips that coin. Its ship mask will not enter the coastal water beside a city, so the call usually finds nothing. The scan walks cities from the last toward the first. A nearer city replaces the choice only when a charted sea square sits beside it and the sea path is no longer than the best so far. The ship's own city is dropped when it is still more than 10 squares away. Any city is dropped once the ship is next to it. Until then the ship keeps the heading.
+
 ## Version 0.7.14 — Classic fighters home onto a carrier
 
 A classic fighter that is choosing a new order can home onto an own carrier. The carrier's count word, which starts at `-1`, becomes `0` for the first fighter and goes up from there. The fighter remembers that carrier. While the carrier is still ours and the fuel covers the distance, the fighter flies toward it and lands when the step reaches the carrier's square. Landing does not lower the count.
 
 A full tank flips a coin (`rand() % 3`) first. Remainder 2 wanders instead. The other remainders, and any tank under 20, look for a carrier. Grade 2 looks before it looks for a city, and it will not stay with a carrier that is repairing or whose count is already above the carrier's remaining hit points. Grade 1 looks for an own city first. A city it can reach clears the home and lowers the carrier's count. A full tank ignores an own city that is 5 or closer.
 
-The remembered enemy lists a full tank would search are still empty, so that coin is the only stand-in. Order `0xB`, the city a ship sails to after a hunt misses, is still not in this pass.
+The remembered enemy lists a full tank would search are still empty, so that coin is the only stand-in.
 
 ## Version 0.7.13 — Classic carriers station near a fighter city
 

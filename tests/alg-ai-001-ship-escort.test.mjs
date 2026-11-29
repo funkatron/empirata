@@ -57,7 +57,9 @@ test('0x1DD44 takes the first sea-reachable own transport in slot order, not the
 });
 
 test('grade 1 re-picks an escort every activation; grade 2 keeps it until the transport is gone', () => {
-  // seed 2 draws 45, and 45 % 3 === 0, so the scan starts on b and leaves a.
+  // Seed 2 draws 45, which is odd, so the reissue calls 0x1DC3C and finds no
+  // known city. The next draw, 29216, is 2 mod 3, so the slot scan starts on
+  // the destroyer and the first transport it keeps is b.
   const g = fleet([
     unit('b', 'blue', 'transport', 41, 30),
     unit('a', 'blue', 'transport', 40, 31),
@@ -66,7 +68,7 @@ test('grade 1 re-picks an escort every activation; grade 2 keeps it until the tr
   const grade1 = classicWarshipComputerEscort(g, g.units[2], 1);
   assert.equal(grade1.kind, 'attached');
   assert.equal(grade1.targetId, 'b');
-  assert.equal(grade1.game.rng.draws, 1);
+  assert.equal(grade1.game.rng.draws, 2);
 
   const grade2 = classicWarshipComputerEscort(g, g.units[2], 2);
   assert.equal(grade2.kind, 'keep');
