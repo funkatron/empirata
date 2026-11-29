@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.26 — Classic fighters follow a remembered army when the coin says so
+
+A full fuel tank still misses the empty 10-slot list and draws `rand() % 3`. Remainder 2 wanders. Remainder 0 flies to the first remembered enemy army inside the halved fuel radius. Remainder 1 looks for a carrier and a city first, and takes that army only when both miss. A tank under 20 skips the draw, and it takes a remembered army only after the carrier and the city both miss.
+
 ## Version 0.7.25 — Order paths in the lab
 
 Selecting a unit draws its route. In the lab, Order paths on the map key also marks every visible destination, and it starts on. Computer vs computer keeps the selected route when that destinations box is off. Changing the selection drops the previous route immediately.

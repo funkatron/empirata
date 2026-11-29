@@ -66,4 +66,4 @@ The gameplay insert is `0x1EA94`, called only from the chart routine at `0x1EA5C
 
 `0x3ADC` only reads the ring. A nonzero slot with a nonzero `1A9E:004C` path against `ds:0x8ACC` sets production word `E06` to 0 and returns 1.
 
-The fighter's second `0x1F94E` call (`0x1F862`) reads 20 words at `+0xD02`. Empirata v0.7.18 inserts a charted enemy army and sends an army to the first slot within 12. Closed 2026-11-29: the 10-slot table has no gameplay writer, and Empirata leaves it empty. Empirata v0.7.23 runs `0x3ADC`: the first ring slot with a land path to the city sets that city's production to army.
+The fighter's second `0x1F94E` call (`0x1F862`) reads 20 words at `+0xD02`. Empirata v0.7.18 inserts a charted enemy army and sends an army to the first slot within 12. Closed 2026-11-29: the 10-slot table has no gameplay writer, and Empirata leaves it empty. v0.7.26 walks the 20-slot ring from this same `0x1F94E` after that miss. Empirata v0.7.23 runs `0x3ADC`: the first ring slot with a land path to the city sets that city's production to army.

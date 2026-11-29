@@ -37,7 +37,7 @@ See **`agents/q28-post-q27-slices.md`**, **`agents/q29-i1-escort-station-ooda-pl
 
 Closed findings, not open work:
 
-- The 10-slot fighter list at `player*0x3C+0x78` has no gameplay store. It stays empty. A full tank still draws `rand() % 3`.
+- The 10-slot fighter list at `player*0x3C+0x78` has no gameplay store. It stays empty. A full tank still draws `rand() % 3`. v0.7.26 walks the 20-slot army ring on remainder 0, and after a carrier miss.
 - `0x4C52` is closed by the DOSBox byte run. A campaign save was never activated, and that is not a remaining task.
 - The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
 

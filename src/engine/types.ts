@@ -51,6 +51,11 @@ export type Unit = {
    */
   classicFighterCityOrder?: true;
   /**
+   * DOS order 4 or 5 from `0x1F94E`: Move To a remembered army square.
+   * A fighter keeps it while that square is still inside the remaining fuel.
+   */
+  classicFighterListOrder?: true;
+  /**
    * DOS order `0xA`. The Move To becomes Sentry on arrival (`0x4152`).
    * The flag stays on that hold so `0x3D76` does not clear it. Grade 2
    * deletes it while `180C` is negative.

@@ -96,12 +96,25 @@ export function classicFighterOrder7Holds(fighter: Unit): boolean {
 }
 
 /**
+ * Order 4 and order 5 for a fighter (`0x400E`): stay on the remembered square
+ * while it is not the fighter's square and the Chebyshev distance is within
+ * the remaining fuel.
+ */
+export function classicFighterListOrderHolds(fighter: Unit): boolean {
+  if (!fighter.classicFighterListOrder || fighter.order.kind !== 'move-to') return false;
+  const away = chebyshev(fighter.position, fighter.order.destination);
+  if (away === 0) return false;
+  return away <= (fighter.fuel ?? 0);
+}
+
+/**
  * A fighter activation runs `0x1F7B8` when its order has ended.
  * Order 3 with the heading still on the map stays a wander.
  * Order 6 and order 7 are handled every activation so the dispatch can reissue.
  */
 export function classicFighterHandledThisActivation(game: Game, unit: Unit): boolean {
   if (unit.kind !== 'fighter' || unit.aboard) return false;
+  if (unit.classicFighterListOrder && unit.order.kind === 'move-to') return true;
   if (unit.classicHomeCarrierId && unit.order.kind === 'move-to' && !unit.classicFighterCityOrder) return true;
   if (unit.classicFighterCityOrder && unit.order.kind === 'move-to') return true;
   if (unit.classicWander && !classicShipReissues(game, unit)) return false;
@@ -205,18 +218,45 @@ function classicFighterCityHeading(game: Game, fighter: Unit): { game: Game; des
 export type ClassicFighterTask =
   | { kind: 'home'; game: Game; carrierId: string; destination: Coord }
   | { kind: 'city'; game: Game; destination: Coord }
+  | { kind: 'list'; game: Game; destination: Coord }
   | { kind: 'wander'; game: Game };
 
 function wander(game: Game, fighter: Unit): ClassicFighterTask {
   delete fighter.classicFighterCityOrder;
+  delete fighter.classicFighterListOrder;
   return { kind: 'wander', game };
 }
 
 /**
- * Fighter tasking `0x1F7B8` once the remembered lists have missed [D].
- * Those lists are not stored, so a full tank still draws `rand() % 3` and
- * remainder 2 writes order 3. Anything else reaches the carrier section.
- * Fuel under 20 skips the draw and the lists.
+ * `0x1F94E` over the 20-word army ring at `player*0x28+0xD02`. The 10-slot list
+ * at `+0x78` has no gameplay writer, so that probe misses. The first nonzero
+ * slot whose Chebyshev distance is within `91B4` is the hit. A greater distance
+ * is skipped.
+ */
+function rememberedArmyWithin(game: Game, fighter: Unit, radius: number): Coord | null {
+  const slots = game.classicArmyRing?.[fighter.owner];
+  if (!slots) return null;
+  for (const slot of slots) {
+    if (!slot) continue;
+    if (chebyshev(fighter.position, slot) > radius) continue;
+    return { x: slot.x, y: slot.y };
+  }
+  return null;
+}
+
+function listTask(game: Game, fighter: Unit, destination: Coord): ClassicFighterTask {
+  delete fighter.classicFighterCityOrder;
+  fighter.classicFighterListOrder = true;
+  return { kind: 'list', game, destination };
+}
+
+/**
+ * Fighter tasking `0x1F7B8` [D]. Fuel of 20 or more halves the radius, subtracts
+ * 4 when the fighter is already homed, then misses the empty 10-slot list.
+ * `rand() % 3`: remainder 2 writes order 3; remainder 0 walks the army ring and
+ * returns on a hit; remainder 1 goes to the carrier section. Fuel under 20 skips
+ * the draw and both lists. When the carrier section misses, the retry word is
+ * set and the army ring is walked once without another draw.
  */
 export function classicFighterTask(
   game: Game,
@@ -224,6 +264,7 @@ export function classicFighterTask(
   grade: DosComputerGrade,
   orderByte: number,
 ): ClassicFighterTask {
+  delete fighter.classicFighterListOrder;
   const fuel = fighter.fuel ?? 0;
   let cursor = game;
   let radius = fuel;
@@ -232,7 +273,12 @@ export function classicFighterTask(
     if (classicFighterHomed(fighter)) radius -= 4;
     const draw = nextRandom15(cursor.rng);
     cursor = { ...cursor, rng: draw.next };
-    if (draw.value % 3 === 2) return wander(cursor, fighter);
+    const remainder = draw.value % 3;
+    if (remainder === 2) return wander(cursor, fighter);
+    if (remainder === 0) {
+      const hit = rememberedArmyWithin(cursor, fighter, radius);
+      if (hit) return listTask(cursor, fighter, hit);
+    }
   }
   if (dosAiModeFlags(grade)[2] !== 0 && orderByte === 3) {
     const threshold = classicFighterHomed(fighter) ? 14 : 12;
@@ -264,5 +310,7 @@ export function classicFighterTask(
       destination: { x: second.carrier.position.x, y: second.carrier.position.y },
     };
   }
+  const retry = rememberedArmyWithin(cursor, fighter, radius);
+  if (retry) return listTask(cursor, fighter, retry);
   return wander(cursor, fighter);
 }
