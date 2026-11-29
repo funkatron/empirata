@@ -134,12 +134,13 @@ export function classicRouteStep(
   unit: Unit,
   destination: Coord,
   grade: DosComputerGrade,
+  allowFriendlyOnGoal = false,
 ): Coord | null {
   const start = unit.position;
   const goalIdx = index(game, destination);
   const startIdx = index(game, start);
   if (startIdx === goalIdx) return null;
-  if (!classicUnitReachableGoal(game, unit, destination, grade)) return null;
+  if (!classicUnitReachableGoal(game, unit, destination, grade, allowFriendlyOnGoal)) return null;
   const view = getPlayerViewShared(game, unit.owner);
   const budget = classicPathBudget(start, destination);
   const visited = new Set<number>([startIdx]);
@@ -156,7 +157,8 @@ export function classicRouteStep(
       if (!playable(game, pos)) continue;
       const k = index(game, pos);
       if (visited.has(k)) continue;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) continue;
+      const goalSquare = allowFriendlyOnGoal && k === goalIdx;
+      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare)) continue;
       visited.add(k);
       parent.set(k, here);
       queue.push({ idx: k, depth: depth + 1 });

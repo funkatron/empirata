@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.14 — Classic fighters home onto a carrier
+
+A classic fighter that is choosing a new order can home onto an own carrier. The carrier's count word, which starts at `-1`, becomes `0` for the first fighter and goes up from there. The fighter remembers that carrier. While the carrier is still ours and the fuel covers the distance, the fighter flies toward it and lands when the step reaches the carrier's square. Landing does not lower the count.
+
+A full tank flips a coin (`rand() % 3`) first. Remainder 2 wanders instead. The other remainders, and any tank under 20, look for a carrier. Grade 2 looks before it looks for a city, and it will not stay with a carrier that is repairing or whose count is already above the carrier's remaining hit points. Grade 1 looks for an own city first. A city it can reach clears the home and lowers the carrier's count. A full tank ignores an own city that is 5 or closer.
+
+The remembered enemy lists a full tank would search are still empty, so that coin is the only stand-in. Order `0xB`, the city a ship sails to after a hunt misses, is still not in this pass.
+
 ## Version 0.7.13 — Classic carriers station near a fighter city
 
 A classic carrier that is choosing a new order looks for an own city set to build fighters (`E06 == 1`). The scan walks cities from the last toward the first and keeps the strictly nearer one. When that city is more than 10 squares away, the carrier draws up to 20 sea tiles in a 21 by 21 window around it (`0x1D452`, `n=10`) and sails to the first one it can reach. Reaching that tile makes the carrier hold. A charted land tile or a city at the goal makes it choose again. If the window misses, it hunts a remembered enemy ship and sails there the same way.

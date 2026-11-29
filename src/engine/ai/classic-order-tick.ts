@@ -110,12 +110,16 @@ export function classicDamagedShipSeeksPort(unit: Unit, embarkedCargo: number): 
 }
 
 /** ALG-AI-001 order 1 (Sentry): engage an adjacent fresh contact when possible. */
-/** ALG-AI-001 Move-To fighter fuel gate (`0x3F64`). */
+/**
+ * ALG-AI-001 Move-To fighter fuel gate (`0x3F64`).
+ * Order 6 (home) and order 7 (own city) are not this gate.
+ */
 export function classicFighterMoveToExhausted(unit: Unit): boolean {
   if (unit.kind !== 'fighter' || unit.aboard) return false;
   if (unit.order.kind !== 'move-to') return false;
-  const threshold = unit.aboard ? 14 : 10;
-  return (unit.fuel ?? 0) <= threshold;
+  if (unit.classicHomeCarrierId) return false;
+  if (unit.classicFighterCityOrder) return false;
+  return (unit.fuel ?? 0) <= 10;
 }
 
 /**

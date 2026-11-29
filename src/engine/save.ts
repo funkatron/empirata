@@ -133,6 +133,14 @@ export function importSave(json:string):Game {
     }
     if(u.classicCarrierLink!==undefined&&!finiteInt(u.classicCarrierLink))
       throw new Error('Invalid classic carrier link.');
+    if(u.classicHomeCarrierId!==undefined){
+      if(u.kind!=='fighter'||typeof u.classicHomeCarrierId!=='string'||!u.classicHomeCarrierId)
+        throw new Error('Invalid classic home carrier.');
+    }
+    if(u.classicFighterCityOrder!==undefined&&u.classicFighterCityOrder!==true)
+      throw new Error('Invalid classic fighter city order.');
+    if(u.classicFighterCityOrder===true&&u.kind!=='fighter')
+      throw new Error('Invalid classic fighter city order.');
     if(u.classicStationOrder!==undefined&&u.classicStationOrder!==true)
       throw new Error('Invalid classic station order.');
     if(u.aiAvoidObjective!==undefined){

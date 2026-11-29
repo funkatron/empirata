@@ -39,8 +39,10 @@ export const GOLDEN = {
     // hash and draw count stay.
     // v0.7.13: a grade-1 carrier probes n=10 around a fighter city. Continents
     // never reaches that probe. Islands uses one fewer draw.
-    continents: { hash: '0730a12d50611ab5', draws: 19351 },
-    islands: { hash: '51b2232a1d37feaa', draws: 432 },
+    // v0.7.14: a reissued fighter draws for homing (and a full tank draws
+    // rand()%3). Continents uses 322 more draws. Islands uses 9 more.
+    continents: { hash: '71fae78b2503d13c', draws: 19673 },
+    islands: { hash: 'b454a2891dfdb2ce', draws: 441 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },
