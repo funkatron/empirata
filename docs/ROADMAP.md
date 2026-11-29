@@ -12,14 +12,14 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.7.31):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
+**Product (v0.7.32):** New campaigns default to **Classic DOS grade 1**; **Modern (experimental)** remains selectable and is not an active strategy track. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility.
 
 **Live queue:** [Q31 multi-track handoff](../agents/q31-multi-track-handoff-2026-11-21.md) and [classic migration slices](../agents/classic-migration-slices.md). Do not reopen finished Q31 tracks:
 
 - **B (production):** ship-mix **#104** and own-unit inventory **#184** are on `main`.
 - **C (map / CI / docs):** coastline **#76** and **#95**, Actions Node 24 **#96**, and the performance baseline **#94** are on `main`. The workstream ledger date is refreshed in this documentation slice.
 
-**Done through v0.7.31:** escort station including the carrier `n=10` probe at `0x1D39F` (v0.7.13), the `0xDF58` crush-order trace, the DOSBox `0x4C52` byte run, and lab order paths. Closed findings: the 10-slot fighter list has no gameplay writer and stays empty; the `0x4C52` run did not activate a campaign save; v0.7.27 drops a boarding wait when a transport is on the army's square; v0.7.28 probes uncharted water before ship contact; v0.7.29 ranks a sealift by sea path length; v0.7.30 activates an embarked army on that chain; v0.7.31 checks grade 2 neighbor masks before that probe. `0x1DF56` does not change a ship step. The type-6 fuel stay is the class-6 skip in ALG-010, not an extra burn.
+**Done through v0.7.32:** escort station including the carrier `n=10` probe at `0x1D39F` (v0.7.13), the `0xDF58` crush-order trace, the DOSBox `0x4C52` byte run, and lab order paths. Closed findings: the 10-slot fighter list has no gameplay writer and stays empty; the `0x4C52` run did not activate a campaign save; v0.7.27 drops a boarding wait when a transport is on the army's square; v0.7.28 probes uncharted water before ship contact; v0.7.29 ranks a sealift by sea path length; v0.7.30 activates an embarked army on that chain; v0.7.31 checks grade 2 neighbor masks before that probe; v0.7.32 captures a city when combat efficiency is at least `rand % 100`. `0x1DF56` does not change a ship step. The type-6 fuel stay is the class-6 skip in ALG-010, not an extra burn.
 
 **UI:** Order paths in the lab are v0.7.25. The destinations control in computer vs computer stays in the spectator card.
 

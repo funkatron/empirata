@@ -80,13 +80,38 @@ test('128 combat seeds preserve determinism, legal survivors and RNG accounting'
   assert.ok(result.rng.seed>=0&&result.rng.seed<=0xffffffff);
  }
 });
+test('ALG-004 uses the remainder, including a roll the old half-range test would capture',()=>{
+ let divergent=null;
+ let zeroRoll=null;
+ for(let seed=0;seed<400&&(divergent===null||zeroRoll===null);seed++){
+  const draw=nextRandom15({seed,draws:0});
+  const remainder=draw.value%100;
+  if(divergent===null&&draw.value<16384&&remainder>=50)divergent=seed;
+  if(zeroRoll===null&&remainder===0)zeroRoll=seed;
+ }
+ assert.ok(divergent!==null);
+ assert.ok(zeroRoll!==null);
+ const missed=makeRulesLab();
+ missed.rng={seed:divergent,draws:0};
+ missed.cities.push({id:'edge',position:{x:10,y:25},owner:null,production:null,progress:0,firstCycle:true});
+ const repelled=resolveCityAssault(missed,'u1','edge');
+ assert.equal(repelled.cities.at(-1).owner,null);
+ assert.equal(unit(repelled,'u1'),undefined);
+ const zero=makeRulesLab();
+ zero.rng={seed:zeroRoll,draws:0};
+ zero.players.find(p=>p.id==='blue').combatEfficiency=0;
+ zero.cities.push({id:'zero',position:{x:10,y:25},owner:null,production:null,progress:0,firstCycle:true});
+ const captured=resolveCityAssault(zero,'u1','zero');
+ assert.equal(captured.cities.at(-1).owner,'blue');
+});
+
 test('128 city assaults match exact first DOS draw threshold',()=>{
  for(let seed=0;seed<128;seed++){
   const g=makeRulesLab();g.rng={seed,draws:0};
   g.cities.push({id:'target',position:{x:10,y:25},owner:null,production:null,progress:0,firstCycle:true});
   const expectation=nextRandom15(g.rng);
   const result=resolveCityAssault(g,'u1','target');
-  assert.equal(result.cities.at(-1).owner==='blue',expectation.value<16384);
+  assert.equal(result.cities.at(-1).owner==='blue',50>=expectation.value%100);
   assert.deepEqual(result.rng,expectation.next);
   assert.equal(unit(result,'u1'),undefined);
  }

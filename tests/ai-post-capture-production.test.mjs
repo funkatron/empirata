@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adjudicateCityCapture,endTurn,exportSave,getPlayerView,importSave,
-  makeRulesLab,nextRandom,playAiOpponent,requiredProductionTurns,updateAllKnowledge
+  makeRulesLab,nextRandom15,playAiOpponent,requiredProductionTurns,updateAllKnowledge
 } from '../dist/engine/index.js';
 
 /** Small, faction-swapped capture with a surviving enemy home.
@@ -82,7 +82,7 @@ for(const attacker of ['blue','red']){
     const defender=attacker==='blue'?'red':'blue';
     const g=makeRulesLab();
     g.scenario='ai-vs-ai';g.active=attacker;g.rng={seed:1,draws:0};
-    assert.ok(nextRandom(g.rng).value<0.5,'Seed must cause the one-roll assault to succeed');
+    assert.ok(50>=nextRandom15(g.rng).value%100,'Seed must cause the one-roll assault to succeed');
     const target=g.cities.find(c=>c.owner===defender);
     const secondHome=g.cities.find(c=>c.id==='c8');
     const army=g.units.find(u=>u.owner===attacker&&u.kind==='army');

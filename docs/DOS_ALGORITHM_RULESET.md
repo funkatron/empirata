@@ -137,7 +137,7 @@ else:           repulse path
 
 At default 50% combat efficiency → success when `roll ≤ 49`? **`eff >= roll`** → rolls `0..49` succeed (50/100). Matches the manual’s efficiency story **[M]+[D]**.
 
-**Empirata:** `U[0,1) < efficiency/100`. Parity: **matches** at 50% (both ~half); edge rolls near 0/99 warrant a fixture.
+**Empirata:** `resolveCityAssault` draws `nextRandom15` and captures when the stored combat-efficiency word is greater than or equal to `value % 100` (v0.7.32). The `jl` at `0x19582` is that compare. The grade factor in `0xDE40` is not applied. Parity: **matches** the compare.
 
 ---
 
@@ -583,7 +583,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-002 HP combat | `src/engine/combat.ts`, `tests/alg-002-combat.test.mjs` | DOS stop after HP ≤ 0 and the per-hit HP write are [D] (Q-01, Q-03). `resolveCombat` uses the `%200` threshold (`combatHitThreshold`). No live DOSBox fight was logged |
 | ALG-002b animation | — | presentation-only; not a rules blocker |
 | ALG-003 damage table | `src/engine/units.ts` | table-level verification remains |
-| ALG-004 city assault | `resolveCityAssault` | seeded boundary parity needs verification |
+| ALG-004 city assault | `resolveCityAssault` | `%100` compare matches; grade factor is not applied |
 | ALG-006 production | `src/engine/units.ts`, `tests/alg-006-production.test.mjs` | cruiser first=36 and efficiency scaling implemented/tested |
 | ALG-007 unit cap | `DOS_UNIT_SLOT_LIMIT`, `tests/alg-007-unit-cap.test.mjs` | 1000-slot cap including embarked tested |
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |

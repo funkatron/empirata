@@ -12,7 +12,7 @@
  * are deterministic for an Empirata seed, but DOS turn-for-turn parity is not claimed.
  */
 import type {Game} from './types.js';
-import {nextRandom, nextRandom15} from './rng.js';
+import {nextRandom15} from './rng.js';
 import {STATS} from './units.js';
 import {adjudicateCombat,adjudicateCityCapture,type HitBy} from './adjudication.js';
 import {dosAiCombatFactor} from './ai/classic-grades.js';
@@ -75,13 +75,20 @@ export function resolveCombat(game:Game, attackerId:string, defenderId:string,mu
   return result;
 }
 
-/** One city conquest roll per army assault. A defeated army is lost. */
+/**
+ * One city conquest roll per army assault (ALG-004, `0x19561`).
+ * The stored combat-efficiency word is compared with `rand() % 100`.
+ * Capture when the word is greater than or equal to that remainder.
+ * The grade factor in `0xDE40` is not applied. A defeated army is lost.
+ */
 export function resolveCityAssault(game:Game, armyId:string, cityId:string,mutable=false):Game {
   const army=game.units.find(u=>u.id===armyId);
   if(!army)throw new Error('Attacking army does not exist.');
-  const chance=combatEfficiency(game,army.owner)/100;
-  const {next,value}=nextRandom(game.rng);
-  const result=adjudicateCityCapture(game,{armyId,cityId,outcome:value<chance?'captured':'repelled'},mutable);
-  result.rng=next;
+  const efficiency=baseCombatEfficiency(game,army.owner);
+  const draw=nextRandom15(game.rng);
+  let outcome:'captured'|'repelled'='repelled';
+  if(efficiency>=draw.value%100) outcome='captured';
+  const result=adjudicateCityCapture(game,{armyId,cityId,outcome},mutable);
+  result.rng=draw.next;
   return result;
 }

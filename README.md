@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.32 — City assaults use the DOS remainder
+
+An army captures a city when its combat efficiency is at least the draw modulo 100. A remainder of 0 is a capture even at efficiency 0. The computer grade factor is not part of this roll.
+
 ## Version 0.7.31 — Classic grade 2 ships react before they look ahead
 
 A grade 2 ship checks the neighbor masks before it looks two steps into uncharted water. A hit takes that step. A miss can still look, and it does not check the masks again. A ship sailing home still skips the attack. Grade 1 still looks first.
