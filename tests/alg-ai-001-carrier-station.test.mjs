@@ -4,6 +4,7 @@ import {
   classicCarrierFighterCity,
   classicCarrierReissue,
   classicGrade2CarrierClearsOrder,
+  classicOrder9Holds,
   classicStationChartKeepsGoing,
   exportSave,
   importSave,
@@ -134,8 +135,32 @@ test('a grade-1 carrier sails the station tile and holds on arrival', () => {
   held.active = 'blue';
   const stayed = playAiOpponent(held, 'blue');
   const still = stayed.units.find(u => u.id === 'cv');
-  assert.equal(still.order.kind, 'sentry');
-  assert.deepEqual(still.position, goal);
+  // The fighter city is ours, so its tally stays 0. Order 9 does not keep.
+  assert.notEqual(still.order.kind, 'sentry');
+  assert.equal(still.classicStationOrder, undefined);
+});
+
+test('0x40E4 keeps a station while a tallied city is within 6 and drops one farther away', () => {
+  const near = lab(
+    [{ ...carrier(40, 30), order: { kind: 'sentry' }, classicStationOrder: true, classicStationAt: { x: 40, y: 30 }, classicCarrierLink: 0 }],
+    [city('near', 42, 30, 'army')],
+  );
+  near.knowledge.blue.classicCityTally = { near: 1 };
+  assert.equal(classicOrder9Holds(near, near.units[0], { x: 40, y: 30 }), true);
+  const kept = playAiOpponent(near, 'blue');
+  const parked = kept.units.find(u => u.id === 'cv');
+  assert.equal(parked.order.kind, 'sentry');
+  assert.equal(parked.classicStationOrder, true);
+  assert.deepEqual(parked.position, { x: 40, y: 30 });
+
+  const far = lab(
+    [{ ...carrier(40, 30), order: { kind: 'sentry' }, classicStationOrder: true, classicStationAt: { x: 40, y: 30 }, classicCarrierLink: 0 }],
+    [city('far', 40, 37, 'army')],
+  );
+  far.knowledge.blue.classicCityTally = { far: 1 };
+  assert.equal(classicOrder9Holds(far, far.units[0], { x: 40, y: 30 }), false);
+  const dropped = playAiOpponent(far, 'blue');
+  assert.equal(dropped.units.find(u => u.id === 'cv').classicStationOrder, undefined);
 });
 
 test('grade 2 drops the station order on the next activation', () => {
@@ -152,9 +177,11 @@ test('a station order survives a save', () => {
   const g = lab([carrier(40, 30)], [city('far', 40, 52, 'fighter')]);
   g.units[0].order = { kind: 'move-to', destination: { x: 42, y: 30 } };
   g.units[0].classicStationOrder = true;
+  g.units[0].classicStationAt = { x: 42, y: 30 };
   g.units[0].classicCarrierLink = -1;
   const saved = importSave(exportSave(g));
   assert.equal(saved.units[0].classicStationOrder, true);
+  assert.deepEqual(saved.units[0].classicStationAt, { x: 42, y: 30 });
   assert.equal(saved.units[0].classicCarrierLink, -1);
   const bad = exportSave(g);
   const parsed = JSON.parse(bad);

@@ -53,6 +53,9 @@ export const GOLDEN = {
     // v0.7.18: a sighted enemy army is stored on the save. These seeds never
     // sight one, so the hash and draw count stay. Modern games do not write
     // the list.
+    // v0.7.19: a carrier leaves its station unless a charted city is within 6.
+    // These seeds do not park a carrier on that hold, so the hash and draw
+    // count stay.
     continents: { hash: '026a85106123cc2c', draws: 5271 },
     islands: { hash: '0e95bdf794a447f3', draws: 938 },
   },
