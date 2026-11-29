@@ -247,3 +247,32 @@ test('a legacy save seeds known foreign cities without resetting, and a 0 surviv
   delete unit.classicSailOrder;
   assert.throws(() => importSave(JSON.stringify(fighter)), /Invalid classic sail city/);
 });
+
+test('0xDA38 keeps the shorter sea path when Chebyshev prefers the walled city', () => {
+  const g = makeAiVsAiLab();
+  g.aiPolicy = { kind: 'classic-dos', grade: 1 };
+  g.cities = [
+    { id: 'open', position: { x: 50, y: 24 }, owner: 'red', production: null, progress: 0, firstCycle: true },
+    { id: 'wall', position: { x: 53, y: 30 }, owner: 'red', production: null, progress: 0, firstCycle: true },
+  ];
+  g.tiles.fill('sea');
+  g.tiles[24 * g.width + 50] = 'land';
+  g.tiles[30 * g.width + 53] = 'land';
+  for (let y = 28; y <= 32; y++) g.tiles[y * g.width + 51] = 'land';
+  const ship = {
+    id: 't0', owner: 'blue', kind: 'transport', position: { x: 50, y: 30 },
+    order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null,
+  };
+  const cargo = army('cargo', 50, 30);
+  cargo.aboard = 't0';
+  g.units = [ship, cargo];
+  const spots = [];
+  for (let y = 22; y <= 34; y++) {
+    for (let x = 47; x <= 56; x++) spots.push({ x, y });
+  }
+  chart(g, spots);
+  g.knowledge.blue.classicCityTally = { open: 1, wall: 1 };
+  const view = getPlayerView(g, 'blue');
+  const pick = classicTransportObjectivePick(g, view, ship, 1);
+  assert.equal(pick.cityId, 'open');
+});
