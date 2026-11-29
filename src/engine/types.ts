@@ -29,6 +29,8 @@ export type Unit = {
    * 3 wander, 0xB objective, 0xD explore. `0x1E901` clears 3 and 0xD.
    */
   classicSailOrder?: 3 | 0xb | 0xd;
+  /** City whose tally a standing order `0xB` adds cargo to (`0x3478`). */
+  classicSailCityId?: string;
   /**
    * DOS `17F6`: remaining HP of escorts `0x1D6AA` has assigned to this ship.
    * The tally only increases. Absent means zero.
@@ -77,6 +79,11 @@ export type Knowledge = {
   sightings: Sight[];
   freshEnemies: string[];
   cities: Record<string, CityIntel>;
+  /**
+   * DOS `51A`. Absent on a save from before v0.7.16. A missing key is 0.
+   * An explicit 0 is a city this player captured.
+   */
+  classicCityTally?: Record<string, number>;
 };
 export type GameEvent = {
   id: number; round: number; recipient: FactionId | null;

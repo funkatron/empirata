@@ -36,7 +36,7 @@ The helpers set the order byte (0xB objective, 0xD explore) and the target table
 - Claim = `Unit.classicBoardGoal` (army square), saved and validated; army goes on Sentry.
 - Executor: claimed transport routes toward the army; within 1 square it uses Load Ship, drops the goal, and then sails with what it loaded.
 - `classicTransportObjectivePick` now also requires a charted sea square beside the city (`0CBA`).
-- Loaded transport: `classicLoadedTransportReissue` (coin, objective pick, explore cell) writes a `move-to`; the order ends on arrival or when no step exists. Chebyshev distance replaces the `1A9E:006C` path length; grade-2 cap and the per-city tally are not modelled.
+- Loaded transport: `classicLoadedTransportReissue` (coin, objective pick, explore cell) writes a `move-to`; the order ends on arrival or when no step exists. Chebyshev distance replaces the `1A9E:006C` path length. v0.7.16 applies the per-city tally and the grade-2 cap (`120 − combat/10` neutral, `180 − combat/10` enemy) and adds cargo when the objective is taken.
 - `classicArmyPortEmbarkStep` (adjacent in port) is no longer used by the AI.
 - `0x3E7C` hold/release and the `0x1E901` order 3/`0xD` reset are in v0.7.7. `0x45E4` is not.
 
@@ -70,7 +70,7 @@ Empirata (`classicBoardingSentryHolds`): the army stores the transport id on `cl
 
 The chart routine (entry `0x1E901`; `0x1E930` is inside it) returns immediately when the glyph owner is the player. A city glyph (class `0xFF`) whose tally `51A` is 0 is a first chart: scan units from the high-water down, and for an own live type-3 within Chebyshev 10 (`0x1EDB7`: split `y*100+x`, abs both axes, return the larger) whose order is **3 or `0xD`**, set the order byte to 0. Then set the tally to 1. Order `0xB` is not cleared.
 
-Empirata: `classicSailOrder` records 3 / `0xB` / `0xD` on the loaded transport's Move To. The first time that city enters the player's chart and it is not theirs, orders 3 and `0xD` within 10 squares become None. The tally, and clearing it when a city changes hands, are not modelled, so a city already on the chart does not reset transports again.
+Empirata: `classicSailOrder` records 3 / `0xB` / `0xD` on the loaded transport's Move To. v0.7.16 stores the tally. Orders 3 and `0xD` within 10 squares become None only while that word is 0, and the word then becomes 1. Capture stores 0 for the capturer, so the next foreign sight resets again.
 
 ## Still [?]
-Grade-2 cap use, order-3 wander target (`03BF:0C46` is not written, so Empirata never tags sail order 3), path length instead of Chebyshev distance, how `0xE` transports use their city target (`0x1D92C`), and the status-0 sentry picker `0x45E4`.
+Order-3 wander target (`03BF:0C46` is not written, so Empirata never tags sail order 3), path length instead of Chebyshev distance, how `0xE` transports use their city target (`0x1D92C`), and the status-0 sentry picker `0x45E4`. The grade-2 cap is [D] as of v0.7.16 (`0x1F516` for armies, `0x1DA8C` / `0x1DBA1` for transports).

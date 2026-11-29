@@ -43,8 +43,12 @@ export const GOLDEN = {
     // rand()%3). Continents uses 322 more draws. Islands uses 9 more.
     // v0.7.15: a warship whose hunt misses draws rand()%2 before it escorts.
     // Continents uses 25 more draws. Islands uses 4 more.
-    continents: { hash: '26bf369b4d8619ee', draws: 19698 },
-    islands: { hash: '286569b34379905c', draws: 445 },
+    // v0.7.16: a city stays unknown until its tally word is set, so ships
+    // stop sailing to the player's own cities and a recaptured city can
+    // reset nearby explore orders. Continents uses 14427 fewer draws.
+    // Islands uses 493 more.
+    continents: { hash: '026a85106123cc2c', draws: 5271 },
+    islands: { hash: '0e95bdf794a447f3', draws: 938 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

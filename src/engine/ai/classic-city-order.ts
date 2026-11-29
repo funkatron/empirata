@@ -1,6 +1,7 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { classicChartPathCost, classicRouteStep } from './classic-path.js';
+import { classicCityTallyOf } from './classic-tally.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { directions, index, playable } from '../world.js';
 
@@ -65,9 +66,10 @@ function cityPathLength(
 
 /**
  * `0x1DC3C` [D]. Cities from the last toward the first. A known non-neutral
- * city with a charted sea neighbor replaces the order when its Chebyshev
- * distance is strictly inside the best and its sea path is no longer than
- * that best. The best then becomes the path length minus 1.
+ * city whose tally is nonzero, with a charted sea neighbor, replaces the
+ * order when its Chebyshev distance is strictly inside the best and its sea
+ * path is no longer than that best. The best then becomes the path length
+ * minus 1. A city this player has always owned stays at tally 0.
  */
 export function classicShipCityOrder(
   game: Game,
@@ -83,6 +85,7 @@ export function classicShipCityOrder(
     const cell = view.cells[index(game, city.position)];
     const known = cell?.city;
     if (!known || known.owner === null) continue;
+    if (classicCityTallyOf(game, ship.owner, city.id) === 0) continue;
     const away = chebyshev(ship.position, city.position);
     if (away >= best) continue;
     if (!classicChartedSeaBeside(view, city.position)) continue;

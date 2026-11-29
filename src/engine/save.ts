@@ -127,6 +127,10 @@ export function importSave(json:string):Game {
       if(u.kind!=='transport'||(sail!==3&&sail!==0xb&&sail!==0xd))
         throw new Error('Invalid classic sailing order.');
     }
+    if(u.classicSailCityId!==undefined){
+      if(u.kind!=='transport'||u.classicSailOrder!==0xb||typeof u.classicSailCityId!=='string'||!u.classicSailCityId)
+        throw new Error('Invalid classic sail city.');
+    }
     if(u.classicEscortTally!==undefined){
       if(!finiteInt(u.classicEscortTally)||u.classicEscortTally<0)
         throw new Error('Invalid classic escort tally.');
@@ -201,6 +205,13 @@ export function importSave(json:string):Game {
       !k.terrain.every(t=>t===null||t==='land'||t==='sea')||
       !Array.isArray(k.visible)||!Array.isArray(k.sightings)||!Array.isArray(k.freshEnemies)||
       !k.cities||typeof k.cities!=='object')throw new Error('Invalid faction knowledge.');
+    if(k.classicCityTally!==undefined){
+      const tally=k.classicCityTally;
+      if(!tally||typeof tally!=='object'||Array.isArray(tally))throw new Error('Invalid classic city tally.');
+      for(const value of Object.values(tally)){
+        if(!finiteInt(value)||value<0)throw new Error('Invalid classic city tally.');
+      }
+    }
   }
   const result=structuredClone(g as Game);
   // Rebuild known visibility from current authoritative state while retaining remembered terrain and sightings.

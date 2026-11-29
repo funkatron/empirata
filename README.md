@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.16 — Classic computers remember which cities they have charted
+
+Each classic player keeps a word for every city. The word stays 0 until that player charts the city while someone else holds it, and then it becomes 1. Charting it again does not reset exploring transports. Capturing the city sets the capturer's word back to 0, so the next time it is seen in foreign hands the reset runs again. Another player's word is left alone.
+
+Grade 2 will not send another army once the word reaches `(120 − combat efficiency) / 10`. A send that is accepted adds 1. A loaded transport uses `120 − combat/10` for a neutral city and `180 − combat/10` for an enemy city, and a successful sail adds the armies aboard. Grade 1 has no cap. Each later turn adds 1 again for an army still on that city order, and adds the cargo again for a transport still sailing there. The next assignment is what the cap turns away.
+
+A ship sailing to a known city skips a city whose word is still 0. A city this player has always owned stays at 0, so that scan no longer heads for it.
+
 ## Version 0.7.15 — Classic ships sail to a known city
 
 A classic carrier whose station probe and ship hunt both miss, and a classic warship whose hunt misses on an odd coin flip, sail to a known city that is not neutral. Grade 2 still flips that coin. Its ship mask will not enter the coastal water beside a city, so the call usually finds nothing. The scan walks cities from the last toward the first. A nearer city replaces the choice only when a charted sea square sits beside it and the sea path is no longer than the best so far. The ship's own city is dropped when it is still more than 10 squares away. Any city is dropped once the ship is next to it. Until then the ship keeps the heading.

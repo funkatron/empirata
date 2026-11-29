@@ -17,6 +17,7 @@ import {
   classicStationChartKeepsGoing,
 } from './classic-carrier.js';
 import { classicCityOrderKeeps, classicCitySailStep } from './classic-city-order.js';
+import { classicAccountStandingTallies } from './classic-tally.js';
 import {
   classicFighterEnteringOrder,
   classicFighterHandledThisActivation,
@@ -89,6 +90,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
     policy: Extract<AiPolicy, { kind: 'classic-dos' }>,
   ): Game {
     let g = turnGame;
+    classicAccountStandingTallies(g, faction);
     const owned = g.cities.filter(c => c.owner === faction).sort((a, b) => b.id.localeCompare(a.id));
     for (const city of owned) {
       const inventory = classicInventoryBlock0x30EB(g, faction);
@@ -363,6 +365,8 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                   const tagged = g.units.find(u => u.id === current.id);
                   if (tagged && tagged.order.kind === 'move-to' && re.sailOrder !== null) {
                     tagged.classicSailOrder = re.sailOrder;
+                    if (re.sailOrder === 0xb && re.cityId) tagged.classicSailCityId = re.cityId;
+                    else delete tagged.classicSailCityId;
                   }
                 }
               }
@@ -372,7 +376,10 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 if (!step) {
                   g = ops.setOrder(g, current.id, { kind: 'none' }, true);
                   const stopped = g.units.find(u => u.id === current.id);
-                  if (stopped) delete stopped.classicSailOrder;
+                  if (stopped) {
+                    delete stopped.classicSailOrder;
+                    delete stopped.classicSailCityId;
+                  }
                 }
               }
             } else if (cargo === 0 && classicOffshoreObjectives(g, view, faction).length) {

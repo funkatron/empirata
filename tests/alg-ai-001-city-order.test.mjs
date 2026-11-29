@@ -36,6 +36,8 @@ function remember(g, city) {
     production: city.production,
     productionKnown: city.owner === 'blue',
   };
+  if (!g.knowledge.blue.classicCityTally) g.knowledge.blue.classicCityTally = {};
+  if (city.owner !== 'blue') g.knowledge.blue.classicCityTally[city.id] = 1;
 }
 
 function ship(id, kind, x, y, order = { kind: 'none' }) {
@@ -78,10 +80,12 @@ test('0x1DC3C keeps the nearer known city and skips a neutral one', () => {
   assert.equal(g.rng.draws, 0);
 });
 
-test('an own city farther than 10 is found and then dropped', () => {
+test('an own city stays at tally 0, and a tallied own city farther than 10 is dropped', () => {
   const own = place('own', 52, 30, 'blue');
   const g = lab([ship('cv', 'carrier', 40, 30)], [own]);
   g.units[0].classicCarrierLink = 0;
+  assert.equal(classicShipCityOrder(g, g.units[0], 1), null);
+  g.knowledge.blue.classicCityTally = { own: 1 };
   const found = classicShipCityOrder(g, g.units[0], 1);
   assert.deepEqual(found.position, { x: 52, y: 30 });
   assert.equal(classicCityOrderKeeps(g.units[0], found.position, found.owner), false);

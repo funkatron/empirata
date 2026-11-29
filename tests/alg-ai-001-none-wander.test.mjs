@@ -90,18 +90,20 @@ test('army wander starts the sweep from the blocked side (wall following)', () =
   assert.equal(r.directionIndex, after);
 });
 
-test('army on its own city tile with None garrisons (DOS order 0x11) and does not wander', () => {
+test('an army on its own city wanders, because that city tally stays 0', () => {
   const g = lab();
   g.cities = [{ id: 'rc', position: { x: 50, y: 30 }, owner: 'red', production: null, progress: 0, firstCycle: true }];
   const a = redArmy('ra', { x: 50, y: 30 }, { classicWander: { direction: 4 } });
   g.units = [a];
   chart(g);
+  // The unused idle helper still stands on a city tile. The activation follows
+  // 0x1F454: tally 0 skips the city, so the stored heading (east) is used.
   const idle = classicIdleNoneStep(g, a, 1);
   assert.equal(idle.step, null);
   assert.equal(idle.wandered, false);
   const next = playRedOpponent(structuredClone(g));
-  assert.deepEqual(next.units[0].position, { x: 50, y: 30 });
-  assert.equal(next.units[0].classicWander, undefined);
+  assert.deepEqual(next.units[0].position, { x: 51, y: 30 });
+  assert.deepEqual(next.units[0].classicWander, { direction: 4 });
 });
 
 test('city explore probe (0x485E) needs uncharted land two steps out past a legal first step', () => {
@@ -166,6 +168,7 @@ test('a non-wander activation clears the stored heading', () => {
   g.units = [redArmy('ra', { x: 50, y: 30 }, { classicWander: { direction: 0 } })];
   chart(g);
   g.knowledge.red.cities = { n1: { id: 'n1', owner: null, production: null, productionKnown: false } };
+  g.knowledge.red.classicCityTally = { n1: 1 };
   const view = getPlayerView(g, 'red');
   assert.ok(view.cells[30 * g.width + 52].city);
   const next = playRedOpponent(structuredClone(g));

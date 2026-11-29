@@ -28,7 +28,7 @@
 | E2 | **Army reissue chain** `0x1F238` + city task `0x1F454` (grade-gated radius/cap; random start; known-city check; pathfinder table `2AD8` over the player's chart). Persist the task as `move-to` (DOS order 0xF) and the wander as order 0x10. Keep adjacent-city capture as the contact step | **High** (strength) | Changes |
 | E3 | Contact step / masks `0x4A2A` + `12C2:115F` for ships (grade 1 path through `0x4B52`) | Medium | Changes |
 | E4 | ✅ Computer escort `0x1DD44` / order 0xC (grade-gated), v0.7.9. `0x1D6AA` shipped in v0.7.12 | Medium | Changes |
-| E4b | ✅ Grade-2 escort assignment `0x1D6AA`, v0.7.12. v0.7.13 runs the carrier `n=10` scan and order `0xA`. v0.7.14 runs fighter homing `0x1FB92` and the city drop `0x1FA10`. v0.7.15 runs `0x1DC3C` (order `0xB`). The `0x1F94E` lists are still empty | Medium | Grade 1 fighter reissue can change a game that has a carrier or an own city. A warship reissue now spends the `rand() % 2` coin before it escorts |
+| E4b | ✅ Grade-2 escort assignment `0x1D6AA`, v0.7.12. v0.7.13 runs the carrier `n=10` scan and order `0xA`. v0.7.14 runs fighter homing `0x1FB92` and the city drop `0x1FA10`. v0.7.15 runs `0x1DC3C` (order `0xB`). v0.7.16 stores the per-city tally `51A`. The `0x1F94E` lists are still empty | Medium | Grade 1 fighter reissue can change a game that has a carrier or an own city. A warship reissue now spends the `rand() % 2` coin before it escorts. Ships no longer sail to a city whose tally is still 0 |
 | E5 | ✅ Ship hunt `0x1DE2A` + 5-sighting memory, v0.7.10. Carrier order `0xA` still open | Medium | Changes |
 | E6 | ✅ Ship repair as order 8, v0.7.11. Pins the nearest own city and stays until HP is full | Low | Probably unchanged |
 

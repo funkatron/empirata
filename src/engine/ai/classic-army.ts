@@ -23,6 +23,12 @@ import { directions, index, playable } from '../world.js';
 import { nextRandom15 } from '../rng.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
+import {
+  classicAddCityTally,
+  classicArmyCityTallyCap,
+  classicCityTallyOf,
+  classicPlayerCombat,
+} from './classic-tally.js';
 import { classicPathBudget, classicTilePassableChart } from './classic-passability.js';
 import { classicArmyWanderStep, classicResolveLegalDirection } from './classic-path.js';
 import {
@@ -118,9 +124,10 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
 
 /**
  * City task `0x1F454`. One `rand()` per call picks the start index; every city is visited
- * once (wrapping). Accept the first **known** city within Chebyshev 12 (grade 1) or 20
- * (grade 2, flag `62F6`) that `1A9E:000C` reaches. Grade 2's per-city cap
- * `(120 − combat_eff)/10` and the `91B2` fallback are not modelled yet [staged].
+ * once (wrapping). Skip a city whose tally is 0. Accept the first remaining city
+ * within Chebyshev 12 (grade 1) or 20 (grade 2, flag `62F6`) that `1A9E:000C`
+ * reaches. Grade 2 also requires the tally to be strictly under
+ * `(120 − combat)/10`, and a hit adds 1 (`0x1F55C`).
  */
 export function classicArmyCityTask(
   game: Game,
@@ -136,10 +143,16 @@ export function classicArmyCityTask(
   const first = draw.value % cities.length;
   for (let n = 0; n < cities.length; n++) {
     const city = cities[(first + n) % cities.length]!;
+    if (classicCityTallyOf(game, unit.owner, city.id) === 0) continue;
     const known = view.cells[index(game, city.position)]?.city;
     if (!known) continue;
     if (chebyshev(city.position, unit.position) > radius) continue;
     if (classicLandPath2AD8(game, view, unit.position, city.position) === null) continue;
+    if (dosAiModeFlags(grade)[7]) {
+      const cap = classicArmyCityTallyCap(classicPlayerCombat(game, unit.owner));
+      if (classicCityTallyOf(game, unit.owner, city.id) >= cap) continue;
+      classicAddCityTally(game, unit.owner, city.id, 1);
+    }
     return { game: g, destination: { ...city.position } };
   }
   return { game: g, destination: null };

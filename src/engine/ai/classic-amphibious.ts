@@ -2,9 +2,15 @@ import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { classicArmyReachableOnChart, classicRouteStep } from './classic-path.js';
 import { classicKnownHostileCityTiles } from './classic-move.js';
-import { directions, isCoastal, playable, terrainAt } from '../world.js';
+import { cityAt, directions, isCoastal, playable, terrainAt } from '../world.js';
 import { nextRandom15 } from '../rng.js';
 import { dosAiModeFlags } from './classic-grades.js';
+import {
+  classicCityTallyOf,
+  classicCommitTransportCityTally,
+  classicPlayerCombat,
+  classicTransportCityTallyCap,
+} from './classic-tally.js';
 
 function chebyshev(a: Coord, b: Coord): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
@@ -159,37 +165,54 @@ export function classicArmyPortEmbarkStep(
   return null;
 }
 /**
- * `0xDA38` objective pick for a loaded transport [D structure, ? tie-breaks]: the nearest known
- * enemy city and the nearest known neutral city that the ship can route to; the neutral one wins
- * when its distance `>> flag[62FC]` is smaller (flag is 0 on grade 1). Distance is Chebyshev here;
- * DOS uses the path length of `1A9E:006C`. Returns the sea tile to sail to.
+ * `0xDA38` objective pick for a loaded transport [D]: skip a city whose tally is 0.
+ * Grade 2 also skips a neutral city at `120 − combat/10` and an enemy city at
+ * `180 − combat/10` (`0x1DAAE`, strict `<`). The nearest remaining enemy city and
+ * the nearest remaining neutral city that the ship can route to compete; the
+ * neutral one wins when its distance `>> flag[62FC]` is smaller (flag is 0 on
+ * grade 1). Distance is Chebyshev here; DOS uses the path length of `1A9E:006C`.
+ * Returns the sea tile to sail to and the city the cargo add belongs to.
  */
 export function classicTransportObjectivePick(
   game: Game,
   view: PlayerView,
   ship: Unit,
   grade: DosComputerGrade,
-): Coord | null {
-  let enemy = null as { d: number; city: Coord } | null;
-  let neutral = null as { d: number; city: Coord } | null;
+): { tile: Coord; cityId: string } | null {
+  let enemy = null as { d: number; city: Coord; cityId: string } | null;
+  let neutral = null as { d: number; city: Coord; cityId: string } | null;
+  const grade2 = dosAiModeFlags(grade)[7] !== 0;
+  const combat = classicPlayerCombat(game, ship.owner);
   for (const city of classicKnownHostileCityTiles(view)) {
+    const live = cityAt(game, city);
+    if (!live) continue;
+    const tally = classicCityTallyOf(game, ship.owner, live.id);
+    if (tally === 0) continue;
+    if (grade2) {
+      const cap = classicTransportCityTallyCap(combat, live.owner === null);
+      if (tally >= cap) continue;
+    }
     const info = view.cells[city.y * view.width + city.x]?.city;
     const slot = info?.owner === null ? 'neutral' : 'enemy';
     const d = chebyshev(city, ship.position);
-    const best: { d: number; city: Coord } | null = slot === 'neutral' ? neutral : enemy;
+    const best = slot === 'neutral' ? neutral : enemy;
     if (best && (d > best.d || (d === best.d && (city.y > best.city.y || (city.y === best.city.y && city.x > best.city.x))))) continue;
     // `1E46:0CBA`: the city needs at least one charted sea square beside it.
     if (!seaApproachesForLand(view, city).length) continue;
     const tile = classicSealiftApproachTile(view, ship, city);
     if (chebyshev(tile, ship.position) > 0 && !classicRouteStep(game, ship, tile, grade)) continue;
-    if (slot === 'neutral') neutral = { d, city };
-    else enemy = { d, city };
+    const chosen = { d, city, cityId: live.id };
+    if (slot === 'neutral') neutral = chosen;
+    else enemy = chosen;
   }
   if (!neutral && !enemy) return null;
   const shift = dosAiModeFlags(grade)[10] ?? 0;
-  const pick = neutral && (!enemy || neutral.d >> shift < enemy.d) ? neutral : enemy!;
+  let pick = enemy;
+  if (neutral && (!enemy || (neutral.d >> shift) < enemy.d)) pick = neutral;
+  if (!pick) return null;
   const tile = classicSealiftApproachTile(view, ship, pick.city);
-  return playable(game, tile) ? tile : null;
+  if (!playable(game, tile)) return null;
+  return { tile, cityId: pick.cityId };
 }
 
 /** `03BF:0D34` [D]: up to 10 random cells; the first the player has not charted. One rand per try. */
@@ -219,15 +242,18 @@ export function classicLoadedTransportReissue(
   view: PlayerView,
   ship: Unit,
   grade: DosComputerGrade,
-): { game: Game; destination: Coord | null; sailOrder: 3 | 0xb | 0xd | null } {
+): { game: Game; destination: Coord | null; sailOrder: 3 | 0xb | 0xd | null; cityId: string | null } {
   const coin = nextRandom15(game.rng);
   let g: Game = { ...game, rng: coin.next };
   let sailOrder: 3 | 0xb | 0xd | null = null;
+  let cityId: string | null = null;
   const takeObjective = (): Coord | null => {
-    const dest = classicTransportObjectivePick(g, view, ship, grade);
-    if (!dest) return null;
+    const picked = classicTransportObjectivePick(g, view, ship, grade);
+    if (!picked) return null;
     sailOrder = 0xb;
-    return dest;
+    cityId = picked.cityId;
+    classicCommitTransportCityTally(g, ship, picked.cityId);
+    return picked.tile;
   };
   const takeExplore = (): Coord | null => {
     const found = classicTransportExploreTarget(g, view);
@@ -244,5 +270,5 @@ export function classicLoadedTransportReissue(
     destination = takeExplore();
     if (!destination) destination = takeObjective();
   }
-  return { game: g, destination, sailOrder };
+  return { game: g, destination, sailOrder, cityId };
 }
