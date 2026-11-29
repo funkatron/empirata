@@ -28,7 +28,7 @@ export type Unit = {
    * DOS order byte while a loaded transport's Move To is in force:
    * 3 wander, 0xB objective, 0xD explore. `0x1E901` clears 3 and 0xD.
    */
-  classicSailOrder?: 3 | 0xb | 0xd;
+  classicSailOrder?: 3 | 0xb | 0xd | 0xe;
   /** City whose tally a standing order `0xB` adds cargo to (`0x3478`). */
   classicSailCityId?: string;
   /**

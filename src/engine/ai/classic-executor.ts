@@ -35,8 +35,7 @@ import {
   embarkedCargoCount,
 } from './classic-move.js';
 import {
-  classicEmptyTransportPortStep,
-  classicOffshoreObjectives,
+  classicEmptyTransportReissue,
   classicTransportLandingChoice,
   classicLoadedTransportReissue,
 } from './classic-amphibious.js';
@@ -397,8 +396,38 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                   }
                 }
               }
-            } else if (cargo === 0 && classicOffshoreObjectives(g, view, faction).length) {
-              step = classicEmptyTransportPortStep(g, faction, current, grade);
+            } else if (cargo === 0 && current.order.kind !== 'move-to') {
+              // `0x1D92C`: an inland army city, else sail order 0xE and a new heading.
+              const re = classicEmptyTransportReissue(g, view, current, grade);
+              g = re.game;
+              if (re.destination) {
+                g = ops.setOrder(g, current.id, { kind: 'move-to', destination: re.destination }, true);
+                const tagged = g.units.find(u => u.id === current.id);
+                if (tagged) {
+                  tagged.classicSailOrder = 0xe;
+                  delete tagged.classicSailCityId;
+                  delete tagged.classicWander;
+                }
+              } else {
+                const tagged = g.units.find(u => u.id === current.id);
+                if (tagged) {
+                  tagged.classicSailOrder = 0xe;
+                  delete tagged.classicSailCityId;
+                  if (re.wanderHeading !== null) tagged.classicWander = { direction: re.wanderHeading };
+                }
+              }
+              const sailing = g.units.find(u => u.id === current.id);
+              if (sailing?.order.kind === 'move-to') {
+                step = classicMoveToStep(g, sailing, ops.routeStep, grade);
+                if (!step) {
+                  g = ops.setOrder(g, current.id, { kind: 'none' }, true);
+                  const stopped = g.units.find(u => u.id === current.id);
+                  if (stopped) {
+                    delete stopped.classicSailOrder;
+                    delete stopped.classicSailCityId;
+                  }
+                }
+              }
             }
           } else if (
             !escortSettled &&

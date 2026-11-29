@@ -20,7 +20,7 @@ A successful objective returns at `0x1D1A1` (the objective function already stor
 
 When both miss, `0x1D178` compares the order byte with 3. If it is already 3, the function returns and leaves `24A` alone. Otherwise it stores order 3 and calls `03BF:0C46` (linear `0x4836`), then stores that heading in `24A`.
 
-An empty transport calls `0x1D92C`. A nonzero return leaves the order that function wrote. A zero return stores order `0xE` and falls into the same `0x4836` store, so `24A` is a heading rather than a city.
+An empty transport calls `0x1D92C`. A nonzero return leaves the order that function wrote. A zero return stores order `0xE` and falls into the same `0x4836` store, so `24A` is a heading rather than a city. Empirata v0.7.21 runs that search.
 
 ## `0x1D92C` empty-transport city search [D]
 
