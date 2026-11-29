@@ -62,7 +62,7 @@ Type 6 enters here from `0x449E`. Argument is the unit index.
 6. Else `call 0x1DC3C` (also called from warship reissue at `0x1D21D`). Nonzero: return without an order write. This routine is not expanded here.
 7. Else one `25E6:0F64` draw. Nonzero: order `0xD` and store AX in `24A`. Zero, and the order is not already 3: order 3, then `03BF:0C46` stores the new heading in `24A`.
 
-`E06[city] == 1` is the scan's city test. The stores of 1 are `0xE554`, `0xE6A6`, and `0xE755`, and each runs only when `63C2`, `63C4`, or `63C6` is 0. Those three words are cleared together at `0xED7E` and set to 1 at `0x7DA7`, `0x7DF8`, and `0x7E49`. Which player-setup state that is remains **[?]**. `E06` is also written `0xFFFF` at `0xE1DD`, `0xE637`, `0xE6D7`, and `0xE786`.
+`E06[city] == 1` means the city is set to produce a fighter. `63C2`, `63C4`, and `63C6` are `63C0[1..3]`: zero is a computer, and only a computer's starting city is initialized to type 1. See `alg-ai-001-setup-63c0-trace-2026-11-28.md`.
 
 ## Empirata mapping
 
