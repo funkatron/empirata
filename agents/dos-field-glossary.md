@@ -22,7 +22,7 @@ Add rows as traces confirm them; cite the trace note.
 | Field | Meaning | Evidence | Status | Note |
 |---|---|---|---|---|
 | `6CB4` (byte, global) | current player | many | [D] | — |
-| `63C0[p]` | nonzero = human | `0xE0EF` | [D] | resign-accept |
+| `63C0[p]` | nonzero = human; 0 = computer. `63C2`/`63C4`/`63C6` are players 1…3. A computer start city gets `E06 = 1`; a human start city gets `E06 = -1` | `0xE0EF`, `0x7D4A`, `0xE541` | [D] | setup-63c0 |
 | `638E[p]` | crushed | `0xE003` | [D] | resign-accept |
 | `4F8[p]` | resign already offered | `0xE125`, `0xE148` | [D] | resign-accept |
 | `6D8E[p]` | turn counter (inc in `0xE818` after `0xDF58`) | `0xE853` | [D] | resign-accept |
@@ -37,7 +37,7 @@ Add rows as traces confirm them; cite the trace note.
 | Field | Meaning | Evidence | Status |
 |---|---|---|---|
 | `1098[c]` (byte) | owner (0 neutral) | `0xDF8E`, `0xE1CB` | [D] |
-| `E06[c]` | word. `−1` at new game (`0xE1DD` and three siblings). `1` at setup when `63C2` / `63C4` / `63C6` is 0 (`0xE554`, `0xE6A6`, `0xE755`). Carrier scan keeps a city only when this word is 1. What those `63Cx` words mean is still open | `0x1D335` | [?] |
+| `E06[c]` (word) | production type (`−1` unset, `0` army … `7` battleship). Carrier scan keeps the city when this is `1` (fighter). A computer start city is initialized to `1`; a human start city to `−1` | `0x3490`, `0xE554`, `0xE634`, `0x1D335` | [D] | setup-63c0 |
 | `19D8[c]` | location | army-strategic | [D] |
 
 ## Global
