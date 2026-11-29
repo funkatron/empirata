@@ -75,6 +75,8 @@ export const GOLDEN = {
     // seeds keep the same hash and draw count.
     // v0.7.30: an embarked army runs the class-3 chain and can step ashore.
     // Continents uses 1729 fewer draws. Islands uses 90 more.
+    // v0.7.31: a grade 2 ship checks neighbor masks before the probe.
+    // These seeds stay on grade 1, so the hash and draw count are unchanged.
     continents: { hash: '9e938b10fe17116b', draws: 8512 },
     islands: { hash: 'c75a4324cbd44afb', draws: 1307 },
   },
