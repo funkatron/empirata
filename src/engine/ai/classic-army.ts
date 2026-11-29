@@ -273,8 +273,9 @@ function directionIndexToward(from: Coord, to: Coord): number {
  * live own transport with no cargo. Order 0xE is Empirata `none` on an empty transport, or any
  * empty transport that still has `classicBoardGoal` (the target table; `0x3D76` keeps 0xE).
  * Status 1 — the caller reissues — when the transport is gone, owned by someone else, loaded,
- * or no longer waiting. The chart class-3 test (army already on a transport glyph) is not
- * applied: embarked armies are not activated. The status-0 picker is `0x45E4`.
+ * or no longer waiting. Closed: the chart class-3 test (army already on a transport
+ * glyph) stays unmodelled, because an embarked army is not activated. The status-0
+ * picker is `0x45E4`.
  */
 export function classicBoardingSentryHolds(game: Game, army: Unit): boolean {
   const id = army.classicBoardClaim;

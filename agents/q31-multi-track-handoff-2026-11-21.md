@@ -1,5 +1,7 @@
 # Q31 — multi-track handoff (all parallel workstreams)
 
+**Closed 2026-11-29.** The rows below are the original plan. Current status is in `agents/classic-migration-slices.md` and `agents/local-agent-handoff-dos-ai.md`.
+
 **Baseline:** `main` through **v0.6.16** + observer **#181** (2026-11-21).  
 **Goal:** Run **four tracks** in parallel without mixing ALGs in one PR. Each row below = one PR unless marked “batch close only.”
 
@@ -12,7 +14,7 @@
 | Slice | Deliverable | Branch hint | Depends on | Evidence gate |
 |-------|-------------|-------------|------------|---------------|
 | **A1 / J1b** | **Done (v0.6.17).** 20 probes, two `rand()` draws, `idiv (2n+1)`, `n=3`. One roll per activation. | `agents/alg-ai-001-03c2-rand-tile-2026-11-23.md` | Trace **[D]** | `alg-ai-001-escort-station.test.mjs` |
-| **A2 / J2** | **Done.** DOSBox 0.74-3 log `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt` | — | — | Callees were stubbed. No campaign save |
+| **A2 / J2** | **Done.** DOSBox 0.74-3 log `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt` | — | — | Callees were stubbed. A campaign save was not activated, and that is not remaining work |
 | **A3 / J3** | **Done.** `0xDF58` crush order, corrected 2026-11-25 | — | — | Owner 0 is zeroed. Accept crushes at once |
 
 **Read first:** `docs/DOS_ALGORITHM_RULESET.md` (ALG-AI-001 escort station), `agents/alg-ai-001-03c2-static-trace-2026-11-19.md`, `agents/local-agent-trace-workflow.md`.
@@ -114,7 +116,7 @@ Edit src/ + public/. computerUse or smoke for CvC. No sidebar roundProgress regr
 - [x] **B:** Ship-mix **#104** and inventory **#184** on `main`  
 - [x] **C:** Coast **#76/#95**, Actions **#96**, performance doc **#94**, and the 2026-11-29 ledger refresh  
 - [x] **D:** D1–D4 shipped in v0.7.25  
-- [ ] **Hygiene:** `local-agent-handoff-dos-ai.md` + slice tracker list Q31 rows **done/pending**
+- [x] **Hygiene:** `local-agent-handoff-dos-ai.md` + slice tracker list Q31 rows done (closed 2026-11-29)
 
 ---
 

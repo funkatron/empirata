@@ -33,12 +33,12 @@ Authoritative **order** for post–v0.5.2 classic work. Update status as PRs lan
 | **J-trace** | Static trace `03C2` 20-angle vs 8-dir | done (#180) |
 | **J-UI** | CvC order paths, `#mapBusy`, drop `roundProgress` | done (#181) |
 
-## Q31 (open — see `agents/q31-multi-track-handoff-2026-11-21.md`)
+## Q31 (closed 2026-11-29 — see `agents/q31-multi-track-handoff-2026-11-21.md`)
 
 | Slice | Deliverable | Status |
 |-------|-------------|--------|
 | **J1b / A1** | Escort station 20-probe random window | done (v0.6.17) — `idiv (2n+1)`, `n=3`; one roll per activation |
-| **J2 / A2** | DOSBox `0x4C52` rim evidence | DOSBox 0.74-3 run `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`. Real `0x4C52` bytes write `−1` after eight failures at `y=1` and at `y=30`. Callees were stubbed. No campaign save was activated |
+| **J2 / A2** | DOSBox `0x4C52` rim evidence | closed. DOSBox 0.74-3 run `agents/evaluation/4c52-dosbox-runs/4c52-dosbox-2026-11-29.txt`. Real `0x4C52` bytes write `−1` after eight failures at `y=1` and at `y=30`. Callees were stubbed. A campaign save was not activated, and that is not remaining work |
 | **J3 / A3** | ALG-AI-004 `0xDF58` static trace | done (2026-11-24, accept correction 2026-11-25, re-checked 2026-11-29). Owner 0 is zeroed; resign is before crush; accept crushes at once |
 | **B1** | DOS production ship-mix | done (#104) |
 | **B2** | DOS production own-unit inventory (`PlayerView`) | done (#184) |
@@ -47,5 +47,12 @@ Authoritative **order** for post–v0.5.2 classic work. Update status as PRs lan
 | **C3** | Performance integration baseline | done (#94) |
 | **C4** | `WORKSTREAM_STATUS` refresh | done (2026-11-29). Ledger date refreshed. Roadmap and the ruleset carrier summary match main |
 | **D1–D4** | Observer path polish | done (v0.7.25). Lab order paths use the destinations toggle and start on. Selection clears the cached route. Smoke counts the path stroke |
+
+Closed with the tranche, not left as next work:
+
+- The 10-slot fighter list (`player*0x3C+0x78`) has no gameplay store. Empirata leaves it empty, so a full tank still draws `rand() % 3`.
+- The `0x4C52` DOSBox byte run is the evidence. A campaign save is not outstanding.
+- The boarding class-3 glyph test stays unmodelled. An embarked army is not activated.
+- iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work.
 
 **Policy:** patch semver (0.5.x) for shipped UI/behavior; **0.6.0** minor when classic became default (slice E). Further 0.6.x patches through 0.6.x classic expansion (F).
