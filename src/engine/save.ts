@@ -135,7 +135,7 @@ export function importSave(json:string):Game {
     }
     if(u.classicSailOrder!==undefined){
       const sail=u.classicSailOrder;
-      if(u.kind!=='transport'||(sail!==3&&sail!==0xb&&sail!==0xd))
+      if(u.kind!=='transport'||(sail!==3&&sail!==0xb&&sail!==0xd&&sail!==0xe))
         throw new Error('Invalid classic sailing order.');
     }
     if(u.classicSailCityId!==undefined){

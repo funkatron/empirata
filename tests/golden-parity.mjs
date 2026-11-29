@@ -59,8 +59,11 @@ export const GOLDEN = {
     // v0.7.20: an army that claimed a transport steps toward it, and drops
     // the wait when the land path fails. Continents uses 3679 more draws.
     // Islands uses 465 more.
-    continents: { hash: '641ba9576248e1da', draws: 8950 },
-    islands: { hash: 'c7d2218a174b8b8f', draws: 1403 },
+    // v0.7.21: an empty transport searches for an inland army city and
+    // otherwise rolls a fresh heading every activation. Continents uses
+    // 3907 more draws. Islands uses 159 fewer.
+    continents: { hash: '33ff9ddcb161c68f', draws: 12857 },
+    islands: { hash: '3afbefd663653681', draws: 1244 },
   },
   modern: {
     continents: { hash: 'f9e6126b9092f628', draws: 88 },

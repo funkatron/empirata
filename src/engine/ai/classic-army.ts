@@ -123,6 +123,38 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
   return null;
 }
 
+/** Step count of `classicLandPath2AD8`, or null when that path does not exist. */
+export function classicLandPathSteps(
+  game: Game,
+  view: PlayerView,
+  from: Coord,
+  to: Coord,
+): number | null {
+  const start = index(game, from);
+  const goal = index(game, to);
+  if (start === goal) return 0;
+  if (!classicLandTable2AD8Passable(game, view, to)) return null;
+  const budget = classicPathBudget(from, to);
+  const visited = new Set<number>([start]);
+  const queue: Array<{ idx: number; depth: number }> = [{ idx: start, depth: 0 }];
+  for (let head = 0; head < queue.length; head++) {
+    const { idx: here, depth } = queue[head]!;
+    if (here === goal) return depth;
+    if (depth >= budget) continue;
+    const x = here % game.width;
+    const y = Math.floor(here / game.width);
+    for (const d of directions) {
+      const pos = { x: x + d.x, y: y + d.y };
+      if (!classicLandTable2AD8Passable(game, view, pos)) continue;
+      const k = index(game, pos);
+      if (visited.has(k)) continue;
+      visited.add(k);
+      queue.push({ idx: k, depth: depth + 1 });
+    }
+  }
+  return null;
+}
+
 /**
  * City task `0x1F454`. One `rand()` per call picks the start index; every city is visited
  * once (wrapping). Skip a city whose tally is 0. Accept the first remaining city

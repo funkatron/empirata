@@ -1,6 +1,7 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
-import { classicArmyReachableOnChart, classicRouteStep } from './classic-path.js';
+import { classicArmyReachableOnChart, classicRoutePath, classicRouteStep } from './classic-path.js';
+import { classicLandPathSteps } from './classic-army.js';
 import { classicKnownHostileCityTiles } from './classic-move.js';
 import { cityAt, directions, isCoastal, playable, terrainAt } from '../world.js';
 import { nextRandom15 } from '../rng.js';
@@ -119,6 +120,60 @@ export function classicTransportLandingChoice(
     return { kind: 'disembark', armyId: army.id, to: beach };
   }
   return null;
+}
+
+/**
+ * `1E46:08E3` [D]. True when a remembered army is within 14 of the city and
+ * the land path to it is 1 through 15 steps. `0x1D92C` then skips the city.
+ */
+function classicRememberedArmyNearCity(game: Game, view: PlayerView, faction: FactionId, city: Coord): boolean {
+  const slots = game.classicArmyRing?.[faction];
+  if (!slots) return false;
+  for (const slot of slots) {
+    if (!slot) continue;
+    if (chebyshev(slot, city) >= 15) continue;
+    const steps = classicLandPathSteps(game, view, city, slot);
+    if (steps === null || steps < 1 || steps > 15) continue;
+    return true;
+  }
+  return false;
+}
+
+function classicShipPathSteps(game: Game, ship: Unit, destination: Coord, grade: DosComputerGrade): number | null {
+  const path = classicRoutePath(game, ship, destination, grade);
+  if (!path || path.length < 2) return null;
+  return path.length - 1;
+}
+
+/**
+ * `0x1D92C` [D]. An empty transport searches own cities that are producing
+ * armies, have no charted sea beside them, and are not beside a remembered
+ * army. The shortest ship path wins. A miss always rolls a fresh heading and
+ * stores sail order `0xE`.
+ */
+export function classicEmptyTransportReissue(
+  game: Game,
+  view: PlayerView,
+  ship: Unit,
+  grade: DosComputerGrade,
+): { game: Game; destination: Coord | null; sailOrder: 0xe; wanderHeading: number | null } {
+  let best = 0x2710;
+  let destination: Coord | null = null;
+  for (let index = game.cities.length - 1; index >= 0; index--) {
+    const city = game.cities[index]!;
+    if (city.owner !== ship.owner) continue;
+    if (city.production !== 'army') continue;
+    if (chebyshev(city.position, ship.position) >= best) continue;
+    if (seaApproachesForLand(view, city.position).length > 0) continue;
+    if (classicRememberedArmyNearCity(game, view, ship.owner, city.position)) continue;
+    const steps = classicShipPathSteps(game, ship, city.position, grade);
+    if (steps === null || steps > best) continue;
+    destination = { x: city.position.x, y: city.position.y };
+    best = steps - 1;
+  }
+  if (destination) return { game, destination, sailOrder: 0xe, wanderHeading: null };
+  const roll = classicWanderHeadingRoll(game);
+  return { game: roll.game, destination: null, sailOrder: 0xe, wanderHeading: roll.directionIndex };
 }
 
 /** Empty transport heads to the nearest friendly coastal city (reload staging). */
