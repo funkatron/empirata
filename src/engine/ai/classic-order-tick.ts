@@ -119,12 +119,16 @@ export function classicFighterMoveToExhausted(unit: Unit): boolean {
 }
 
 /**
- * ALG-AI-001 `0x3D76`: an empty transport or carrier clears a tactical order.
+ * ALG-AI-001 `0x3D76`: an empty transport clears a tactical order.
  * Order 8 (repair / `go-home`) and Load Ship stay.
+ * A carrier's order `0xA` is not this clear. The flag stays on the arrival
+ * hold so the next activation does not wipe order 9. Grade 2 drops it at
+ * `0x3DD1` while `180C` is negative.
  */
 export function classicSanitizeTransportOrder(unit: Unit, cargo: number): import('../types.js').UnitOrder | null {
   if (unit.kind !== 'transport' && unit.kind !== 'carrier') return null;
   if (cargo > 0) return null;
+  if (unit.kind === 'carrier' && unit.classicStationOrder) return null;
   const order = unit.order;
   if (order.kind === 'load-ship' || order.kind === 'none' || order.kind === 'skip' || order.kind === 'go-home') return null;
   return { kind: 'none' };

@@ -47,8 +47,8 @@ function chebyshev(a: Coord, b: Coord): number {
  * path length minus 1, so a later tie loses.
  * The trace does not quote the initial best word. `0x7FFF` is above the path budget,
  * so the first reachable location is accepted.
- * Callers: warship reissue keeps order 5. The carrier caller rewrites the order to
- * `0xA` after the unmodelled station search, and is not used here.
+ * Callers: warship reissue keeps order 5. The carrier reissue rewrites a hit
+ * to order `0xA` after the station search misses.
  */
 function huntMask(kind: Unit['kind']): number {
   if (kind === 'destroyer' || kind === 'submarine') return HUNT_MASK.destroyer;

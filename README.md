@@ -4,6 +4,14 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.13 — Classic carriers station near a fighter city
+
+A classic carrier that is choosing a new order looks for an own city set to build fighters (`E06 == 1`). The scan walks cities from the last toward the first and keeps the strictly nearer one. When that city is more than 10 squares away, the carrier draws up to 20 sea tiles in a 21 by 21 window around it (`0x1D452`, `n=10`) and sails to the first one it can reach. Reaching that tile makes the carrier hold. A charted land tile or a city at the goal makes it choose again. If the window misses, it hunts a remembered enemy ship and sails there the same way.
+
+Until a fighter homes to the carrier, the `180C` word stays at its spawn value of `-1`, so the city scan runs. On grade 2 the next activation clears that order and the carrier chooses again. Grade 1 keeps the order.
+
+Not in this pass: the fighter actually storing the carrier's index, and the untraced call `0x1DC3C` that DOS tries after the hunt misses.
+
 ## Version 0.7.12 — Classic grade 2 assigns ship escorts
 
 On grade 2, a battleship, a loaded transport, or a carrier that is choosing a new order calls DOS `0x1D6AA`. The nearest own destroyer, submarine, or cruiser that is idle, wandering, or sailing a loaded-transport order is told to escort that ship. A tie keeps the later ship. Each assignment adds that escort's remaining hit points to a tally that never goes back down. A battleship or loaded transport stops at 2. A carrier stops at 5.

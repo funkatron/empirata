@@ -189,10 +189,12 @@ test('grade 2 assigns escorts for a loaded transport and a reissued carrier, not
     unit('dd', 'blue', 'destroyer', 41, 30),
     unit('cv', 'blue', 'carrier', 40, 30),
   ]);
+  // Grade 2 clears the wander (order 3) to order 0, so the carrier does reissue
+  // and `0x1D6AA` assigns the destroyer.
   holding.units[1].classicWander = { direction: 0 };
   const held = playAiOpponent(holding, 'blue');
-  assert.notEqual(held.units.find(u => u.id === 'dd').order.targetId, 'cv');
-  assert.equal(held.units.find(u => u.id === 'cv').classicEscortTally, undefined);
+  assert.equal(held.units.find(u => u.id === 'dd').order.targetId, 'cv');
+  assert.equal(held.units.find(u => u.id === 'cv').classicEscortTally, 3);
 
   const grade1 = fleet([
     unit('dd', 'blue', 'destroyer', 41, 30),
