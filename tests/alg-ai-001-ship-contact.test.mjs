@@ -11,6 +11,18 @@ import {
   updateAllKnowledge,
 } from '../dist/engine/index.js';
 
+function chartNear(g, owner, x, y, radius) {
+  const known = g.knowledge[owner].terrain;
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      const px = x + dx;
+      const py = y + dy;
+      if (px < 0 || py < 0 || px >= g.width || py >= g.height) continue;
+      known[py * g.width + px] = g.tiles[py * g.width + px];
+    }
+  }
+}
+
 function shipGame(kind, enemy, order = { kind: 'none' }) {
   const g = makeAiVsAiLab();
   for (let dy = -2; dy <= 2; dy++) {
@@ -27,6 +39,7 @@ function shipGame(kind, enemy, order = { kind: 'none' }) {
   g.units = [ship, foe];
   if (enemy.land) g.tiles[enemy.position.y * g.width + enemy.position.x] = 'land';
   updateAllKnowledge(g);
+  chartNear(g, 'blue', 40, 30, 3);
   return g;
 }
 
@@ -70,6 +83,7 @@ test('0x4A2A scans SE before E', () => {
     { id: 'e', owner: 'red', kind: 'army', position: { x: 41, y: 30 }, order: { kind: 'none' }, spent: 0, damage: 0, fuel: null, aboard: null },
   ];
   updateAllKnowledge(g);
+  chartNear(g, 'blue', 40, 30, 3);
   const step = classicShipContactStep(g, getPlayerView(g, 'blue'), g.units[0], 1, { x: 40, y: 29 });
   assert.deepEqual(step.step, { x: 41, y: 31 });
 });
@@ -95,6 +109,37 @@ test('a transport does not attack, and a grade-2 ship on go-home skips the attac
   assert.equal(grade2.game.rng.draws, repair.rng.draws);
   const grade1 = classicShipContactStep(repair, getPlayerView(repair, 'blue'), repair.units[0], 1, planned);
   assert.deepEqual(grade1.step, { x: 41, y: 31 });
+});
+
+test('0x485E takes the first uncharted heading and the masks do not run', () => {
+  const g = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } });
+  g.knowledge.blue.terrain[28 * g.width + 42] = null;
+  const planned = { x: 41, y: 30 };
+  const hit = classicShipContactStep(g, getPlayerView(g, 'blue'), g.units[0], 1, planned);
+  assert.deepEqual(hit.step, { x: 41, y: 29 });
+  assert.equal(hit.game.rng.draws, g.rng.draws);
+});
+
+test('order 8, a carrier with 180C still -1, and a transport on 0xB skip the probe', () => {
+  const planned = { x: 41, y: 30 };
+  const repair = shipGame('destroyer', { kind: 'transport', position: { x: 41, y: 31 } }, { kind: 'go-home' });
+  repair.knowledge.blue.terrain[28 * repair.width + 42] = null;
+  const home = classicShipContactStep(repair, getPlayerView(repair, 'blue'), repair.units[0], 1, planned);
+  assert.deepEqual(home.step, { x: 41, y: 31 });
+
+  const carrier = shipGame('carrier', { kind: 'carrier', position: { x: 39, y: 30 } });
+  carrier.knowledge.blue.terrain[28 * carrier.width + 42] = null;
+  const asleep = classicShipContactStep(carrier, getPlayerView(carrier, 'blue'), carrier.units[0], 1, planned);
+  assert.deepEqual(asleep.step, planned);
+  carrier.units[0].classicCarrierLink = 0;
+  const awake = classicShipContactStep(carrier, getPlayerView(carrier, 'blue'), carrier.units[0], 1, planned);
+  assert.deepEqual(awake.step, { x: 41, y: 29 });
+
+  const transport = shipGame('transport', { kind: 'transport', position: { x: 39, y: 30 } });
+  transport.units[0].classicSailOrder = 0xb;
+  transport.knowledge.blue.terrain[28 * transport.width + 42] = null;
+  const sailing = classicShipContactStep(transport, getPlayerView(transport, 'blue'), transport.units[0], 1, planned);
+  assert.deepEqual(sailing.step, planned);
 });
 
 test('a classic destroyer leaves its move-to to attack an adjacent transport', () => {
