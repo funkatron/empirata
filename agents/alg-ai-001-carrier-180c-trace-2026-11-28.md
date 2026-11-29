@@ -59,7 +59,7 @@ Type 6 enters here from `0x449E`. Argument is the unit index.
 3. If the saved location is 0, or the best distance is `<= 10`, skip the probe.
 4. Otherwise `call 0x1D452` with `n = 10`, the city location, and the carrier location. Nonzero: order byte `0xA`, and `24A` gets the returned AX (`0x1D449`).
 5. Else `call 0x1DE2A`. Nonzero: order byte `0xA` and return. `24A` was stored inside the hunt.
-6. Else `call 0x1DC3C` (also called from warship reissue at `0x1D21D`). Nonzero: return without an order write. This routine is not expanded here.
+6. Else `call 0x1DC3C` (also from warship reissue at `0x1D21D`, and there only when `rand() % 2` is nonzero). The routine itself writes order `0xB` and the city location. Nonzero: the caller returns without a second order write. Full path: `agents/alg-ai-001-fighter-home-1dc3c-trace-2026-11-28.md`.
 7. Else one `25E6:0F64` draw. Nonzero: order `0xD` and store AX in `24A`. Zero, and the order is not already 3: order 3, then `03BF:0C46` stores the new heading in `24A`.
 
 `E06[city] == 1` means the city is set to produce a fighter. `63C2`, `63C4`, and `63C6` are `63C0[1..3]`: zero is a computer, and only a computer's starting city is initialized to type 1. See `alg-ai-001-setup-63c0-trace-2026-11-28.md`.
@@ -75,4 +75,4 @@ Type 6 enters here from `0x449E`. Argument is the unit index.
 
 ## Not in this trace
 
-Do not treat "negative means no fighter is aboard" as exact. Slot free of the fighter does not decrement the carrier. `1E46:08A7` and `0x1DC3C` are named, not decoded. Order `0xA` dispatch stays the earlier note in `alg-ai-001-carrier-1de2a-trace-2026-11-25.md`: at the goal the order becomes 9.
+Do not treat "negative means no fighter is aboard" as exact. Slot free of the fighter does not decrement the carrier. `1E46:08A7` is the alive-and-ours test (`0x1ED07`). Homing, the city drop `0x1FA10`, and `0x1DC3C` are in `alg-ai-001-fighter-home-1dc3c-trace-2026-11-28.md`. Order `0xA` dispatch stays the earlier note in `alg-ai-001-carrier-1de2a-trace-2026-11-25.md`: at the goal the order becomes 9.

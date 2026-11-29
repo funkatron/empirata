@@ -10,12 +10,12 @@ Add rows as traces confirm them; cite the trace note.
 |---|---|---|---|---|
 | `84E[u]` (word) | map location; 0 = unit slot empty / dead | `0xDFB6`, `0x1ED14`, `0x421E` | [D] | resign-accept, army-predicates |
 | `14E6[u]` (byte) | order byte | `0x1D7E1`, `0x1DF0A`, `0x4171` | [D] | wait-order-0xc |
-| `24A[u]` (word) | heading 0…7, or goal location (order 5 / 0xA / 0xF), or unit index (order 0xC, Sentry target) | `0x1D7FB`, `0x1DE01`, `0x1DF1A`, `0x1F9F5`, `0x3E86` | [D] | `0x3E7C` reads the sentry target; on hold it writes the army loc into that unit's `24A` |
+| `24A[u]` (word) | heading 0…7, goal location (order 5 / 7 / 0xA / 0xB / 0xF), or unit index (order 6 carrier, order 0xC, Sentry target) | `0x1D7FB`, `0x1DE01`, `0x1DF1A`, `0x1F9F5`, `0x1FE3A`, `0x1DD10`, `0x3E86` | [D] | order 6 and order 0xB: fighter-home-1dc3c |
 | `17FA[u]` (byte) | owner (player 1…3) | `0xDFC5`, `0x1D711`, `0x1ED23` | [D] | resign-accept |
 | `1AB2[u]` (byte) | unit type 0 army … 7 battleship | `0xDFD9`, `0x1D72B`, `0x1DE54` | [D] | resign-accept |
 | `17F6[u]` (word) | sum of the remaining HP (`163C`) of escorts assigned to this unit | `0x1D6BB`, `0x1D81A` | [D] | wait-order-0xc, human-order-display |
 | `163C[u]` (byte) | ship HP / fighter fuel (1000-byte array, alloc `0x0900`) | `0x1D802`, `0x1F9B7`, `0x18C2B`, `0x19B2F` | [D] | human-order-display |
-| `180C[u]` (word) | signed. Spawn `-1`. A homed fighter stores its carrier index and increments the carrier's word. Negative: carrier runs the `n=10` city scan. `>= 0`: fighter fuel threshold 14 and `91B4` loses 4; negative uses threshold 10 | `0x1ECCF`, `0x1FE0C`, `0x1FE1B`, `0x1D2FE`, `0x3F7B` | [D] | carrier-180c |
+| `180C[u]` (word) | signed. Spawn `-1`. Homing stores the carrier index and increments the carrier. Order 7 to an own city decrements and writes `-1`. Negative: carrier runs the `n=10` city scan. `>= 0`: fighter fuel threshold 14 and `91B4` loses 4 | `0x1ECCF`, `0x1FE0C`, `0x1FE1B`, `0x1FB42`, `0x1D2FE`, `0x3F7B` | [D] | carrier-180c, fighter-home-1dc3c |
 
 ## Per player
 

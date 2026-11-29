@@ -28,7 +28,7 @@
 | E2 | **Army reissue chain** `0x1F238` + city task `0x1F454` (grade-gated radius/cap; random start; known-city check; pathfinder table `2AD8` over the player's chart). Persist the task as `move-to` (DOS order 0xF) and the wander as order 0x10. Keep adjacent-city capture as the contact step | **High** (strength) | Changes |
 | E3 | Contact step / masks `0x4A2A` + `12C2:115F` for ships (grade 1 path through `0x4B52`) | Medium | Changes |
 | E4 | ✅ Computer escort `0x1DD44` / order 0xC (grade-gated), v0.7.9. `0x1D6AA` shipped in v0.7.12 | Medium | Changes |
-| E4b | ✅ Grade-2 escort assignment `0x1D6AA`, v0.7.12. v0.7.13 runs the carrier `n=10` scan and order `0xA`. Fighter homing and `0x1DC3C` stay out | Medium | Grade 1 station order can change a game that builds a carrier |
+| E4b | ✅ Grade-2 escort assignment `0x1D6AA`, v0.7.12. v0.7.13 runs the carrier `n=10` scan and order `0xA`. `180C`, `63C0[1..3]`, fighter homing `0x1FB92`, and `0x1DC3C` (order `0xB`) traced 2026-11-28. Fighter homing and order `0xB` stay out | Medium | Grade 1 station order can change a game that builds a carrier |
 | E5 | ✅ Ship hunt `0x1DE2A` + 5-sighting memory, v0.7.10. Carrier order `0xA` still open | Medium | Changes |
 | E6 | ✅ Ship repair as order 8, v0.7.11. Pins the nearest own city and stays until HP is full | Low | Probably unchanged |
 
