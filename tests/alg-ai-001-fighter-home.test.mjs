@@ -234,9 +234,15 @@ test('a wandering fighter whose heading is still on the map is not reissued', ()
 });
 
 test('a reissued fighter steps toward the carrier and the next activation boards', () => {
-  const g = lab([fighter(40, 30, 19), carrier('zz', 42, 30)]);
+  const g = lab(
+    [fighter(40, 30, 19), carrier('zz', 42, 30)],
+    [{ id: 'near', position: { x: 44, y: 30 }, owner: 'red', production: 'army', progress: 1, firstCycle: false }],
+  );
   g.units[1].order = { kind: 'sentry' };
   g.units[1].classicStationOrder = true;
+  g.units[1].classicStationAt = { x: 42, y: 30 };
+  // Order 9 stays only while a tallied city is within 6. This one is not ours.
+  g.knowledge.blue.classicCityTally = { near: 1 };
   const first = playAiOpponent(g, 'blue');
   const stepped = first.units.find(unit => unit.id === 'aa');
   assert.equal(stepped.classicHomeCarrierId, 'zz');

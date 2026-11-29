@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.19 — Classic carriers leave a station that has no charted city nearby
+
+A carrier that has reached its station stays there while a city it has charted is within 6 squares. A city it has always owned does not count. When none are close enough, it leaves and looks for new work.
+
 ## Version 0.7.18 — Classic armies remember enemy armies they have seen
 
 Charting an enemy army stores that square in a list of twenty. The list fills from the end. A square already stored is left alone, and a full list drops the oldest square to make room at the front. An army with no city to take walks to the first remembered square within 12 that it can reach. Standing on a remembered square forgets it.

@@ -56,6 +56,8 @@ export type Unit = {
    * deletes it while `180C` is negative.
    */
   classicStationOrder?: true;
+  /** Station square kept in `24A` after order `0xA` becomes order 9. */
+  classicStationAt?: Coord;
   /**
    * DOS order `0xB` from `0x1DC3C`. Move To is the city. Dispatch drops it
    * when the ship is under 2 away, or the city is its own and farther than 10.

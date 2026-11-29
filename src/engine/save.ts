@@ -158,6 +158,8 @@ export function importSave(json:string):Game {
       throw new Error('Invalid classic fighter city order.');
     if(u.classicStationOrder!==undefined&&u.classicStationOrder!==true)
       throw new Error('Invalid classic station order.');
+    if(u.classicStationAt!==undefined&&!validPosition(u.classicStationAt))
+      throw new Error('Invalid classic station square.');
     if(u.classicCitySail!==undefined){
       const sailKind=u.kind==='destroyer'||u.kind==='submarine'||u.kind==='cruiser'||u.kind==='carrier'||u.kind==='battleship';
       if(u.classicCitySail!==true||!sailKind)

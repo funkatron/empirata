@@ -6,6 +6,7 @@ import { classicCityOrderKeeps, classicShipCityOrder } from './classic-city-orde
 import { CLASSIC_ESCORT_ASSIGN_DISTANCE, classicStationWindowGoal } from './classic-escort.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { index, playable } from '../world.js';
+import { classicCityTallyOf } from './classic-tally.js';
 
 /** `0x1D39F` pushes this radius. The window is `(2n+1)²`. */
 export const CLASSIC_CARRIER_STATION_RADIUS = 10;
@@ -42,6 +43,20 @@ export function classicStationChartKeepsGoing(game: Game, faction: FactionId, de
  * Grade 2 sets `62EA` (`62E8[1]`). While `180C` is negative, dispatch clears
  * every carrier order except byte 5 (Load) before the order runs.
  */
+/**
+ * `0x40E4` [D]. Order 9 stays while any city with a nonzero tally is within
+ * Chebyshev 6 of `24A` (the station square). Own cities stay at tally 0.
+ * Cities run from the high index down. No such city returns status 1.
+ */
+export function classicOrder9Holds(game: Game, carrier: Unit, station: Coord): boolean {
+  for (let i = game.cities.length - 1; i >= 0; i--) {
+    const city = game.cities[i]!;
+    if (classicCityTallyOf(game, carrier.owner, city.id) === 0) continue;
+    if (chebyshev(city.position, station) <= 6) return true;
+  }
+  return false;
+}
+
 export function classicGrade2CarrierClearsOrder(unit: Unit, grade: DosComputerGrade): boolean {
   if (unit.kind !== 'carrier' || unit.aboard) return false;
   if (dosAiModeFlags(grade)[1] === 0) return false;

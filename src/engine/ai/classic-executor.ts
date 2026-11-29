@@ -14,6 +14,7 @@ import {
 import {
   classicCarrierReissue,
   classicGrade2CarrierClearsOrder,
+  classicOrder9Holds,
   classicStationChartKeepsGoing,
 } from './classic-carrier.js';
 import { classicCityOrderKeeps, classicCitySailStep } from './classic-city-order.js';
@@ -156,6 +157,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           if (cleared) {
             delete cleared.classicWander;
             delete cleared.classicStationOrder;
+            delete cleared.classicStationAt;
             delete cleared.classicCitySail;
             current = cleared;
           }
@@ -411,17 +413,38 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             if (atGoal) {
               g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
               const holding = g.units.find(u => u.id === unit.id);
-              if (holding) holding.classicStationOrder = true;
+              if (holding) {
+                holding.classicStationOrder = true;
+                holding.classicStationAt = { x: dest.x, y: dest.y };
+              }
               carrierHeld = true;
             } else if (!classicStationChartKeepsGoing(g, current.owner, dest)) {
               g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
               delete current.classicWander;
               delete current.classicStationOrder;
+              delete current.classicStationAt;
               moveToDestination = null;
               hadMoveTo = false;
             } else {
               stationDestination = { x: dest.x, y: dest.y };
               step = classicMoveToStep(g, current, ops.routeStep, grade);
+            }
+          } else if (
+            !escortSettled &&
+            current.kind === 'carrier' &&
+            current.classicStationOrder &&
+            current.order.kind === 'sentry'
+          ) {
+            // `0x40E4`: stay on order 9 while a tallied city is within 6 of 24A.
+            const station = current.classicStationAt ?? { x: current.position.x, y: current.position.y };
+            if (classicOrder9Holds(g, current, station)) {
+              carrierHeld = true;
+            } else {
+              g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
+              delete current.classicStationOrder;
+              delete current.classicStationAt;
+              moveToDestination = null;
+              hadMoveTo = false;
             }
           } else if (
             !escortSettled &&
@@ -501,7 +524,10 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 if (arrived) {
                   g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
                   const holding = g.units.find(u => u.id === unit.id);
-                  if (holding) holding.classicStationOrder = true;
+                  if (holding) {
+                    holding.classicStationOrder = true;
+                    holding.classicStationAt = { ...issued.destination };
+                  }
                   carrierHeld = true;
                 } else if (classicStationChartKeepsGoing(g, live.owner, issued.destination)) {
                   stationDestination = { ...issued.destination };
@@ -597,7 +623,10 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         if (sailor && arrived) {
           g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
           const holding = g.units.find(u => u.id === unit.id);
-          if (holding) holding.classicStationOrder = true;
+          if (holding) {
+            holding.classicStationOrder = true;
+            holding.classicStationAt = { x: stationDestination.x, y: stationDestination.y };
+          }
         } else if (sailor) {
           g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: stationDestination }, true);
           const sailing = g.units.find(u => u.id === unit.id);
