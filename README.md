@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.33 — A fighter is lost over a foreign city
+
+A fighter that moves or stays on a city it does not own is removed. The city is not captured. An owned city still refills the tank.
+
 ## Version 0.7.32 — City assaults use the DOS remainder
 
 An army captures a city when its combat efficiency is at least the draw modulo 100. A remainder of 0 is a capture even at efficiency 0. The computer grade factor is not part of this roll.

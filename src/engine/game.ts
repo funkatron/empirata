@@ -240,10 +240,20 @@ function dockShip(g:Game,unit:Unit):void {
   unit.spent=movementAllowance(unit);
 }
 /** Explicit stay action: consume remaining movement and apply one dock repair tick. */
+function loseFighterOverForeignCity(g:Game, unit:Unit, cityId:string):void {
+  g.units=g.units.filter(u=>u.id!==unit.id);
+  log(g,unit.owner,'combat',`${unitLabel(unit)} was lost over ${cityId}.`);
+}
 export function stayUnit(game:Game,id:string,mutable=false):Game {
   const g=own(game,mutable),unit=g.units.find(u=>u.id===id);
   if(!unit||unit.owner!==g.active||unit.aboard)throw new Error('Active unembarked unit required.');
   if(unit.spent>=movementAllowance(unit))throw new Error('No movement remaining this turn.');
+  const stayingCity=cityAt(g,unit.position);
+  if(unit.kind==='fighter'&&stayingCity&&stayingCity.owner!==unit.owner){
+    loseFighterOverForeignCity(g,unit,stayingCity.id);
+    updateAllKnowledge(g);
+    return g;
+  }
   dockShip(g,unit);
   unit.spent=movementAllowance(unit);
   updateAllKnowledge(g);
@@ -283,6 +293,12 @@ export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet
   if(domain==='sea'&&city&&!isCoastal(g,city.position)) throw new Error('A ship cannot enter an inland city.');
   if(city&&city.owner!==unit.owner) {
     if(unit.kind==='army')return resolveCityAssault(g,id,city.id,mutable);
+    if(unit.kind==='fighter'){
+      unit.position={...to};
+      loseFighterOverForeignCity(g,unit,city.id);
+      updateAllKnowledge(g);
+      return g;
+    }
     throw new Error('Only armies may capture a neutral or enemy city.');
   }
   if(enemy)return resolveCombat(g,id,enemy.id,mutable);
