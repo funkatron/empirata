@@ -525,7 +525,8 @@ function beginTurn(g:Game):void {
   updateAllKnowledge(g);
 }
 /** Settle unused airborne movement as loitering before the owner's turn ends.
- * Exact DOS skipped-move scheduling still requires executable verification.
+ * An owned city is skipped: DOS calls `0x192A3` and returns before the stay burn.
+ * When those unused moves are charged, relative to a DOS stay, still needs a trace.
  */
 function settleFighterLoiter(g:Game,unit:Unit):void {
   if(unit.kind!=='fighter'||unit.aboard||cityAt(g,unit.position)?.owner===unit.owner)return;
