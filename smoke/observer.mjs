@@ -134,7 +134,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
   }
 });
 
-test('Close Quarters draws a move order and drops those strokes when Order paths is off',async()=>{
+test('Close Quarters toggles order paths and inspects visible enemy contacts',async()=>{
   const root=fileURLToPath(new URL('../dist/',import.meta.url));
   const server=createServer(async(req,res)=>{
     try{
@@ -165,6 +165,19 @@ test('Close Quarters draws a move order and drops those strokes when Order paths
     assert.equal(await page.locator('#labOrderGoals').isChecked(),false);
     const off=await page.evaluate(()=>window.empirataMapPaintProbe.countPathStrokes());
     assert.ok(on>off,`expected the route to add strokes (${on} on, ${off} off)`);
+    // The selected army is out of attack range of this detected submarine.
+    await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
+    assert.equal(await page.locator('#inspector .portrait-submarine').count(),1);
+    assert.match(await page.locator('#inspector').innerText(),/Visible enemy contact/);
+    assert.equal(await page.locator('#inspector .datum, #inspector button').count(),0);
+    await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:7,y:25}));
+    assert.equal(await page.locator('#inspector .portrait-destroyer').count(),1);
+    const reports=await page.locator('#events').innerText();
+    await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
+    const combatReports=await page.locator('#events').innerText();
+    assert.notEqual(combatReports,reports);
+    assert.match(combatReports,/ROUND 1 \/ COMBAT/i);
+
     assert.deepEqual(errors,[]);
   }finally{
     if(browser)await browser.close();

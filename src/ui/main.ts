@@ -649,6 +649,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
   const city=view.ownCities.find(c=>c.position.x===pos.x&&c.position.y===pos.y);
   if(city){selectedCity=city.id;selectedUnit=null;refresh();return;}
   if(cell?.city){selectedCity=null;selectedUnit=null;uiMessage(`${cityName(cell.city.id)} · ${cell.city.owner??'neutral'} (read-only)`);refresh();return;}
+  // An adjacent tap with an active unit has already taken the move/attack path.
+  const contact=view.enemies.find(u=>!u.stale&&u.position.x===pos.x&&u.position.y===pos.y);
+  spectatorContact=contact?.id??null;
   selectedCity=null;selectedUnit=null;refresh();
 }
 function factionTotals(faction:'blue'|'red'):{cities:number;units:number} {
@@ -758,7 +761,7 @@ function refresh():void {
         <p class="stat-note">Remembered city intelligence. Production is not visible.</p>`:
         '<p>City intelligence unavailable.</p>';
     }
-    else inspector.innerHTML=game.scenario==='ai-vs-ai'?'<p>Tap a unit or city on the map to inspect it.</p>':'<p>Tap a blue unit or city, or press Next.</p>';
+    else inspector.innerHTML=game.scenario==='ai-vs-ai'?'<p>Tap a unit or city on the map to inspect it.</p>':'<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
   }
   const eventsKey=`${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
