@@ -215,9 +215,15 @@ export function launchFighter(game:Game,fighterId:string,to:Coord,mutable=false)
   if(fighter.spent>=movementAllowance(fighter))throw new Error('Fighter has no movement remaining.');
   if(!playable(g,to)||Math.max(Math.abs(to.x-carrier.position.x),Math.abs(to.y-carrier.position.y))!==1)
     throw new Error('Launch square must be adjacent to the carrier.');
-  if(g.units.some(u=>!u.aboard&&equal(u.position,to))||
-    (cityAt(g,to)&&cityAt(g,to)!.owner!==fighter.owner))
+  if(g.units.some(u=>!u.aboard&&equal(u.position,to)))
     throw new Error('Launch square must be free of hostile or occupied contacts.');
+  const launchCity=cityAt(g,to);
+  if(launchCity&&launchCity.owner!==fighter.owner){
+    fighter.aboard=null;fighter.position={...to};
+    loseFighterOverForeignCity(g,fighter,launchCity.id);
+    updateAllKnowledge(g);
+    return g;
+  }
   fighter.aboard=null;fighter.position={...to};fighter.spent++;
   fighter.fuel=(fighter.fuel??MAX_FIGHTER_FUEL)-1;
   const arrival=cityAt(g,to);

@@ -82,6 +82,8 @@ export const GOLDEN = {
     // draws. Islands uses 4 more.
     // v0.7.33: a fighter that moves or stays on a foreign city is removed.
     // These seeds keep the same hash and draw count.
+    // v0.7.34: a launch onto a foreign city removes the fighter. These seeds
+    // keep the same hash and draw count.
     continents: { hash: '35d2c875acfb41bf', draws: 19730 },
     islands: { hash: '89058f453781270b', draws: 1311 },
   },
@@ -90,6 +92,8 @@ export const GOLDEN = {
     // Islands uses 7 fewer.
     // v0.7.33: a foreign-city fighter is removed. These seeds keep the
     // same hash and draw count.
+    // v0.7.34: a launch onto a foreign city removes the fighter. These seeds
+    // keep the same hash and draw count.
     continents: { hash: 'cff49f935b8a8db3', draws: 90 },
     islands: { hash: '2750939d6fecd19a', draws: 22 },
   },
