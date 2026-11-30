@@ -118,3 +118,20 @@ test('Standalone Pages bundle embeds the terrain atlas rather than requesting an
   assert.equal(Buffer.from(embedded[2],'base64').toString('utf8'),source,'Embedded atlas must match the authored source asset');
   assert.doesNotMatch(html,/atlas\.src\s*=\s*["']\.\/terrain-atlas\.svg["']/);
 });
+
+
+test('Every unit class has an inspector portrait in the offline Pages bundle',async()=>{
+  const {unitHeading}=await import('../dist/ui/inspector-panel.js');
+  const positions=new Set();
+  for(const kind of engine.UNIT_TYPES){
+    const heading=unitHeading({id:'u1',owner:'blue',kind});
+    assert.ok(heading.includes(`class="unit-portrait portrait-${kind}"`));
+    const position=html.match(new RegExp(`\\.portrait-${kind}\\s*\\{\\s*background-position: ([^;]+);`))?.[1];
+    assert.ok(position,`Expected a portrait atlas position for ${kind}`);
+    positions.add(position);
+  }
+  assert.equal(positions.size,engine.UNIT_TYPES.length);
+  const source=readFileSync(new URL('../public/unit-portraits.webp',import.meta.url));
+  assert.ok(html.includes('data:image/webp;base64,'+source.toString('base64')));
+  assert.ok(!html.includes("url('./unit-portraits.webp')"));
+});

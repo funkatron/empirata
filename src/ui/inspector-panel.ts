@@ -8,9 +8,14 @@ export function knownUnitName(view:PlayerView,id:string):string {
   return unit?unitName(unit):id;
 }
 
+export function unitHeading(unit:Pick<Unit,'id'|'kind'|'owner'>):string {
+  return `<div class="unit-heading"><span class="unit-portrait portrait-${unit.kind}" aria-hidden="true"></span>
+    <div><div class="selection-title">${text(unitName(unit))}</div><div class="subtle">${text(STATS[unit.kind].name)}</div></div></div>`;
+}
+
 export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   const allowance=movementAllowance(unit),stats=STATS[unit.kind],possible=capacity(unit);
-  return `<div class="selection-title">${text(unitName(unit))}</div><div class="subtle">${text(stats.name)}</div>
+  return `${unitHeading(unit)}
   <div class="subtle">${unit.position.x}, ${unit.position.y} · ${unit.order.kind==='sentry'?'Sentry':unit.order.kind==='move-to'?`Moving to ${unit.order.destination.x}, ${unit.order.destination.y}`:unit.order.kind==='go-direction'?`Continuing ${unit.order.direction.x},${unit.order.direction.y}`:unit.order.kind==='patrol'?`Patrolling ${unit.order.from.x},${unit.order.from.y} ↔ ${unit.order.to.x},${unit.order.to.y}`:unit.order.kind==='load-ship'?'Waiting to load cargo':unit.order.kind==='go-home'?'Returning home':unit.order.kind==='escort'?`Escorting ${text(knownUnitName(view,unit.order.targetId))}`:'Awaiting orders'}</div>
   <div class="data"><div class="datum"><small>Movement</small><strong>${Math.max(0,allowance-unit.spent)} / ${allowance}</strong></div>
   <div class="datum"><small>Damage</small><strong>${unit.damage} / ${stats.hitPoints}</strong></div>
@@ -51,7 +56,7 @@ function spectatorOrderLine(view:PlayerView,unit:Unit):string {
 export function spectatorUnitBlock(view:PlayerView,unit:Unit):string {
   const stats=STATS[unit.kind];
   const cargo=view.ownUnits.filter(u=>u.aboard===unit.id);
-  return `<div class="selection-title">${text(unitName(unit))}</div><div class="subtle">${text(stats.name)}</div>
+  return `${unitHeading(unit)}
     <div class="subtle">${text(unit.owner)} · ${unit.position.x}, ${unit.position.y}</div>
     <div class="subtle">${spectatorOrderLine(view,unit)}</div>
     <div class="data"><div class="datum"><small>Movement remaining</small><strong>${Math.max(0,movementAllowance(unit)-unit.spent)}</strong></div>

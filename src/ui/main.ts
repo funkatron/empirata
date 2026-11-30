@@ -15,7 +15,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
-import {knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
+import {unitHeading,knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
@@ -745,7 +745,7 @@ function refresh():void {
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
-        `<div class="selection-title">${text(unitName(enemy))}</div><div class="subtle">${text(STATS[enemy.kind].name)}</div>
+        `${unitHeading(enemy)}
         <div class="subtle">${text(enemy.owner)} · ${enemy.position.x}, ${enemy.position.y}</div>
         <p class="stat-note">Visible enemy contact. Additional details are not available to this faction.</p>`:
         '<p>Enemy contact no longer visible.</p>';
