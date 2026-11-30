@@ -247,7 +247,7 @@ else:
   continue movement bookkeeping
 ```
 
-Stay burn **[D]** (`0x18BFF–0x18C2F`): when the direction argument is `-1`, and the destination chart glyph’s class (`6D44`) is not 6 (carrier), and move points at `19D4` are greater than 1, fuel loses `(move points − 1)` before the normal decrement. Class 6 skips that extra subtract. Class `−1` (byte `0xFF`) is a city and, for a fighter, returns before that burn. An owned city calls `0x192A3`, which sets fuel to `63B9` (20) and move points to 0. Any other city destroys the fighter at `0x1908B`. Empirata `settleFighterLoiter` drops every unused move for an airborne fighter that is not aboard and not on an owned city. Aboard covers the carrier skip, because a fighter on a carrier square is cargo. An owned city refuels and does not dump the tank. A fighter left on a city it does not own is not destroyed.
+Stay burn **[D]** (`0x18BFF–0x18C2F`): when the direction argument is `-1`, and the destination chart glyph’s class (`6D44`) is not 6 (carrier), and move points at `19D4` are greater than 1, fuel loses `(move points − 1)` before the normal decrement. Class 6 skips that extra subtract. Class `−1` (byte `0xFF`) is a city and, for a fighter, returns before that burn. An owned city calls `0x192A3`, which sets fuel to `63B9` (20) and move points to 0. Any other city destroys the fighter at `0x1908B`. Empirata `settleFighterLoiter` drops every unused move for an airborne fighter that is not aboard and not on an owned city. Aboard covers the carrier skip, because a fighter on a carrier square is cargo. An owned city refuels and does not dump the tank. **v0.7.33** destroys a fighter that moves or stays on a city it does not own, and the city is not captured.
 
 Max fuel constant `20` is **[M]** / **[D]** (`DS:63B9`). Full refuel to 20 on friendly city or carrier — ALG-013. Ship HP shares `163C`/`63B8` (not fighter).
 
@@ -594,7 +594,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-007 unit cap | `DOS_UNIT_SLOT_LIMIT`, `tests/alg-007-unit-cap.test.mjs` | 1000-slot cap including embarked tested |
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |
 | ALG-009 capture reset | capture / production code | capture timing and reset need dedicated DOS fixture |
-| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. Empirata refuels on an owned city and does not destroy on a foreign city |
+| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. Empirata refuels on an owned city and, as of v0.7.33, destroys a fighter that moves or stays on a foreign city |
 | ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | surplus is destroyed on a move and after combat. The highest array index is kept. DOS slot identity and the human `0xFF` stop are not modeled |
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
 | ALG-013 docking | `stayUnit`, `dockShip`, `tests/alg-013-docking.test.mjs` | stay and arrival repair are tested. The turn spine and the single dock tick are [D] (Q-08). There is no separate begin-turn repair loop |
