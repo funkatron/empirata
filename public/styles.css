@@ -100,6 +100,7 @@ body.cvc .topstate .separator{visibility:hidden}
 }
 .unit-heading .selection-title { margin: 0; overflow-wrap: anywhere; }
 .unit-portrait {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 3 / 2;
@@ -117,3 +118,18 @@ body.cvc .topstate .separator{visibility:hidden}
 .portrait-cruiser    { background-position: right 66.666667%; }
 .portrait-carrier    { background-position: left bottom; }
 .portrait-battleship { background-position: right bottom; }
+
+.unit-owner {
+  position: absolute;
+  left: 3px;
+  bottom: 3px;
+  padding: 2px 4px;
+  border: 1px solid #0b1b25;
+  border-radius: 2px;
+  color: #0b1b25;
+  font: bold 9px/1 system-ui, sans-serif;
+  letter-spacing: .04em;
+}
+.owner-blue { background: #68c4f1; }
+.owner-red { background: #f47c73; }
+.owner-green { background: #a4dc8b; }
