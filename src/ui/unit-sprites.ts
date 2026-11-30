@@ -1,8 +1,11 @@
 import type {UnitType} from '../engine/index.js';
 
-const army = new Path2D('M2 12H5V8H12V5H22V8H16V12H22V19H2Z');
-
-const ships: Record<Exclude<UnitType, 'army' | 'fighter'>, {small: Path2D; large: Path2D; detail: Path2D}> = {
+const profiles: Record<Exclude<UnitType, 'fighter'>, {small: Path2D; large: Path2D; detail: Path2D}> = {
+  army: {
+    small: new Path2D('M1 13H4L5 8H12L14 9L23 7V10L14 12V13H18L21 15L18 19H4L1 16Z'),
+    large: new Path2D('M1 13H3.5L4 11H5L5.5 8H7V6.5H10V7.5H12L14 9L22.8 7.3L23 9.1L14.5 11.1L13.5 12.6H16L19 13.5L21.5 15L19 18.5L17.5 19.5H4L1 16.8Z'),
+    detail: new Path2D('M3 14.1H18.8L19.8 15H3Z M5 16Q6 15 7 16V17Q6 18.6 5 17Z M9 16Q10 15 11 16V17Q10 18.6 9 17Z M13 16Q14 15 15 16V17Q14 18.6 13 17Z'),
+  },
   transport: {
     small: new Path2D('M1 13H3V9H5V6H7V9H15V11H19V13L23 12L21 20H3Z'),
     large: new Path2D('M1 13H3V10H4V8H5V5H7V8H13V7H14V9H16V11H19V13L23 12L21 20H3Z'),
@@ -44,8 +47,8 @@ export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, i
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#0b1b25';
   ctx.fillStyle = ink;
-  if (kind !== 'fighter' && kind !== 'army') {
-    const sprite = ships[kind];
+  if (kind !== 'fighter') {
+    const sprite = profiles[kind];
     const small = size < 16;
     const profile = small ? sprite.small : sprite.large;
     ctx.lineWidth = small ? 2 : 1.65;
@@ -55,12 +58,6 @@ export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, i
       ctx.fillStyle = '#203543';
       ctx.fill(sprite.detail);
     }
-    return;
-  }
-  if (kind === 'army') {
-    ctx.lineWidth = 2.6;
-    ctx.stroke(army);
-    ctx.fill(army);
     return;
   }
 

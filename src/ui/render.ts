@@ -167,8 +167,6 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       observerTerrain(p.game,p.view,y*p.view.width+x,p.revealSpectatorTerrain):null;
     const concealedCityCells=new Set(revealMap?p.game.cities.filter(c=>
       !cellAt(c.position.x,c.position.y)?.city).map(c=>c.position.y*p.view.width+c.position.x):[]);
-    const fitSize=Math.min(w/p.view.width,h/p.view.height);
-    const fitWeight=Math.max(0,Math.min(1,(Math.max(30,fitSize+8)-p.tileSize)/(Math.max(30,fitSize+8)-fitSize)));
     blitWorldLayer(ensureTerrainLayer(p),LAYER_TILE,p,w,h);
     strokeGrid(p,w,h,sx,ex,sy,ey);
     for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++){
@@ -191,12 +189,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       if(!stack)continue;
       const u=stack.find(unit=>unit.id===p.selectedUnit||unit.id===p.spectatorContact)??stack.filter(unit=>!unit.stale).at(-1)??stack[stack.length-1]!;
       ctx.globalAlpha=u.stale?.48:1;
-      const isolated=fitWeight>0&&stack.length===1&&neighbors.every(([dx,dy])=>{
-        const cell=cellAt(x+dx,y+dy);
-        return cell?.terrain===c.terrain&&!cell?.city&&!unitsByCell.has((y+dy)*p.view.width+x+dx);
-      });
-      const fullTile=u.kind!=='army';
-      const scale=c.city?.66:fullTile?1:.82+fitWeight*(isolated?.28:.18);
+      const scale=c.city?.66:1;
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
       drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,COLORS[u.owner],!u.stale&&loadedShips.has(u.id));
       ctx.globalAlpha=1;
