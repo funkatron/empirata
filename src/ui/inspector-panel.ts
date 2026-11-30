@@ -9,7 +9,7 @@ export function knownUnitName(view:PlayerView,id:string):string {
 }
 
 export function unitHeading(unit:Pick<Unit,'id'|'kind'|'owner'>):string {
-  return `<div class="unit-heading"><span class="unit-portrait portrait-${unit.kind}"><span class="unit-owner owner-${unit.owner}">${text(unit.owner.toUpperCase())}</span></span>
+  return `<div class="unit-heading"><span class="unit-portrait portrait-${unit.kind} faction-${unit.owner}" role="img" aria-label="${text(unit.owner)} ${text(STATS[unit.kind].name)}"></span>
     <div><div class="selection-title">${text(unitName(unit))}</div><div class="subtle">${text(STATS[unit.kind].name)}</div></div></div>`;
 }
 

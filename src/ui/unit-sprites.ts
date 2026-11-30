@@ -57,7 +57,7 @@ export function paintUnitSprite(ctx:CanvasRenderingContext2D,kind:UnitType,ink:s
   const sprite=unitSprites[kind];
   ctx.strokeStyle='#0b1b25';
   ctx.lineWidth=2;
-  ctx.lineJoin='round';
+  ctx.lineJoin='miter';
   ctx.fillStyle=ink;
   ctx.stroke(sprite.hull);
   ctx.fill(sprite.hull);
@@ -71,6 +71,6 @@ export function paintUnitSprite(ctx:CanvasRenderingContext2D,kind:UnitType,ink:s
     ctx.fillStyle=ink;
     ctx.fill(sprite.mount);
   }
-  ctx.fillStyle='#f1e6bf';
+  ctx.fillStyle='#b8c7c3';
   ctx.fill(sprite.highlight);
 }

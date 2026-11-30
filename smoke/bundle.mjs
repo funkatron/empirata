@@ -125,7 +125,7 @@ test('Every unit class has an inspector portrait in the offline Pages bundle',as
   const positions=new Set();
   for(const kind of engine.UNIT_TYPES){
     const heading=unitHeading({id:'u1',owner:'blue',kind});
-    assert.ok(heading.includes(`class="unit-portrait portrait-${kind}"`));
+    assert.ok(heading.includes(`class="unit-portrait portrait-${kind} faction-blue"`));
     const position=html.match(new RegExp(`\\.portrait-${kind}\\s*\\{\\s*background-position: ([^;]+);`))?.[1];
     assert.ok(position,`Expected a portrait atlas position for ${kind}`);
     positions.add(position);

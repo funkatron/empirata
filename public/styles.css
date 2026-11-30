@@ -93,7 +93,7 @@ body.cvc .topstate .separator{visibility:hidden}
 
 .unit-heading {
   display: grid;
-  grid-template-columns: clamp(72px, 8vw, 100px) minmax(0, 1fr);
+  grid-template-columns: clamp(112px, 11vw, 150px) minmax(0, 1fr);
   gap: 10px;
   align-items: center;
   margin-bottom: 6px;
@@ -103,7 +103,7 @@ body.cvc .topstate .separator{visibility:hidden}
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 3 / 1;
   background: #152b38 url('./unit-portraits.webp') no-repeat;
   background-size: 200% 400%;
   image-rendering: pixelated;
@@ -119,17 +119,6 @@ body.cvc .topstate .separator{visibility:hidden}
 .portrait-carrier    { background-position: left bottom; }
 .portrait-battleship { background-position: right bottom; }
 
-.unit-owner {
-  position: absolute;
-  left: 3px;
-  bottom: 3px;
-  padding: 2px 4px;
-  border: 1px solid #0b1b25;
-  border-radius: 2px;
-  color: #0b1b25;
-  font: bold 9px/1 system-ui, sans-serif;
-  letter-spacing: .04em;
-}
-.owner-blue { background: #68c4f1; }
-.owner-red { background: #f47c73; }
-.owner-green { background: #a4dc8b; }
+.faction-blue { background-image: url('./unit-portraits-blue.webp'); }
+.faction-red { background-image: url('./unit-portraits-red.webp'); }
+.faction-green { aspect-ratio: 3 / 2; }

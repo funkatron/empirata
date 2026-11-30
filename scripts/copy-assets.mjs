@@ -4,5 +4,7 @@ copyFileSync('public/index.html','dist/index.html');
 copyFileSync('public/styles.css','dist/styles.css');
 copyFileSync('public/terrain-atlas.svg','dist/terrain-atlas.svg');
 copyFileSync('public/unit-portraits.webp','dist/unit-portraits.webp');
+copyFileSync('public/unit-portraits-blue.webp','dist/unit-portraits-blue.webp');
+copyFileSync('public/unit-portraits-red.webp','dist/unit-portraits-red.webp');
 copyFileSync('public/terrain-showcase.html','dist/terrain-showcase.html');
 console.log('Created standalone static site in dist/.');
