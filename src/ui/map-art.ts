@@ -151,7 +151,9 @@ function drawSymbol(ctx:CanvasRenderingContext2D,symbol:Path2D|UnitType,x:number
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
   if(typeof symbol==='string'){
-    paintUnitSprite(ctx,symbol,ink);
+    ctx.save();
+    paintUnitSprite(ctx,symbol,ink,size);
+    ctx.restore();
   }else{
     ctx.strokeStyle='#0b1b25';
     ctx.lineWidth=2.6;
