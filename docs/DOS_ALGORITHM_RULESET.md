@@ -253,7 +253,7 @@ Unused-move schedule **[D]** (`agents/alg-ai-001-loiter-schedule-trace-2026-11-2
 
 Max fuel constant `20` is **[M]** / **[D]** (`DS:63B9`). Full refuel to 20 on friendly city or carrier — ALG-013. Ship HP shares `163C`/`63B8` (not fighter).
 
-**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. `settleFighterLoiter` still charges the unused remainder once, at `endTurn` and on Skip. Parity: **partial** on that schedule.
+**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. Classic AI charges unused moves at the end of each activation (`applyFighterLoiterFuel`, v0.7.35). Human turns still charge once at `endTurn` or on Skip. Parity: **partial** on the `14F2` defer pass.
 
 ---
 
@@ -596,7 +596,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-007 unit cap | `DOS_UNIT_SLOT_LIMIT`, `tests/alg-007-unit-cap.test.mjs` | 1000-slot cap including embarked tested |
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |
 | ALG-009 capture reset | capture / production code | capture timing and reset need dedicated DOS fixture |
-| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. The unused-move charge is that stay, during `0xF69E`, not end of turn. Empirata still charges the remainder at `endTurn` (v0.7.34) |
+| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. Unused moves charge on a movement-phase stay. Classic AI charges at activation end (v0.7.35); humans still charge at `endTurn` |
 | ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | surplus is destroyed on a move and after combat. The highest array index is kept. DOS slot identity and the human `0xFF` stop are not modeled |
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
 | ALG-013 docking | `stayUnit`, `dockShip`, `tests/alg-013-docking.test.mjs` | stay and arrival repair are tested. The turn spine and the single dock tick are [D] (Q-08). There is no separate begin-turn repair loop |
