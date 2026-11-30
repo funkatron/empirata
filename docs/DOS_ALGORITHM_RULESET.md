@@ -229,9 +229,9 @@ Observed writes for the captured city record:
 - Five related bytes at `+0x1662` ← `0xFF`
 - Map/overlay byte computed as `10 * player − 6` written through terrain pointer `ES:234`
 
-So a freshly captured city does **not** keep prior production; it is cleared to “no selection” (`0xFFFF`). Matches manual discard-on-capture intent at a high level **[M]+[D]**. Empirata’s exact post-capture prompt timing remains a separate UI/AI concern.
+So a freshly captured city does **not** keep prior production; it is cleared to “no selection” (`0xFFFF`). Matches manual discard-on-capture intent at a high level **[M]+[D]**. The production pass (`0xE9E0`) runs **before** movement (`0xF69E`), so the new owner’s pick waits until a later pass (`agents/alg-009-capture-timing-trace-2026-11-30.md`).
 
-**Empirata:** capture adjudication + production clear. Parity: **unknown** (likely close; needs fixture).
+**Empirata:** capture adjudication clears the factory immediately; classic AI assigns on the next turn's production phase; humans assign in the lab UI. Parity: **close** on scheduling.
 
 ---
 
@@ -595,7 +595,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-006 production | `src/engine/units.ts`, `tests/alg-006-production.test.mjs` | cruiser first=36 and efficiency scaling implemented/tested |
 | ALG-007 unit cap | `DOS_UNIT_SLOT_LIMIT`, `tests/alg-007-unit-cap.test.mjs` | 1000-slot cap including embarked tested |
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |
-| ALG-009 capture reset | capture / production code | capture timing and reset need dedicated DOS fixture |
+| ALG-009 capture reset | capture / production code | reset at `0x195C6` is [D]; production-before-movement matches Empirata AI scheduling |
 | ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. Unused moves charge on a movement-phase stay. Classic AI charges at activation end (v0.7.35); humans still charge at `endTurn` |
 | ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | surplus is destroyed on a move and after combat. The highest array index is kept. DOS slot identity and the human `0xFF` stop are not modeled |
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
