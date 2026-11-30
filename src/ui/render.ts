@@ -195,7 +195,8 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
         const cell=cellAt(x+dx,y+dy);
         return cell?.terrain===c.terrain&&!cell?.city&&!unitsByCell.has((y+dy)*p.view.width+x+dx);
       });
-      const scale=c.city?.66:u.kind==='fighter'?1:.82+fitWeight*(isolated?.28:.18);
+      const fullTile=u.kind==='fighter'||u.kind==='destroyer'||u.kind==='cruiser'||u.kind==='battleship';
+      const scale=c.city?.66:fullTile?1:.82+fitWeight*(isolated?.28:.18);
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
       drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,COLORS[u.owner],!u.stale&&loadedShips.has(u.id));
       ctx.globalAlpha=1;

@@ -1,13 +1,30 @@
 import type {UnitType} from '../engine/index.js';
 
-const silhouettes: Record<Exclude<UnitType, 'fighter'>, Path2D> = {
+type Gunship = 'destroyer' | 'cruiser' | 'battleship';
+
+const silhouettes: Record<Exclude<UnitType, 'fighter' | Gunship>, Path2D> = {
   army: new Path2D('M2 12H5V8H12V5H22V8H16V12H22V19H2Z'),
   transport: new Path2D('M1 14H4V8H10V12H15V8H20V14H23L19 20H5Z'),
-  destroyer: new Path2D('M2 14H7V11H11V6H14V11H18V14H22L18 19H6Z'),
   submarine: new Path2D('M2 15H9V11H13V8H16V15H22L19 19H5Z'),
-  cruiser: new Path2D('M1 14H4V10H8V13H10V7H15V13H17V10H21V14H23L19 20H5Z'),
   carrier: new Path2D('M1 12H14V7H19V12H23V16L19 20H5L1 16Z'),
-  battleship: new Path2D('M1 14H3V10H7V13H9V8H11V4H14V8H16V13H18V10H22V14H23L19 21H5Z'),
+};
+
+const warships: Record<Gunship, {small: Path2D; large: Path2D; detail: Path2D}> = {
+  destroyer: {
+    small: new Path2D('M1 15H6V9H9V14H12V8H15V12H17V14L23 13L20 18H3Z'),
+    large: new Path2D('M1 15H4V13H6V9H8.5V13H10V11H12V6H13V9H15V11H16V14H18V12H20V13L23 12.5L20.5 18H3Z'),
+    detail: new Path2D('M6 9H8.5V10.5H6Z M11 11H15V12H11Z M3 16H18L17 17H4Z'),
+  },
+  cruiser: {
+    small: new Path2D('M1 14H4V7H7V13H9V7H12V13H14V9H17V13L23 12L20 19H3Z'),
+    large: new Path2D('M1 14H3V12H4V8H6.8V12H8.8V7H11.6V12H13V9H14V5H15.2V8H17V11H18V13H19V12L23 11.5L20.5 19H3Z'),
+    detail: new Path2D('M4 8H6.8V9.4H4Z M8.8 7H11.6V8.4H8.8Z M13.5 10H17V11.1H13.5Z M3 17H19L18 18H4Z'),
+  },
+  battleship: {
+    small: new Path2D('M1 14H4V11H6V7H8V4H11V8H13V13H14V11L18 8L19 9L16 13H18L22 10L23 11L20 14L23 13L20 20H3Z'),
+    large: new Path2D('M1 14H3V12H5V10H6V7H7V5H8V2.5H9V5H11V7H12V10H13V13H14V11L18 8L18.8 9L16 11.5V13H17.5V12L21.6 9.3L22.3 10.4L19.8 12.5V14L23 13L20.5 20H3Z'),
+    detail: new Path2D('M7 7H11V8H7Z M6.5 9H12V10H6.5Z M3 17.5H20L19 19H4Z'),
+  },
 };
 
 const smallFighter = new Path2D('M12 1L15 9L23 14V17L15 14V18L18 21V23L12 21L6 23V21L9 18V14L1 17V14L9 9Z');
@@ -19,6 +36,19 @@ export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, i
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#0b1b25';
   ctx.fillStyle = ink;
+  if (kind === 'destroyer' || kind === 'cruiser' || kind === 'battleship') {
+    const sprite = warships[kind];
+    const small = size < 16;
+    const profile = small ? sprite.small : sprite.large;
+    ctx.lineWidth = small ? 2 : 1.65;
+    ctx.stroke(profile);
+    ctx.fill(profile);
+    if (!small) {
+      ctx.fillStyle = '#203543';
+      ctx.fill(sprite.detail);
+    }
+    return;
+  }
   if (kind !== 'fighter') {
     const silhouette = silhouettes[kind];
     ctx.lineWidth = 2.6;
