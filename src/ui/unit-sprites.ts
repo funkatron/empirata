@@ -2,9 +2,9 @@ import type {UnitType} from '../engine/index.js';
 
 const profiles: Record<Exclude<UnitType, 'fighter'>, {small: Path2D; large: Path2D; detail: Path2D}> = {
   army: {
-    small: new Path2D('M1 12H4V9L6 6H10L12 8H23V10H12L11 12H16L20 14V16L16 20H5L1 17Z'),
-    large: new Path2D('M1 12.5H3.5L4.4 10.9H5L4.8 9L6.1 7H7.1V5.8H9.6V6.8H10.8L12.8 8.1L22.8 7.7L23 9.3L12.8 10L11.8 11.6H15.4L19.8 13.5L21 15L18 18.8L16.3 20H5L1 17Z'),
-    detail: new Path2D('M2.8 14.4H19.4L18.4 15.6H3.7Z M4.8 16.2A1.4 1.4 0 1 0 7.6 16.2A1.4 1.4 0 1 0 4.8 16.2Z M8.7 16.8A1.4 1.4 0 1 0 11.5 16.8A1.4 1.4 0 1 0 8.7 16.8Z M12.6 16.8A1.4 1.4 0 1 0 15.4 16.8A1.4 1.4 0 1 0 12.6 16.8Z M16.2 16.1A1.1 1.1 0 1 0 18.4 16.1A1.1 1.1 0 1 0 16.2 16.1Z'),
+    small: new Path2D('M1 12H5V10H4V7H11L13 8H23V10H13L12 12H17L21 14V17L19 19H3L1 17Z'),
+    large: new Path2D('M1 12.5H5.5V11H4V7.2H6.2V6H9.2V7H11.7L13.6 8.3L23 7.9V9.5L13.6 10L12.5 11.8H16.5L21 13.6V16.7L19 19H3.4L1 17Z'),
+    detail: new Path2D('M2.4 14H19.6V15H2.4Z M2.8 16H19.6L18.1 18H4.3Z M6 8H10.7L11.7 8.8H6Z'),
   },
   transport: {
     small: new Path2D('M1 13H3V9H5V6H7V9H15V11H19V13L23 12L21 20H3Z'),
@@ -44,7 +44,7 @@ const fighterShadow = new Path2D('M11 15L12 13L13 15V20H11Z');
 const fighterCanopy = new Path2D('M12 4Q13.2 6 12.8 9L12 10L11.2 9Q10.8 6 12 4Z');
 
 export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, ink: string, size: number): void {
-  ctx.lineJoin = 'round';
+  ctx.lineJoin = kind === 'army' ? 'miter' : 'round';
   ctx.strokeStyle = '#0b1b25';
   ctx.fillStyle = ink;
   if (kind !== 'fighter') {
