@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.34 — A launch onto a foreign city loses the fighter
+
+A fighter that leaves a carrier for a city it does not own is removed. The city is not captured. A square that already holds a unit is still refused. An owned city still refills the tank.
+
 ## Version 0.7.33 — A fighter is lost over a foreign city
 
 A fighter that moves or stays on a city it does not own is removed. The city is not captured. An owned city still refills the tank.
