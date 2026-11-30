@@ -65,6 +65,7 @@ export type ClassicAiGameOps = {
   setOrder: (game: Game, unitId: string, order: import('../types.js').UnitOrder, mutable?: boolean) => Game;
   selectProduction: (game: Game, cityId: string, kind: UnitType, mutable?: boolean) => Game;
   routeStep: (game: Game, unit: Unit, destination: Coord) => Coord | null;
+  applyFighterLoiterFuel: (game: Game, unitId: string) => void;
   log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], message: string) => void;
 };
 
@@ -155,6 +156,8 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         current = g.units.find(u => u.id === unit.id);
       }
       if (!current || current.order.kind === 'load-ship') continue;
+      const activationUnitId = unit.id;
+      try {
       // `0x3DD1`: grade 2, `62EA` set, `180C < 0`, order byte other than 5.
       // The clear makes this activation order 0, so the heading must not keep it idle.
       if (classicGrade2CarrierClearsOrder(current, grade)) {
@@ -385,11 +388,11 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               // `0x1F6AA` claim: sail to the army; once beside it, load (Load Ship).
               const near = Math.max(Math.abs(current.position.x - claimDest.x), Math.abs(current.position.y - claimDest.y)) <= 1;
               if (near) {
-                const ship = g.units.find(u => u.id === current.id);
+                const ship = g.units.find(u => u.id === activationUnitId);
                 if (ship) delete ship.classicBoardGoal;
-                g = ops.setOrder(g, current.id, { kind: 'load-ship' }, true);
+                g = ops.setOrder(g, activationUnitId, { kind: 'load-ship' }, true);
                 // The transport sails with what it loaded; it does not wait to fill.
-                g = ops.setOrder(g, current.id, { kind: 'none' }, true);
+                g = ops.setOrder(g, activationUnitId, { kind: 'none' }, true);
               } else step = classicRouteStep(g, current, claimDest, grade);
             } else if (cargo > 0) {
               // `0x1D114`: sailing orders (0xB/0xD) persist as Move To until reached or blocked.
@@ -399,8 +402,8 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 const re = classicLoadedTransportReissue(g, view, current, grade);
                 g = re.game;
                 if (re.destination) {
-                  g = ops.setOrder(g, current.id, { kind: 'move-to', destination: re.destination }, true);
-                  const tagged = g.units.find(u => u.id === current.id);
+                  g = ops.setOrder(g, activationUnitId, { kind: 'move-to', destination: re.destination }, true);
+                  const tagged = g.units.find(u => u.id === activationUnitId);
                   if (tagged && tagged.order.kind === 'move-to' && re.sailOrder !== null) {
                     tagged.classicSailOrder = re.sailOrder;
                     if (re.sailOrder === 0xb && re.cityId) tagged.classicSailCityId = re.cityId;
@@ -409,7 +412,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 } else if (re.sailOrder === 3) {
                   // `0x1D16C`: order 3 keeps the unit idle. The heading is `24A`.
                   // A later miss leaves it. The order-3 tick below legalizes the step.
-                  const tagged = g.units.find(u => u.id === current.id);
+                  const tagged = g.units.find(u => u.id === activationUnitId);
                   if (tagged) {
                     tagged.classicSailOrder = 3;
                     delete tagged.classicSailCityId;
@@ -419,12 +422,12 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                   }
                 }
               }
-              const sailing = g.units.find(u => u.id === current.id);
+              const sailing = g.units.find(u => u.id === activationUnitId);
               if (sailing?.order.kind === 'move-to') {
                 step = classicMoveToStep(g, sailing, ops.routeStep, grade);
                 if (!step) {
-                  g = ops.setOrder(g, current.id, { kind: 'none' }, true);
-                  const stopped = g.units.find(u => u.id === current.id);
+                  g = ops.setOrder(g, activationUnitId, { kind: 'none' }, true);
+                  const stopped = g.units.find(u => u.id === activationUnitId);
                   if (stopped) {
                     delete stopped.classicSailOrder;
                     delete stopped.classicSailCityId;
@@ -436,27 +439,27 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               const re = classicEmptyTransportReissue(g, view, current, grade);
               g = re.game;
               if (re.destination) {
-                g = ops.setOrder(g, current.id, { kind: 'move-to', destination: re.destination }, true);
-                const tagged = g.units.find(u => u.id === current.id);
+                g = ops.setOrder(g, activationUnitId, { kind: 'move-to', destination: re.destination }, true);
+                const tagged = g.units.find(u => u.id === activationUnitId);
                 if (tagged) {
                   tagged.classicSailOrder = 0xe;
                   delete tagged.classicSailCityId;
                   delete tagged.classicWander;
                 }
               } else {
-                const tagged = g.units.find(u => u.id === current.id);
+                const tagged = g.units.find(u => u.id === activationUnitId);
                 if (tagged) {
                   tagged.classicSailOrder = 0xe;
                   delete tagged.classicSailCityId;
                   if (re.wanderHeading !== null) tagged.classicWander = { direction: re.wanderHeading };
                 }
               }
-              const sailing = g.units.find(u => u.id === current.id);
+              const sailing = g.units.find(u => u.id === activationUnitId);
               if (sailing?.order.kind === 'move-to') {
                 step = classicMoveToStep(g, sailing, ops.routeStep, grade);
                 if (!step) {
-                  g = ops.setOrder(g, current.id, { kind: 'none' }, true);
-                  const stopped = g.units.find(u => u.id === current.id);
+                  g = ops.setOrder(g, activationUnitId, { kind: 'none' }, true);
+                  const stopped = g.units.find(u => u.id === activationUnitId);
                   if (stopped) {
                     delete stopped.classicSailOrder;
                     delete stopped.classicSailCityId;
@@ -732,6 +735,10 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         if (sailor && targetStillThere) {
           g = ops.setOrder(g, unit.id, { kind: 'escort', targetId }, true);
         }
+      }
+      } finally {
+        const live = g.units.find(u => u.id === activationUnitId);
+        if (live) ops.applyFighterLoiterFuel(g, live.id);
       }
     }
     ops.log(

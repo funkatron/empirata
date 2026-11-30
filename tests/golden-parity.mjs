@@ -84,8 +84,10 @@ export const GOLDEN = {
     // These seeds keep the same hash and draw count.
     // v0.7.34: a launch onto a foreign city removes the fighter. These seeds
     // keep the same hash and draw count.
-    continents: { hash: '35d2c875acfb41bf', draws: 19730 },
-    islands: { hash: '89058f453781270b', draws: 1311 },
+    // v0.7.35: classic AI charges unused fighter moves when an activation ends.
+    // Continents uses 527 more draws. Islands hash changes; draw count is unchanged.
+    continents: { hash: '4c35f844df2dc2a4', draws: 20257 },
+    islands: { hash: '1bc746af0104e822', draws: 1311 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

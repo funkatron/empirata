@@ -546,17 +546,18 @@ function beginTurn(g:Game):void {
     fillShip(g,ship);
   updateAllKnowledge(g);
 }
-/** Settle unused airborne movement as loitering before the owner's turn ends.
- * An owned city is skipped: DOS calls `0x192A3` and returns before the stay burn.
- * DOS charges the remainder inside a movement-phase stay, not at end of turn.
- * This function still charges once here. See the loiter-schedule trace.
- */
-function settleFighterLoiter(g:Game,unit:Unit):void {
+/** Burn unused move points as loiter fuel for one airborne fighter. */
+export function applyFighterLoiterFuel(g:Game,unit:Unit):void {
   if(unit.kind!=='fighter'||unit.aboard||cityAt(g,unit.position)?.owner===unit.owner)return;
   const remaining=Math.max(0,movementAllowance(unit)-unit.spent);
+  if(remaining<=0)return;
   unit.fuel=(unit.fuel??MAX_FIGHTER_FUEL)-remaining;
   unit.spent=movementAllowance(unit);
   if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);log(g,unit.owner,'fuel',`${unitLabel(unit)} ran out of fuel while airborne and crashed.`);}
+}
+/** Settle unused airborne movement before the owner's turn ends (human turns). */
+function settleFighterLoiter(g:Game,unit:Unit):void {
+  applyFighterLoiterFuel(g,unit);
 }
 export function endTurn(game:Game):Game {
   const g=clone(game),currentIndex=g.players.findIndex(p=>p.id===g.active);
@@ -613,6 +614,10 @@ const classicAi = createClassicAiExecutor({
   setOrder,
   selectProduction,
   routeStep,
+  applyFighterLoiterFuel(g, unitId) {
+    const unit = g.units.find(u => u.id === unitId);
+    if (unit) applyFighterLoiterFuel(g, unit);
+  },
   log,
 });
 

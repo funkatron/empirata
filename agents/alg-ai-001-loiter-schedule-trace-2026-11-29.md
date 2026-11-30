@@ -27,9 +27,9 @@ The computer pass count at `0xF6E8` is 1. A human's is `0x64`. After a stay that
 
 `14F2` is that clear's index. Its stores are the human direction routine (`0x1120D`, and `0x1127A` when the routine switches units) and a human dialog save/restore (`0x6C9E` writes 0, `0x6CF5` writes the saved word). The computer call at `0x18648` does not store the activated unit there. A computer stay clears `19D4[14F2]`, which is the current unit only when that word already names it.
 
-## Empirata
+## Empirata (v0.7.35)
 
-`settleFighterLoiter` charges the unused remainder once, from `endTurn` and from Skip. An owned city and a fighter aboard a carrier are spared. That is one charge at the end of the owner's turn. DOS charges inside each movement-phase stay, and a computer unit whose points survive the stay can be activated again under the pass count. This trace does not move the charge.
+Classic AI calls `applyFighterLoiterFuel` at the end of each unit activation. Human turns and Skip still use `endTurn` / `setOrder`. An owned city and a fighter aboard a carrier are spared. The `14F2` slot index and the defer/restore pass are not modeled. See `agents/alg-ai-001-14f2-trace-2026-11-29.md`.
 
 ## RUN_ID
 

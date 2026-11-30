@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.35 — Classic AI charges unused fighter moves when an activation ends
+
+A classic computer fighter burns its unused move points as loiter fuel at the end of its activation, not only when the turn ends. Human turns and Skip still settle unused moves at end of turn. An owned city and a carrier still skip the burn.
+
 ## Version 0.7.34 — A launch onto a foreign city loses the fighter
 
 A fighter that leaves a carrier for a city it does not own is removed. The city is not captured. A square that already holds a unit is still refused. An owned city still refills the tank.
