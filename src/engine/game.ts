@@ -5,7 +5,7 @@ import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, cap
 import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
 import {resolveCombat,resolveCityAssault} from './combat.js';
-import {resolveCargoOverload} from './cargo-overload.js';
+import {assignFreshDosSlot, resolveCargoOverload} from './cargo-overload.js';
 
 export class RuleNotImplemented extends Error {
   constructor(public readonly code:string,message:string){super(message);this.name='RuleNotImplemented';}
@@ -18,8 +18,10 @@ function log(g:Game,recipient:FactionId|null,kind:Game['events'][number]['kind']
   if(g.events.length>300) g.events.shift();
 }
 function newUnit(g:Game,owner:FactionId,kind:UnitType,position:Coord):Unit {
-  return {id:`u${g.nextId++}`,owner,kind,position:{...position},damage:0,spent:0,
+  const unit:Unit={id:`u${g.nextId++}`,owner,kind,position:{...position},damage:0,spent:0,
     fuel:kind==='fighter'?MAX_FIGHTER_FUEL:null,order:{kind:'none'},aboard:null};
+  assignFreshDosSlot(g.units, unit);
+  return unit;
 }
 export function makeRulesLab():Game {
   const tiles=makeTestTerrain();
