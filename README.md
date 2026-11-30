@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.36 — Human overload scan stops on a city at capacity
+
+A human classic move that overloads a ship on a city square keeps every army aboard once capacity is filled. The scan stops instead of destroying lower slots. CvC and computer moves still drop surplus cargo.
+
 ## Version 0.7.35 — Classic AI charges unused fighter moves when an activation ends
 
 A classic computer fighter burns its unused move points as loiter fuel at the end of its activation, not only when the turn ends. Human turns and Skip still settle unused moves at end of turn. An owned city and a carrier still skip the burn.

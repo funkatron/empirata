@@ -288,7 +288,7 @@ if killed: show "... is overloaded!" + 0x19C5B(killed, cargo_type)
 
 **Survivor policy [D]:** the visited slots run from `6D9E−1` down through 0. The first `capacity` matching cargo survive. Later ones are destroyed. No RNG in selection. A human whose chart class at `918C` is `0xFF` can leave the scan when `count == capacity`, so lower slots stay aboard.
 
-**Empirata:** `moveUnit` and a damaged winner in `adjudicateCombat` destroy that surplus through `resolveCargoOverload`. A transport keeps `2 * remaining HP` armies. A carrier keeps `remaining HP` fighters. The highest unit-array indices survive, and no draw is used. The array stands in for `6D9E`. The human `0xFF` stop is not applied. Parity: **partial**.
+**Empirata:** `moveUnit` and a damaged winner in `adjudicateCombat` destroy that surplus through `resolveCargoOverload`. A transport keeps `2 * remaining HP` armies. A carrier keeps `remaining HP` fighters. The highest unit-array indices survive first; a human classic move onto a city square stops the walk when the count reaches capacity (**v0.7.36**). CvC and computers still destroy every surplus. Parity: **partial** on slot identity.
 
 ---
 

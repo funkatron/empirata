@@ -28,6 +28,20 @@ test('ALG-011 carrier retains highest-slot fighters',()=>{
   assert.deepEqual(resolveCargoOverload(game,ship),['cargo-1','cargo-0']);
   assert.deepEqual(game.units.filter(u=>u.aboard===ship.id).map(u=>u.id),['cargo-2','cargo-3']);
 });
+test('ALG-011 human classic overload stops the scan on a city at capacity',()=>{
+  const {game,ship}=cargoFixture('transport',2,5);
+  game.scenario='classic-lab';
+  game.aiPolicy={kind:'classic-dos',grade:1};
+  game.active='blue';
+  const city=game.cities.find(c=>c.owner==='blue');
+  assert.ok(city);
+  ship.position={...city.position};
+  game.units.find(u=>u.id==='ship').position={...city.position};
+  for(const u of game.units.filter(u=>u.aboard==='ship')) u.position={...city.position};
+  const lost=resolveCargoOverload(game,ship);
+  assert.deepEqual(lost,[]);
+  assert.equal(game.units.filter(u=>u.aboard===ship.id).length,5);
+});
 test('ALG-011 no overload leaves cargo untouched',()=>{
   const {game,ship}=cargoFixture('transport',0,3);
   assert.deepEqual(resolveCargoOverload(game,ship),[]);
