@@ -548,7 +548,8 @@ function beginTurn(g:Game):void {
 }
 /** Settle unused airborne movement as loitering before the owner's turn ends.
  * An owned city is skipped: DOS calls `0x192A3` and returns before the stay burn.
- * When those unused moves are charged, relative to a DOS stay, still needs a trace.
+ * DOS charges the remainder inside a movement-phase stay, not at end of turn.
+ * This function still charges once here. See the loiter-schedule trace.
  */
 function settleFighterLoiter(g:Game,unit:Unit):void {
   if(unit.kind!=='fighter'||unit.aboard||cityAt(g,unit.position)?.owner===unit.owner)return;

@@ -249,9 +249,11 @@ else:
 
 Stay burn **[D]** (`0x18BFF–0x18C2F`): when the direction argument is `-1`, and the destination chart glyph’s class (`6D44`) is not 6 (carrier), and move points at `19D4` are greater than 1, fuel loses `(move points − 1)` before the normal decrement. Class 6 skips that extra subtract. Class `−1` (byte `0xFF`) is a city and, for a fighter, returns before that burn. An owned city calls `0x192A3`, which sets fuel to `63B9` (20) and move points to 0. Any other city destroys the fighter at `0x1908B`. Empirata `settleFighterLoiter` drops every unused move for an airborne fighter that is not aboard and not on an owned city. Aboard covers the carrier skip, because a fighter on a carrier square is cargo. An owned city refuels and does not dump the tank. **v0.7.33** destroys a fighter that moves or stays on a city it does not own. **v0.7.34** does the same for a launch from a carrier. The city is not captured. An occupied launch square is still refused.
 
+Unused-move schedule **[D]** (`agents/alg-ai-001-loiter-schedule-trace-2026-11-29.md`): the stay burn runs only inside `0x1869D`. That function has one caller, the activator at `0x1866B`, and the movement phase `0xF69E` is the only caller of the activator (`0xF804`). End-of-turn `0xE818` does not call it. One stay, direction `-1`, subtracts the current move-point count: `(points − 1)` when points are greater than 1, then the `DEC` at `0x18C3E`. The step returns 0 (`0x187B0`), so the activator does not ask again. A real step decrements `19D4` by 1 at `0x18A15` and returns 1 while points remain. A computer stay zeros `19D4` at the index in `14F2`. The human direction routine `110E:011F` stores that index (`0x1120D`); the computer path does not. When the activated unit's own points stay positive, `0xF880` stores them as a negative byte, and the computer pass count of 1 restores them for one more activation.
+
 Max fuel constant `20` is **[M]** / **[D]** (`DS:63B9`). Full refuel to 20 on friendly city or carrier — ALG-013. Ship HP shares `163C`/`63B8` (not fighter).
 
-**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. Parity: **matches** at high level.
+**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. `settleFighterLoiter` still charges the unused remainder once, at `endTurn` and on Skip. Parity: **partial** on that schedule.
 
 ---
 
@@ -355,7 +357,7 @@ Order name table at `0x2FD7B`: `None=0`, `Sentry=1`, `Random=2`, `Move To=3`, `L
    (`[1,5,3,2,2,2,2,2]` = army…battleship allowances).
 2. Round-robin activate units with `19D4 > 0` via `1855:000A`.
 3. Pass limit local: **100** if `ES:63C0[player] ≠ 0` (human), **1** if computer — then re-scan while moves remain.
-4. Direction input defaults to **`-1`** (`0x11214`). Index `-1` shifted reads neighbor table `DS:62FE` word **0** → **stay** (delta 0).
+4. Direction input defaults to **`-1`** (`0x11214`). Index `-1` shifted reads neighbor table `DS:62FE` word **0** → **stay** (delta 0). That default is the human routine. A stay charges the current move points inside the step and returns 0. A computer whose own `19D4` is still positive is deferred (`0xF880`) and the pass count of 1 restores it once (`agents/alg-ai-001-loiter-schedule-trace-2026-11-29.md`).
 
 **Ship repair / dock tick [D]** — sole `INC` of `ES:163C` in the image, at `0x18D01` inside step helper `0x1869D`:
 
@@ -594,7 +596,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-007 unit cap | `DOS_UNIT_SLOT_LIMIT`, `tests/alg-007-unit-cap.test.mjs` | 1000-slot cap including embarked tested |
 | ALG-008 production phase | `beginTurn` | phase timing still needs DOS trace comparison |
 | ALG-009 capture reset | capture / production code | capture timing and reset need dedicated DOS fixture |
-| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. Empirata refuels on an owned city and destroys a fighter that moves, stays, or launches onto a foreign city (v0.7.34) |
+| ALG-010 fighter fuel | movement code | per-step burn, crash, and city/carrier refuel are [D]. The stay subtract is `(moves − 1)` unless the glyph class is 6. A city (class `−1`) returns first: an owned city refuels, and another city destroys the fighter. The unused-move charge is that stay, during `0xF69E`, not end of turn. Empirata still charges the remainder at `endTurn` (v0.7.34) |
 | ALG-011 overload | `src/engine/cargo-overload.ts`, `tests/alg-011-overload.test.mjs` | surplus is destroyed on a move and after combat. The highest array index is kept. DOS slot identity and the human `0xFF` stop are not modeled |
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
 | ALG-013 docking | `stayUnit`, `dockShip`, `tests/alg-013-docking.test.mjs` | stay and arrival repair are tested. The turn spine and the single dock tick are [D] (Q-08). There is no separate begin-turn repair loop |
