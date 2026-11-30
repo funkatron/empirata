@@ -1,5 +1,15 @@
 import type { Game, Unit } from './types.js';
 import { capacity } from './units.js';
+import { cityAt } from './world.js';
+import { resolveAiPolicy } from './ai/policy.js';
+
+/** ALG-011 `0x18F05`: human overload scan may stop at capacity on a city square. */
+function humanOverloadCityStop(game: Game, ship: Unit): boolean {
+  if (resolveAiPolicy(game).kind !== 'classic-dos') return false;
+  if (game.scenario === 'ai-vs-ai') return false;
+  if (ship.owner !== game.active) return false;
+  return cityAt(game, ship.position) !== null;
+}
 
 /**
  * ALG-011: keep the highest occupied unit-slot indices when a damaged ship
@@ -14,8 +24,19 @@ export function resolveCargoOverload(game: Game, ship: Unit): string[] {
   const indexed = game.units.map((unit, index) => ({unit, index}))
     .filter(({unit}) => unit.aboard === ship.id && unit.kind === cargoKind)
     .sort((a,b) => b.index - a.index);
-  const doomed = new Set(indexed.slice(limit).map(({unit}) => unit.id));
-  if (!doomed.size) return [];
-  game.units = game.units.filter(unit => !doomed.has(unit.id));
-  return [...doomed];
+  const cityStop = humanOverloadCityStop(game, ship);
+  const doomed: string[] = [];
+  let kept = 0;
+  for (const {unit} of indexed) {
+    if (kept < limit) {
+      kept++;
+      continue;
+    }
+    if (cityStop) break;
+    doomed.push(unit.id);
+  }
+  if (!doomed.length) return [];
+  const doomedSet = new Set(doomed);
+  game.units = game.units.filter(unit => !doomedSet.has(unit.id));
+  return doomed;
 }
