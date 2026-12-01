@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.38 — Classic activations spend the rest of the move
+
+A classic computer unit that takes a step keeps stepping while it still has move points. The order tick still runs once for that activation. A stay does not take another step. Armies still move one square.
+
 ## Version 0.7.37 — Overload keeps the higher DOS slot
 
 A new unit takes the lowest free DOS slot. When a ship is overloaded, cargo in higher slots stays aboard and a unit that reused a low slot is lost first. A human classic city still stops the scan once the ship is full.

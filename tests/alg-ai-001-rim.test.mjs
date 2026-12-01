@@ -75,7 +75,7 @@ test('classicResolveLegalDirection on the top rim sweeps the DOS ring with no ri
   assert.deepEqual(resolved.step, { x: 51, y: 1 });
 });
 
-test('Classic none order on the top rim takes one legal step inside the map', () => {
+test('Classic none order on the top rim drains its allowance along the first legal heading', () => {
   const g = makeRulesLab();
   g.tiles.fill('sea');
   g.units = [rimShip(g)];
@@ -84,8 +84,10 @@ test('Classic none order on the top rim takes one legal step inside the map', ()
   updateAllKnowledge(g);
   const next = playRedOpponent(structuredClone(g));
   const u = next.units[0];
-  assert.ok(u.position.y >= 1 && u.position.y <= 2);
-  assert.equal(Math.max(Math.abs(u.position.x - 50), Math.abs(u.position.y - 1)), 1);
+  // The first legal wander heading stays on the map. The inner step loop
+  // repeats that heading for the destroyer's remaining move points.
+  assert.deepEqual(u.position, { x: 53, y: 4 });
+  assert.equal(u.spent, 3);
   assert.equal(u.order.kind, 'none');
 });
 

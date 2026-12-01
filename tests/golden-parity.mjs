@@ -87,8 +87,10 @@ export const GOLDEN = {
     // v0.7.35: classic AI charges unused fighter moves when an activation ends.
     // Continents uses 527 more draws. Islands hash changes; draw count is unchanged.
     // v0.7.37: each unit stores its DOS slot. These seeds keep the same draw count.
-    continents: { hash: '1dd5ea4f314fce45', draws: 20257 },
-    islands: { hash: '85caf10326ed31da', draws: 1311 },
+    // v0.7.38: a classic activation repeats the chosen step while move points
+    // remain. Continents uses 653 more draws. Islands uses 130 more.
+    continents: { hash: '17ef6d807755e271', draws: 20910 },
+    islands: { hash: '7036b760feaac882', draws: 1441 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
