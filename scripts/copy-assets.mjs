@@ -6,5 +6,6 @@ copyFileSync('public/terrain-atlas.svg','dist/terrain-atlas.svg');
 copyFileSync('public/unit-portraits.webp','dist/unit-portraits.webp');
 copyFileSync('public/unit-portraits-blue.webp','dist/unit-portraits-blue.webp');
 copyFileSync('public/unit-portraits-red.webp','dist/unit-portraits-red.webp');
+copyFileSync('public/city-port-portraits.jpg','dist/city-port-portraits.jpg');
 copyFileSync('public/terrain-showcase.html','dist/terrain-showcase.html');
 console.log('Created standalone static site in dist/.');

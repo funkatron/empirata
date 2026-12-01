@@ -21,6 +21,8 @@ let html=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');
 const portraits=fs.readFileSync(path.join(root,'dist/unit-portraits.webp'));
 let css=fs.readFileSync(path.join(root,'dist/styles.css'),'utf8')
   .replace('./unit-portraits.webp','data:image/webp;base64,'+portraits.toString('base64'));
+const places=fs.readFileSync(path.join(root,'dist/city-port-portraits.jpg'));
+css=css.replace('./city-port-portraits.jpg','data:image/jpeg;base64,'+places.toString('base64'));
 for(const faction of ['blue','red']){
   const asset=fs.readFileSync(path.join(root,`dist/unit-portraits-${faction}.webp`));
   css=css.replace(`./unit-portraits-${faction}.webp`,'data:image/webp;base64,'+asset.toString('base64'));

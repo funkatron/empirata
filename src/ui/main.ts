@@ -15,7 +15,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
-import {unitHeading,knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
+import {cityHeading,unitHeading,knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
@@ -648,7 +648,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
   }
   const city=view.ownCities.find(c=>c.position.x===pos.x&&c.position.y===pos.y);
   if(city){selectedCity=city.id;selectedUnit=null;refresh();return;}
-  if(cell?.city){selectedCity=null;selectedUnit=null;uiMessage(`${cityName(cell.city.id)} · ${cell.city.owner??'neutral'} (read-only)`);refresh();return;}
+  if(cell?.city){selectedCity=null;selectedUnit=null;spectatorCity=cell.city.id;uiMessage(`${cityName(cell.city.id)} · ${cell.city.owner??'neutral'} (read-only)`);refresh();return;}
   // An adjacent tap with an active unit has already taken the move/attack path.
   const contact=view.enemies.find(u=>!u.stale&&u.position.x===pos.x&&u.position.y===pos.y);
   spectatorContact=contact?.id??null;
@@ -744,7 +744,7 @@ function refresh():void {
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
     if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
-    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(city):selectedCityBlock(game,city);
+    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city);
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
@@ -754,10 +754,15 @@ function refresh():void {
         '<p>Enemy contact no longer visible.</p>';
     }
     else if(spectatorCity){
-      const intel=view.cells.find(c=>c.city?.id===spectatorCity)?.city;
+      const index=view.cells.findIndex(c=>c.city?.id===spectatorCity);
+      const intel=view.cells[index]?.city;
+      const x=index%view.width,y=Math.floor(index/view.width);
+      const coastal=[-1,0,1].some(dy=>[-1,0,1].some(dx=>{
+        const nx=x+dx,ny=y+dy;
+        return nx>=0&&nx<view.width&&ny>=0&&ny<view.height&&view.cells[ny*view.width+nx]?.terrain==='sea';
+      }));
       inspector.innerHTML=intel?
-        `<div class="selection-title">${text(cityName(intel.id))}</div>
-        <div class="subtle">Known owner: ${text(intel.owner??'Neutral')}</div>
+        `${cityHeading(intel,coastal,`Known owner: ${intel.owner??'Neutral'}`)}
         <p class="stat-note">Remembered city intelligence. Production is not visible.</p>`:
         '<p>City intelligence unavailable.</p>';
     }

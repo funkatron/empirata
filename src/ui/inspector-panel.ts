@@ -29,11 +29,18 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   <p class="stat-note">Tap a neighbouring square to move or attack.</p>`;
 }
 
+export function cityHeading(city:Pick<City,'id'|'owner'>,coastal:boolean,description:string):string {
+  const owner=city.owner??'neutral';
+  const kind=coastal?'port':'city';
+  return `<div class="unit-heading"><span class="unit-portrait place-portrait place-${kind} owner-${owner}" role="img" aria-label="${text(owner)} ${kind}"></span>
+    <div><div class="selection-title">${text(cityName(city.id))}</div><div class="subtle">${text(description)}</div></div></div>`;
+}
+
 export function selectedCityBlock(game:Game,city:City):string {
   const coastal=isCoastal(game,city.position);
   const choices=UNIT_TYPES.filter(kind=>coastal||STATS[kind].domain!=='sea');
   const turns=city.production?requiredProductionTurns(city.production,city.firstCycle):null;
-  return `<div class="selection-title">${text(cityName(city.id))}</div><div class="subtle">${coastal?'Coastal port':'Inland'} · ${city.position.x}, ${city.position.y}</div>
+  return `${cityHeading(city,coastal,`${coastal?'Coastal port':'Inland'} · ${city.position.x}, ${city.position.y}`)}
   <label class="subtle" for="productionSelect">Production</label>
   <select id="productionSelect"><option value="">Choose a unit…</option>${choices.map(kind=>`<option value="${kind}" ${city.production===kind?'selected':''}>${STATS[kind].name} · ${city.firstCycle?STATS[kind].first:STATS[kind].repeat} turns</option>`).join('')}</select>
   <div class="data"><div class="datum"><small>Factory progress</small><strong>${city.progress} / ${turns??'—'}</strong></div>
@@ -66,10 +73,9 @@ export function spectatorUnitBlock(view:PlayerView,unit:Unit):string {
     <p class="stat-note">Its planned path is drawn on the map.</p>`;
 }
 
-export function spectatorCityBlock(city:City):string {
+export function spectatorCityBlock(game:Game,city:City):string {
   const turns=city.production?requiredProductionTurns(city.production,city.firstCycle):null;
-  return `<div class="selection-title">${text(cityName(city.id))}</div>
-    <div class="subtle">${text(city.owner??'Neutral')} · ${city.position.x}, ${city.position.y}</div>
+  return `${cityHeading(city,isCoastal(game,city.position),`${city.owner??'Neutral'} · ${city.position.x}, ${city.position.y}`)}
     <div class="data"><div class="datum"><small>Production</small><strong>${text(city.production??'None')}</strong></div>
     <div class="datum"><small>Progress</small><strong>${city.progress} / ${turns??'—'}</strong></div></div>`;
 }

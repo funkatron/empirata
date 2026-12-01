@@ -2,8 +2,16 @@ import type {Terrain,UnitType} from '../engine/index.js';
 
 import {paintUnitSprite} from './unit-sprites.js';
 
-const city=new Path2D('M2 20V10H7V20Z M8 20V5H15V20Z M16 20V12H22V20Z M10 3H13V5H10Z M1 21H23V23H1Z');
-const harbor=new Path2D('M3 11V8H9V5H15V8H21V11Z M10 10H14V18H20V15H23V20L20 23H4L1 20V15H4V18H10Z');
+const cityIcon = {
+  small: new Path2D('M1 21V12H7V8H9V4H15V8H17V12H23V21Z'),
+  large: new Path2D('M1 21V12H5V10H8V8H9V4H10V3H14V4H15V8H16V10H19V12H23V21Z'),
+  detail: new Path2D('M10.8 5.3H13.2V7.7H10.8Z M4 14H6V19H4Z M9 13H11V19H9Z M13 13H15V19H13Z M18 14H20V19H18Z'),
+};
+const portIcon = {
+  small: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V6L12 9V12H10L13 20H16V23H1Z M6 20H10L8 14Z'),
+  large: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V5L21 5.8V11H19V9H20V6L11.5 9.1V12H10L13.5 20H17V22.5H1Z M6 20H10.8L8.1 13.2Z'),
+  detail: new Path2D('M5.5 8.1H8.3V10H5.5Z M10.4 4.8H17.3L10 7Z'),
+};
 
 // Authored pixel-art sprite atlas: 8 land sprites on row 0, 8 sea on row 1.
 // Decorative variants never change Empire's land/sea movement or combat rules.
@@ -146,22 +154,11 @@ export function drawCoast(ctx:CanvasRenderingContext2D,x:number,y:number,size:nu
   ctx.imageSmoothingEnabled=smoothing;
 }
 
-function drawSymbol(ctx:CanvasRenderingContext2D,symbol:Path2D|UnitType,x:number,y:number,size:number,ink:string,loaded=false):void {
+function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,loaded=false):void {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
-  if(typeof symbol==='string'){
-    ctx.save();
-    paintUnitSprite(ctx,symbol,ink,size);
-    ctx.restore();
-  }else{
-    ctx.strokeStyle='#0b1b25';
-    ctx.lineWidth=2.6;
-    ctx.lineJoin='round';
-    ctx.stroke(symbol);
-    ctx.fillStyle=ink;
-    ctx.fill(symbol);
-  }
+  paintUnitSprite(ctx,kind,ink,size);
   if(loaded){
     ctx.fillStyle='#0b1b25';
     ctx.fillRect(1,1,7,6);
@@ -203,5 +200,21 @@ export function drawUnit(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:n
 }
 
 export function drawCity(ctx:CanvasRenderingContext2D,coastal:boolean,x:number,y:number,size:number,ink:string):void {
-  drawSymbol(ctx,coastal?harbor:city,x,y,size,ink);
+  const icon = coastal ? portIcon : cityIcon;
+  const small = size < 16;
+  const profile = small ? icon.small : icon.large;
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size/24,size/24);
+  ctx.lineJoin='round';
+  ctx.strokeStyle='#0b1b25';
+  ctx.lineWidth=small ? 2 : 1.5;
+  ctx.stroke(profile);
+  ctx.fillStyle=ink;
+  ctx.fill(profile,'evenodd');
+  if(!small){
+    ctx.fillStyle='#203543';
+    ctx.fill(icon.detail);
+  }
+  ctx.restore();
 }

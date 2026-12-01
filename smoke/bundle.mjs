@@ -135,3 +135,17 @@ test('Every unit class has an inspector portrait in the offline Pages bundle',as
   assert.ok(html.includes('data:image/webp;base64,'+source.toString('base64')));
   assert.ok(!html.includes("url('./unit-portraits.webp')"));
 });
+
+test('City and port portraits use the correct ownership row in the offline inspector',async()=>{
+  const {cityHeading}=await import('../dist/ui/inspector-panel.js');
+  for(const owner of ['blue','red','green',null]){
+    for(const coastal of [false,true]){
+      const kind=coastal?'port':'city';
+      const heading=cityHeading({id:'c1',owner},coastal,'Known city');
+      assert.ok(heading.includes(`place-${kind} owner-${owner??'neutral'}`));
+    }
+  }
+  const source=readFileSync(new URL('../public/city-port-portraits.jpg',import.meta.url));
+  assert.ok(html.includes('data:image/jpeg;base64,'+source.toString('base64')));
+  assert.ok(!html.includes("url('./city-port-portraits.jpg')"));
+});

@@ -122,3 +122,11 @@ body.cvc .topstate .separator{visibility:hidden}
 .faction-blue { background-image: url('./unit-portraits-blue.webp'); }
 .faction-red { background-image: url('./unit-portraits-red.webp'); }
 .faction-green { aspect-ratio: 3 / 2; }
+
+.place-portrait { background-image: url('./city-port-portraits.jpg'); }
+.place-city { background-position-x: left; }
+.place-port { background-position-x: right; }
+.owner-blue { background-position-y: top; }
+.owner-red { background-position-y: 33.333333%; }
+.owner-green { background-position-y: 66.666667%; }
+.owner-neutral { background-position-y: bottom; }
