@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.40 — Each classic step asks for a new order
+
+A classic computer unit that takes a step asks the order tick again while move points remain. A stay does not take another square. Reaching a destination with a point left can spend that point on the next order.
+
 ## Version 0.7.39 — A classic stay gets one more activation
 
 A classic computer unit that stays while it still has move points is activated once more after the rest of the scan. A unit that already spent its allowance is left alone. The second wave runs the order tick again.

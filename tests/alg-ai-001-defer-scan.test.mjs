@@ -36,11 +36,15 @@ function lane(units) {
   return g;
 }
 
-test('a ship that already stepped is not activated again', () => {
+test('reaching a move-to with a point left re-ticks and spends that point', () => {
   const next = playAiOpponent(lane([ship('aa', 40, 42)]), 'blue');
   const moved = next.units.find(unit => unit.id === 'aa');
-  assert.deepEqual(moved.position, { x: 42, y: 30 });
-  assert.equal(moved.spent, 2);
+  // Two steps land on the destination. The next square calls the order tick
+  // again, and the leftover point carries the ship one square farther.
+  // The lane still has x=44, so a second activation would have gone there.
+  assert.deepEqual(moved.position, { x: 43, y: 30 });
+  assert.equal(moved.spent, 3);
+  assert.equal(moved.order.kind, 'none');
 });
 
 test('a ship blocked on a one-square lane moves after the blocker leaves', () => {
