@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.41 — The classic scan starts at a random slot
+
+Each classic movement scan, including the one that retries a stay, starts at `rand() %` the unit high-water mark and walks forward from there. A hole below the highest slot stays in that count.
+
 ## Version 0.7.40 — Each classic step asks for a new order
 
 A classic computer unit that takes a step asks the order tick again while move points remain. A stay does not take another square. Reaching a destination with a point left can spend that point on the next order.

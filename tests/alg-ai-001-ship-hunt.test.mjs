@@ -137,9 +137,9 @@ test('a reissued warship hunts before it escorts, on grade 1 and grade 2', () =>
 
   const next = playAiOpponent(g, 'blue');
   const moved = next.units.find(u => u.id === 'dd');
-  // The hunt is two steps east. The leftover point calls the order tick again,
-  // and that tick spends the destroyer's last move.
-  assert.deepEqual(moved.position, { x: 43, y: 29 });
+  // The hunt is two steps east. Later squares call the order tick again and
+  // spend the destroyer's allowance.
+  assert.deepEqual(moved.position, { x: 42, y: 31 });
   assert.equal(moved.order.kind, 'none');
   assert.equal(moved.spent, 3);
 });
