@@ -18,6 +18,8 @@ export type Unit = {
   id: string; owner: FactionId; kind: UnitType; position: Coord;
   damage: number; spent: number; fuel: number | null; order: UnitOrder;
   aboard: string | null;
+  /** DOS unit slot `0..999` (`1E46:077B` lowest free). Overload walks these downward. */
+  dosSlot?: number;
   /** Classic DOS AI only: idle wander heading (`ES:24A`, order `0x10`), engine `directions` index 0–7. */
   classicWander?: { direction: number };
   /** Classic AI `0x1F6AA`: an army's square a waiting transport was sent to (DOS target table). */

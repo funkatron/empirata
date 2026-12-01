@@ -42,6 +42,17 @@ test('ALG-011 human classic overload stops the scan on a city at capacity',()=>{
   assert.deepEqual(lost,[]);
   assert.equal(game.units.filter(u=>u.aboard===ship.id).length,5);
 });
+test('ALG-011 destroys a reused low slot before an older high slot',()=>{
+  const {game,ship}=cargoFixture('transport',2,4);
+  const cargo=game.units.filter(u=>u.aboard===ship.id);
+  cargo.forEach((unit,index)=>{unit.dosSlot=10+index;});
+  const reused=cargo[0];
+  game.units=game.units.filter(u=>u.id!==reused.id);
+  game.units.push({...structuredClone(cargo[1]),id:'cargo-new',dosSlot:reused.dosSlot});
+  const lost=resolveCargoOverload(game,ship);
+  assert.deepEqual(lost,['cargo-1','cargo-new']);
+  assert.deepEqual(game.units.filter(u=>u.aboard===ship.id).map(u=>u.id),['cargo-2','cargo-3']);
+});
 test('ALG-011 no overload leaves cargo untouched',()=>{
   const {game,ship}=cargoFixture('transport',0,3);
   assert.deepEqual(resolveCargoOverload(game,ship),[]);

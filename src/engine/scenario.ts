@@ -7,6 +7,7 @@
  */
 import type { Game, Unit } from './types.js';
 import { DEFAULT_AI_POLICY, formatAiPolicyLabel } from './ai/policy.js';
+import {assignFreshDosSlot} from './cargo-overload.js';
 import {makeRulesLab} from './game.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
 import {
@@ -82,7 +83,10 @@ export function makeCloseQuartersLab(): Game {
   const redArmy = g.units.find(u => u.id === 'u3')!;
   redArmy.position = {x: 10, y: 25};
   const add = (base: Unit, changes: Partial<Unit>): void => {
-    g.units.push({...structuredClone(base), ...changes, id: `u${g.nextId++}`});
+    const unit: Unit = {...structuredClone(base), ...changes, id: `u${g.nextId++}`};
+    delete unit.dosSlot;
+    assignFreshDosSlot(g.units, unit);
+    g.units.push(unit);
   };
   // Additional friendly armies make assaults repeatable without a reset even
   // when the first attacker is lost or absorbed as a city garrison.
@@ -128,8 +132,12 @@ export function makeAiInvasionLab(): Game {
     ...structuredClone(army), id: 'red-transport', kind: 'transport',
     position: {x: 81, y: 30}, aboard: null, fuel: null,
   };
+  delete ship.dosSlot;
+  assignFreshDosSlot(g.units, ship);
   g.units.push(ship);
   const scout: Unit = {...structuredClone(army), id: 'red-scout', aboard: null, position: {x: 74, y: 30}};
+  delete scout.dosSlot;
+  assignFreshDosSlot(g.units, scout);
   // Red knows the outpost from scouting, but gains no continuing omniscience.
   g.units.push(scout);
   updateAllKnowledge(g);
