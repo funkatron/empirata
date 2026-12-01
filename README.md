@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.42 — A ship left in port repairs when the phase ends
+
+A damaged ship that is still on an owned coastal city when its side's movement ends repairs one point. A ship that already docked this phase is left alone. The turn does not repair anyone at the start.
+
 ## Version 0.7.41 — The classic scan starts at a random slot
 
 Each classic movement scan, including the one that retries a stay, starts at `rand() %` the unit high-water mark and walks forward from there. A hole below the highest slot stays in that count.
