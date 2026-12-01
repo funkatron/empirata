@@ -133,7 +133,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       }
       for (const unit of actives()) {
       if (restrictTo && !restrictTo.has(unit.id)) continue;
-      let acted = false;
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
       classicForgetArmyRingSquare(g, faction, fresh.position);
@@ -228,7 +227,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (landing?.kind === 'disembark') {
         try {
           g = ops.disembarkArmy(g, landing.armyId, landing.to, true);
-          acted = true;
           endedOnStay = false;
           break;
         } catch {
@@ -685,7 +683,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (moving && moving.kind === 'army' && moving.aboard) {
         try {
           g = ops.disembarkArmy(g, unit.id, step, true);
-          acted = true;
           endedOnStay = false;
         } catch {
           /* The class-3 step is not a legal landing. */
@@ -788,7 +785,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         movedOne = true;
-        acted = true;
         restoreAfterStep();
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
