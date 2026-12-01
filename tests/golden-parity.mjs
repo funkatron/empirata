@@ -89,8 +89,10 @@ export const GOLDEN = {
     // v0.7.37: each unit stores its DOS slot. These seeds keep the same draw count.
     // v0.7.38: a classic activation repeats the chosen step while move points
     // remain. Continents uses 653 more draws. Islands uses 130 more.
-    continents: { hash: '17ef6d807755e271', draws: 20910 },
-    islands: { hash: '7036b760feaac882', draws: 1441 },
+    // v0.7.39: a stay with move points left is activated once more. Continents
+    // uses 8312 more draws. Islands uses 222 more.
+    continents: { hash: '50f4b100695b41fb', draws: 29222 },
+    islands: { hash: 'a50cd6eb5efc91ec', draws: 1663 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
