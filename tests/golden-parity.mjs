@@ -106,8 +106,9 @@ export const GOLDEN = {
     // v0.7.34: a launch onto a foreign city removes the fighter. These seeds
     // keep the same hash and draw count.
     // v0.7.37: each unit stores its DOS slot. These seeds keep the same draw count.
-    continents: { hash: '8831139b4398780d', draws: 90 },
-    islands: { hash: '67fa1e7ad8a373cc', draws: 22 },
+    // v0.7.42: a ship that ends the phase in port repairs once. Draw counts stay.
+    continents: { hash: '3e8ac0137bceae76', draws: 90 },
+    islands: { hash: 'd354314fb91da348', draws: 22 },
   },
 };
 

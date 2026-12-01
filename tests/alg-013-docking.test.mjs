@@ -19,10 +19,12 @@ test('ALG-013 staying in friendly port repairs once and consumes movement',()=>{
   assert.equal(stayed.units.find(u=>u.id===ship.id).damage,1);
   assert.throws(()=>stayUnit(stayed,ship.id),/No movement remaining/);
 });
-test('ALG-013 turn start does not repair idle ship automatically',()=>{
+test('ALG-013 a ship that ends the phase in port repairs once',()=>{
   const game=makeRulesLab();
   const ship=game.units.find(u=>u.owner==='blue'&&u.kind==='destroyer');
   ship.position={x:8,y:25};ship.damage=2;
   const next=advanceLabRound(game);
-  assert.equal(next.units.find(u=>u.id===ship.id).damage,2);
+  const docked=next.units.find(u=>u.id===ship.id);
+  assert.equal(docked.damage,1);
+  assert.equal(docked.spent,0);
 });
