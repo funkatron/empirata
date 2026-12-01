@@ -15,6 +15,7 @@ import {
   generateEllipseCampaign,
   generateOrganicTerrain,
   placeCampaignCities,
+  oceanConnectedStarts,
   resolveMapgenOptions,
   type CampaignLayout,
   type MapgenOptions,
@@ -49,6 +50,7 @@ export function makeCampaignMap(
     ({tiles, positions, pair} = generateEllipseCampaign(
       layout, seed, resolved.cityCount, resolved.minSpacing,
     ));
+    if (resolved.requireStartPortOpportunity) pair = oceanConnectedStarts(tiles, positions, pair, resolved.minSpacing);
   }
   g.tiles = tiles;
   applyCitiesToGame(g, positions, pair, swap);
