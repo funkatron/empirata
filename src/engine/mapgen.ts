@@ -469,7 +469,13 @@ export function oceanConnectedStarts(
     if (!x || !y || x === width-1 || y === height-1) interior[i] = 'land';
   }
   const sea = floodSizes(interior, width, height, 'sea');
-  const ocean = sea.sizes.indexOf(Math.max(...sea.sizes));
+  let ocean = -1;
+  for (let i = 0; i < sea.label.length; i++) {
+    const x = i % width, y = Math.floor(i / width);
+    if (x !== 1 && y !== 1 && x !== width-2 && y !== height-2) continue;
+    const id = sea.label[i]!;
+    if (id >= 0 && (ocean < 0 || sea.sizes[id]! > sea.sizes[ocean]!)) ocean = id;
+  }
   if (ocean < 0) throw new Error('Campaign has no navigable ocean');
   const port = (p: Coord) => directions.some(d => sea.label[index(p)+d.y*width+d.x] === ocean);
   function reachable(excluded: number): Uint8Array {

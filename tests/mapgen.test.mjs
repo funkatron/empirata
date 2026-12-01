@@ -132,7 +132,9 @@ test('both homes can reach a city on the same navigable ocean without crossing t
         if (g.tiles[i]!=='sea'||visited.has(i)) continue;
         const sea=flood(i,'sea');
         for (const j of sea) visited.add(j);
-        if (sea.size>ocean.size) ocean=sea;
+        const reachesEdge=[...sea].some(j=>j%g.width===1 || j%g.width===g.width-2 ||
+          Math.floor(j/g.width)===1 || Math.floor(j/g.width)===g.height-2);
+        if (reachesEdge && sea.size>ocean.size) ocean=sea;
       }
       for (const owner of ['red','blue']) {
         const home=g.cities.find(c=>c.owner===owner), enemy=g.cities.find(c=>c.owner && c.owner!==owner);
