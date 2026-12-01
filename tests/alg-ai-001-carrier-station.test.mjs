@@ -112,7 +112,7 @@ test('grade 2 clears a carrier order other than Load while 180C is negative', ()
   assert.equal(classicGrade2CarrierClearsOrder(ship, 2), false);
 });
 
-test('a grade-1 carrier sails the station tile and holds on arrival', () => {
+test('a grade-1 carrier sails the station tile, and a stay there drops order 9 in the defer wave', () => {
   const g = lab([carrier(40, 30)], [city('far', 40, 52, 'fighter')]);
   const turned = playAiOpponent(g, 'blue');
   const sailing = turned.units.find(u => u.id === 'cv');
@@ -127,17 +127,13 @@ test('a grade-1 carrier sails the station tile and holds on arrival', () => {
   turned.active = 'blue';
   const held = playAiOpponent(turned, 'blue');
   const parked = held.units.find(u => u.id === 'cv');
-  assert.equal(parked.order.kind, 'sentry');
-  assert.equal(parked.classicStationOrder, true);
-  assert.deepEqual(parked.position, goal);
-
-  parked.spent = 0;
-  held.active = 'blue';
-  const stayed = playAiOpponent(held, 'blue');
-  const still = stayed.units.find(u => u.id === 'cv');
-  // The fighter city is ours, so its tally stays 0. Order 9 does not keep.
-  assert.notEqual(still.order.kind, 'sentry');
-  assert.equal(still.classicStationOrder, undefined);
+  // Already on the tile, so this activation stays and is deferred. The fighter
+  // city is ours and its tally is 0, so order 9 does not keep. The second wave
+  // drops the station and the carrier sails.
+  assert.equal(parked.order.kind, 'none');
+  assert.equal(parked.classicStationOrder, undefined);
+  assert.deepEqual(parked.position, { x: 39, y: 56 });
+  assert.equal(parked.spent, 2);
 });
 
 test('0x40E4 keeps a station while a tallied city is within 6 and drops one farther away', () => {

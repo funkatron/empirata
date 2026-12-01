@@ -66,7 +66,7 @@ export type ClassicAiGameOps = {
   setOrder: (game: Game, unitId: string, order: import('../types.js').UnitOrder, mutable?: boolean) => Game;
   selectProduction: (game: Game, cityId: string, kind: UnitType, mutable?: boolean) => Game;
   routeStep: (game: Game, unit: Unit, destination: Coord) => Coord | null;
-  applyFighterLoiterFuel: (game: Game, unitId: string) => void;
+  applyFighterLoiterFuel: (game: Game, unitId: string, keepMovement?: boolean) => void;
   log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], message: string) => void;
 };
 
@@ -120,7 +120,20 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           return u.kind === 'army';
         })
         .sort((a, b) => a.id.localeCompare(b.id));
-    for (const unit of actives()) {
+    // `0xF880` defers a computer unit only when the activator stays while its
+    // own move points are still positive. Pass count 1 restores that set once.
+    const deferredIds: string[] = [];
+    let restrictTo: ReadonlySet<string> | null = null;
+    let collectDefer = true;
+    for (let wave = 0; wave < 2; wave += 1) {
+      if (wave === 1) {
+        if (deferredIds.length === 0) break;
+        restrictTo = new Set(deferredIds);
+        collectDefer = false;
+      }
+      for (const unit of actives()) {
+      if (restrictTo && !restrictTo.has(unit.id)) continue;
+      let acted = false;
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
       classicForgetArmyRingSquare(g, faction, fresh.position);
@@ -182,6 +195,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (landing?.kind === 'disembark') {
         try {
           g = ops.disembarkArmy(g, landing.armyId, landing.to, true);
+          acted = true;
           continue;
         } catch {
           /* Try sea movement this activation. */
@@ -637,6 +651,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       if (moving && moving.kind === 'army' && moving.aboard) {
         try {
           g = ops.disembarkArmy(g, unit.id, step, true);
+          acted = true;
         } catch {
           /* The class-3 step is not a legal landing. */
         }
@@ -738,6 +753,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         movedOne = true;
+        acted = true;
         restoreAfterStep();
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
@@ -799,7 +815,12 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       }
       } finally {
         const live = g.units.find(u => u.id === activationUnitId);
-        if (live) ops.applyFighterLoiterFuel(g, live.id);
+        if (live) {
+          const blockedStay = collectDefer && !acted && live.spent < movementAllowance(live);
+          ops.applyFighterLoiterFuel(g, live.id, blockedStay);
+          if (blockedStay && g.units.some(u => u.id === live.id)) deferredIds.push(live.id);
+        }
+      }
       }
     }
     ops.log(

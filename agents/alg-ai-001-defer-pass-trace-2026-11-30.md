@@ -32,4 +32,4 @@ The computer pass count starts at 1, so this restore happens **once**. A later s
 
 ## Empirata
 
-Do not add a second tranche for every unit that still has `spent` left. DOS defers a computer unit only when the activator returns 0 while **that** unit’s `19D4` is still positive, then restores every such unit together for one later scan. Empirata still charges unused fighter moves at the end of one activation and does not run that scan.
+Do not add a second tranche for every unit that still has `spent` left. DOS defers a computer unit only when the activator returns 0 while **that** unit’s `19D4` is still positive, then restores every such unit together for one later scan. Empirata v0.7.39 does that. A unit that already stepped is not in the second wave. A deferred fighter stay burns loiter fuel and leaves the move points in place.

@@ -428,7 +428,7 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
 }
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
-/** Classic computer movement is one executor step. Human escort still uses standing orders. */
+/** Classic computer movement belongs to the executor, including its defer wave. Human escort still uses standing orders. */
 function classicComputerTurn(game:Game):boolean {
   if(!isClassicDosPolicy(resolveAiPolicy(game))) return false;
   if(game.scenario==='ai-vs-ai') return true;
@@ -548,13 +548,17 @@ function beginTurn(g:Game):void {
     fillShip(g,ship);
   updateAllKnowledge(g);
 }
-/** Burn unused move points as loiter fuel for one airborne fighter. */
-export function applyFighterLoiterFuel(g:Game,unit:Unit):void {
+/**
+ * Burn unused move points as loiter fuel for one airborne fighter.
+ * A deferred computer stay burns the fuel and leaves the move points in place,
+ * because DOS clears `19D4` at `14F2` and the computer path does not store that index.
+ */
+export function applyFighterLoiterFuel(g:Game,unit:Unit,keepMovement=false):void {
   if(unit.kind!=='fighter'||unit.aboard||cityAt(g,unit.position)?.owner===unit.owner)return;
   const remaining=Math.max(0,movementAllowance(unit)-unit.spent);
   if(remaining<=0)return;
   unit.fuel=(unit.fuel??MAX_FIGHTER_FUEL)-remaining;
-  unit.spent=movementAllowance(unit);
+  if(!keepMovement) unit.spent=movementAllowance(unit);
   if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);log(g,unit.owner,'fuel',`${unitLabel(unit)} ran out of fuel while airborne and crashed.`);}
 }
 /** Settle unused airborne movement before the owner's turn ends (human turns). */
@@ -616,9 +620,9 @@ const classicAi = createClassicAiExecutor({
   setOrder,
   selectProduction,
   routeStep,
-  applyFighterLoiterFuel(g, unitId) {
+  applyFighterLoiterFuel(g, unitId, keepMovement) {
     const unit = g.units.find(u => u.id === unitId);
-    if (unit) applyFighterLoiterFuel(g, unit);
+    if (unit) applyFighterLoiterFuel(g, unit, keepMovement);
   },
   log,
 });
