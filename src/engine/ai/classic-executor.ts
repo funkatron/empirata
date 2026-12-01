@@ -54,6 +54,8 @@ import {
   classicSentryEngageTarget,
 } from './classic-order-tick.js';
 import { directions } from '../world.js';
+import { dosUnitHighWater, ensureDosSlots } from '../cargo-overload.js';
+import { nextRandom15 } from '../rng.js';
 import { movementAllowance } from '../units.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { humanRecipients, shouldOfferClassicResign } from './classic-resign.js';
@@ -112,14 +114,36 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
   function runAlgAi001Tranche(turnGame: Game, faction: FactionId, policy: Extract<AiPolicy, { kind: 'classic-dos' }>): Game {
     let g = turnGame;
     const protectedCargo = new Set<string>();
-    const actives = () =>
-      g.units
-        .filter(u => {
-          if (u.owner !== faction) return false;
-          if (!u.aboard) return true;
-          return u.kind === 'army';
-        })
-        .sort((a, b) => a.id.localeCompare(b.id));
+    ensureDosSlots(g.units);
+    const owned = (unit: Unit) => {
+      if (unit.owner !== faction) return false;
+      if (!unit.aboard) return true;
+      return unit.kind === 'army';
+    };
+    // `0xF78C` draws `rand() % 6D9E` at the start of every scan, including the
+    // restore scan. The walk steps forward and wraps to that slot.
+    const scanOrder = () => {
+      const high = dosUnitHighWater(g.units);
+      let origin = 0;
+      if (high > 0) {
+        const draw = nextRandom15(g.rng);
+        g = { ...g, rng: draw.next };
+        let slot = draw.value % high;
+        if (slot < 0) slot += high;
+        origin = slot;
+      }
+      const rank = (slot: number) => {
+        let delta = slot - origin;
+        if (delta < 0) delta += high;
+        return delta;
+      };
+      return g.units.filter(owned).sort((a, b) => {
+        const left = a.dosSlot ?? 0;
+        const right = b.dosSlot ?? 0;
+        if (left !== right) return rank(left) - rank(right);
+        return a.id.localeCompare(b.id);
+      });
+    };
     // `0xF880` defers a computer unit only when the activator stays while its
     // own move points are still positive. Pass count 1 restores that set once.
     const deferredIds: string[] = [];
@@ -131,7 +155,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         restrictTo = new Set(deferredIds);
         collectDefer = false;
       }
-      for (const unit of actives()) {
+      for (const unit of scanOrder()) {
       if (restrictTo && !restrictTo.has(unit.id)) continue;
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;

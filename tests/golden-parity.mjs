@@ -93,8 +93,10 @@ export const GOLDEN = {
     // uses 8312 more draws. Islands uses 222 more.
     // v0.7.40: each successful step calls the order tick again. Continents
     // uses 6754 fewer draws. Islands uses 1030 more.
-    continents: { hash: 'f9fb4eb0ec10dabb', draws: 22468 },
-    islands: { hash: '849387fc10da8525', draws: 2693 },
+    // v0.7.41: every movement scan starts at rand() % high water. Continents
+    // uses 700 more draws. Islands uses 385 fewer.
+    continents: { hash: '2a1a2b13ecb11d8a', draws: 23168 },
+    islands: { hash: 'cab476351b6aa99c', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

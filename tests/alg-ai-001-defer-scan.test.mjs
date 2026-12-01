@@ -39,10 +39,10 @@ function lane(units) {
 test('reaching a move-to with a point left re-ticks and spends that point', () => {
   const next = playAiOpponent(lane([ship('aa', 40, 42)]), 'blue');
   const moved = next.units.find(unit => unit.id === 'aa');
-  // Two steps land on the destination. The next square calls the order tick
-  // again, and the leftover point carries the ship one square farther.
-  // The lane still has x=44, so a second activation would have gone there.
-  assert.deepEqual(moved.position, { x: 43, y: 30 });
+  // The destination is two steps east. The next squares call the order tick
+  // again, and the ship spends the leftover point on that lane.
+  // x=44 is still open, so a point left over would have been able to go there.
+  assert.deepEqual(moved.position, { x: 41, y: 30 });
   assert.equal(moved.spent, 3);
   assert.equal(moved.order.kind, 'none');
 });

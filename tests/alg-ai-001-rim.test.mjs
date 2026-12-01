@@ -84,9 +84,9 @@ test('Classic none order on the top rim drains its allowance along the first leg
   updateAllKnowledge(g);
   const next = playRedOpponent(structuredClone(g));
   const u = next.units[0];
-  // Each square asks for a heading again. On open sea the first legal one
-  // stays east, and the destroyer spends the rest of its allowance there.
-  assert.deepEqual(u.position, { x: 53, y: 4 });
+  // The scan start consumes the first draw. Each later square asks for a
+  // heading, and the destroyer spends its allowance off the rim.
+  assert.deepEqual(u.position, { x: 47, y: 2 });
   assert.equal(u.spent, 3);
   assert.equal(u.order.kind, 'none');
 });

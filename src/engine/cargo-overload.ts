@@ -27,7 +27,7 @@ export function assignFreshDosSlot(units: readonly Unit[], unit: Unit): void {
  * Stamp any unit that never received a slot, in array order.
  * A later production then reuses the lowest freed index, matching `1E46:077B`.
  */
-function ensureDosSlots(units: Unit[]): void {
+export function ensureDosSlots(units: Unit[]): void {
   const used = new Set<number>();
   for (const unit of units) {
     if (unit.dosSlot === undefined) continue;
@@ -46,6 +46,16 @@ function ensureDosSlots(units: Unit[]): void {
     used.add(assigned);
     slot = assigned + 1;
   }
+}
+
+/** `ES:6D9E`: one past the highest live DOS slot. Holes below that stay in the scan. */
+export function dosUnitHighWater(units: readonly Unit[]): number {
+  let high = 0;
+  for (const unit of units) {
+    if (unit.dosSlot === undefined) continue;
+    if (unit.dosSlot + 1 > high) high = unit.dosSlot + 1;
+  }
+  return high;
 }
 
 function slotRank(unit: Unit): number {
