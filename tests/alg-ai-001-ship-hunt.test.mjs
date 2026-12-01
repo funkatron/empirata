@@ -137,9 +137,11 @@ test('a reissued warship hunts before it escorts, on grade 1 and grade 2', () =>
 
   const next = playAiOpponent(g, 'blue');
   const moved = next.units.find(u => u.id === 'dd');
-  assert.deepEqual(moved.order, { kind: 'move-to', destination: { x: 42, y: 30 } });
-  const closer = Math.max(Math.abs(moved.position.x - 42), Math.abs(moved.position.y - 30));
-  assert.ok(closer < 2);
+  // Destroyer allowance is 3, so the hunt square two steps east is reached
+  // in this activation. The order tick does not run again for the leftover point.
+  assert.deepEqual(moved.position, { x: 42, y: 30 });
+  assert.equal(moved.order.kind, 'none');
+  assert.equal(moved.spent, 2);
 });
 
 test('a warship that has reached its hunt square chooses again', () => {
