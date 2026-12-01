@@ -91,8 +91,10 @@ export const GOLDEN = {
     // remain. Continents uses 653 more draws. Islands uses 130 more.
     // v0.7.39: a stay with move points left is activated once more. Continents
     // uses 8312 more draws. Islands uses 222 more.
-    continents: { hash: '50f4b100695b41fb', draws: 29222 },
-    islands: { hash: 'a50cd6eb5efc91ec', draws: 1663 },
+    // v0.7.40: each successful step calls the order tick again. Continents
+    // uses 6754 fewer draws. Islands uses 1030 more.
+    continents: { hash: 'f9fb4eb0ec10dabb', draws: 22468 },
+    islands: { hash: '849387fc10da8525', draws: 2693 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
