@@ -253,7 +253,7 @@ Unused-move schedule **[D]** (`agents/alg-ai-001-loiter-schedule-trace-2026-11-2
 
 Max fuel constant `20` is **[M]** / **[D]** (`DS:63B9`). Full refuel to 20 on friendly city or carrier — ALG-013. Ship HP shares `163C`/`63B8` (not fighter).
 
-**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. Classic AI charges unused moves at the end of each activation (`applyFighterLoiterFuel`, v0.7.35). Human turns still charge once at `endTurn` or on Skip. The `14F2` clear and the defer/restore pass are documented and not modeled (`agents/q63-move-pass2-ooda.md`).
+**Empirata:** fighter fuel decrements per move; crash at 0; full refuel at city/carrier. Classic AI charges unused moves at the end of each activation (`applyFighterLoiterFuel`, v0.7.35). Human turns still charge once at `endTurn` or on Skip. A computer unit is deferred only when the activator returns 0 while its own `19D4` is still positive. Pass count 1 restores those negated bytes once, on a later scan (`agents/alg-ai-001-defer-pass-trace-2026-11-30.md`). Empirata does not run that scan.
 
 ---
 
