@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Empirata • Fighter trial</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101a22;color:#eaf2f5;font:16px/1.5 system-ui,sans-serif}main{max-width:610px;margin:4vh auto;padding:20px}h1{font-size:1.55rem}h2{font-size:1.25rem;margin:8px 0 12px}p{max-width:54ch}button{min-height:44px;padding:6px 12px;border-radius:6px;background:#213440;color:inherit;font:inherit;border:1px solid #627583;cursor:pointer}button:disabled{opacity:.45}button:focus-visible{outline:3px solid #ffd782;outline-offset:-3px}.actions{display:flex;flex-wrap:wrap;gap:7px}.primary{background:#bbdbef;color:#10212c;font-weight:650}#field{width:240px;height:144px;position:relative}#hits{position:absolute;inset:0}#hits button{position:absolute;width:48px;height:48px;background:none;border:0}#labels{max-width:480px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:14px 0}#labels button{font-size:14px;padding:2px}#feedback,#vote{min-height:24px}#count{font-size:.85rem;color:#bed0da}#sheet{overflow-x:auto}#sheet svg{display:block}table{border-collapse:collapse;font-size:.85rem}caption{text-align:left;font-weight:600;margin:14px 0}td,th{padding:5px 8px;border-bottom:1px solid #425764;text-align:left}button:hover{border-color:#b4d1e4}
+</style><svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute;overflow:hidden"><defs><symbol id="land" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#568a23" d="M0 0h2v1h-2zM31 0h1v1h-1zM13 8h3v1h-3zM14 9h1v1h-1zM0 30h1v1h-1zM31 30h1v1h-1zM0 31h2v1h-2zM31 31h1v1h-1z"/><path fill="#649b27" d="M2 0h2v1h-2zM30 0h1v1h-1zM0 1h3v1h-3zM30 1h2v1h-2zM12 6h3v1h-3zM12 7h2v1h-2zM15 7h1v1h-1zM11 8h2v1h-2zM16 8h1v1h-1zM12 9h2v1h-2zM16 9h2v1h-2zM12 10h5v1h-5zM14 18h4v1h-4zM27 21h1v1h-1zM27 22h2v1h-2zM27 23h3v1h-3zM29 24h1v1h-1zM30 26h1v1h-1zM0 27h2v1h-2zM30 27h2v1h-2zM0 28h2v1h-2zM30 28h2v1h-2zM0 29h2v1h-2zM30 29h2v1h-2zM1 30h3v1h-3zM30 30h1v1h-1zM2 31h2v1h-2zM30 31h1v1h-1z"/><path fill="#73a82a" d="M4 0h1v1h-1zM12 0h1v1h-1zM20 0h3v1h-3zM29 0h1v1h-1zM3 1h2v1h-2zM11 1h2v1h-2zM20 1h1v1h-1zM29 1h1v1h-1zM0 2h5v1h-5zM8 2h6v1h-6zM16 2h3v1h-3zM28 2h4v1h-4zM1 3h2v1h-2zM8 3h10v1h-10zM28 3h3v1h-3zM1 4h3v1h-3zM8 4h3v1h-3zM12 4h6v1h-6zM28 4h3v1h-3zM0 5h5v1h-5zM11 5h4v1h-4zM16 5h1v1h-1zM28 5h4v1h-4zM0 6h5v1h-5zM11 6h1v1h-1zM15 6h1v1h-1zM27 6h5v1h-5zM0 7h5v1h-5zM11 7h1v1h-1zM16 7h2v1h-2zM27 7h5v1h-5zM0 8h4v1h-4zM10 8h1v1h-1zM18 8h2v1h-2zM26 8h6v1h-6zM0 9h3v1h-3zM10 9h2v1h-2zM18 9h4v1h-4zM26 9h6v1h-6zM0 10h3v1h-3zM10 10h2v1h-2zM17 10h5v1h-5zM26 10h6v1h-6zM0 11h4v1h-4zM10 11h8v1h-8zM23 11h9v1h-9zM2 12h2v1h-2zM9 12h8v1h-8zM23 12h8v1h-8zM3 13h1v1h-1zM11 13h6v1h-6zM24 13h6v1h-6zM14 14h1v1h-1zM16 14h1v1h-1zM18 14h3v1h-3zM22 14h8v1h-8zM11 15h2v1h-2zM14 15h1v1h-1zM16 15h5v1h-5zM22 15h8v1h-8zM2 16h2v1h-2zM12 16h8v1h-8zM23 16h2v1h-2zM27 16h3v1h-3zM1 17h3v1h-3zM12 17h8v1h-8zM23 17h6v1h-6zM2 18h2v1h-2zM12 18h2v1h-2zM18 18h2v1h-2zM24 18h1v1h-1zM26 18h3v1h-3zM2 19h2v1h-2zM12 19h7v1h-7zM25 19h2v1h-2zM28 19h1v1h-1zM1 20h3v1h-3zM12 20h4v1h-4zM25 20h5v1h-5zM1 21h3v1h-3zM12 21h3v1h-3zM25 21h2v1h-2zM28 21h3v1h-3zM0 22h5v1h-5zM12 22h3v1h-3zM25 22h2v1h-2zM29 22h3v1h-3zM0 23h4v1h-4zM11 23h5v1h-5zM24 23h3v1h-3zM30 23h2v1h-2zM0 24h4v1h-4zM11 24h5v1h-5zM24 24h5v1h-5zM30 24h2v1h-2zM0 25h3v1h-3zM11 25h2v1h-2zM14 25h2v1h-2zM24 25h2v1h-2zM27 25h5v1h-5zM0 26h3v1h-3zM11 26h6v1h-6zM25 26h5v1h-5zM31 26h1v1h-1zM2 27h1v1h-1zM11 27h4v1h-4zM16 27h1v1h-1zM27 27h3v1h-3zM2 28h3v1h-3zM13 28h4v1h-4zM27 28h3v1h-3zM2 29h4v1h-4zM14 29h2v1h-2zM28 29h2v1h-2zM4 30h2v1h-2zM20 30h3v1h-3zM28 30h2v1h-2zM4 31h1v1h-1zM12 31h1v1h-1zM20 31h3v1h-3zM29 31h1v1h-1z"/><path fill="#83b52e" d="M5 0h7v1h-7zM13 0h7v1h-7zM23 0h6v1h-6zM5 1h6v1h-6zM13 1h7v1h-7zM21 1h8v1h-8zM5 2h3v1h-3zM14 2h2v1h-2zM19 2h4v1h-4zM25 2h3v1h-3zM0 3h1v1h-1zM3 3h5v1h-5zM18 3h4v1h-4zM25 3h3v1h-3zM31 3h1v1h-1zM0 4h1v1h-1zM4 4h4v1h-4zM18 4h5v1h-5zM25 4h3v1h-3zM31 4h1v1h-1zM5 5h6v1h-6zM17 5h11v1h-11zM5 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM19 6h6v1h-6zM26 6h1v1h-1zM5 7h1v1h-1zM9 7h1v1h-1zM19 7h8v1h-8zM4 8h2v1h-2zM8 8h2v1h-2zM21 8h3v1h-3zM25 8h1v1h-1zM3 9h4v1h-4zM8 9h2v1h-2zM22 9h2v1h-2zM25 9h1v1h-1zM3 10h3v1h-3zM8 10h2v1h-2zM22 10h2v1h-2zM25 10h1v1h-1zM4 11h1v1h-1zM8 11h2v1h-2zM18 11h5v1h-5zM0 12h2v1h-2zM4 12h1v1h-1zM8 12h1v1h-1zM17 12h6v1h-6zM31 12h1v1h-1zM0 13h3v1h-3zM4 13h1v1h-1zM9 13h2v1h-2zM17 13h1v1h-1zM19 13h5v1h-5zM30 13h2v1h-2zM0 14h5v1h-5zM9 14h3v1h-3zM15 14h1v1h-1zM21 14h1v1h-1zM30 14h2v1h-2zM0 15h5v1h-5zM9 15h2v1h-2zM15 15h1v1h-1zM21 15h1v1h-1zM30 15h2v1h-2zM0 16h2v1h-2zM4 16h1v1h-1zM9 16h3v1h-3zM20 16h3v1h-3zM30 16h2v1h-2zM0 17h1v1h-1zM5 17h1v1h-1zM10 17h2v1h-2zM20 17h3v1h-3zM29 17h3v1h-3zM0 18h2v1h-2zM4 18h3v1h-3zM11 18h1v1h-1zM20 18h4v1h-4zM29 18h3v1h-3zM0 19h2v1h-2zM4 19h3v1h-3zM10 19h2v1h-2zM19 19h6v1h-6zM29 19h3v1h-3zM0 20h1v1h-1zM4 20h8v1h-8zM16 20h9v1h-9zM30 20h2v1h-2zM0 21h1v1h-1zM4 21h8v1h-8zM15 21h1v1h-1zM17 21h1v1h-1zM20 21h3v1h-3zM24 21h1v1h-1zM31 21h1v1h-1zM5 22h7v1h-7zM15 22h2v1h-2zM20 22h5v1h-5zM4 23h7v1h-7zM16 23h2v1h-2zM21 23h1v1h-1zM23 23h1v1h-1zM4 24h7v1h-7zM16 24h2v1h-2zM22 24h2v1h-2zM3 25h6v1h-6zM10 25h1v1h-1zM16 25h2v1h-2zM21 25h1v1h-1zM23 25h1v1h-1zM3 26h8v1h-8zM17 26h1v1h-1zM20 26h5v1h-5zM3 27h4v1h-4zM8 27h3v1h-3zM17 27h1v1h-1zM20 27h6v1h-6zM5 28h8v1h-8zM17 28h10v1h-10zM6 29h8v1h-8zM16 29h12v1h-12zM6 30h14v1h-14zM23 30h5v1h-5zM5 31h7v1h-7zM13 31h7v1h-7zM23 31h6v1h-6z"/><path fill="#93be34" d="M23 2h2v1h-2zM22 3h3v1h-3zM23 4h2v1h-2zM15 5h1v1h-1zM6 6h2v1h-2zM6 7h2v1h-2zM24 8h1v1h-1zM24 9h1v1h-1zM7 10h1v1h-1zM5 11h3v1h-3zM5 12h1v1h-1zM5 13h1v1h-1zM8 13h1v1h-1zM18 13h1v1h-1zM8 14h1v1h-1zM17 14h1v1h-1zM5 15h2v1h-2zM8 15h1v1h-1zM13 15h1v1h-1zM5 16h4v1h-4zM25 16h2v1h-2zM6 17h4v1h-4zM7 18h4v1h-4zM25 18h1v1h-1zM8 19h2v1h-2zM19 21h1v1h-1zM18 22h2v1h-2zM18 23h3v1h-3zM18 24h4v1h-4zM18 25h3v1h-3zM19 26h1v1h-1zM18 27h2v1h-2z"/><path fill="#426e20" d="M11 4h1v1h-1zM18 6h1v1h-1zM25 6h1v1h-1zM10 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM20 8h1v1h-1zM7 9h1v1h-1zM15 9h1v1h-1zM24 10h1v1h-1zM7 12h1v1h-1zM13 14h1v1h-1zM4 17h1v1h-1zM27 19h1v1h-1zM18 21h1v1h-1zM17 22h1v1h-1zM22 23h1v1h-1zM13 25h1v1h-1zM26 25h1v1h-1zM18 26h1v1h-1zM7 27h1v1h-1zM15 27h1v1h-1zM26 27h1v1h-1z"/><path fill="#a3c93b" d="M9 6h1v1h-1zM8 7h1v1h-1zM6 8h2v1h-2zM6 10h1v1h-1zM6 12h1v1h-1zM6 13h2v1h-2zM6 14h2v1h-2zM7 15h1v1h-1zM7 19h1v1h-1zM16 21h1v1h-1zM23 21h1v1h-1zM9 25h1v1h-1zM22 25h1v1h-1z"/><path fill="#d0d65a" d="M16 6h2v1h-2zM17 8h1v1h-1zM5 14h1v1h-1zM12 14h1v1h-1z"/></symbol><symbol id="sea" viewBox="0 0 32 32" shape-rendering="crispEdges"><path fill="#106795" d="M0 0h2v1h-2zM20 0h12v1h-12zM0 1h3v1h-3zM20 1h12v1h-12zM0 2h4v1h-4zM21 2h4v1h-4zM29 2h3v1h-3zM0 3h4v1h-4zM22 3h2v1h-2zM30 3h2v1h-2zM0 4h4v1h-4zM23 4h1v1h-1zM30 4h2v1h-2zM0 5h3v1h-3zM29 5h3v1h-3zM0 6h2v1h-2zM14 6h2v1h-2zM26 6h6v1h-6zM0 7h2v1h-2zM14 7h2v1h-2zM30 7h2v1h-2zM24 8h2v1h-2zM23 9h3v1h-3zM18 10h1v1h-1zM23 10h3v1h-3zM5 11h2v1h-2zM14 11h7v1h-7zM22 11h3v1h-3zM0 12h3v1h-3zM5 12h3v1h-3zM13 12h2v1h-2zM16 12h1v1h-1zM23 12h1v1h-1zM30 12h2v1h-2zM0 13h2v1h-2zM5 13h3v1h-3zM14 13h4v1h-4zM23 13h1v1h-1zM30 13h2v1h-2zM0 14h2v1h-2zM5 14h3v1h-3zM15 14h4v1h-4zM23 14h2v1h-2zM30 14h2v1h-2zM0 15h2v1h-2zM6 15h2v1h-2zM14 15h6v1h-6zM23 15h2v1h-2zM29 15h3v1h-3zM0 16h2v1h-2zM6 16h2v1h-2zM16 16h4v1h-4zM23 16h2v1h-2zM29 16h3v1h-3zM0 17h4v1h-4zM8 17h4v1h-4zM18 17h2v1h-2zM23 17h1v1h-1zM30 17h2v1h-2zM0 18h4v1h-4zM8 18h5v1h-5zM19 18h1v1h-1zM23 18h1v1h-1zM30 18h2v1h-2zM0 19h4v1h-4zM8 19h5v1h-5zM17 19h3v1h-3zM23 19h1v1h-1zM30 19h2v1h-2zM0 20h4v1h-4zM9 20h9v1h-9zM20 20h4v1h-4zM25 20h1v1h-1zM29 20h3v1h-3zM0 21h4v1h-4zM11 21h1v1h-1zM13 21h3v1h-3zM20 21h6v1h-6zM29 21h3v1h-3zM0 22h4v1h-4zM11 22h6v1h-6zM20 22h5v1h-5zM28 22h4v1h-4zM0 23h4v1h-4zM14 23h9v1h-9zM29 23h3v1h-3zM0 24h5v1h-5zM15 24h4v1h-4zM20 24h2v1h-2zM30 24h2v1h-2zM0 25h5v1h-5zM8 25h1v1h-1zM18 25h1v1h-1zM30 25h2v1h-2zM0 26h10v1h-10zM30 26h2v1h-2zM0 27h4v1h-4zM5 27h6v1h-6zM29 27h3v1h-3zM0 28h4v1h-4zM18 28h2v1h-2zM24 28h4v1h-4zM29 28h3v1h-3zM0 29h3v1h-3zM18 29h2v1h-2zM24 29h8v1h-8zM0 30h2v1h-2zM19 30h13v1h-13zM0 31h2v1h-2zM20 31h12v1h-12z"/><path fill="#0d598b" d="M2 0h5v1h-5zM14 0h6v1h-6zM3 1h4v1h-4zM13 1h7v1h-7zM4 2h3v1h-3zM10 2h11v1h-11zM25 2h4v1h-4zM4 3h2v1h-2zM9 3h13v1h-13zM24 3h6v1h-6zM4 4h3v1h-3zM8 4h15v1h-15zM24 4h6v1h-6zM3 5h26v1h-26zM2 6h12v1h-12zM17 6h4v1h-4zM22 6h1v1h-1zM24 6h2v1h-2zM2 7h12v1h-12zM16 7h4v1h-4zM22 7h2v1h-2zM25 7h5v1h-5zM0 8h14v1h-14zM15 8h1v1h-1zM17 8h3v1h-3zM22 8h2v1h-2zM26 8h1v1h-1zM28 8h4v1h-4zM0 9h20v1h-20zM22 9h1v1h-1zM26 9h6v1h-6zM0 10h13v1h-13zM14 10h4v1h-4zM19 10h4v1h-4zM26 10h6v1h-6zM0 11h5v1h-5zM7 11h2v1h-2zM10 11h3v1h-3zM25 11h7v1h-7zM3 12h2v1h-2zM8 12h1v1h-1zM10 12h3v1h-3zM24 12h6v1h-6zM2 13h3v1h-3zM8 13h3v1h-3zM12 13h2v1h-2zM24 13h6v1h-6zM2 14h3v1h-3zM8 14h6v1h-6zM25 14h5v1h-5zM2 15h4v1h-4zM8 15h6v1h-6zM25 15h4v1h-4zM2 16h2v1h-2zM5 16h1v1h-1zM8 16h7v1h-7zM25 16h4v1h-4zM4 17h3v1h-3zM12 17h2v1h-2zM16 17h2v1h-2zM25 17h5v1h-5zM4 18h4v1h-4zM13 18h1v1h-1zM16 18h3v1h-3zM26 18h4v1h-4zM4 19h4v1h-4zM13 19h4v1h-4zM26 19h4v1h-4zM4 20h5v1h-5zM26 20h1v1h-1zM28 20h1v1h-1zM4 21h7v1h-7zM27 21h2v1h-2zM4 22h1v1h-1zM6 22h5v1h-5zM26 22h2v1h-2zM4 23h10v1h-10zM23 23h6v1h-6zM5 24h10v1h-10zM22 24h2v1h-2zM27 24h3v1h-3zM6 25h2v1h-2zM9 25h9v1h-9zM19 25h5v1h-5zM27 25h3v1h-3zM10 26h14v1h-14zM25 26h1v1h-1zM27 26h3v1h-3zM11 27h3v1h-3zM16 27h9v1h-9zM27 27h2v1h-2zM4 28h10v1h-10zM16 28h2v1h-2zM20 28h4v1h-4zM28 28h1v1h-1zM3 29h15v1h-15zM20 29h4v1h-4zM2 30h5v1h-5zM12 30h7v1h-7zM2 31h5v1h-5zM14 31h6v1h-6z"/><path fill="#0a4b80" d="M7 0h2v1h-2zM10 0h4v1h-4zM7 1h6v1h-6zM7 2h3v1h-3zM6 3h3v1h-3zM7 4h1v1h-1zM20 7h2v1h-2zM20 8h2v1h-2zM20 9h2v1h-2zM9 11h1v1h-1zM9 12h1v1h-1zM24 24h2v1h-2zM25 25h2v1h-2zM26 26h1v1h-1zM14 27h2v1h-2zM14 28h2v1h-2zM7 30h5v1h-5zM7 31h2v1h-2zM10 31h4v1h-4z"/><path fill="#093f70" d="M9 0h1v1h-1zM9 31h1v1h-1z"/><path fill="#07335f" d="M16 6h1v1h-1zM21 6h1v1h-1zM23 6h1v1h-1zM24 7h1v1h-1zM16 8h1v1h-1zM27 8h1v1h-1zM21 11h1v1h-1zM19 12h1v1h-1zM11 13h1v1h-1zM4 16h1v1h-1zM7 17h1v1h-1zM24 17h1v1h-1zM24 18h2v1h-2zM21 19h1v1h-1zM27 20h1v1h-1zM12 21h1v1h-1zM26 21h1v1h-1zM5 22h1v1h-1zM19 24h1v1h-1zM5 25h1v1h-1zM4 27h1v1h-1zM26 27h1v1h-1z"/><path fill="#279ab4" d="M14 8h1v1h-1zM13 10h1v1h-1zM13 11h1v1h-1zM15 12h1v1h-1zM14 14h1v1h-1zM15 16h1v1h-1zM14 17h2v1h-2zM14 18h2v1h-2zM24 19h2v1h-2zM24 20h1v1h-1zM25 22h1v1h-1zM26 24h1v1h-1zM24 25h1v1h-1zM24 26h1v1h-1zM25 27h1v1h-1z"/><path fill="#1475a2" d="M17 12h2v1h-2zM20 12h3v1h-3zM18 13h3v1h-3zM22 13h1v1h-1zM19 14h2v1h-2zM22 14h1v1h-1zM20 15h1v1h-1zM22 15h1v1h-1zM20 16h3v1h-3zM20 17h3v1h-3zM20 18h3v1h-3zM20 19h1v1h-1zM22 19h1v1h-1zM18 20h2v1h-2zM16 21h4v1h-4zM17 22h3v1h-3z"/><path fill="#1a86aa" d="M21 13h1v1h-1zM21 14h1v1h-1zM21 15h1v1h-1z"/></symbol><symbol id="original-army" viewBox="0 0 24 24"><path d="M2 12H5V8H12V5H22V8H16V12H22V19H2Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-fighter" viewBox="0 0 24 24"><path d="M12 2L15 9L22 14V17L15 15L17 21H7L9 15L2 17V14L9 9Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-transport" viewBox="0 0 24 24"><path d="M1 14H4V8H10V12H15V8H20V14H23L19 20H5Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-destroyer" viewBox="0 0 24 24"><path d="M2 14H7V11H11V6H14V11H18V14H22L18 19H6Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-submarine" viewBox="0 0 24 24"><path d="M2 15H9V11H13V8H16V15H22L19 19H5Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-cruiser" viewBox="0 0 24 24"><path d="M1 14H4V10H8V13H10V7H15V13H17V10H21V14H23L19 20H5Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-carrier" viewBox="0 0 24 24"><path d="M1 12H14V7H19V12H23V16L19 20H5L1 16Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="original-battleship" viewBox="0 0 24 24"><path d="M1 14H3V10H7V13H9V8H11V4H14V8H16V13H18V10H22V14H23L19 21H5Z" stroke="#0b1b25" stroke-width="2.6" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="candidate-12" viewBox="0 0 24 24"><path d="M12 1L15 9L23 14V17L15 14V18L18 21V23L12 21L6 23V21L9 18V14L1 17V14L9 9Z" stroke="#0b1b25" stroke-width="2" stroke-linejoin="round" paint-order="stroke fill"/></symbol><symbol id="candidate-24" viewBox="0 0 24 24"><g><path d="M12 1Q13.5 3 13.5 8L15 9L22.6 15.8L22 17L14 13.5V17L17.7 21V22L13 20.5L12 22L11 20.5L6.3 22V21L10 17V13.5L2 17L1.4 15.8L9 9L10.5 8Q10.5 3 12 1Z" stroke="#0b1b25" stroke-width="1.65" stroke-linejoin="round" paint-order="stroke fill"/><path d="M11 15L12 13L13 15V20H11Z" fill="#203543"/><path d="M12 4Q13.2 6 12.8 9L12 10L11.2 9Q10.8 6 12 4Z" fill="#d5dfd7"/></g></symbol><pattern id="water-12" width="12" height="12" patternUnits="userSpaceOnUse"><use href="#sea" width="12" height="12"/></pattern><pattern id="ground-12" width="12" height="12" patternUnits="userSpaceOnUse"><use href="#land" width="12" height="12"/></pattern><pattern id="water-24" width="24" height="24" patternUnits="userSpaceOnUse"><use href="#sea" width="24" height="24"/></pattern><pattern id="ground-24" width="24" height="24" patternUnits="userSpaceOnUse"><use href="#land" width="24" height="24"/></pattern></defs></svg><main><h1>Empirata · Fighter trial</h1>
+<section id="home"><h2>Can you find the fighter?</h2><p>On each map, identify the boxed unit or tap the requested fighter. The trial mixes the two designs, both player colors, and 12 and 24 px icons. Only the fighter varies. Use your usual browser zoom.</p><div class="actions"><button id="start" class="primary">Start 24 trials</button><button id="inspect">See the designs now</button></div></section>
+<section id="trial" hidden><div id="count"></div><h2 id="question"></h2><div id="field"><svg id="board" width="240" height="144" aria-label="Unit map"></svg><div id="hits"></div></div><div id="labels"></div><p id="feedback" aria-live="polite"></p><button id="next" disabled>Next</button></section>
+<section id="compare" hidden><h2>Compare at map size</h2><div id="sheet"><svg xmlns="http://www.w3.org/2000/svg" width="492" height="177" viewBox="0 0 492 177" role="img" aria-label="Current and Upright fighters in both player colors at 12 and 24 pixels on grass and sea"><rect width="492" height="177" fill="#15232e"/><g font-family="system-ui,sans-serif" fill="#e9f1f4"><text x="12" y="26" font-weight="700" font-size="18">Empirata · Fighter study</text><text x="12" y="50" font-size="12">Tile size</text><text x="94" y="50" font-size="13">Current</text><text x="290" y="50" font-size="13">Upright</text><text x="12" y="90" font-size="14">12 px</text><g transform="translate(94 60)"><rect width="96" height="48" fill="url(#ground-12)"/><rect x="96" width="96" height="48" fill="url(#water-12)"/><use href="#original-army" x="48" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-fighter" x="60" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-army" x="72" y="24" width="12" height="12" fill="#f47c73"/><use href="#original-fighter" x="84" y="24" width="12" height="12" fill="#f47c73"/><use href="#original-destroyer" x="96" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-fighter" x="108" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-carrier" x="120" y="24" width="12" height="12" fill="#f47c73"/><use href="#original-fighter" x="132" y="24" width="12" height="12" fill="#f47c73"/></g><g transform="translate(290 60)"><rect width="96" height="48" fill="url(#ground-12)"/><rect x="96" width="96" height="48" fill="url(#water-12)"/><use href="#original-army" x="48" y="24" width="12" height="12" fill="#68c4f1"/><use href="#candidate-12" x="60" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-army" x="72" y="24" width="12" height="12" fill="#f47c73"/><use href="#candidate-12" x="84" y="24" width="12" height="12" fill="#f47c73"/><use href="#original-destroyer" x="96" y="24" width="12" height="12" fill="#68c4f1"/><use href="#candidate-12" x="108" y="24" width="12" height="12" fill="#68c4f1"/><use href="#original-carrier" x="120" y="24" width="12" height="12" fill="#f47c73"/><use href="#candidate-12" x="132" y="24" width="12" height="12" fill="#f47c73"/></g><text x="12" y="147" font-size="14">24 px</text><g transform="translate(94 117)"><rect width="96" height="48" fill="url(#ground-24)"/><rect x="96" width="96" height="48" fill="url(#water-24)"/><use href="#original-army" x="0" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-fighter" x="24" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-army" x="48" y="24" width="24" height="24" fill="#f47c73"/><use href="#original-fighter" x="72" y="24" width="24" height="24" fill="#f47c73"/><use href="#original-destroyer" x="96" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-fighter" x="120" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-carrier" x="144" y="24" width="24" height="24" fill="#f47c73"/><use href="#original-fighter" x="168" y="24" width="24" height="24" fill="#f47c73"/></g><g transform="translate(290 117)"><rect width="96" height="48" fill="url(#ground-24)"/><rect x="96" width="96" height="48" fill="url(#water-24)"/><use href="#original-army" x="0" y="24" width="24" height="24" fill="#68c4f1"/><use href="#candidate-24" x="24" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-army" x="48" y="24" width="24" height="24" fill="#f47c73"/><use href="#candidate-24" x="72" y="24" width="24" height="24" fill="#f47c73"/><use href="#original-destroyer" x="96" y="24" width="24" height="24" fill="#68c4f1"/><use href="#candidate-24" x="120" y="24" width="24" height="24" fill="#68c4f1"/><use href="#original-carrier" x="144" y="24" width="24" height="24" fill="#f47c73"/><use href="#candidate-24" x="168" y="24" width="24" height="24" fill="#f47c73"/></g></g></svg></div><div id="results"></div><p>Which would you use on the map?</p><div id="preference" class="actions"><button>Current</button><button>Upright</button><button>No preference</button></div><p id="vote" aria-live="polite"></p><button id="restart">Start a fresh trial</button></section>
+</main><script>
+const kinds = ['army','fighter','transport','destroyer','submarine','cruiser','carrier','battleship'];
+const arms = ['original','candidate'];
+const colors = {blue:'#68c4f1',red:'#f47c73'};
+const $ = id => document.getElementById(id);
+function shuffle(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; --i) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+function makeTrials() {
+  const trials = [];
+  const decoys = shuffle(kinds.filter(k => k !== 'fighter'));
+  for (const arm of arms) for (const size of [12,24]) for (const owner of ['red','blue']) {
+    for (const task of ['identify','find']) trials.push({arm,size,owner,task,kind:'fighter'});
+    trials.push({arm,size,owner,task:'identify',kind:decoys[(trials.length / 3 | 0) % decoys.length]});
+  }
+  return shuffle(trials);
+}
+function icon(arm,kind,size,owner,x,y) {
+  const id = kind === 'fighter' && arm === 'candidate' ? 'candidate-' + size : 'original-' + kind;
+  return '<use href="#' + id + '" x="' + (x-size/2) + '" y="' + (y-size/2) + '" width="' + size + '" height="' + size + '" fill="' + colors[owner] + '"/>';
+}
+function terrain(size) {
+  const tile = size;
+  return '<rect width="240" height="144" fill="url(#water-' + size + ')"/><path d="M0 0H' + (tile*4) + 'V' + (tile*3) + 'H' + (tile*2) + 'V' + (tile*3) + 'H' + tile + 'V144H0Z" fill="url(#ground-' + size + ')"/>';
+}
+function board(t) {
+  const spots = shuffle(Array.from({length:15},(_,i)=>i));
+  const tile = t.size;
+  function isLand(pos) {
+    const [x,y] = coordinates(pos);
+    return x <= tile || (x < tile*2 && y < tile*3) || (x < tile*4 && y < tile*3);
+  }
+  const legal = spots.findIndex(pos => t.kind === 'fighter' || isLand(pos) === (t.kind === 'army'));
+  [spots[0],spots[legal]] = [spots[legal],spots[0]];
+  const other = t.owner === 'red' ? 'blue' : 'red';
+  const target = spots[0];
+  const units = [{kind:t.kind,owner:t.owner,pos:target}];
+  if (t.task === 'find') units.push({kind:'fighter',owner:other,pos:spots[1]});
+  const ships = shuffle(kinds.filter(k => k !== 'army' && k !== 'fighter'));
+  for (const pos of spots.slice(2)) {
+    const kind = isLand(pos) ? 'army' : ships.pop();
+    if (kind) units.push({kind,owner:units.length%2 ? other : t.owner,pos});
+  }
+  return {target,units};
+}
+function coordinates(pos) { return [pos % 5 * 48 + 24, Math.floor(pos / 5) * 48 + 24]; }
+function drawBoard(t,b) {
+  let picture = terrain(t.size);
+  for (const u of b.units) {
+    const [x,y] = coordinates(u.pos);
+    if (t.task === 'identify' && u.pos === b.target) picture += '<rect x="' + (x-19) + '" y="' + (y-19) + '" width="38" height="38" rx="2" fill="none" stroke="#101820" stroke-width="4"/><rect x="' + (x-19) + '" y="' + (y-19) + '" width="38" height="38" rx="2" fill="none" stroke="white" stroke-width="2"/>';
+    picture += icon(t.arm,u.kind,t.size,u.owner,x,y);
+  }
+  $('board').innerHTML = picture;
+  const hits = $('hits'); hits.replaceChildren();
+  if (t.task === 'find') for (const u of b.units) {
+    const btn = document.createElement('button');
+    const [x,y] = coordinates(u.pos);
+    btn.style.left = (x-24)+'px'; btn.style.top = (y-24)+'px';
+    btn.setAttribute('aria-label','Unit at column ' + (u.pos%5+1) + ', row ' + (Math.floor(u.pos/5)+1));
+    btn.onclick = () => answer(u.pos === b.target, u.owner+' '+u.kind);
+    hits.append(btn);
+  }
+}
+let queue, history, index, active, started, choice;
+function show(id) { for (const panel of ['home','trial','compare']) $(panel).hidden = panel !== id; }
+function begin() {
+  queue = makeTrials(); history = []; index = 0; choice = null;
+  $('results').replaceChildren(); $('vote').textContent = '';
+  show('trial'); nextTrial();
+}
+function nextTrial() {
+  const t = queue[index];
+  if (!t) { finish(); return; }
+  active = true;
+  $('count').textContent = 'Trial ' + (index+1) + ' of ' + queue.length + ' · ' + t.size + ' px';
+  $('question').textContent = t.task === 'find' ? 'Tap the '+t.owner+' fighter.' : 'Which unit is in the white box?';
+  $('feedback').textContent = ''; $('next').disabled = true;
+  $('labels').style.visibility = t.task === 'identify' ? 'visible' : 'hidden';
+  drawBoard(t,board(t));
+  started = performance.now();
+}
+function answer(correct, response) {
+  if (!active) return;
+  active = false;
+  const elapsed = performance.now() - started;
+  history.push({...queue[index],correct,response,elapsed});
+  $('feedback').textContent = correct ? 'Correct.' : 'Answer: ' + queue[index].owner + ' ' + queue[index].kind + '.';
+  $('next').disabled = false;
+}
+function finish() {
+  show('compare'); $('results').replaceChildren();
+  const table = document.createElement('table');
+  table.innerHTML = '<caption>Fighter trials · correct / attempts · median correct time</caption><thead><tr><th>Task</th><th>Size</th><th>Current</th><th>Upright</th></tr></thead>';
+  for (const task of ['identify','find']) for (const size of [12,24]) {
+    const row = table.insertRow();
+    row.insertCell().textContent = task; row.insertCell().textContent = size+' px';
+    for (const arm of arms) {
+      const attempts = history.filter(r=>r.task===task && r.size===size && r.arm===arm && r.kind==='fighter');
+      const times = attempts.filter(r=>r.correct).map(r=>r.elapsed).sort((a,b)=>a-b);
+      const middle = Math.floor(times.length/2);
+      const median = times.length ? (times[middle]+times[Math.floor((times.length-1)/2)])/2000 : null;
+      row.insertCell().textContent = times.length+'/'+attempts.length + (median===null ? '' : ' · '+median.toFixed(1)+' s');
+    }
+  }
+  $('results').append(table);
+  const misses = history.filter(r=>!r.correct);
+  const note = document.createElement('p');
+  note.textContent = misses.length ? 'Misses: '+misses.map(r => (r.arm==='original'?'Current':'Upright')+' '+r.size+' px, '+r.owner+' '+r.kind+' → '+r.response).join(' / ') : 'All units identified and located correctly.';
+  $('results').append(note);
+}
+function compare() { show('compare'); }
+for (const kind of kinds) {
+  const b = document.createElement('button'); b.textContent = kind; b.onclick = () => answer(queue[index].kind===kind,kind); $('labels').append(b);
+}
+$('start').onclick = begin; $('restart').onclick = begin; $('inspect').onclick = compare;
+$('next').onclick = () => { if (!active) { index++; nextTrial(); } };
+for (const b of $('preference').querySelectorAll('button')) b.onclick = () => { choice=b.textContent; $('vote').textContent='Your preference: '+choice; };
+</script></html>

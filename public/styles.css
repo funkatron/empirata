@@ -90,3 +90,43 @@ body.cvc .statrow-player{display:none}
 body.cvc .topstate .separator{visibility:hidden}
 .lab-toggle{display:flex;align-items:center;gap:8px;min-height:44px;font-size:11px;color:#8da4b5;cursor:pointer}
 .lab-toggle input{width:20px;height:20px;margin:0}
+
+.unit-heading {
+  display: grid;
+  grid-template-columns: clamp(112px, 11vw, 150px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.unit-heading .selection-title { margin: 0; overflow-wrap: anywhere; }
+.unit-portrait {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  background: #152b38 url('./unit-portraits.webp') no-repeat;
+  background-size: 200% 400%;
+  image-rendering: pixelated;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #aec0ca55;
+}
+.portrait-army       { background-position: left top; }
+.portrait-fighter    { background-position: right top; }
+.portrait-destroyer  { background-position: left 33.333333%; }
+.portrait-transport  { background-position: right 33.333333%; }
+.portrait-submarine  { background-position: left 66.666667%; }
+.portrait-cruiser    { background-position: right 66.666667%; }
+.portrait-carrier    { background-position: left bottom; }
+.portrait-battleship { background-position: right bottom; }
+
+.faction-blue { background-image: url('./unit-portraits-blue.webp'); }
+.faction-red { background-image: url('./unit-portraits-red.webp'); }
+.faction-green { aspect-ratio: 3 / 2; }
+
+.place-portrait { background-image: url('./city-port-portraits.jpg'); }
+.place-city { background-position-x: left; }
+.place-port { background-position-x: right; }
+.owner-blue { background-position-y: top; }
+.owner-red { background-position-y: 33.333333%; }
+.owner-green { background-position-y: 66.666667%; }
+.owner-neutral { background-position-y: bottom; }
