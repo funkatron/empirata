@@ -1,0 +1,62 @@
+import type { CampaignLayout, CityDensity, MapAlgorithm } from '../engine/mapgen.js';
+import type { DosComputerGrade } from '../engine/ai/classic-grades.js';
+import type { Coord, FactionId, PlayerView, UnitOrder, UnitType } from '../engine/types.js';
+
+export type CreateMatchRequest = {
+  layout: CampaignLayout;
+  algorithm: MapAlgorithm;
+  density: CityDensity;
+  seed: number;
+  opponent: 'human' | 'computer';
+  grade: DosComputerGrade;
+  email: string | null;
+};
+
+export type MatchCommand =
+  | { op: 'moveUnit'; unitId: string; to: Coord; protectedCargo: string[] }
+  | { op: 'stayUnit'; unitId: string }
+  | { op: 'setOrder'; unitId: string; order: UnitOrder }
+  | { op: 'selectProduction'; cityId: string; kind: UnitType }
+  | { op: 'loadShip'; shipId: string }
+  | { op: 'unloadShip'; shipId: string }
+  | { op: 'embarkArmy'; armyId: string; transportId: string }
+  | { op: 'disembarkArmy'; armyId: string; to: Coord }
+  | { op: 'boardFighter'; fighterId: string; carrierId: string }
+  | { op: 'launchFighter'; fighterId: string; to: Coord }
+  | { op: 'respondResign'; accept: boolean }
+  | { op: 'endTurn' };
+
+export type CommandEnvelope = {
+  commandId: string;
+  revision: number;
+  command: MatchCommand;
+};
+
+export type SeatView = {
+  revision: number;
+  you: FactionId;
+  yourTurn: boolean;
+  opponent: 'human' | 'computer';
+  resignOffer: boolean;
+  view: PlayerView;
+  orderPaths: Array<{ unitId: string; path: Coord[] }>;
+};
+
+export type MatchCreated = {
+  matchId: string;
+  token: string;
+  you: SeatView;
+  joinPath: string | null;
+};
+
+export type RejectReason = 'forbidden' | 'stale' | 'conflict' | 'rejected';
+
+export type TurnNotice = {
+  email: string;
+  round: number;
+  faction: FactionId;
+};
+
+export type MatchEvent =
+  | { type: 'view'; seat: SeatView }
+  | { type: 'activity'; who: 'opponent' | 'computer' };
