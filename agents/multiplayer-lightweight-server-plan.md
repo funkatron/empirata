@@ -113,13 +113,13 @@ When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL
 
 Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a bad token, a stale revision, a view that hides an undetected enemy, a computer opponent's full handoff, a rejected `undo`, and a snapshot that reloads to the same revision. Shut the listener down in the test.
 
-### Phase 3 — both browsers
+### Phase 3 — the page talks to the process
 
 Create `src/ui/match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
-Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
+People play from two computers. A developer check may open two windows against one local process, with mail unset, because that is the smallest way to watch both seats. It is not the game we are building. The check covers a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes. The real two-computer game is phase 4.
 
 ### Phase 4 — public host and mail
 
@@ -138,4 +138,4 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 
 1. Phase 1 branch: `match-session.ts` and its tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
-3. Put the process on a public host, with mail configured, only after two browsers can play locally.
+3. Put the process on a public host, with mail configured, and play from two computers. A two-window check on one machine is only a developer shortcut.
