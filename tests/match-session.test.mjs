@@ -132,13 +132,17 @@ test("blue endTurn against a human red makes red active, and red's move is accep
 
 test('blue endTurn against a computer runs that seat and returns the turn to blue', { timeout: 120000 }, () => {
   const { session, tokens } = computerMatch();
+  let activeWhenAnnounced = null;
   const ended = applyCommand(session, tokens.blue, {
     commandId: 'end-blue',
     revision: 0,
     command: { op: 'endTurn' },
+  }, {
+    onActivity(_activity, game) { activeWhenAnnounced = game.active; },
   });
   assert.equal(ended.ok, true);
   assert.equal(ended.activity, 'computer');
+  assert.equal(activeWhenAnnounced, 'red');
   assert.equal(session.revision, 1);
   assert.equal(session.game.active, 'blue');
   assert.equal(ended.seat.yourTurn, true);
