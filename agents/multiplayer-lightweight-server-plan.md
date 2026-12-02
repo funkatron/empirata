@@ -42,6 +42,8 @@ One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It s
 
 `MATCH_DEV=1` is the local developer switch. The process binds to localhost, leaves mail unset, and prints both seat links so two browsers on that one computer can sit in the same match. The public process does not set it, and it does not offer a "play both seats here" control. Two computers in one house often share a public address, so a live match never refuses a second browser because of its address.
 
+The process cannot tell that two different browsers are one computer. A shared public address is also a whole house. A cookie is shared by two tabs of one browser and is not shared by Chrome and Firefox on the same computer. A page can sometimes read a local network address and send it in, and matching addresses would suggest one computer, but browsers often hide that address and two computers on one home network have different ones. None of these become a block. `MATCH_DEV` does not try to be secure. The public game simply never prints both seat links.
+
 ## Seats and mail
 
 Creating a match records the campaign options and `opponent: 'human' | 'computer'`. A human opponent gets a Red token. A computer opponent does not. The computer uses the creator's Classic DOS grade, stored on the game as `aiPolicy`, the same object `readCampaignAiPolicy` already builds.
