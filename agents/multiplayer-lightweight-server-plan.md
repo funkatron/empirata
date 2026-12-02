@@ -542,6 +542,8 @@ The Lightsail screen shows the price for `empirata.com` before it is purchased. 
 
 ### What you do, and what you send back
 
+The instance and the domain wait until a local spike has been played. Phases 1 through 3 run on this development machine, with `MATCH_DEV=1` printing both seat links. The purchase proves a public name and a machine that stays on. It does not prove the turns. The steps below stay the purchase steps, and they start after that spike.
+
 These steps stay in the Lightsail console. The agent cannot click that console or spend on the account. Do them in this order.
 
 1. Switch the console to Ohio (`us-east-2`). Upload the public key from the instance section into that region's SSH keys. A key uploaded in Virginia does not appear on the Ohio form.
@@ -720,4 +722,4 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 
 1. Phase 1 branch, following the Implementation section: `src/multiplayer/multiplayer-match-protocol.ts`, `src/multiplayer/multiplayer-match-session.ts`, and the session tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
-3. Put the process on the host in the Hosting section, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
+3. Play the localhost spike with `MATCH_DEV=1` before any Lightsail purchase. Then put the process on the host in the Hosting section, with mail configured and `MATCH_DEV` unset, and play from two computers.
