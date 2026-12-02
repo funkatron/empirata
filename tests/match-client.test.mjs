@@ -1,0 +1,282 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { listen } from '../scripts/multiplayer-match-server.mjs';
+import {
+  clearSeatToken,
+  createMatch,
+  openEvents,
+  postCommand,
+  readSeatToken,
+} from '../dist/multiplayer/multiplayer-match-client.js';
+import { attachLiveMatch } from '../dist/multiplayer/multiplayer-match-page.js';
+
+const clientSource = readFileSync(new URL('../src/multiplayer/multiplayer-match-client.ts', import.meta.url), 'utf8');
+
+let chain = Promise.resolve();
+
+function serial(name, options, fn) {
+  let testOptions = {};
+  let body = options;
+  if (typeof options !== 'function') {
+    testOptions = options;
+    body = fn;
+  }
+  test(name, testOptions, async (t) => {
+    const previous = chain;
+    let release;
+    chain = new Promise((resolve) => { release = resolve; });
+    await previous;
+    try {
+      await body(t);
+    } finally {
+      release();
+    }
+  });
+}
+
+function memoryStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { values.set(key, String(value)); },
+    removeItem(key) { values.delete(key); },
+  };
+}
+
+function campaign(overrides = {}) {
+  return {
+    layout: 'islands',
+    algorithm: 'ellipse-v1',
+    density: 'sparse',
+    seed: 11,
+    opponent: 'human',
+    grade: 1,
+    email: null,
+    ...overrides,
+  };
+}
+
+function seat(revision, yourTurn, active) {
+  return {
+    revision,
+    you: 'blue',
+    yourTurn,
+    opponent: 'human',
+    resignOffer: false,
+    view: {
+      round: 1,
+      active,
+      width: 1,
+      height: 1,
+      ownCities: [],
+      ownUnits: [],
+      enemies: [],
+      cells: [],
+      events: [],
+    },
+    orderPaths: [],
+  };
+}
+
+function jsonResponse(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json' },
+  });
+}
+
+function closedEvents() {
+  const stream = new ReadableStream({
+    start(controller) { controller.close(); },
+  });
+  return new Response(stream, {
+    status: 200,
+    headers: { 'content-type': 'text/event-stream' },
+  });
+}
+
+async function start(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-match-client-'));
+  const server = await listen({ directory, port: 0, dev: false });
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  return `http://127.0.0.1:${address.port}`;
+}
+
+async function waitFor(check) {
+  for (let i = 0; i < 100; i++) {
+    if (check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('timed out');
+}
+
+test('the client does not import the session', () => {
+  assert.doesNotMatch(clientSource, /multiplayer-match-session/);
+});
+
+serial('a hash token is stored and the hash is removed', () => {
+  const location = { hash: '#seat=red-seat', pathname: '/empirata/', search: '', origin: 'http://127.0.0.1' };
+  globalThis.location = location;
+  globalThis.sessionStorage = memoryStorage();
+  globalThis.history = {
+    replaceState(_state, _title, path) {
+      location.hash = '';
+      location.pathname = String(path);
+    },
+  };
+  assert.equal(readSeatToken(), 'red-seat');
+  assert.equal(globalThis.sessionStorage.getItem('empirata.seat'), 'red-seat');
+  assert.equal(location.hash, '');
+  assert.equal(readSeatToken(), 'red-seat');
+  clearSeatToken();
+  assert.equal(readSeatToken(), null);
+});
+
+serial('a command request carries the bearer token and not the token in the URL', async (t) => {
+  const base = await start(t);
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.location = { origin: base, hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  globalThis.fetch = async (input, init) => {
+    seen.push({ url: String(input), init });
+    return real(input, init);
+  };
+  try {
+    const created = await createMatch(campaign());
+    const seatView = await postCommand(created.token, {
+      commandId: 'end-1',
+      revision: 0,
+      command: { op: 'endTurn' },
+    });
+    const posted = seen.find((entry) => entry.url.includes('/match/commands'));
+    assert.ok(posted);
+    assert.equal(posted.url.includes(created.token), false);
+    assert.equal(new Headers(posted.init.headers).get('authorization'), `Bearer ${created.token}`);
+    assert.equal(seatView.revision, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+serial("the event stream reports the computer moving and then blue's view", { timeout: 60_000 }, async (t) => {
+  const base = await start(t);
+  const real = globalThis.fetch;
+  globalThis.location = { origin: base, hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  let opened = false;
+  globalThis.fetch = async (input, init) => {
+    const response = await real(input, init);
+    if (String(input).includes('/match/events')) opened = true;
+    return response;
+  };
+  const events = [];
+  let stop = () => undefined;
+  try {
+    const created = await createMatch(campaign({ opponent: 'computer', seed: 12 }));
+    stop = openEvents(created.token, (event) => { events.push(event); });
+    await waitFor(() => opened);
+    await postCommand(created.token, {
+      commandId: 'end-computer',
+      revision: 0,
+      command: { op: 'endTurn' },
+    });
+    await waitFor(() => events.length >= 2);
+    assert.equal(events[0].type, 'activity');
+    assert.equal(events[0].who, 'computer');
+    assert.equal(events[1].type, 'view');
+    assert.equal(events[1].seat.you, 'blue');
+    assert.equal(events[1].seat.yourTurn, true);
+  } finally {
+    stop();
+    globalThis.fetch = real;
+  }
+});
+
+serial('a stale command loads the current seat once and is not sent again', async () => {
+  const real = globalThis.fetch;
+  const posts = [];
+  let views = 0;
+  globalThis.location = { origin: 'http://match.test', hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage({ 'empirata.seat': 'blue-seat' });
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (!url.startsWith('http://match.test')) return real(input, init);
+    if (url.endsWith('/match/health')) return jsonResponse({ ok: true });
+    if (url.endsWith('/match/view')) {
+      views += 1;
+      if (views === 1) return jsonResponse(seat(0, true, 'blue'));
+      return jsonResponse(seat(2, false, 'red'));
+    }
+    if (url.endsWith('/match/events')) return closedEvents();
+    if (url.endsWith('/match/commands')) {
+      posts.push(JSON.parse(init.body));
+      assert.equal(new Headers(init.headers).get('authorization'), 'Bearer blue-seat');
+      assert.equal(url.includes('blue-seat'), false);
+      return jsonResponse({ reason: 'stale' }, 409);
+    }
+    throw new Error(url);
+  };
+  try {
+    const notes = [];
+    let handle;
+    handle = await attachLiveMatch(() => {
+      if (!handle) return;
+      const note = handle.takeNote();
+      if (note) notes.push(note);
+    });
+    assert.ok(handle);
+    assert.equal(handle.status().yourTurn, true);
+    await handle.command({ op: 'endTurn' });
+    assert.equal(posts.length, 1);
+    assert.equal(posts[0].revision, 0);
+    assert.equal(posts[0].command.op, 'endTurn');
+    assert.equal(handle.status().yourTurn, false);
+    assert.equal(handle.status().statusText, 'Waiting for Red');
+    assert.deepEqual(notes, ['That command was out of date. The map has been refreshed.']);
+  } finally {
+    globalThis.fetch = real;
+  }
+});
+
+serial('a second command while one is open is ignored', async () => {
+  const real = globalThis.fetch;
+  let posts = 0;
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  globalThis.location = { origin: 'http://match.test', hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage({ 'empirata.seat': 'blue-seat' });
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (!url.startsWith('http://match.test')) return real(input, init);
+    if (url.endsWith('/match/health')) return jsonResponse({ ok: true });
+    if (url.endsWith('/match/view')) return jsonResponse(seat(0, true, 'blue'));
+    if (url.endsWith('/match/events')) return closedEvents();
+    if (url.endsWith('/match/commands')) {
+      posts += 1;
+      await gate;
+      return jsonResponse(seat(1, false, 'red'));
+    }
+    throw new Error(url);
+  };
+  try {
+    const handle = await attachLiveMatch(() => undefined);
+    assert.ok(handle);
+    const first = handle.command({ op: 'endTurn' });
+    const second = handle.command({ op: 'endTurn' });
+    await second;
+    release();
+    await first;
+    assert.equal(posts, 1);
+  } finally {
+    globalThis.fetch = real;
+  }
+});

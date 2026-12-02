@@ -23,6 +23,8 @@ import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSa
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
+import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
+import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 
 const el=(id:string)=>document.getElementById(id)!;
 const canvas=el('map') as HTMLCanvasElement;
@@ -38,12 +40,18 @@ const resignOffer=resignModal(
   el('resignTitle'),
   canvas,
   accept=>{
+    if(liveMatch&&liveMatch.status()){
+      void liveMatch.command({op:'respondResign',accept});
+      return;
+    }
     if(!dispatch(()=>respondClassicResign(game,accept),false,null))return;
     undoStack=[];syncUndoButton();
     uiMessage(accept?'Resignation accepted. Cities transferred.':'Resignation declined.');
   },
 );
 let game:Game=makeCloseQuartersLab();
+let liveMatch:LiveMatch|null=null;
+let focusedSeat=false;
 let observer:'blue'|'red'='blue';
 let spectatorMode:'both'|'blue'|'red'='both';
 // Observer-only preference; not part of game state or either AI's knowledge.
@@ -148,7 +156,56 @@ function clearOrderPath():void {
   pathOverlayKey='';
   pathOverlay=null;
 }
+function seatedNow():LiveStatus|null {
+  if(!liveMatch)return null;
+  return liveMatch.status();
+}
+/** A chart the inspector and reports can read. It has no hidden cities and no server tiles. */
+function chartFor(playerView:PlayerView):Game {
+  const tiles=playerView.cells.map(cell=>{
+    if(cell?.terrain==='sea')return 'sea' as const;
+    return 'land' as const;
+  });
+  const cities:City[]=[];
+  const seen=new Set<string>();
+  for(const city of playerView.ownCities){
+    cities.push(city);
+    seen.add(city.id);
+  }
+  for(let index=0;index<playerView.cells.length;index++){
+    const cell=playerView.cells[index];
+    if(!cell?.city||seen.has(cell.city.id))continue;
+    seen.add(cell.city.id);
+    cities.push({
+      id:cell.city.id,
+      position:{x:index%playerView.width,y:Math.floor(index/playerView.width)},
+      owner:cell.city.owner,
+      production:null,
+      progress:0,
+      firstCycle:true,
+    });
+  }
+  const chart={
+    width:playerView.width,
+    height:playerView.height,
+    tiles,
+    cities,
+    round:playerView.round,
+    scenario:'user-vs-computer' as const,
+  };
+  return chart as Game;
+}
+function reportsGame():Game {
+  if(seatedNow())return chartFor(view);
+  return game;
+}
 function pathForSelection():Coord[]|null {
+  const seat=seatedNow();
+  if(seat){
+    if(!selectedUnit)return null;
+    const found=seat.orderPaths.find(entry=>entry.unitId===selectedUnit);
+    return found?found.path:null;
+  }
   const id=overlayUnitId();
   if(!id)return null;
   const unit=game.units.find(u=>u.id===id&&!u.aboard);
@@ -185,6 +242,17 @@ function drawGoalMarker(px:number,py:number,color:string,secondary=false):void {
   ctx.restore();
 }
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
+  const seat=seatedNow();
+  if(seat){
+    if(!showSpectatorOrderGoals)return;
+    const path=pathForSelection();
+    if(!path)return;
+    const color=colors[seat.you]??'#e2c37c';
+    drawPathOverlay(path,color);
+    const end=path.at(-1);
+    if(end)drawGoalMarker(end.x*tileSize-cameraX,end.y*tileSize-cameraY,color);
+    return;
+  }
   const goalsOn=showSpectatorOrderGoals;
   // The lab uses the same destinations toggle. Computer vs computer still draws the selected route when that toggle is off.
   if(game.scenario!=='ai-vs-ai'&&!goalsOn)return;
@@ -244,7 +312,7 @@ function paintPlayerMarkers():void {
   }
   // Recent combat: red burst in the tile corner.
   ctx.setLineDash([]);ctx.strokeStyle='#ff6b5e';ctx.lineWidth=Math.max(1.5,tileSize*.07);
-  for(const site of combatSites(view,game,combatMarkersSince)){
+  for(const site of combatSites(view,reportsGame(),combatMarkersSince)){
     if(!visible(site))continue;
     const cx=site.x*tileSize-cameraX+tileSize*.8,cy=site.y*tileSize-cameraY+tileSize*.2,r=Math.max(3,tileSize*.16);
     ctx.beginPath();
@@ -356,7 +424,12 @@ function startRoundPlayback(repeat:boolean):void {
   };
   playback=setTimeout(tick,repeat?750:0);
 }
-function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null='last action'):boolean {
+function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null='last action',command?:MatchCommand):boolean {
+  if(liveMatch){
+    if(!command||!liveMatch.status())return false;
+    void liveMatch.command(command);
+    return false;
+  }
   if(gameOutcome(game).state==='finished'){uiMessage('Game over. Inspect the map, export the save, or start a new game.');return false;}
   try {
     const before=game.nextEventId;
@@ -389,6 +462,7 @@ function syncUndoButton():void {
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
+  if(liveMatch)return;
   const entry=undoStack.pop()??replacedGame;
   if(!entry){uiMessage('Nothing to undo.');return;}
   const restoringGame=entry===replacedGame;
@@ -414,8 +488,8 @@ function resize():void{
 }
 function clamp():void {
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  cameraX=Math.max(0,Math.min(cameraX,Math.max(0,game.width*tileSize-w)));
-  cameraY=Math.max(0,Math.min(cameraY,Math.max(0,game.height*tileSize-h)));
+  cameraX=Math.max(0,Math.min(cameraX,Math.max(0,view.width*tileSize-w)));
+  cameraY=Math.max(0,Math.min(cameraY,Math.max(0,view.height*tileSize-h)));
 }
 function focus(p:Coord):void{
   cameraX=p.x*tileSize-canvas.clientWidth/2;
@@ -425,9 +499,9 @@ function focus(p:Coord):void{
 /** At fit-world scale, zoom toward the tapped cell instead of imprecise selection. */
 function zoomToCellForTap(pos:Coord):boolean{
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  if(!isOverviewTileScale(tileSize,w,h,game.width,game.height))return false;
+  if(!isOverviewTileScale(tileSize,w,h,view.width,view.height))return false;
   const old=tileSize;
-  tileSize=zoomInForMapTap(tileSize,w,h,game.width,game.height);
+  tileSize=zoomInForMapTap(tileSize,w,h,view.width,view.height);
   cameraX=(cameraX+w/2)*(tileSize/old)-w/2;
   cameraY=(cameraY+h/2)*(tileSize/old)-h/2;
   cameraX=pos.x*tileSize-w/2;
@@ -438,15 +512,15 @@ function zoomToCellForTap(pos:Coord):boolean{
 }
 function zoom(change:number):void {
   const old=tileSize,w=canvas.clientWidth,h=canvas.clientHeight;
-  tileSize=clampTileSize(tileSize+change,w,h,game.width,game.height);
+  tileSize=clampTileSize(tileSize+change,w,h,view.width,view.height);
   cameraX=(cameraX+w/2)*(tileSize/old)-w/2;
   cameraY=(cameraY+h/2)*(tileSize/old)-h/2;
   clamp();schedulePaint();
 }
 function fitWorld():void {
-  tileSize=fitTileSize(canvas.clientWidth,canvas.clientHeight,game.width,game.height);
-  cameraX=(game.width*tileSize-canvas.clientWidth)/2;
-  cameraY=(game.height*tileSize-canvas.clientHeight)/2;
+  tileSize=fitTileSize(canvas.clientWidth,canvas.clientHeight,view.width,view.height);
+  cameraX=(view.width*tileSize-canvas.clientWidth)/2;
+  cameraY=(view.height*tileSize-canvas.clientHeight)/2;
   clamp();paint();
 }
 window.addEventListener('empirata-terrain-ready',()=>{invalidateMapLayer();paint();});
@@ -553,7 +627,7 @@ function commitOrderMode():void {
   if(!mode||!order)return;
   orderMode=null;syncOrderModeUi();
   const name=knownUnitName(view,mode.unitId);
-  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,`${ORDER_LABEL[mode.kind]} for ${name}`))
+  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,`${ORDER_LABEL[mode.kind]} for ${name}`,{op:'setOrder',unitId:mode.unitId,order}))
     uiMessage(`${ORDER_LABEL[mode.kind]} order given to ${name}.`);
 }
 function paintOrderPreview():void {
@@ -567,8 +641,11 @@ function paintOrderPreview():void {
     path=[unit.position];
     for(let i=1;i<=4;i++)path.push({x:unit.position.x+order.direction.x*i,y:unit.position.y+order.direction.y*i});
   }else if(order.kind!=='escort'){
-    try{path=unitOrderPath(game,{...unit,order});}catch{path=null;}
-    if(!path)path=[unit.position,t];
+    if(seatedNow())path=[unit.position,t];
+    else{
+      try{path=unitOrderPath(game,{...unit,order});}catch{path=null;}
+      if(!path)path=[unit.position,t];
+    }
   }
   if(path)drawPathOverlay(path,'#f0dd9b');
   drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,'#f0dd9b');
@@ -598,7 +675,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
     return;
   }
   if(orderMode){
-    if(pos.x<0||pos.y<0||pos.x>=game.width||pos.y>=game.height)return;
+    if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
     const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
     if(!unit){cancelOrderMode();return;}
     if(orderMode.kind==='escort'&&!view.ownUnits.some(u=>u.id!==unit.id&&!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y)){
@@ -612,11 +689,14 @@ function tapTile(pos:Coord,allowPicker=true):void {
     syncOrderModeUi();schedulePaint();
     return;
   }
-  if(pos.x<0||pos.y<0||pos.x>=game.width||pos.y>=game.height)return;
+  if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
   const embarked=selectedUnit?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
   if(embarked){
     const action=embarked.kind==='fighter'?launchFighter:disembarkArmy;
-    if(dispatch(()=>action(game,embarked.id,pos))){
+    let command:MatchCommand;
+    if(embarked.kind==='fighter')command={op:'launchFighter',fighterId:embarked.id,to:pos};
+    else command={op:'disembarkArmy',armyId:embarked.id,to:pos};
+    if(dispatch(()=>action(game,embarked.id,pos),false,'last action',command)){
       uiMessage(`${unitName(embarked)} left its ship. Select the ship to manage remaining cargo.`);
     }
     return;
@@ -634,12 +714,12 @@ function tapTile(pos:Coord,allowPicker=true):void {
     selectedUnit=units[(last+1)%units.length]!.id;
     selectedCity=null;refresh();return;
   }
-  const cell=view.cells[pos.y*game.width+pos.x];
+  const cell=view.cells[pos.y*view.width+pos.x];
   if(selectedUnit){
     const unit=view.ownUnits.find(u=>u.id===selectedUnit);
     if(unit&&Math.max(Math.abs(unit.position.x-pos.x),Math.abs(unit.position.y-pos.y))===1){
       const targetCity=cell?.city?.owner!=='blue'?cell?.city:null;
-      if(dispatch(()=>moveUnit(game,selectedUnit!,pos),false,`move of ${unitName(unit)}`)&&targetCity){
+      if(dispatch(()=>moveUnit(game,selectedUnit!,pos),false,`move of ${unitName(unit)}`,{op:'moveUnit',unitId:selectedUnit!,to:pos,protectedCargo:[]})&&targetCity){
         const newlyOwned=view.ownCities.find(c=>c.id===targetCity.id);
         if(newlyOwned){selectedUnit=null;selectedCity=newlyOwned.id;refresh();}
       }
@@ -668,11 +748,11 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   }));
   if(unit&&(unit.kind==='transport'||unit.kind==='carrier')){
     document.getElementById('loadShipButton')?.addEventListener('click',()=>{
-      if(dispatch(()=>loadShip(game,unit.id)))
+      if(dispatch(()=>loadShip(game,unit.id),false,'last action',{op:'loadShip',shipId:unit.id}))
         uiMessage(`${unitName(unit)}: loading eligible adjacent units until full. Use Clear to stop waiting.`);
     });
     document.getElementById('unloadShipButton')?.addEventListener('click',()=>{
-      if(dispatch(()=>unloadShip(game,unit.id)))
+      if(dispatch(()=>unloadShip(game,unit.id),false,'last action',{op:'unloadShip',shipId:unit.id}))
         uiMessage(`${unitName(unit)}: select a carried unit, then tap a legal landing square.`);
     });
   }
@@ -680,19 +760,106 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
   document.getElementById('homeButton')?.addEventListener('click',()=>{
-    if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'}))))
+    if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,'last action',{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
       uiMessage(`${unitName(unit)} returning to a friendly city.`);
   });
   const productionSelect=document.getElementById('productionSelect') as HTMLSelectElement | null;
   if(productionSelect&&city)productionSelect.addEventListener('change',()=>{
-    if(productionSelect.value)dispatch(()=>selectProduction(game,city.id,productionSelect.value as UnitType),false,`production change in ${cityName(city.id)}`);
+    if(productionSelect.value)dispatch(()=>selectProduction(game,city.id,productionSelect.value as UnitType),false,`production change in ${cityName(city.id)}`,{op:'selectProduction',cityId:city.id,kind:productionSelect.value as UnitType});
   });
   for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip']] as const){
     const target=document.getElementById(button);
-    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,`order for ${unitName(unit)}`));
+    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,`order for ${unitName(unit)}`,{op:'setOrder',unitId:unit.id,order:{kind}}));
   }
 }
+function setFactionLabel(name:string):void {
+  const faction=document.querySelector('.topstate .faction');
+  if(!faction)return;
+  const dot=faction.querySelector('.dot');
+  faction.textContent='';
+  if(dot)faction.append(dot);
+  faction.append(document.createTextNode(name));
+}
+function refreshSeat(seat:LiveStatus):void {
+  view=seat.view;
+  revealSpectatorTerrain=false;
+  document.body.classList.add('live-match');
+  document.body.classList.remove('cvc');
+  const showStatus=seat.statusText!==null;
+  document.body.classList.toggle('your-turn',seat.yourTurn&&!showStatus);
+  el('turnStatus').textContent=seat.statusText??'';
+  const endTurn=el('nextRound') as HTMLButtonElement;
+  endTurn.textContent='End turn';
+  endTurn.disabled=!seat.yourTurn||showStatus;
+  (el('undoButton') as HTMLButtonElement).disabled=true;
+  setFactionLabel(seat.you==='red'?'RED':'BLUE');
+  if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
+  if(spectatorContact&&!view.enemies.some(u=>u.id===spectatorContact&&!u.stale))spectatorContact=null;
+  if(spectatorCity&&!view.cells.some(c=>c.city?.id===spectatorCity))spectatorCity=null;
+  renderer.invalidateKnowledgeLayer('user-vs-computer',false);
+  el('aiSpectator').hidden=true;
+  el('spectatorCard').hidden=true;
+  el('round').textContent=`ROUND ${view.round}`;
+  const awaiting=awaitingItems();
+  const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
+  el('awaitingCount').textContent=String(awaiting.length);
+  (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
+  el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
+  el('nextUnit').title=`${awaitingUnits} ${awaitingUnits===1?'unit':'units'} without orders · ${idleCities} idle ${idleCities===1?'city':'cities'} (N)`;
+  syncOrderModeUi();
+  el('cityCount').textContent=String(view.ownCities.length);
+  el('unitCount').textContent=String(view.ownUnits.length);
+  el('scenarioName').title='Live match';
+  el('scenarioName').textContent='LIVE MATCH';
+  el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
+  const unit=view.ownUnits.find(u=>u.id===selectedUnit);
+  const city=view.ownCities.find(c=>c.id===selectedCity);
+  const inspector=el('inspector');
+  const chart=chartFor(view);
+  const inspectorKey=[
+    'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
+    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.position.x},${unit.position.y}`:'',
+    city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
+  ].join('|');
+  if(inspectorKey!==lastInspectorKey){
+    lastInspectorKey=inspectorKey;
+    if(unit)inspector.innerHTML=selectedUnitBlock(view,unit);
+    else if(city)inspector.innerHTML=selectedCityBlock(chart,city);
+    else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
+    bindInspectorControls(unit,city);
+  }
+  const eventsKey=`live|${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
+  if(eventsKey!==lastEventsKey){
+    lastEventsKey=eventsKey;
+    el('events').innerHTML=reportsHtml(view,chart,showLabMessages);
+  }
+  el('gameResult').hidden=true;
+  resultModal.update(false,'Game over','');
+  if(seat.resignOffer)resignOffer.open('Computer');
+  else resignOffer.close();
+  for(const id of ['autoPlay','advanceRounds'])(el(id) as HTMLButtonElement).disabled=true;
+  schedulePaint();
+  if(!focusedSeat){
+    focusedSeat=true;
+    const home=view.ownCities[0];
+    if(home)focus(home.position);
+  }
+  const note=liveMatch?liveMatch.takeNote():null;
+  if(note)uiMessage(note);
+}
 function refresh():void {
+  if(liveMatch){
+    document.body.classList.add('live-match');
+    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
+    el('nextRound').textContent='End turn';
+    const seat=liveMatch.status();
+    if(seat){
+      refreshSeat(seat);
+      return;
+    }
+    document.body.classList.remove('your-turn');
+    el('turnStatus').textContent='Start a match';
+  }
   view=spectatorView();
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
   if(refreshShouldInvalidateKnowledgeLayer(game.scenario,revealSpectatorTerrain)){
@@ -788,6 +955,7 @@ function refresh():void {
     resignOffer.open(label);
   }else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds','nextRound']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
+  if(liveMatch)(el('undoButton') as HTMLButtonElement).disabled=true;
   if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton'))control.disabled=true;});
   schedulePaint();
 }
@@ -821,7 +989,7 @@ canvas.addEventListener('pointermove',ev=>{
       midX:p.x,midY:p.y,currentDistance:p.distance,
       rectLeft:rect.left,rectTop:rect.top,
       viewW:canvas.clientWidth,viewH:canvas.clientHeight,
-      worldW:game.width,worldH:game.height,
+      worldW:view.width,worldH:view.height,
     });
     tileSize=frame.tileSize;cameraX=frame.cameraX;cameraY=frame.cameraY;
     clamp();schedulePaint();return;
@@ -854,10 +1022,10 @@ document.addEventListener('keydown',ev=>{
   if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
-  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();undo();return;}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(liveMatch)return;undo();return;}
   if(ev.ctrlKey||ev.metaKey)return;
   if(target.matches('button')&&ev.key!=='Escape')return;
-  if(ev.key==='u'){undo();return;}
+  if(ev.key==='u'){if(liveMatch)return;undo();return;}
   if(ev.key==='n'){nextAwaiting();return;}
   const moves:Record<string,Coord>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
     q:{x:-1,y:-1},e:{x:1,y:-1},z:{x:-1,y:1},c:{x:1,y:1}};
@@ -872,6 +1040,10 @@ document.addEventListener('keydown',ev=>{
   ev.preventDefault();tapTile({x:u.position.x+delta.x,y:u.position.y+delta.y},false);
 });
 el('nextRound').addEventListener('click',()=>{
+  if(liveMatch&&liveMatch.status()){
+    void liveMatch.command({op:'endTurn'});
+    return;
+  }
   if(game.scenario==='ai-vs-ai'){
     startRoundPlayback(false);
     return;
@@ -1008,6 +1180,24 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   }
   if(chosenSeed===undefined){uiMessage('Enter a positive integer seed between 1 and 4294967295.');return;}
   closeGameMenu();
+  if(liveMatch&&chosenMode==='user-vs-computer'){
+    const opponentValue=(el('campaignOpponent') as HTMLSelectElement).value;
+    const opponent=opponentValue==='human'?'human':'computer';
+    const emailRaw=(el('campaignEmail') as HTMLInputElement).value.trim();
+    const gradeNumber=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
+    const grade=gradeNumber===2?2:1;
+    void liveMatch.begin({
+      layout:layoutRaw,
+      algorithm:chosenAlgorithm,
+      density:chosenDensity,
+      seed:chosenSeed,
+      opponent,
+      grade,
+      email:emailRaw?emailRaw:null,
+    });
+    uiMessage(opponent==='human'?'Opening a match for two players.':'Opening a match against the computer.');
+    return;
+  }
   rememberReplacedGame();
   (el('campaignLayout') as HTMLSelectElement).value=layoutRaw;
   (el('campaignMode') as HTMLSelectElement).value=chosenMode;
@@ -1100,7 +1290,32 @@ el('endgameExport').addEventListener('click',()=>el('exportSave').click());
 el('endgameNewGame').addEventListener('click',()=>el('resultNewGame').click());
 el('resultExport').addEventListener('click',()=>el('exportSave').click());
 new ResizeObserver(resize).observe(canvas);
+el('campaignEmail').addEventListener('change',()=>{
+  if(!liveMatch)return;
+  const raw=(el('campaignEmail') as HTMLInputElement).value.trim();
+  void liveMatch.remember(raw?raw:null);
+});
 async function boot():Promise<void>{
+  liveMatch=await attachLiveMatch(()=>{
+    refresh();
+    const note=liveMatch?liveMatch.takeNote():null;
+    if(note)uiMessage(note);
+  });
+  if(liveMatch){
+    document.body.classList.add('live-match');
+    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
+    revealSpectatorTerrain=false;
+    if(hydrated)return;
+    hydrated=true;
+    selectedUnit=null;
+    invalidateMapLayer();
+    refresh();
+    const note=liveMatch.takeNote();
+    if(note)uiMessage(note);
+    else if(liveMatch.status())uiMessage('Match restored. The map shows only your faction.');
+    else uiMessage('Match server ready. Open Game and start a campaign.');
+    return;
+  }
   try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage('Could not load local autosave; use Import JSON if needed.');}
   if(hydrated)return;hydrated=true;selectedUnit=game.units.some(u=>u.id==='u1'&&u.owner==='blue')?'u1':null;invalidateMapLayer();refresh();focus(game.campaignMap?game.cities.find(c=>c.owner==='blue')?.position??{x:50,y:30}:game.scenario==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
   if(game.scenario==='ai-vs-ai')uiMessage('Computer versus computer restored, paused. Press Play to resume.');

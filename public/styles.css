@@ -35,7 +35,7 @@
 .game-dialog-row--2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .game-dialog-row--seed{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
 .game-dialog-field{display:grid;gap:4px;min-width:0}
-.game-dialog-field label{margin-top:0}.game-dialog-section{margin:4px 0 0;color:#d7bf85;font-size:12px;letter-spacing:.06em;text-transform:uppercase}.game-dialog-body p.menu-hint{font-size:11px;color:#aec0ca;line-height:1.5;margin:0 0 5px}.game-dialog-body label{font-size:11px;color:#a9c0ca}.game-dialog-body select,.game-dialog-body input[type=number]{width:100%;font-size:11px;line-height:1.35;background:#0e1b25;border:1px solid #4e6876;color:#e9eef0;border-radius:5px;padding:7px 9px;min-height:32px;box-sizing:border-box}.game-dialog-body .menu-hint{font-size:10px;color:#8aa0ab;margin:0 0 6px;line-height:1.4}.game-dialog-body>button{text-align:left;font-size:11px;padding:8px 10px}
+.game-dialog-field label{margin-top:0}.game-dialog-section{margin:4px 0 0;color:#d7bf85;font-size:12px;letter-spacing:.06em;text-transform:uppercase}.game-dialog-body p.menu-hint{font-size:11px;color:#aec0ca;line-height:1.5;margin:0 0 5px}.game-dialog-body label{font-size:11px;color:#a9c0ca}.game-dialog-body select,.game-dialog-body input[type=number],.game-dialog-body #campaignEmail{width:100%;font-size:11px;line-height:1.35;background:#0e1b25;border:1px solid #4e6876;color:#e9eef0;border-radius:5px;padding:7px 9px;min-height:32px;box-sizing:border-box}.game-dialog-body .menu-hint{font-size:10px;color:#8aa0ab;margin:0 0 6px;line-height:1.4}.game-dialog-body>button{text-align:left;font-size:11px;padding:8px 10px}
 .game-dialog-footer{flex:none;padding:12px 14px 14px;border-top:1px solid #3a5260;background:#12202a;box-shadow:0 -8px 24px #0006}.game-dialog-footer .primary{width:100%;text-align:center;color:#1c2429;min-height:44px;font-weight:700}.game-submenu{margin:2px 0;border:1px solid #3d5564;border-radius:6px;background:#12202a}.game-submenu>summary{list-style:none;cursor:pointer;padding:9px 12px;color:#f0dd9b;font-size:11px;font-weight:700}
 .game-submenu-panel button{font-size:11px;padding:8px 10px}.game-submenu>summary::-webkit-details-marker{display:none}.game-submenu[open]>summary{background:#1c303c;border-bottom:1px solid #3d5564}.game-submenu-panel{display:grid;gap:6px;padding:10px 12px 12px}.game-submenu-panel h3{margin:8px 0 2px;color:#b9a46d;font-size:11px;letter-spacing:.08em;text-transform:uppercase}.game-submenu-panel .menu-hint{margin:0 0 4px}.spectator[hidden],.ai-spectator[hidden]{display:none}.spectator .ai-spectator{margin:0;border:0;padding:0;background:transparent}.spectator .actions button{flex:1}.sidebar .side-content{display:flex;flex-direction:column}.sidebar .events{min-height:100px}@media(max-width:880px){.sidebar{max-height:42dvh}.sidebar .side-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sidebar .spectator{grid-column:1/-1}.sidebar .events{grid-column:1/-1}.game-menu-trigger{padding:8px 10px}}@media(max-width:560px){.sidebar .side-content{display:flex}.topbar{gap:8px}.brand{gap:6px}.brand strong{font-size:15px;letter-spacing:.12em}.brand small{display:none}.brand-mark{display:none}.toolbar .live-label{font-size:10px}}
 
@@ -130,3 +130,26 @@ body.cvc .topstate .separator{visibility:hidden}
 .owner-red { background-position-y: 33.333333%; }
 .owner-green { background-position-y: 66.666667%; }
 .owner-neutral { background-position-y: bottom; }
+
+.turn-cluster{display:inline-flex;align-items:center;flex:none}
+body.live-match .turn-cluster{gap:12px}
+.turn-status{display:inline-block;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+body.live-match .turn-status{width:13.5em;flex:none}
+body.live-match #undoButton,
+body.live-match:not(.your-turn) #nextRound,
+body.live-match.your-turn #turnStatus{
+  visibility:hidden;
+  pointer-events:none;
+}
+@media(max-width:440px){
+  body.live-match .topstate{display:block;width:0;height:0;margin:0;overflow:visible}
+  body.live-match #round{display:none}
+  body.live-match #turnStatus{position:fixed;top:14px;right:12px;width:max-content;max-width:52vw;z-index:3}
+}
+body.live-match #importSave,
+body.live-match #exportSave,
+body.live-match #importMapRecipe,
+body.live-match #testScenariosMenu,
+body.live-match #labSection,
+body.live-match #resultExport,
+body.live-match #endgameExport{display:none}
