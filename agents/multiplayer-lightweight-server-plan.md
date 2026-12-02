@@ -14,6 +14,7 @@ Decisions recorded 1 Dec 2026:
 | Retention | Snapshots stay. The first version does not delete a match by age. |
 | Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
+| Where it runs | The first public host is in the United States, in Ashburn, Virginia. |
 
 ## What the players do
 
@@ -509,15 +510,15 @@ A saved campaign at round 376 is about 400KB (`tests/fixtures/islands-rim-round-
 
 Buy 2 GB of RAM at the minimum and 4 GB for the first public host. Buy 2 shared vCPUs. Ten gigabytes of disk holds `dist/`, Node, and the snapshot cap with room to copy the directory for a backup. The disk has to survive a reboot and a deploy. The machine stays running. A host that sleeps drops the event streams and can cut off a computer turn.
 
-Put the machine in US East. The players for this project are expected there, and every command is a round trip. An EU machine is the right region when both players are in Europe.
+The first public host is in the United States. Use Ashburn, Virginia. That is the short round trip from Indiana, and every command waits on that round trip. Hillsboro, Oregon is the later choice when the players are on the west coast.
 
 ### Recommendation
 
-Use one Hetzner Cloud shared-vCPU machine in the current 2 vCPU, 4 GB, 40 GB class. On the 10 November 2026 Germany price list that class was CX23 at €5.49 per month before tax, and it was already marked limited. Order whichever 2 vCPU / 4 GB shared plan is actually offered, in Ashburn if it is listed, otherwise Falkenstein or Helsinki. Ubuntu LTS, Caddy, and systemd run on that machine. This is the host to use for the first public game.
+For now, run it on Fly.io in Ashburn (`iad`). One machine, `shared-cpu-1x`, 2 GB RAM, always started, plus a 1 GB volume mounted at the snapshot directory. Fly's Ashburn price list in December 2026 puts `shared-cpu-1x` with 1 GB at $6.70 per month and extra RAM at $6 per GB, so 2 GB is about $13 per month before the volume. Set the app to stay started. Fly terminates TLS. A deploy restarts the machine. Open tabs reconnect and call `fetchView`. The volume stays, so the snapshots survive that restart. Raise the same machine to 4 GB, about $25 per month, when resident matches start to fill the 2 GB.
 
-Use Fly.io when the platform should own TLS and deploys. One machine, `shared-cpu-1x`, 2 GB RAM, always started, plus a 1 GB volume mounted at the snapshot directory. Fly's Ashburn price list in December 2026 puts `shared-cpu-1x` with 1 GB at $6.70 per month and extra RAM at $6 per GB, so 2 GB is about $13 per month before the volume. Set the app to stay started. Fly attaches a volume to one machine, which matches this process. A deploy restarts that machine. Open tabs reconnect and call `fetchView`. Snapshots are already on the volume.
+A plain virtual machine in Ashburn is the other United States option, for systemd and Caddy as written below. Hetzner's low-priced 4 GB CX plans are sold in Germany and Finland, and Hetzner's location table does not offer that shared Intel line in Ashburn or Hillsboro. The Ashburn shared plan that has 4 GB is CPX21: 3 shared AMD vCPUs, 4 GB, 80 GB. A late-October 2026 US list put it at €32.49 per month before tax. CPX11 in Ashburn has 2 GB, which is the floor. The layout below is for that virtual machine.
 
-A DigitalOcean, Linode, or Vultr basic virtual machine of the same size is the same design when an account already exists there. The free tiers of Render, Railway, and Fly stop the process when it is idle. Those tiers do not fit this process.
+A DigitalOcean, Linode, or Vultr machine of the same size in the New York or Ashburn region is the same design when an account already exists there. The free tiers of Render, Railway, and Fly stop the process when it is idle. Those tiers do not fit this process.
 
 GitHub Pages, a request-scoped function, and a Workers isolate do not fit it either. Pages has no process. A function platform freezes memory between requests and limits how long one computer turn may run. A Workers isolate has no durable directory of snapshot files. Durable Objects would be a different design.
 
@@ -547,7 +548,9 @@ Caddy proxies `play.example` to `127.0.0.1:4173`. The event-stream path disables
 
 ### Deploy and update
 
-Install Node 24, the version in `package.json` `engines`. Clone the repository to `/opt/empirata`. Run `npm ci` and `npm run build`. Create the snapshot directory. Install the env file, the systemd unit, and the Caddy site. Start both services. From another network, `GET https://play.example/match/health` returns `{ ok: true }`.
+On Fly, create the app in Ashburn with one always-started machine and a volume mounted on the snapshot path. Set the environment from `match.env`, with `HOST=0.0.0.0` because Fly's proxy connects to the machine's port. Leave `MATCH_DEV` unset. `fly deploy` builds and restarts that machine. The volume keeps the snapshots.
+
+On the Ashburn virtual machine, install Node 24, the version in `package.json` `engines`. Clone the repository to `/opt/empirata`. Run `npm ci` and `npm run build`. Create the snapshot directory. Install the env file, the systemd unit, and the Caddy site. Start both services. From another network, `GET https://play.example/match/health` returns `{ ok: true }`.
 
 An update is:
 
