@@ -52,10 +52,11 @@ A developer should be able to find multiplayer by name. It lives in one folder, 
 |---|---|
 | `src/multiplayer/multiplayer-match-protocol.ts` | The command names, the envelope, and the view response shape. No rules and no browser calls. The session and the client both import it, so the page cannot apply a move by importing the session. |
 | `src/multiplayer/multiplayer-match-session.ts` | Create, apply, and view. Calls the existing engine functions. No sockets. |
-| `src/multiplayer/multiplayer-match-client.ts` | The seat token, the view fetch, the event stream, and posting commands. |
+| `src/multiplayer/multiplayer-match-client.ts` | The seat token, the view fetch, the event stream, and posting commands. No page elements. |
+| `src/multiplayer/multiplayer-match-page.ts` | The piece `main.ts` imports. It starts a match from the Game menu, hides Undo, fills the turn-status slot, and turns a map click into a command. |
 | `scripts/multiplayer-match-server.mjs` | HTTP, snapshots, the event streams, and the mail request. |
 
-Mail and snapshots stay inside the server script. A separate file for either one waits until that script is doing more than one of those jobs. `src/ui/main.ts`, `public/index.html`, and `public/styles.css` grow a branch, a reserved menu row, and a visibility rule. They do not gain match logic.
+Mail and snapshots stay inside the server script. A separate file for either one waits until that script is doing more than one of those jobs. `src/ui/main.ts` imports `attachLiveMatch` from `multiplayer-match-page.ts` and calls it once at startup. If that returns nothing, the solo page runs exactly as it does now. If it returns a handle, `dispatch` and `refresh` call that handle and do not contain match rules. `public/index.html` and `public/styles.css` gain the reserved rows and the visibility rule.
 
 ## Seats and mail
 
@@ -89,7 +90,7 @@ After each accepted command the process sends a seat a new view when that seat's
 
 ## UI seam
 
-The rules lab in `src/ui/main.ts` keeps its local `let game`. Match mode starts when a seat token is present. The page paints `getPlayerView` data and `dispatch` posts a command.
+The rules lab in `src/ui/main.ts` keeps its local `let game`. Match behavior is not written there. `attachLiveMatch` owns the token, the posted commands, the turn-status text, and the class that hides Undo.
 
 The Game menu keeps its current campaign rows. Add one opponent row, human or computer, that is always reserved so the other rows do not move. Grade stays the existing Classic DOS grade control. An optional email field sits in that same menu, in a reserved row.
 
@@ -132,7 +133,7 @@ Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a b
 
 ### Phase 3 — the page talks to the process
 
-Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
+Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fetch, the event stream, and posting commands. Create `src/multiplayer/multiplayer-match-page.ts`, which imports that client and exports `attachLiveMatch`. `src/ui/main.ts` calls `attachLiveMatch` once. A returned handle replaces local engine calls for that page load. No match rules are written in `main.ts`.
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
