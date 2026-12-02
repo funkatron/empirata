@@ -546,6 +546,42 @@ MATCH_MAIL_URL=https://mail.example/empirata-turn
 
 Caddy proxies `play.example` to `127.0.0.1:4173`. The event-stream path disables response buffering (`flush_interval -1` in Caddy). The first deploy times one Classic DOS grade-2 turn on that host and sets the proxy's read timeout above it. Start that timeout at 120 seconds until the measurement replaces it.
 
+Caddy is a web server in the same role as Nginx or Apache. For this host it only reverse-proxies. It does not run PHP, and it does not serve the game files itself. Node serves `dist/` and `/match/*`. On Fly, Fly's own proxy does this job and Caddy is not installed.
+
+A Caddy site is the whole configuration. Naming the hostname is what asks Let's Encrypt for the certificate and renews it:
+
+```
+play.example {
+  reverse_proxy 127.0.0.1:4173 {
+    flush_interval -1
+    transport http {
+      read_timeout 120s
+    }
+  }
+}
+```
+
+`reverse_proxy` is Nginx `proxy_pass` and Apache `ProxyPass`. `flush_interval -1` is Nginx `proxy_buffering off`. The event stream has to leave the proxy as each event is written. A buffered response would hold "Red is moving" until the buffer filled. The read timeout is `proxy_read_timeout` in Nginx. It has to stay open for a computer turn.
+
+The same site in Nginx, with the certificate lines filled in by certbot:
+
+```
+server {
+  listen 443 ssl;
+  server_name play.example;
+  location / {
+    proxy_pass http://127.0.0.1:4173;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 120s;
+  }
+}
+```
+
+Apache can sit in the same place with `mod_proxy`, `ProxyPass / http://127.0.0.1:4173/`, and `flushpackets=on` so the event stream is not held. Caddy is the one written down here because the certificate is part of the site block. Use Nginx or Apache instead when that is the proxy already on the machine. The Node process and the environment file stay the same.
+
 ### Deploy and update
 
 On Fly, create the app in Ashburn with one always-started machine and a volume mounted on the snapshot path. Set the environment from `match.env`, with `HOST=0.0.0.0` because Fly's proxy connects to the machine's port. Leave `MATCH_DEV` unset. `fly deploy` builds and restarts that machine. The volume keeps the snapshots.
