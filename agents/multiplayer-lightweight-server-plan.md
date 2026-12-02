@@ -105,6 +105,212 @@ A player does not download the match. Opening the same address returns them to t
 
 Zoom, pan, Next unit, orders, and the reports of your own events stay. The computer-versus-computer spectator card stays unused, because a live match never sets that scenario. The local autosave is not loaded over a match. Rejoin is `GET /match/view` with the stored token. The message line drops the "U undo" hint while a match is showing.
 
+## Code sketch
+
+Signatures only. No function bodies. The protocol file uses `import type` from the engine, so opening it does not pull the rules into the page. The session is the only file that calls `makeCampaignMap`, `getPlayerView`, `playAiOpponent`, `endTurn`, `respondClassicResign`, and the other command functions. The client never imports the session.
+
+`respondResign` in a command is the envelope name. The session calls `respondClassicResign(game, accept)`.
+
+### `src/multiplayer/multiplayer-match-protocol.ts`
+
+```ts
+import type { CampaignLayout, CityDensity, MapAlgorithm } from '../engine/mapgen.js';
+import type { DosComputerGrade } from '../engine/ai/classic-grades.js';
+import type { Coord, FactionId, PlayerView, UnitOrder, UnitType } from '../engine/types.js';
+
+export type CreateMatchRequest = {
+  layout: CampaignLayout;
+  algorithm: MapAlgorithm;
+  density: CityDensity;
+  seed: number;
+  opponent: 'human' | 'computer';
+  grade: DosComputerGrade;
+  email: string | null;
+};
+
+export type MatchCommand =
+  | { op: 'moveUnit'; unitId: string; to: Coord; protectedCargo: string[] }
+  | { op: 'stayUnit'; unitId: string }
+  | { op: 'setOrder'; unitId: string; order: UnitOrder }
+  | { op: 'selectProduction'; cityId: string; kind: UnitType }
+  | { op: 'loadShip'; shipId: string }
+  | { op: 'unloadShip'; shipId: string }
+  | { op: 'embarkArmy'; armyId: string; transportId: string }
+  | { op: 'disembarkArmy'; armyId: string; to: Coord }
+  | { op: 'boardFighter'; fighterId: string; carrierId: string }
+  | { op: 'launchFighter'; fighterId: string; to: Coord }
+  | { op: 'respondResign'; accept: boolean }
+  | { op: 'endTurn' };
+
+export type CommandEnvelope = {
+  commandId: string;
+  revision: number;
+  command: MatchCommand;
+};
+
+export type SeatView = {
+  revision: number;
+  you: FactionId;
+  yourTurn: boolean;
+  opponent: 'human' | 'computer';
+  resignOffer: boolean;
+  view: PlayerView;
+};
+
+export type MatchCreated = {
+  matchId: string;
+  token: string;
+  you: SeatView;
+  joinPath: string | null;
+};
+
+export type RejectReason = 'forbidden' | 'stale' | 'conflict' | 'rejected';
+
+export type TurnNotice = {
+  email: string;
+  round: number;
+  faction: FactionId;
+};
+
+export type MatchEvent =
+  | { type: 'view'; seat: SeatView }
+  | { type: 'activity'; who: 'opponent' | 'computer' };
+```
+
+`joinPath` is present only for a human second seat. It is a path whose hash is `#seat=` plus Red's token. The token is not also returned as its own field.
+
+### `src/multiplayer/multiplayer-match-session.ts`
+
+```ts
+import type { Game } from '../engine/types.js';
+import type {
+  CommandEnvelope, CreateMatchRequest, MatchCreated, RejectReason, SeatView, TurnNotice,
+} from './multiplayer-match-protocol.js';
+
+export type SeatRecord = { token: string; email: string | null };
+
+export type AcceptedCommand = {
+  commandId: string;
+  body: string;
+  seat: SeatView;
+  notice: TurnNotice | null;
+  changed: Array<'blue' | 'red'>;
+  activity: 'opponent' | 'computer' | null;
+};
+
+export type StoredMatch = {
+  revision: number;
+  game: Game;
+  blue: SeatRecord;
+  red: SeatRecord | null;
+  accepted: AcceptedCommand[];
+};
+
+export type MatchSession = {
+  id: string;
+  revision: number;
+  game: Game;
+  blue: SeatRecord;
+  red: SeatRecord | null;
+  accepted: Map<string, AcceptedCommand>;
+};
+
+export type ApplyResult =
+  | { ok: true; seat: SeatView; notice: TurnNotice | null; changed: Array<'blue' | 'red'>; activity: 'opponent' | 'computer' | null }
+  | { ok: false; reason: RejectReason };
+
+export function createSession(id: string, request: CreateMatchRequest, tokens: { blue: string; red: string | null }): { session: MatchSession; created: MatchCreated };
+export function sessionFromStored(id: string, stored: StoredMatch): MatchSession;
+export function storedFromSession(session: MatchSession): StoredMatch;
+export function viewSession(session: MatchSession, token: string): SeatView | null;
+export function rememberEmail(session: MatchSession, token: string, email: string | null): SeatView | null;
+export function applyCommand(session: MatchSession, token: string, envelope: CommandEnvelope): ApplyResult;
+```
+
+`createSession` does not read the disk and does not know the snapshot cap. `applyCommand` rejects `undo` if one is ever added to the union. A repeated `commandId` with the same body returns the stored seat view and does not change `revision`.
+
+### `src/multiplayer/multiplayer-match-client.ts`
+
+```ts
+import type {
+  CommandEnvelope, CreateMatchRequest, MatchCreated, MatchEvent, SeatView,
+} from './multiplayer-match-protocol.js';
+
+export function readSeatToken(): string | null;
+export function storeSeatToken(token: string): void;
+export function clearSeatToken(): void;
+export function createMatch(request: CreateMatchRequest): Promise<MatchCreated>;
+export function rememberEmail(token: string, email: string | null): Promise<SeatView>;
+export function fetchView(token: string): Promise<SeatView>;
+export function postCommand(token: string, envelope: CommandEnvelope): Promise<SeatView>;
+export function openEvents(token: string, onEvent: (event: MatchEvent) => void): () => void;
+```
+
+The token leaves the page as an `Authorization` bearer value. It is never placed in a query string. `readSeatToken` checks the hash first, stores it, and removes the hash.
+
+### `src/multiplayer/multiplayer-match-page.ts`
+
+```ts
+import type { PlayerView } from '../engine/types.js';
+import type { MatchCommand } from './multiplayer-match-protocol.js';
+
+export type LiveStatus = {
+  view: PlayerView;
+  yourTurn: boolean;
+  resignOffer: boolean;
+  statusText: string | null;
+};
+
+export type LiveMatch = {
+  command(command: MatchCommand): void;
+  status(): LiveStatus;
+};
+
+export function attachLiveMatch(): LiveMatch | null;
+```
+
+`attachLiveMatch` returns null when the page has no seat token and the player has not started a match. `statusText` is null on your own turn, so the reserved top-bar slot stays empty and hidden. While you wait it is "Waiting for Blue" or "Waiting for Red". An activity event replaces it with "Blue is moving", "Red is moving", or "Computer is moving".
+
+`src/ui/main.ts` gains this and nothing else from the folder:
+
+```ts
+import { attachLiveMatch } from '../multiplayer/multiplayer-match-page.js';
+
+const liveMatch = attachLiveMatch();
+```
+
+When `liveMatch` is set, `dispatch` and `refresh` ask it for the command and the status. They do not call `advanceLabRound`, `undo`, `importSave`, or `exportSave`.
+
+The Game menu gains two reserved controls, `#campaignOpponent` and `#campaignEmail`. The top bar gains `#turnStatus` in a fixed slot beside the round. A match sets `body.live-match`. These selectors hide with `visibility` and `pointer-events: none`:
+
+```css
+body.live-match #undoButton,
+body.live-match:not(.your-turn) #nextRound,
+body.live-match.your-turn #turnStatus {
+  visibility: hidden;
+  pointer-events: none;
+}
+```
+
+Inside the Game dialog, Import JSON, Export JSON, Import map recipe, and the Lab list use `display: none` while `body.live-match` is set. That dialog is not part of the map toolbar.
+
+### `scripts/multiplayer-match-server.mjs`
+
+```js
+function loadSnapshots(directory)
+function writeSnapshot(session)
+function sessionCount()
+function createMatch(body)
+function joinMatch(token, email)
+function readView(token)
+function postCommand(token, envelope)
+function openEvents(token, send)
+function mailTurn(notice)
+function listen()
+```
+
+`sessionCount` is compared with a named cap of a few hundred before `createMatch` calls `createSession`. `listen` reads `MATCH_DEV`. When that variable is `1`, it binds to localhost and prints both seat links. `mailTurn` fetches `MATCH_MAIL_URL` when a notice is due and that variable is set. There is no function that deletes a snapshot because of its age.
+
 ## Build order
 
 Each phase is its own branch. The solo game keeps working after every phase.
