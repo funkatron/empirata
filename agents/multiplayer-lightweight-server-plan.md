@@ -1,70 +1,84 @@
 # Lightweight live-match server — implementation plan
 
-Live play for two browsers. A small Empirata process holds the match. Both players open a link. They can be in different houses. No tunnel app, and neither player runs the match on their own computer.
+Live play for two browsers. A small Empirata process holds the match. Both players open a link from anywhere. The second seat is another person or the existing Classic DOS computer. When it becomes a person's turn, the process can email them.
 
-This slims the hosted design from PR 279 down to one process and live turns. Play-by-mail can wait on the same process later, because a turn can simply sit there. It is not part of this build.
+Decisions recorded 1 Dec 2026:
 
-## What the two players do
+| Choice | Decision |
+|---|---|
+| Seats | The creator is a human and goes first. The second seat is a human or the Classic DOS computer, grade 1 or 2. |
+| World | The creator picks the same campaign fields the Game menu already has: layout, algorithm, density, and seed. |
+| Who may start a match | Anyone who can open the site. Seat links stay unguessable. |
+| Undo | The last click can be undone only when it revealed nothing and drew no random number. |
+| Mail | The first public version sends one "it is your turn" letter. |
 
-Blue opens Empirata and starts a live match. The page shows Blue's city, Blue's units, and fog, and it waits for Red. Blue sends Red a link.
+## What the players do
 
-Red opens that link in a browser on any network. Red sees Red's city, Red's units, and fog. Blue's page leaves the waiting state. It is Blue's turn.
+Blue opens Empirata, sets the campaign the way a solo game already starts, and chooses the second seat.
 
-Blue moves, sets production, and gives orders. Red can look around Red's map. Red cannot move until Blue clicks End Turn. A Blue unit that enters Red's sight shows up on Red's map then. After End Turn, Red's controls unlock. They alternate.
+If that seat is a person, Blue sends Red a link and, if they want a letter, types an email. Red opens the link, sees Red's city and units and fog, and can leave an email too. It is Blue's turn. They alternate. A unit that enters the other player's sight appears on that map then. End Turn hands the seat over. If the next person has an email, one letter goes out with their link.
 
-Either player can close the laptop and reopen the same link. The match is still there, on the same turn, with the moves already accepted.
+If that seat is the computer, there is no Red link. Blue plays. End Turn makes the process run `playAiOpponent` for that seat, then the turn comes back to Blue. A letter goes to Blue when that computer turn is finished and Blue left an email.
+
+Either person can close the laptop and reopen the same link. The match is still on the same turn. The letter is how they hear about a turn while they are away.
 
 ## Why a small server is the easy version
 
-A browser cannot accept a connection from the other player. Without a process in between, one player has to run the match at home and the other has to reach that home network, usually with a tunnel. A process that is already on the public internet removes that setup. Both people only use a browser.
-
-That process also holds the only full `Game`. Each browser receives `getPlayerView` for its own faction. Neither page is given `tiles`, `rng`, or the other faction's knowledge.
+A browser cannot accept a connection from the other player. A process on the public internet holds the only full `Game`. Each browser receives `getPlayerView` for its own faction. Neither page is given `tiles`, `rng`, or the other faction's knowledge. The computer seat runs inside that process, so a player's browser cannot supply the computer's moves.
 
 ## How small it stays
 
-One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It serves the existing `dist/` page and the match calls. The rules lab on GitHub Pages stays as it is. Multiplayer is this process, not a second application stack.
+One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It serves the existing `dist/` page and the match calls. The rules lab on GitHub Pages stays as it is.
 
-Bounds for the first build:
-
-- Games live in memory. Each accepted command also writes a snapshot file for that game, so a restart continues the match.
-- No database, no accounts, no matchmaking, no new npm dependency.
-- Seat tokens are random. They travel in the link hash (`#seat=`), which is not sent on the HTTP request line. The page stores the token in `sessionStorage`.
+- Games live in memory. Each accepted command overwrites that game's one snapshot file.
+- No database, no accounts, and no matchmaking. Mail uses `fetch` to an HTTPS endpoint named by `MATCH_MAIL_URL`. No mail package. When the variable is unset, turns still pass and no letter is sent.
+- Seat tokens are random and travel in the link hash (`#seat=`). The page stores the token in `sessionStorage`.
 - Commands are `POST` requests. Updated views go out as server-sent events.
-- Many matches run in the same process. Each match is its own session, revision, token pair, and snapshot file. One pair cannot read or change another pair's game.
-- A saved campaign at round 376 with 64 units and 64 cities is about 400KB (`tests/fixtures/islands-rim-round-376.json`). At that size, a hundred live matches are on the order of a few hundred megabytes. Each player spends most of a turn looking at the map, so the process is idle between clicks.
-- Open browser connections follow the players, two per match. A few hundred idle event streams are ordinary for one Node process.
-- The first public host should treat "dozens of matches" as the expected load. Past a few hundred live matches, drop idle games from memory and read the snapshot when someone returns. That step is not required for the first build, and it does not need a database.
+- Many matches share the process. Each match has its own session, tokens, and snapshot. One match cannot read or change another.
+- A saved campaign at round 376 with 64 units and 64 cities is about 400KB (`tests/fixtures/islands-rim-round-376.json`). Dozens of live matches are the expected public load.
+- Anyone can create a match, so an unused match is deleted 30 days after its last command. A match that is still being played is kept. Creation fails when stored snapshots would pass a few hundred.
 
-`npm start` keeps serving the local single-player page. The match command is separate.
+`npm start` keeps serving the local single-player page. The match command is `npm run match`.
 
-## Seats and turns
+## Seats, undo, and mail
 
-Creating a match makes two tokens, Blue and Red. Blue's page keeps Blue's token. The link Blue sends carries Red's token. Opening the bare site does not grant a seat.
+Creating a match records the campaign options and `opponent: 'human' | 'computer'`. A human opponent gets a Red token. A computer opponent does not. The computer uses the creator's Classic DOS grade, stored on the game as `aiPolicy`, the same object `readCampaignAiPolicy` already builds.
 
-The process applies a command only when that token's faction is the active seat, and only when the command names the revision the browser last saw. A stale revision is rejected and the stored game does not change. The same `commandId` and body returns the stored result.
+The process applies a command only when that token's faction is the active human seat, and only when the command names the revision the browser last saw. A stale revision is rejected and the stored game does not change. The same `commandId` and body returns the stored result.
 
-Commands are the engine functions that already exist: `moveUnit`, `stayUnit`, `setOrder`, `selectProduction`, `loadShip`, `unloadShip`, `embarkArmy`, `disembarkArmy`, `boardFighter`, `launchFighter`, `respondResign`, `endTurn`. Nothing in the list replaces `tiles`, units, knowledge, or `rng`. The process runs a computer seat itself, with `playAiOpponent`, only if a later match includes one. The first slice is two humans.
+After a human `endTurn`, if the active seat is the computer, the process runs `playAiOpponent` for that faction and then `endTurn`, repeating until a human is active or the match is over. That loop is not a client command.
 
-`respondResign` is the one command a seat may send while it is not active, and only when `classicResignPending` names that seat.
+`undo` reverts the last accepted command when all of these are true: it belongs to the requesting seat, no later command exists, `rng.draws` did not change, that seat's chart did not gain terrain, sightings, or city intel, and the other seat's view did not change. `endTurn` is never undoable. One step only. The lab's 30-deep undo stack stays in the solo game.
 
-After each accepted command the process sends a seat a new view when that seat's chart changed. It also tells a connected seat when the other player is in a live turn. It does not send a tick for a move that changed nothing on that seat's chart.
+A human seat may store an email address given at create or join. When the turn passes to that human, the process sends one notice if `MATCH_MAIL_URL` is set. The letter's link carries the seat token in the hash. The process does not write the address or the token into its own log. A computer seat sends no letter of its own. The human is notified when the computer's turn has finished.
+
+`respondResign` is the one other command a seat may send while it is not active, and only when `classicResignPending` names that seat.
+
+Commands are the existing engine functions plus `undo`: `moveUnit`, `stayUnit`, `setOrder`, `selectProduction`, `loadShip`, `unloadShip`, `embarkArmy`, `disembarkArmy`, `boardFighter`, `launchFighter`, `respondResign`, `endTurn`, `undo`. Nothing in the list replaces `tiles`, units, knowledge, or `rng`.
+
+After each accepted command the process sends a seat a new view when that seat's chart changed. It tells a connected seat when the other player, or the computer, is in a turn. It does not send a tick for a move that changed nothing on that seat's chart.
 
 ## Calls
 
 | Call | Purpose |
 |---|---|
-| `POST /match` | Create a match from the same campaign options the Game menu already collects. Response includes the Blue token once. |
-| `GET /match/view` | This seat's `PlayerView`, the revision, and whether this seat may act. `Authorization: Bearer <token>`. |
+| `POST /match` | Create a match. Body: layout, algorithm, density, seed, opponent, Classic DOS grade, and an optional email. Response includes the creator's token. A human opponent also returns the join link. |
+| `POST /match/join` | A human Red seat may store an email. The seat token is the bearer token. |
+| `GET /match/view` | This seat's `PlayerView`, the revision, whether this seat may act, and whether undo is available. |
 | `POST /match/commands` | One command envelope. Success returns the new view. Rejection leaves the match unchanged. |
-| `GET /match/events` | Server-sent events for that seat's view and for "the other player is moving." |
+| `GET /match/events` | Server-sent events for that seat's view and for "the other side is moving." |
+
+`POST /match` calls `makeCampaignMap` from `src/engine/scenario.ts` with the creator's fields. Mode is `user-vs-computer`. The second player is human or the policy already chosen. Computer-versus-computer is not a live match.
 
 ## UI seam
 
-The rules lab in `src/ui/main.ts` keeps its local `let game`. Match mode starts only when a seat token is present. The page then paints `getPlayerView` data, which the map already knows how to draw, and `dispatch` posts a command instead of calling the engine in the browser.
+The rules lab in `src/ui/main.ts` keeps its local `let game`. Match mode starts when a seat token is present. The page paints `getPlayerView` data and `dispatch` posts a command.
 
-Turn status stays in the existing top bar (`#round` and the faction readout). Add one fixed slot beside them for "Waiting for Red" or "Red is moving". Reserve the slot on Blue's own turn so the Game button, undo, and zoom controls do not move. Hide the quiet text with `visibility: hidden`, not `display: none`.
+The Game menu keeps its current campaign rows. Add one opponent row, human or computer, that is always reserved so the other rows do not move. Grade stays the existing Classic DOS grade control. An optional email field sits in that same menu, in a reserved row.
 
-Lab undo clones the whole `Game`. That snapshot must not be sent to a seat. The match slice leaves the undo button disabled in its current place.
+Turn status stays in the existing top bar. One fixed slot beside the round reads "Waiting for Red", "Red is moving", or "Computer is moving". On your own turn the slot stays reserved and the text is hidden with `visibility: hidden`, not `display: none`.
+
+The undo button stays in its toolbar slot. In a match it enables only when the view says the last click can be undone.
 
 Lab autosave stays local. Rejoin is `GET /match/view` with the stored token.
 
@@ -74,46 +88,50 @@ Each phase is its own branch. The solo game keeps working after every phase.
 
 ### Phase 1 — session, no sockets
 
-Create `src/engine/match-session.ts`. It holds a `Game`, a revision, and the seat records. `view(seat)` returns `getPlayerView`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view.
+Create `src/engine/match-session.ts`. It holds a `Game`, a revision, the seat records, and enough of the previous state to judge one undo. `view(seat)` returns `getPlayerView` plus `undoAvailable`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email.
 
-Tests in `tests/match-session.test.mjs`, same style as `tests/player-view-isolation.test.mjs`:
+Tests in `tests/match-session.test.mjs`:
 
 - Red's command on Blue's turn is rejected and the game is unchanged.
 - Blue cannot move a unit Red owns.
-- After Blue's `endTurn`, Red is active and Red's move is accepted.
+- After Blue's `endTurn` against a human Red, Red is active and Red's move is accepted.
+- Against a computer Red, Blue's `endTurn` runs the computer and returns the turn to Blue.
 - The same `commandId` and body replays. The same id and a different body conflicts.
 - A stale revision is rejected.
 - `JSON.stringify` of Red's view contains no `tiles`, no `rng`, and no enemy unit outside Red's sightings.
+- A move on already-known ground that draws no random number can be undone once. A second undo is rejected.
+- A move that charts a new cell, a combat roll, and `endTurn` cannot be undone.
 - `respondResign` is accepted only for the human named on a pending offer.
+- A turn that passes to a human with an email records one due notice. No notice is recorded for a computer seat.
 
 No HTTP and no `main.ts` edits in this phase.
 
 ### Phase 2 — the process
 
-Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session so many matches share the process. It writes one snapshot file per game after each accepted command. Add `npm run match`. Leave `scripts/server.mjs` alone.
+Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It deletes a snapshot 30 days after its last command. Add `npm run match`. Leave `scripts/server.mjs` alone.
 
-Tests in `tests/match-server.test.mjs` listen on an ephemeral port, act as both seats with `fetch`, and cover a bad token, a stale revision, a view that hides an undetected enemy, and a snapshot that reloads to the same revision. Shut the listener down in the test.
+When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. A test supplies a local stub and asserts one request when a human's turn starts, and no request when the variable is unset.
 
-On create, the process uses `makeCampaignMap` from `src/engine/scenario.ts`.
+Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a bad token, a stale revision, a view that hides an undetected enemy, a computer opponent's full handoff, one successful blind undo, and a snapshot that reloads to the same revision. Shut the listener down in the test.
 
 ### Phase 3 — both browsers
 
 Create `src/ui/match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
 
-The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. A command click while waiting reports that it is the other player's turn.
+The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button follows `undoAvailable`.
 
-Verify with two browser windows against one local process: Blue moves, Red's unseen map stays fogged, a contact appears for Red when a unit enters sight, End Turn unlocks Red, and reopening the link returns that seat to the same turn. Confirm the toolbar does not move when the status text changes.
+Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, a blind undo, a refused undo after a new chart cell, End Turn, and a refresh that returns to the same turn. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
 
-### Phase 4 — leave it running
+### Phase 4 — public host and mail
 
-Run that same process on a small public host so the links work from two houses. Still one process, still snapshot files, still no database. The solo rules lab on GitHub Pages is unchanged. Pick the host when phase 3 is already playable on localhost. The program does not change between "on this laptop" and "on a small host."
+Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confirm a letter arrives when a turn passes to a human who left an address, and that a match still plays when the address is blank. The solo rules lab on GitHub Pages is unchanged.
 
 ## Out of scope
 
 - Accounts, matchmaking, ratings, and a database.
-- Play-by-mail mail delivery. The process already keeps a turn until someone comes back.
+- A third human seat. Green stays unused in a live match.
 - A tunnel, and requiring either player to run the process at home.
-- Undo in the match, and handing the other player a rules-lab save.
+- The lab's deep undo stack, and handing the other player a rules-lab save.
 - WebRTC between the two tabs.
 - A version bump. This document does not ship a player-visible build.
 
@@ -121,4 +139,4 @@ Run that same process on a small public host so the links work from two houses. 
 
 1. Phase 1 branch: `match-session.ts` and its tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
-3. Put the process on a public host only after two browsers can play a full turn exchange locally.
+3. Put the process on a public host, with mail configured, only after two browsers can play locally.
