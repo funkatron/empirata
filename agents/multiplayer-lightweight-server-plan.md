@@ -14,7 +14,7 @@ Decisions recorded 1 Dec 2026:
 | Retention | Snapshots stay. The first version does not delete a match by age. |
 | Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
-| Where it runs | The existing Lightsail instance, when it is in a United States region and has at least 2 GB of RAM. |
+| Where it runs | The Lightsail instance named Saren, in Virginia (`us-east-1`), 2 GB RAM, 1 vCPU, 60 GB disk. The Ohio instance stays as it is. |
 
 ## What the players do
 
@@ -510,13 +510,17 @@ A saved campaign at round 376 is about 400KB (`tests/fixtures/islands-rim-round-
 
 Buy 2 GB of RAM at the minimum and 4 GB for the first public host. Buy 2 shared vCPUs. Ten gigabytes of disk holds `dist/`, Node, and the snapshot cap with room to copy the directory for a backup. The disk has to survive a reboot and a deploy. The machine stays running. A host that sleeps drops the event streams and can cut off a computer turn.
 
-The first public host is the Lightsail instance that already exists. Use it when its region is in the United States and its bundle has at least 2 GB of RAM. N. Virginia is the preferred region. Oregon is fine when that is where the instance already is.
+The first public host is the Lightsail instance named Saren. It is in Virginia, zone A (`us-east-1`), with 2 GB of RAM, 1 vCPU, and 60 GB of disk. That is the United States region and the memory floor from the console on 1 Dec 2026.
+
+The other instance, beachlawllc.com, is in Ohio with 512 MB of RAM. The match process does not go on that instance.
 
 ### Recommendation
 
-Run the match process on that Lightsail instance, beside whatever the instance already serves. Add a site for the match hostname. Leave the current sites in place. Take a Lightsail snapshot of the instance before the first install, so those sites can be restored.
+Run the match process on Saren, beside the sites already there. The instance tags include metalcurse, otacon.org, and chemlab.net, plus two more. Add a site for the match hostname. Leave those sites in place. Take a Lightsail snapshot of Saren before the first install, so they can be restored.
 
-The Lightsail Linux bundles with a public IPv4 address, from the current pricing page, are $5 for 0.5 GB, $7 for 1 GB, $12 for 2 GB, and $24 for 4 GB. The $12 bundle (2 GB, 2 vCPUs, 60 GB) is the smallest that fits. The $24 bundle (4 GB, 2 vCPUs, 80 GB) is the comfortable size. The $5 and $7 bundles are too small for the resident games. Lightsail can move an instance up to a larger bundle. Those general-purpose bundles are burstable: a computer turn spends burst credits and then the process is idle again. When a turn stays slow after the credits are gone, move up a bundle. A second process is still the wrong fix.
+Saren's one vCPU is shared with those sites. A computer turn runs on that same vCPU, so those sites pause with it for the length of the turn. The 2 GB is also shared with them. Before the first public matches, check free memory on Saren. When little is free, move Saren up to the 4 GB bundle. A second process is still the wrong fix.
+
+The Lightsail Linux bundles with a public IPv4 address, from the current pricing page, are $5 for 0.5 GB, $7 for 1 GB, $12 for 2 GB, and $24 for 4 GB. New 2 GB bundles have 2 vCPUs. Saren is the older shape: the same 2 GB and 60 GB disk, with 1 vCPU. The $24 bundle (4 GB, 2 vCPUs, 80 GB) is the comfortable move up from Saren. The $5 and $7 bundles are too small for the resident games. Lightsail can move an instance up to a larger bundle. Those general-purpose bundles are burstable: a computer turn spends burst credits and then the process is idle again. When a turn stays slow after the credits are gone, move up a bundle. A second process is still the wrong fix.
 
 Attach a static IP if the instance does not have one, so a stop and start keeps the address. In the Lightsail networking firewall, allow TCP 80 and 443. Leave 4173 closed. Node listens on `127.0.0.1` only. Point the match hostname's DNS record at that static IP.
 
