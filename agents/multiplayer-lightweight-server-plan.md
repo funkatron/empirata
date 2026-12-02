@@ -9,14 +9,14 @@ Decisions recorded 1 Dec 2026:
 | Seats | The creator is a human and goes first. The second seat is a human or the Classic DOS computer, grade 1 or 2. |
 | World | The creator picks the same campaign fields the Game menu already has: layout, algorithm, density, and seed. |
 | Who may start a match | Anyone who can open the site. Seat links stay unguessable. |
-| Undo | The last click can be undone only when it revealed nothing and drew no random number. The other player's map still updates during the turn. |
+| Undo | A live match has no undo. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
 
 ## What the players do
 
 Blue opens Empirata, sets the campaign the way a solo game already starts, and chooses the second seat.
 
-If that seat is a person, Blue sends Red a link and, if they want a letter, types an email. Red opens the link, sees Red's city and units and fog, and can leave an email too. It is Blue's turn. They alternate. A unit that enters the other player's sight appears on that map then. Holding the other map until End Turn was considered, and set aside: undo stays the single last click either way, so a contact is published when it happens. End Turn hands the seat over. If the next person has an email, one letter goes out with their link.
+If that seat is a person, Blue sends Red a link and, if they want a letter, types an email. Red opens the link, sees Red's city and units and fog, and can leave an email too. It is Blue's turn. They alternate. A unit that enters the other player's sight appears on that map then. A click in a live match stays clicked. End Turn hands the seat over. If the next person has an email, one letter goes out with their link.
 
 If that seat is the computer, there is no Red link. Blue plays. End Turn makes the process run `playAiOpponent` for that seat, then the turn comes back to Blue. A letter goes to Blue when that computer turn is finished and Blue left an email.
 
@@ -40,7 +40,7 @@ One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It s
 
 `npm start` keeps serving the local single-player page. The match command is `npm run match`.
 
-## Seats, undo, and mail
+## Seats and mail
 
 Creating a match records the campaign options and `opponent: 'human' | 'computer'`. A human opponent gets a Red token. A computer opponent does not. The computer uses the creator's Classic DOS grade, stored on the game as `aiPolicy`, the same object `readCampaignAiPolicy` already builds.
 
@@ -48,13 +48,13 @@ The process applies a command only when that token's faction is the active human
 
 After a human `endTurn`, if the active seat is the computer, the process runs `playAiOpponent` for that faction and then `endTurn`, repeating until a human is active or the match is over. That loop is not a client command.
 
-`undo` reverts the last accepted command when all of these are true: it belongs to the requesting seat, no later command exists, `rng.draws` did not change, that seat's chart did not gain terrain, sightings, or city intel, and the other seat's view did not change. `endTurn` is never undoable. One step only. The lab's 30-deep undo stack stays in the solo game.
+A live match does not accept `undo`. The server keeps no undo stack. The solo lab's undo stack stays local and is never sent to a seat.
 
 A human seat may store an email address given at create or join. When the turn passes to that human, the process sends one notice if `MATCH_MAIL_URL` is set. The letter's link carries the seat token in the hash. The process does not write the address or the token into its own log. A computer seat sends no letter of its own. The human is notified when the computer's turn has finished.
 
 `respondResign` is the one other command a seat may send while it is not active, and only when `classicResignPending` names that seat.
 
-Commands are the existing engine functions plus `undo`: `moveUnit`, `stayUnit`, `setOrder`, `selectProduction`, `loadShip`, `unloadShip`, `embarkArmy`, `disembarkArmy`, `boardFighter`, `launchFighter`, `respondResign`, `endTurn`, `undo`. Nothing in the list replaces `tiles`, units, knowledge, or `rng`.
+Commands are the existing engine functions: `moveUnit`, `stayUnit`, `setOrder`, `selectProduction`, `loadShip`, `unloadShip`, `embarkArmy`, `disembarkArmy`, `boardFighter`, `launchFighter`, `respondResign`, `endTurn`. Nothing in the list replaces `tiles`, units, knowledge, or `rng`. An `undo` command is rejected.
 
 After each accepted command the process sends a seat a new view when that seat's chart changed. It tells a connected seat when the other player, or the computer, is in a turn. It does not send a tick for a move that changed nothing on that seat's chart.
 
@@ -64,7 +64,7 @@ After each accepted command the process sends a seat a new view when that seat's
 |---|---|
 | `POST /match` | Create a match. Body: layout, algorithm, density, seed, opponent, Classic DOS grade, and an optional email. Response includes the creator's token. A human opponent also returns the join link. |
 | `POST /match/join` | A human Red seat may store an email. The seat token is the bearer token. |
-| `GET /match/view` | This seat's `PlayerView`, the revision, whether this seat may act, and whether undo is available. |
+| `GET /match/view` | This seat's `PlayerView`, the revision, and whether this seat may act. |
 | `POST /match/commands` | One command envelope. Success returns the new view. Rejection leaves the match unchanged. |
 | `GET /match/events` | Server-sent events for that seat's view and for "the other side is moving." |
 
@@ -78,7 +78,7 @@ The Game menu keeps its current campaign rows. Add one opponent row, human or co
 
 Turn status stays in the existing top bar. One fixed slot beside the round reads "Waiting for Red", "Red is moving", or "Computer is moving". On your own turn the slot stays reserved and the text is hidden with `visibility: hidden`, not `display: none`.
 
-The undo button stays in its toolbar slot. In a match it enables only when the view says the last click can be undone.
+The undo button stays in its toolbar slot. In a match it stays disabled. The solo game still enables it.
 
 Lab autosave stays local. Rejoin is `GET /match/view` with the stored token.
 
@@ -88,7 +88,7 @@ Each phase is its own branch. The solo game keeps working after every phase.
 
 ### Phase 1 — session, no sockets
 
-Create `src/engine/match-session.ts`. It holds a `Game`, a revision, the seat records, and enough of the previous state to judge one undo. `view(seat)` returns `getPlayerView` plus `undoAvailable`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email.
+Create `src/engine/match-session.ts`. It holds a `Game`, a revision, and the seat records. `view(seat)` returns `getPlayerView`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email. An `undo` envelope is rejected and the game is unchanged.
 
 Tests in `tests/match-session.test.mjs`:
 
@@ -99,8 +99,7 @@ Tests in `tests/match-session.test.mjs`:
 - The same `commandId` and body replays. The same id and a different body conflicts.
 - A stale revision is rejected.
 - `JSON.stringify` of Red's view contains no `tiles`, no `rng`, and no enemy unit outside Red's sightings.
-- A move on already-known ground that draws no random number can be undone once. A second undo is rejected.
-- A move that charts a new cell, a combat roll, and `endTurn` cannot be undone.
+- An `undo` command is rejected and the game is unchanged.
 - `respondResign` is accepted only for the human named on a pending offer.
 - A turn that passes to a human with an email records one due notice. No notice is recorded for a computer seat.
 
@@ -112,15 +111,15 @@ Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist
 
 When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. A test supplies a local stub and asserts one request when a human's turn starts, and no request when the variable is unset.
 
-Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a bad token, a stale revision, a view that hides an undetected enemy, a computer opponent's full handoff, one successful blind undo, and a snapshot that reloads to the same revision. Shut the listener down in the test.
+Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a bad token, a stale revision, a view that hides an undetected enemy, a computer opponent's full handoff, a rejected `undo`, and a snapshot that reloads to the same revision. Shut the listener down in the test.
 
 ### Phase 3 — both browsers
 
 Create `src/ui/match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
 
-The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button follows `undoAvailable`.
+The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button stays disabled for the whole match.
 
-Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, a blind undo, a refused undo after a new chart cell, End Turn, and a refresh that returns to the same turn. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
+Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the undo control does not move and does not accept a click. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
 
 ### Phase 4 — public host and mail
 
@@ -131,7 +130,7 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 - Accounts, matchmaking, ratings, and a database.
 - A third human seat. Green stays unused in a live match.
 - A tunnel, and requiring either player to run the process at home.
-- The lab's deep undo stack, and handing the other player a rules-lab save.
+- Undo inside a live match, and handing the other player a rules-lab save. The solo undo stack stays in the lab.
 - WebRTC between the two tabs.
 - A version bump. This document does not ship a player-visible build.
 
