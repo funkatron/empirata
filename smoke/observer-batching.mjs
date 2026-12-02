@@ -9,7 +9,7 @@ function observer(count,finish=Infinity){
  const el=key=>{if(!nodes.has(key))nodes.set(key,{textContent:'',hidden:true,disabled:false});return nodes.get(key);};
  // One mocked phase per round keeps coordinator assertions stable while the UI
  // yields between real labRoundPhases in the browser.
- const c=vm.createContext({game:{scenario:'ai-vs-ai',round:1,nextEventId:0},observer:'blue',spectatorMode:'blue',
+ const c=vm.createContext({game:{scenario:'ai-vs-ai',round:1,nextEventId:0},liveMatch:null,observer:'blue',spectatorMode:'blue',
  gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),
