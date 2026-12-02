@@ -96,9 +96,13 @@ The Game menu keeps its current campaign rows. Add one opponent row, human or co
 
 Turn status stays in the existing top bar. One fixed slot beside the round reads "Waiting for Red", "Red is moving", or "Computer is moving". On your own turn the slot stays reserved and the text is hidden with `visibility: hidden`, not `display: none`.
 
-The undo button stays in its toolbar slot. In a match it is disabled and hidden with `visibility: hidden` and `pointer-events: none`, the same treatment `body.cvc .toolbar-actions` already uses in `public/styles.css`. It is not `display: none`, so the zoom controls do not move. The solo game still shows and enables it.
+The undo button stays in its toolbar slot. In a match it is disabled and hidden with `visibility: hidden` and `pointer-events: none`, the same treatment `body.cvc .toolbar-actions` already uses in `public/styles.css`. It is not `display: none`, so the zoom controls do not move. The solo game still shows and enables it. The U key does nothing in a match.
 
-Lab autosave stays local. Rejoin is `GET /match/view` with the stored token.
+`#nextRound` stays in the header. On your turn its label reads End turn and it sends `endTurn`. On the other side's turn it is hidden with `visibility`, still occupying that corner. It never calls `advanceLabRound`. The N key does not advance a local opponent.
+
+Inside the Game menu dialog, these are not shown during a match, because each one either loads a local game or would download the full hidden map: Import JSON, Export JSON, Import map recipe, and the Lab list (Close Quarters, the test maps, computer-versus-computer, and the study seeds). The same hide applies to Export final game on the result dialogs. Copy map seed can stay. It repeats the campaign choices the creator already made, and it does not include units or fog. Start campaign still creates a new match. It does not swap in a local lab game.
+
+Zoom, pan, Next unit, orders, and the reports of your own events stay. The computer-versus-computer spectator card stays unused, because a live match never sets that scenario. The local autosave is not loaded over a match. Rejoin is `GET /match/view` with the stored token. The message line drops the "U undo" hint while a match is showing.
 
 ## Build order
 
@@ -137,7 +141,7 @@ Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fet
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
-People play from two computers. The developer check sets `MATCH_DEV=1`, which prints both seat links and accepts them on localhost. That is the only way one machine is asked to open both seats. The check covers a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes. With `MATCH_DEV` unset, confirm the process does not print the second seat link. The real two-computer game is phase 4.
+People play from two computers. The developer check sets `MATCH_DEV=1`, which prints both seat links and accepts them on localhost. That is the only way one machine is asked to open both seats. The check covers a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks, End turn occupies the Next round slot, Import JSON and Export JSON are absent, and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes. With `MATCH_DEV` unset, confirm the process does not print the second seat link. The real two-computer game is phase 4.
 
 ### Phase 4 — public host and mail
 
