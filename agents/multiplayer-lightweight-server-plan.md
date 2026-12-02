@@ -153,6 +153,6 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 
 ## Act
 
-1. Phase 1 branch: `match-session.ts` and its tests only.
+1. Phase 1 branch: `src/multiplayer/multiplayer-match-protocol.ts`, `src/multiplayer/multiplayer-match-session.ts`, and the session tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
 3. Put the process on a public host, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
