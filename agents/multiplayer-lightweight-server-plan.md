@@ -564,6 +564,14 @@ Leave passwords, AWS access keys, and any private key or `.pem` file out of the 
 
 When those records answer from here, the machine gets Node 24, Nginx with buffering off, and a certificate for `empirata.com` and `www.empirata.com`. The match program is a later phase. This pass prepares the host for it. `MATCH_DEV` stays unset.
 
+### Where the agent runs
+
+Setup is remote. This agent signs in with the `empirata-match` key, does the install, and disconnects. The match process is systemd. It keeps running with no agent present.
+
+A Cursor worker on the instance (`agent worker start`, My Machines) would run later tool calls on that same box. Cursor's own guidance treats that worker as a devbox: a long-lived outbound session whose shell and file edits happen on the machine. This host's 2 GB belongs to the match process. A worker left running would share that memory, and a session pointed at the machine could rewrite snapshots and restart the service. Leave the Cursor CLI uninstalled.
+
+Later deploys use the same key, when asked: `git pull`, `npm ci`, `npm run build`, and a restart of `empirata-match`. A worker is a maintenance window on some other machine, started for that window and stopped afterward.
+
 ### Recommendation
 
 Saren, described below, is the instance that already exists. Use the proposed Empirata instance when it has been created. Until then, Saren can hold the process beside the sites already there. The instance tags include metalcurse, otacon.org, and chemlab.net, plus two more. Add a site for the match hostname. Leave those sites in place. Take a Lightsail snapshot of Saren before the first install, so they can be restored.
