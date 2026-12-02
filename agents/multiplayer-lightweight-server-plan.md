@@ -518,11 +518,13 @@ The other instance, beachlawllc.com, is in Ohio with 512 MB of RAM. The match pr
 
 Run the match process on Saren, beside the sites already there. The instance tags include metalcurse, otacon.org, and chemlab.net, plus two more. Add a site for the match hostname. Leave those sites in place. Take a Lightsail snapshot of Saren before the first install, so they can be restored.
 
-Saren's one vCPU is shared with those sites. A computer turn runs on that same vCPU, so those sites pause with it for the length of the turn. The 2 GB is also shared with them. Before the first public matches, check free memory on Saren. When little is free, move Saren up to the 4 GB bundle. A second process is still the wrong fix.
+Saren is Ubuntu, general purpose, dual-stack, and a static IPv4 address is already attached. The CPU metrics for 18 November through 1 December 2026, in Eastern time, show the sustainable line at 20 percent. The hourly average sits near 10 percent, inside that line. Burst capacity stays at 100 percent except for two Friday spikes, 20 November and 27 November, each about an hour near full CPU, which took the burst balance down to about 82 percent and let it refill the same day. CPU is not the reason to leave this bundle. A computer turn is another short spike of that kind, and the existing Friday jobs already do one. A computer turn during one of those hours shares the single vCPU with that job and with the sites already on the box.
+
+The 2 GB is also shared with those sites. The CPU graphs do not show memory. Before the first public matches, check free memory on Saren. When little is free, move Saren up to the 4 GB bundle. A second process is still the wrong fix.
 
 The Lightsail Linux bundles with a public IPv4 address, from the current pricing page, are $5 for 0.5 GB, $7 for 1 GB, $12 for 2 GB, and $24 for 4 GB. New 2 GB bundles have 2 vCPUs. Saren is the older shape: the same 2 GB and 60 GB disk, with 1 vCPU. The $24 bundle (4 GB, 2 vCPUs, 80 GB) is the comfortable move up from Saren. The $5 and $7 bundles are too small for the resident games. Lightsail can move an instance up to a larger bundle. Those general-purpose bundles are burstable: a computer turn spends burst credits and then the process is idle again. When a turn stays slow after the credits are gone, move up a bundle. A second process is still the wrong fix.
 
-Attach a static IP if the instance does not have one, so a stop and start keeps the address. In the Lightsail networking firewall, allow TCP 80 and 443. Leave 4173 closed. Node listens on `127.0.0.1` only. Point the match hostname's DNS record at that static IP.
+Saren already has its static IP, so a stop and start keeps the address. In the Lightsail networking firewall, allow TCP 80 and 443. Leave 4173 closed. Node listens on `127.0.0.1` only. Point the match hostname's DNS record at the static IP already on the instance.
 
 Use the web server already installed on the instance. A new Nginx `server` block, or a new Apache virtual host, proxies the match hostname to `127.0.0.1:4173` with buffering off, as written below. Install Caddy only when the instance has no web server yet.
 
