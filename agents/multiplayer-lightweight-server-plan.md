@@ -44,6 +44,19 @@ One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It s
 
 The process cannot tell that two different browsers are one computer. A shared public address is also a whole house. A cookie is shared by two tabs of one browser and is not shared by Chrome and Firefox on the same computer. A page can sometimes read a local network address and send it in, and matching addresses would suggest one computer, but browsers often hide that address and two computers on one home network have different ones. None of these become a block. `MATCH_DEV` does not try to be secure. The public game simply never prints both seat links.
 
+## Where the code lives
+
+A developer should be able to find multiplayer by name. It lives in one folder, `src/multiplayer/`, plus the process script. The solo engine and `src/ui/main.ts` stay where they are. `src/engine/index.ts` does not re-export this folder, so the lab barrel does not become the match API.
+
+| File | What it owns |
+|---|---|
+| `src/multiplayer/multiplayer-match-protocol.ts` | The command names, the envelope, and the view response shape. No rules and no browser calls. The session and the client both import it, so the page cannot apply a move by importing the session. |
+| `src/multiplayer/multiplayer-match-session.ts` | Create, apply, and view. Calls the existing engine functions. No sockets. |
+| `src/multiplayer/multiplayer-match-client.ts` | The seat token, the view fetch, the event stream, and posting commands. |
+| `scripts/multiplayer-match-server.mjs` | HTTP, snapshots, the event streams, and the mail request. |
+
+Mail and snapshots stay inside the server script. A separate file for either one waits until that script is doing more than one of those jobs. `src/ui/main.ts`, `public/index.html`, and `public/styles.css` grow a branch, a reserved menu row, and a visibility rule. They do not gain match logic.
+
 ## Seats and mail
 
 Creating a match records the campaign options and `opponent: 'human' | 'computer'`. A human opponent gets a Red token. A computer opponent does not. The computer uses the creator's Classic DOS grade, stored on the game as `aiPolicy`, the same object `readCampaignAiPolicy` already builds.
@@ -92,7 +105,7 @@ Each phase is its own branch. The solo game keeps working after every phase.
 
 ### Phase 1 — session, no sockets
 
-Create `src/engine/match-session.ts`. It holds a `Game`, a revision, and the seat records. `view(seat)` returns `getPlayerView`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email. An `undo` envelope is rejected and the game is unchanged.
+Create `src/multiplayer/multiplayer-match-protocol.ts` and `src/multiplayer/multiplayer-match-session.ts`. The session holds a `Game`, a revision, and the seat records. `view(seat)` returns `getPlayerView`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email. An `undo` envelope is rejected and the game is unchanged.
 
 Tests in `tests/match-session.test.mjs`:
 
@@ -111,7 +124,7 @@ No HTTP and no `main.ts` edits in this phase.
 
 ### Phase 2 — the process
 
-Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It deletes a snapshot 30 days after its last command. Add `npm run match`. Leave `scripts/server.mjs` alone.
+Create `scripts/multiplayer-match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It deletes a snapshot 30 days after its last command. Add `npm run match`. Leave `scripts/server.mjs` alone.
 
 When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. A test supplies a local stub and asserts one request when a human's turn starts, and no request when the variable is unset.
 
@@ -119,7 +132,7 @@ Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a b
 
 ### Phase 3 — the page talks to the process
 
-Create `src/ui/match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
+Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
