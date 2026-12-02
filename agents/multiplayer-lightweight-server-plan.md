@@ -9,6 +9,7 @@ Decisions recorded 1 Dec 2026:
 | Seats | The creator is a human and goes first. The second seat is a human or the Classic DOS computer, grade 1 or 2. |
 | World | The creator picks the same campaign fields the Game menu already has: layout, algorithm, density, and seed. |
 | Who may start a match | Anyone who can open the site. Seat links stay unguessable. |
+| Retention | Snapshots stay. The first version does not delete a match by age. |
 | Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
 
@@ -36,7 +37,7 @@ One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It s
 - Commands are `POST` requests. Updated views go out as server-sent events.
 - Many matches share the process. Each match has its own session, tokens, and snapshot. One match cannot read or change another.
 - A saved campaign at round 376 with 64 units and 64 cities is about 400KB (`tests/fixtures/islands-rim-round-376.json`). Dozens of live matches are the expected public load.
-- Anyone can create a match, so an unused match is deleted 30 days after its last command. A match that is still being played is kept. Creation fails when stored snapshots would pass a few hundred.
+- Anyone can create a match. Snapshots are not deleted by age. Creation fails when stored snapshots would pass a few hundred, so old matches fill that cap instead of being removed.
 
 `npm start` keeps serving the local single-player page. The match command is `npm run match`.
 
@@ -129,7 +130,7 @@ No HTTP and no `main.ts` edits in this phase.
 
 ### Phase 2 — the process
 
-Create `scripts/multiplayer-match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It deletes a snapshot 30 days after its last command. Add `npm run match`. Leave `scripts/server.mjs` alone.
+Create `scripts/multiplayer-match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It does not delete a snapshot because of its age. Add `npm run match`. Leave `scripts/server.mjs` alone.
 
 When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. A test supplies a local stub and asserts one request when a human's turn starts, and no request when the variable is unset.
 
@@ -154,6 +155,7 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 - A tunnel, and requiring either player to run the process at home.
 - Undo inside a live match, and handing the other player a rules-lab save. The solo undo stack stays in the lab.
 - WebRTC between the two tabs.
+- Deleting idle matches by age. The host removes a snapshot by hand when one should go.
 - A version bump. This document does not ship a player-visible build.
 
 ## Act
