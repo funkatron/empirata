@@ -9,14 +9,14 @@ Decisions recorded 1 Dec 2026:
 | Seats | The creator is a human and goes first. The second seat is a human or the Classic DOS computer, grade 1 or 2. |
 | World | The creator picks the same campaign fields the Game menu already has: layout, algorithm, density, and seed. |
 | Who may start a match | Anyone who can open the site. Seat links stay unguessable. |
-| Undo | The last click can be undone only when it revealed nothing and drew no random number. |
+| Undo | The last click can be undone only when it revealed nothing and drew no random number. The other player's map still updates during the turn. |
 | Mail | The first public version sends one "it is your turn" letter. |
 
 ## What the players do
 
 Blue opens Empirata, sets the campaign the way a solo game already starts, and chooses the second seat.
 
-If that seat is a person, Blue sends Red a link and, if they want a letter, types an email. Red opens the link, sees Red's city and units and fog, and can leave an email too. It is Blue's turn. They alternate. A unit that enters the other player's sight appears on that map then. End Turn hands the seat over. If the next person has an email, one letter goes out with their link.
+If that seat is a person, Blue sends Red a link and, if they want a letter, types an email. Red opens the link, sees Red's city and units and fog, and can leave an email too. It is Blue's turn. They alternate. A unit that enters the other player's sight appears on that map then. Holding the other map until End Turn was considered, and set aside: undo stays the single last click either way, so a contact is published when it happens. End Turn hands the seat over. If the next person has an email, one letter goes out with their link.
 
 If that seat is the computer, there is no Red link. Blue plays. End Turn makes the process run `playAiOpponent` for that seat, then the turn comes back to Blue. A letter goes to Blue when that computer turn is finished and Blue left an email.
 
