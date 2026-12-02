@@ -14,7 +14,7 @@ Decisions recorded 1 Dec 2026:
 | Retention | Snapshots stay. The first version does not delete a match by age. |
 | Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
-| Where it runs | The first public host is in the United States, in Ashburn, Virginia. |
+| Where it runs | The existing Lightsail instance, when it is in a United States region and has at least 2 GB of RAM. |
 
 ## What the players do
 
@@ -510,15 +510,19 @@ A saved campaign at round 376 is about 400KB (`tests/fixtures/islands-rim-round-
 
 Buy 2 GB of RAM at the minimum and 4 GB for the first public host. Buy 2 shared vCPUs. Ten gigabytes of disk holds `dist/`, Node, and the snapshot cap with room to copy the directory for a backup. The disk has to survive a reboot and a deploy. The machine stays running. A host that sleeps drops the event streams and can cut off a computer turn.
 
-The first public host is in the United States. Use Ashburn, Virginia. That is the short round trip from Indiana, and every command waits on that round trip. Hillsboro, Oregon is the later choice when the players are on the west coast.
+The first public host is the Lightsail instance that already exists. Use it when its region is in the United States and its bundle has at least 2 GB of RAM. N. Virginia is the preferred region. Oregon is fine when that is where the instance already is.
 
 ### Recommendation
 
-For now, run it on Fly.io in Ashburn (`iad`). One machine, `shared-cpu-1x`, 2 GB RAM, always started, plus a 1 GB volume mounted at the snapshot directory. Fly's Ashburn price list in December 2026 puts `shared-cpu-1x` with 1 GB at $6.70 per month and extra RAM at $6 per GB, so 2 GB is about $13 per month before the volume. Set the app to stay started. Fly terminates TLS. A deploy restarts the machine. Open tabs reconnect and call `fetchView`. The volume stays, so the snapshots survive that restart. Raise the same machine to 4 GB, about $25 per month, when resident matches start to fill the 2 GB.
+Run the match process on that Lightsail instance, beside whatever the instance already serves. Add a site for the match hostname. Leave the current sites in place. Take a Lightsail snapshot of the instance before the first install, so those sites can be restored.
 
-A plain virtual machine in Ashburn is the other United States option, for systemd and Caddy as written below. Hetzner's low-priced 4 GB CX plans are sold in Germany and Finland, and Hetzner's location table does not offer that shared Intel line in Ashburn or Hillsboro. The Ashburn shared plan that has 4 GB is CPX21: 3 shared AMD vCPUs, 4 GB, 80 GB. A late-October 2026 US list put it at €32.49 per month before tax. CPX11 in Ashburn has 2 GB, which is the floor. The layout below is for that virtual machine.
+The Lightsail Linux bundles with a public IPv4 address, from the current pricing page, are $5 for 0.5 GB, $7 for 1 GB, $12 for 2 GB, and $24 for 4 GB. The $12 bundle (2 GB, 2 vCPUs, 60 GB) is the smallest that fits. The $24 bundle (4 GB, 2 vCPUs, 80 GB) is the comfortable size. The $5 and $7 bundles are too small for the resident games. Lightsail can move an instance up to a larger bundle. Those general-purpose bundles are burstable: a computer turn spends burst credits and then the process is idle again. When a turn stays slow after the credits are gone, move up a bundle. A second process is still the wrong fix.
 
-A DigitalOcean, Linode, or Vultr machine of the same size in the New York or Ashburn region is the same design when an account already exists there. The free tiers of Render, Railway, and Fly stop the process when it is idle. Those tiers do not fit this process.
+Attach a static IP if the instance does not have one, so a stop and start keeps the address. In the Lightsail networking firewall, allow TCP 80 and 443. Leave 4173 closed. Node listens on `127.0.0.1` only. Point the match hostname's DNS record at that static IP.
+
+Use the web server already installed on the instance. A new Nginx `server` block, or a new Apache virtual host, proxies the match hostname to `127.0.0.1:4173` with buffering off, as written below. Install Caddy only when the instance has no web server yet.
+
+A new Fly or Hetzner machine is a later choice, for a host that does nothing except this process. The free tiers that sleep an idle app still do not fit.
 
 GitHub Pages, a request-scoped function, and a Workers isolate do not fit it either. Pages has no process. A function platform freezes memory between requests and limits how long one computer turn may run. A Workers isolate has no durable directory of snapshot files. Durable Objects would be a different design.
 
@@ -530,7 +534,7 @@ GitHub Pages, a request-scoped function, and a Workers isolate do not fit it eit
 | `/var/lib/empirata/matches` | `MATCH_SNAPSHOT_DIR`. One `{id}.json` per match. |
 | `/etc/empirata/match.env` | Mode `600`. The environment below. |
 | `/etc/systemd/system/empirata-match.service` | Starts the process as a user that can read the checkout and write the snapshot directory. |
-| `/etc/caddy/Caddyfile` | The public HTTPS listener. |
+| The existing web server's site file | The public HTTPS listener for the match hostname. |
 
 `match.env` contains:
 
@@ -546,7 +550,7 @@ MATCH_MAIL_URL=https://mail.example/empirata-turn
 
 Caddy proxies `play.example` to `127.0.0.1:4173`. The event-stream path disables response buffering (`flush_interval -1` in Caddy). The first deploy times one Classic DOS grade-2 turn on that host and sets the proxy's read timeout above it. Start that timeout at 120 seconds until the measurement replaces it.
 
-Caddy is a web server in the same role as Nginx or Apache. For this host it only reverse-proxies. It does not run PHP, and it does not serve the game files itself. Node serves `dist/` and `/match/*`. On Fly, Fly's own proxy does this job and Caddy is not installed.
+Caddy is a web server in the same role as Nginx or Apache. For this host it only reverse-proxies. It does not run PHP, and it does not serve the game files itself. Node serves `dist/` and `/match/*`. On the Lightsail instance, use the Nginx or Apache site that is already there. The Caddy block is for an instance that has no web server yet.
 
 A Caddy site is the whole configuration. Naming the hostname is what asks Let's Encrypt for the certificate and renews it:
 
@@ -584,9 +588,7 @@ Apache can sit in the same place with `mod_proxy`, `ProxyPass / http://127.0.0.1
 
 ### Deploy and update
 
-On Fly, create the app in Ashburn with one always-started machine and a volume mounted on the snapshot path. Set the environment from `match.env`, with `HOST=0.0.0.0` because Fly's proxy connects to the machine's port. Leave `MATCH_DEV` unset. `fly deploy` builds and restarts that machine. The volume keeps the snapshots.
-
-On the Ashburn virtual machine, install Node 24, the version in `package.json` `engines`. Clone the repository to `/opt/empirata`. Run `npm ci` and `npm run build`. Create the snapshot directory. Install the env file, the systemd unit, and the Caddy site. Start both services. From another network, `GET https://play.example/match/health` returns `{ ok: true }`.
+On the Lightsail instance, confirm the region and the bundle in the console, attach a static IP, and open TCP 80 and 443 in the instance firewall. Snapshot the instance. Install Node 24, the version in `package.json` `engines`. The blueprint's packaged Node is likely older. Clone the repository to `/opt/empirata`. Run `npm ci` and `npm run build`. Create the snapshot directory. Install the env file and the systemd unit. Add the match hostname to the web server that is already there, with the certificate you already use on that host. Leave `MATCH_DEV` unset. From another network, `GET https://play.example/match/health` returns `{ ok: true }`.
 
 An update is:
 
