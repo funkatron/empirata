@@ -14,7 +14,7 @@ Decisions recorded 1 Dec 2026:
 | Retention | Snapshots stay. The first version does not delete a match by age. |
 | Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
-| Where it runs | The Lightsail instance named Saren, in Virginia (`us-east-1`), 2 GB RAM, 1 vCPU, 60 GB disk. The Ohio instance stays as it is. |
+| Where it runs | A proposed new Lightsail instance named Empirata, not created yet. Saren in Virginia remains available. The Ohio 512 MB instance stays as it is. |
 
 ## What the players do
 
@@ -514,9 +514,21 @@ The first public host is the Lightsail instance named Saren. It is in Virginia, 
 
 The other instance, beachlawllc.com, is in Ohio with 512 MB of RAM. The match process does not go on that instance.
 
+### Proposed instance
+
+The create-instance form reviewed on 1 Dec 2026 is a proposal. The instance does not exist yet.
+
+The form is the right shape for a host that runs only this process. Linux operating system, blueprint Ubuntu 24.04 LTS, one instance named Empirata, general purpose, dual-stack, $12 a month: 2 GB memory, 2 vCPUs, 60 GB SSD, 3 TB transfer. Automatic snapshots are on. The count stays at 1. The default SSH key is the key already used for Lightsail. No launch script. The Node.js application blueprint stays unselected, because this process installs Node 24 itself.
+
+Confirm the region on the wizard step before this form. The console address was `us-east-2`, which is Ohio. Ohio is a United States region and a short path from Indiana. Virginia remains a fine region too. Either one is the right country. The $5 and $7 bundles stay unselected.
+
+The snapshot clock is 00:00 UTC, which is 7:00 PM Eastern. A Lightsail snapshot does not stop the instance. Moving that clock to early morning Eastern is optional.
+
+After the instance exists, attach a static IP, allow TCP 80 and 443, and leave 4173 closed. Saren's sites stay on Saren. beachlawllc.com stays as it is.
+
 ### Recommendation
 
-Run the match process on Saren, beside the sites already there. The instance tags include metalcurse, otacon.org, and chemlab.net, plus two more. Add a site for the match hostname. Leave those sites in place. Take a Lightsail snapshot of Saren before the first install, so they can be restored.
+Saren, described below, is the instance that already exists. Use the proposed Empirata instance when it has been created. Until then, Saren can hold the process beside the sites already there. The instance tags include metalcurse, otacon.org, and chemlab.net, plus two more. Add a site for the match hostname. Leave those sites in place. Take a Lightsail snapshot of Saren before the first install, so they can be restored.
 
 Saren is Ubuntu, general purpose, dual-stack, and a static IPv4 address is already attached. The CPU metrics for 18 November through 1 December 2026, in Eastern time, show the sustainable line at 20 percent. The hourly average sits near 10 percent, inside that line. Burst capacity stays at 100 percent except for two Friday spikes, 20 November and 27 November, each about an hour near full CPU, which took the burst balance down to about 82 percent and let it refill the same day. CPU is not the reason to leave this bundle. A computer turn is another short spike of that kind, and the existing Friday jobs already do one. A computer turn during one of those hours shares the single vCPU with that job and with the sites already on the box.
 
