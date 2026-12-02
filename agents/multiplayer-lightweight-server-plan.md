@@ -534,7 +534,13 @@ ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFRLEhQVbTxW93En504JZdD9CaYeGOBXODvmEuj7tvrh
 
 The private key stays off the instance and out of the repository. After the instance exists, attach a static IP, allow TCP 22, 80, and 443, and leave 4173 closed. Saren's sites stay on Saren. beachlawllc.com stays as it is.
 
-The address is a subdomain, `play`, on a domain already under the owner's control. `funkatron.github.io` stays the solo lab. GitHub Pages cannot run this process, and a name under `github.io` cannot point at Lightsail. The parent domain is chosen by the owner. One A record for `play` points at the static IP. When that record answers, the machine receives the setup: Node 24, the match process, Nginx with buffering off, and a certificate for that hostname. `MATCH_DEV` stays unset.
+The address is `play.funkatron.com`. `funkatron.com` is registered at Gandi through 5 February 2027, 12:00 AM Eastern, and its DNS is at Gandi. One A record there points `play` at the static IP. `funkatron.github.io` stays the solo lab.
+
+`funkatronproductions.com` is registered at Amazon Registrar through 1 March 2027, 8:06 PM Eastern, and its DNS is already on Amazon nameservers. It can hold the same `play` name if the Gandi record is the one to avoid. `otacon.org` is also at Gandi, through 18 October 2027, 6:46 PM Eastern. Its registry status includes client hold, and public DNS does not publish the name, so it is not the address for this host.
+
+`empirata.com` is not registered. Lightsail sells it at the Route 53 .com rate. A price list checked on 9 November 2026 put that rate at $16 a year for registration and renewal, privacy included. The Lightsail console shows the price for this exact name before it is purchased. Buying it is optional. The `play.funkatron.com` record is enough.
+
+When that record answers, the machine receives the setup: Node 24, the match process, Nginx with buffering off, and a certificate for that hostname. `MATCH_DEV` stays unset.
 
 ### Recommendation
 
