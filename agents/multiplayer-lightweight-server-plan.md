@@ -2,6 +2,8 @@
 
 Live play for two browsers. A small Empirata process holds the match. Both players open a link from anywhere. The second seat is another person or the existing Classic DOS computer. When it becomes a person's turn, the process can email them.
 
+The build procedure is the Implementation section. The code sketch and the test sketch are the contracts that procedure implements.
+
 Decisions recorded 1 Dec 2026:
 
 | Choice | Decision |
@@ -155,6 +157,7 @@ export type SeatView = {
   opponent: 'human' | 'computer';
   resignOffer: boolean;
   view: PlayerView;
+  orderPaths: Array<{ unitId: string; path: Coord[] }>;
 };
 
 export type MatchCreated = {
@@ -259,6 +262,7 @@ export type LiveStatus = {
   yourTurn: boolean;
   resignOffer: boolean;
   statusText: string | null;
+  orderPaths: Array<{ unitId: string; path: Coord[] }>;
 };
 
 export type LiveMatch = {
@@ -387,6 +391,110 @@ The visibility test asserts `visibility` and `pointer-events` on `#undoButton`, 
 
 The two-computer game, the check that End turn stays in the Next round corner, and the check that the zoom controls do not move are played in a browser. They are not node tests.
 
+## Implementation
+
+This is the build procedure for the contracts above. One phase is one branch and one pull request. The next phase starts after the named tests for the current phase pass. Function bodies are written after the failing test that names that behavior.
+
+The engine stays the authority for rules. The session calls `makeCampaignMap`, `getPlayerView`, `unitOrderPath`, `playAiOpponent`, `endTurn`, `respondClassicResign`, `gameOutcome`, `hasBlockingClassicResign`, and the command functions in `src/engine/game.ts`. It imports those modules directly. `src/engine/index.ts` does not re-export the multiplayer folder.
+
+### Invariants
+
+- A returned seat object is safe to `JSON.stringify`. It contains a `PlayerView`, revision, and order-path coordinates. It does not contain `tiles`, `rng`, `knowledge`, or the other faction's units.
+- `revision` advances once per newly accepted envelope. A rejection, a replay, and `rememberEmail` leave it unchanged.
+- The same `commandId` and the same command returns the stored view. The same id and a different command returns `conflict` and does not change the game.
+- Unknown tokens fail before any game read is returned. A token from match A fails on match B.
+- `{ op: 'undo' }` and any other unknown `op` return `rejected`. The session keeps no undo stack.
+- Snapshots are renamed into place and are loaded again on the next start, including a file whose timestamp is older than 30 days.
+- The solo page on GitHub Pages never gains a handle. `loadLocal`, `advanceLabRound`, undo, and export keep their current behavior there.
+- A live page paints from `LiveStatus`. It does not keep a second full `Game` and it does not call `saveLocally`.
+
+### Phase 1 — session
+
+Write `src/multiplayer/multiplayer-match-protocol.ts` as the types in the sketch, including `orderPaths` on `SeatView`. Then write `tests/match-session.test.mjs` with the names in the test sketch, importing `../dist/multiplayer/multiplayer-match-session.js`. Run one test, watch it fail, then implement the function it describes.
+
+`createSession` checks the request before it builds a map. The seed is an integer from 1 to 4294967295. The layout, algorithm, and density are the existing campaign unions. The grade is 1 or 2. The opponent is `human` or `computer`. An email is either null or a single line without spaces; anything else is stored as null. The caller passes the id and the tokens, so the session does not read the clock or the random source. The session calls `makeCampaignMap(layout, seed, 'user-vs-computer', false, { algorithm, density, aiPolicy: { kind: 'classic-dos', grade } })`. A human opponent stores a red `SeatRecord`. A computer opponent stores `red: null`. Revision starts at 0. `created.token` is the blue token. `created.joinPath` is `/#seat=` plus the red token, or null.
+
+`viewSession` finds the human seat for the token. An unknown token returns null. The view is `getPlayerView(session.game, faction)`. `yourTurn` is true when `game.active` is that faction and `gameOutcome` is ongoing. `opponent` is `computer` when `red` is null. `resignOffer` is true when `classicResignPending.human` is that faction. `orderPaths` is `unitOrderPath` for each of that seat's own units that is not aboard, dropping the null results. That helper already routes on the owner's chart, so the coordinates are the same lines the solo page draws, and the client does not need `tiles` to draw them.
+
+`applyCommand` proceeds in this order:
+
+1. An unknown token is `forbidden`.
+2. An `op` outside the command union is `rejected`.
+3. When the `commandId` is already stored, the same canonical command returns that stored result with an empty `changed` list and a null notice. A different command is `conflict`. Canonical form is `JSON.stringify` of the known fields only, in a fixed field order.
+4. A revision other than `session.revision` is `stale`.
+5. A finished game is `rejected`.
+6. `respondResign` is allowed when `resignOffer` is true for this token. Every other command is allowed only when this token's faction is `game.active`.
+7. While `hasBlockingClassicResign` is set, a command other than `respondResign` is `rejected`.
+8. The matching engine function runs on a local variable. `moveUnit` receives `new Set(protectedCargo)`. `respondResign` calls `respondClassicResign(game, accept)`. A thrown error is `rejected`, and the session game stays as it was.
+9. When the command is `endTurn`, the opponent is the computer, and the active faction is that computer, the session publishes `activity: 'computer'` in the result and then runs one computer handoff: `playAiOpponent` for the active faction, and `endTurn` after it, unless a resignation offer appeared or the game finished. The handoff is part of this envelope. It is not a second command id.
+10. On success the session replaces its game, increments `revision` once, and stores the actor's seat view under the command id. `changed` lists `blue` and `red` whose `JSON.stringify(getPlayerView(...))` differs from the view taken before step 8. A computer seat is never listed. `notice` is set when the active faction changed to a human seat that has an email.
+
+`rememberEmail` updates that token's email and returns the current seat view. An unknown token returns null. It does not write a command or change the revision.
+
+`storedFromSession` and `sessionFromStored` copy the game, the seats, the revision, and the accepted-command array. The in-memory accepted commands are a `Map`. The file copy is an array.
+
+### Phase 2 — process
+
+Add `"match": "npm run build && node scripts/multiplayer-match-server.mjs"` beside the existing `start` script. Leave `scripts/server.mjs` as the solo server.
+
+`listen(options)` merges the options with the environment. The host is `127.0.0.1` when `MATCH_DEV` is `1`, and otherwise `HOST` or `127.0.0.1`. The port is `PORT` or 4173. The snapshot directory is `MATCH_SNAPSHOT_DIR` or `data/matches`. The cap is `options.snapshotCap`, or `MATCH_SNAPSHOT_CAP`, or 300. The mail URL is `options.mailUrl` or `MATCH_MAIL_URL`. Tests pass the directory, port `0`, the cap, and the mail URL. `npm run match` calls `listen()` with no options.
+
+Static files use the same root, extension, and path checks as `scripts/server.mjs`. These routes sit in front of that file server:
+
+| Call | Success | Refusal |
+|---|---|---|
+| `GET /match/health` | 200 `{ ok: true }` | This route is absent on GitHub Pages. |
+| `POST /match` | 201 `MatchCreated` | 400 for a bad body. 503 `{ reason: 'full' }` when `sessionCount()` is already at the cap. |
+| `POST /match/join` | 200 `SeatView` | 401 for a bad token. 400 for a bad body. |
+| `GET /match/view` | 200 `SeatView` | 401 for a bad token. |
+| `POST /match/commands` | 200 `SeatView` | 401, 403 `forbidden`, 409 `stale` or `conflict`, 422 `rejected`. |
+| `GET /match/events` | `text/event-stream` | 401 for a bad token. |
+
+The bearer token is the text after `Bearer ` in `Authorization`. A missing header is a bad token. The token is never read from the query string.
+
+Each match id has a queue. `applyCommand` for one id does not start until the previous command for that id finishes. Listeners for one token may be several tabs. A command writes `activity` to the other human seat's listeners before the computer handoff, then writes a `view` event to every connected seat whose faction is in `changed`, and to the other human seat when the turn changed. The HTTP response is the acting seat's `SeatView`. A comment line every 15 seconds keeps the stream open. The first version has no resume cursor. A broken stream is handled by the client calling `fetchView`.
+
+After a newly accepted command, `writeSnapshot` writes `id.json.tmp` and renames it onto `id.json`. Replay does not send mail again. A new notice with `MATCH_MAIL_URL` set fetches that URL with `{ to, round, link }`. `link` is the request origin plus `/#seat=` and that seat's token. A failed fetch leaves the turn in place. The process log records the match id. It records a token or an email address only when `MATCH_DEV` is `1`, and then only the two seat links at creation.
+
+`loadSnapshots` reads the directory at startup. A file that does not parse is skipped. The log says the file name and that it was unreadable, and it does not print the file. Add `/data/` to `.gitignore`.
+
+The server tests create the directory with `mkdtemp`, call `listen`, and close the server in a `finally` block. The cap test passes `snapshotCap: 1`. The age test sets the snapshot mtime 31 days back, listens again on that directory, and reads the view.
+
+### Phase 3 — page
+
+`attachLiveMatch` requests `GET /match/health`. A failed request returns null. The solo boot, including `loadLocal`, continues. A successful health check, or a `#seat=` hash, returns a handle.
+
+`readSeatToken` takes `#seat=` from the hash, writes `sessionStorage`, and replaces the address without the hash. Later requests send `Authorization: Bearer`. `commandId` is `crypto.randomUUID()`. The posted revision is the revision from the last `SeatView`. A 409 fetches the view again and surfaces the refusal. It does not send the command a second time. A second click while a command is open is ignored.
+
+`src/ui/main.ts` keeps the local `game` for the solo lab. The match additions are early returns around the handle:
+
+- `boot` skips `loadLocal` when the handle exists.
+- `dispatch` returns after `liveMatch.command` when the handle exists. It does not push an undo snapshot and it does not call `saveLocally`.
+- `refresh` paints `liveMatch.status()` when the handle exists. `buildRenderParams` receives that view. `revealSpectatorTerrain` stays false, so `observerTerrain` reads `view.cells` and does not read `game.tiles`.
+- The selected unit's route comes from `status.orderPaths`. The page does not call `unitOrderPath`. The existing Order paths checkbox still decides whether those coordinates are drawn.
+- `startCampaign` on a handle, with campaign mode `user-vs-computer`, posts `createMatch` using the menu's layout, algorithm, density, seed, grade, `#campaignOpponent`, and `#campaignEmail`. Campaign mode `ai-vs-ai` still calls `makeCampaignMap` locally and remains the spectator lab.
+- The U key returns when the handle exists. The N key still means next unit. `#nextRound` sends `{ op: 'endTurn' }` on your turn. Its label reads End turn. While `your-turn` is absent the button is hidden with `visibility`.
+- Import, export, the lab list, and the final-game export buttons are covered by the `body.live-match` rules in the test sketch. Copy map seed stays.
+
+The opponent row and the email row are present in the menu on every deployment, so the dialog keeps its shape. On the solo page the opponent control is disabled. Reports and combat text use `view.ownCities` and the cities on `view.cells`.
+
+The node tests for this phase are `tests/match-client.test.mjs` and `tests/match-page.test.mjs`. The browser check is two computers, or `MATCH_DEV=1` with the two printed links: a human opponent, a computer opponent, End turn, a refresh on the same turn, Undo receiving no click, Import and Export absent, and the zoom controls in the same place before and after the turn status changes.
+
+### Phase 4 — public host
+
+Run the same `listen()` on a host that can accept connections. Set `MATCH_MAIL_URL`. Leave `MATCH_DEV` unset. Keep the snapshot directory on a disk that survives a restart. Confirm a letter arrives for a human who left an address, and that a blank address still passes the turn. The GitHub Pages lab is the same solo build it is now.
+
+A player-visible build of this work bumps the patch version in `package.json`, `public/index.html`, and the README version section together. This planning document does not.
+
+### Review
+
+- The diff for phase 1 is the protocol, the session, and `tests/match-session.test.mjs`.
+- The client file does not import the session file.
+- A stringified seat view from the server test has no `tiles` and no `rng`.
+- `scripts/server.mjs` is untouched.
+- The visibility rules for Undo, Next round, and turn status use `visibility`, and the menu hides use `display: none` only inside the dialog.
+- No snapshot is removed because of its age.
+
 ## Build order
 
 Each phase is its own branch. The solo game keeps working after every phase.
@@ -427,6 +535,6 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 
 ## Act
 
-1. Phase 1 branch: `src/multiplayer/multiplayer-match-protocol.ts`, `src/multiplayer/multiplayer-match-session.ts`, and the session tests only.
+1. Phase 1 branch, following the Implementation section: `src/multiplayer/multiplayer-match-protocol.ts`, `src/multiplayer/multiplayer-match-session.ts`, and the session tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
 3. Put the process on a public host, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
