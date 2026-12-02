@@ -40,6 +40,8 @@ One Node process, the same runtime as `scripts/server.mjs` and `npm start`. It s
 
 `npm start` keeps serving the local single-player page. The match command is `npm run match`.
 
+`MATCH_DEV=1` is the local developer switch. The process binds to localhost, leaves mail unset, and prints both seat links so two browsers on that one computer can sit in the same match. The public process does not set it, and it does not offer a "play both seats here" control. Two computers in one house often share a public address, so a live match never refuses a second browser because of its address.
+
 ## Seats and mail
 
 Creating a match records the campaign options and `opponent: 'human' | 'computer'`. A human opponent gets a Red token. A computer opponent does not. The computer uses the creator's Classic DOS grade, stored on the game as `aiPolicy`, the same object `readCampaignAiPolicy` already builds.
@@ -119,7 +121,7 @@ Create `src/ui/match-client.ts` for the token, the view fetch, the event stream,
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
-People play from two computers. A developer check may open two windows against one local process, with mail unset, because that is the smallest way to watch both seats. It is not the game we are building. The check covers a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes. The real two-computer game is phase 4.
+People play from two computers. The developer check sets `MATCH_DEV=1`, which prints both seat links and accepts them on localhost. That is the only way one machine is asked to open both seats. The check covers a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes. With `MATCH_DEV` unset, confirm the process does not print the second seat link. The real two-computer game is phase 4.
 
 ### Phase 4 — public host and mail
 
@@ -138,4 +140,4 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 
 1. Phase 1 branch: `match-session.ts` and its tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
-3. Put the process on a public host, with mail configured, and play from two computers. A two-window check on one machine is only a developer shortcut.
+3. Put the process on a public host, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
