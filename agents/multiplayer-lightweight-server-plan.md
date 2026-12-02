@@ -518,13 +518,23 @@ The other instance, beachlawllc.com, is in Ohio with 512 MB of RAM. The match pr
 
 The create-instance form reviewed on 1 Dec 2026 is a proposal. The instance does not exist yet.
 
-The form is the right shape for a host that runs only this process. Linux operating system, blueprint Ubuntu 24.04 LTS, one instance named Empirata, general purpose, dual-stack, $12 a month: 2 GB memory, 2 vCPUs, 60 GB SSD, 3 TB transfer. Automatic snapshots are on. The count stays at 1. The default SSH key is the key already used for Lightsail. No launch script. The Node.js application blueprint stays unselected, because this process installs Node 24 itself.
+Create this instance. It is a better host than Saren because the 2 GB and the vCPUs belong to the match process.
 
-Confirm the region on the wizard step before this form. The console address was `us-east-2`, which is Ohio. Ohio is a United States region and a short path from Indiana. Virginia remains a fine region too. Either one is the right country. The $5 and $7 bundles stay unselected.
+Keep these choices. Linux operating system, blueprint Ubuntu 24.04 LTS, one instance named Empirata, general purpose, dual-stack, $12 a month: 2 GB memory, 2 vCPUs, 60 GB SSD, 3 TB transfer. Automatic snapshots on. The count stays at 1. No launch script. The Node.js application blueprint stays unselected, because this process installs Node 24 itself. The $5 and $7 bundles stay unselected.
 
-The snapshot clock is 00:00 UTC, which is 7:00 PM Eastern. A Lightsail snapshot does not stop the instance. Moving that clock to early morning Eastern is optional.
+Use Ohio (`us-east-2`). The create wizard is already on that console, and Ohio is a short path from Indiana. On the region step, leave the selection on Ohio.
 
-After the instance exists, attach a static IP, allow TCP 80 and 443, and leave 4173 closed. Saren's sites stay on Saren. beachlawllc.com stays as it is.
+Set the snapshot clock to 08:00 UTC, which is 3:00 AM Eastern. The form's 00:00 UTC is 7:00 PM Eastern. A Lightsail snapshot does not stop the instance. The early morning clock keeps the daily copy away from evening play.
+
+Upload this public key in the form's SSH key control, instead of downloading Lightsail's default private key:
+
+```
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFRLEhQVbTxW93En504JZdD9CaYeGOBXODvmEuj7tvrh empirata-match
+```
+
+The private key stays off the instance and out of the repository. After the instance exists, attach a static IP, allow TCP 22, 80, and 443, and leave 4173 closed. Saren's sites stay on Saren. beachlawllc.com stays as it is.
+
+The address is a subdomain, `play`, on a domain already under the owner's control. `funkatron.github.io` stays the solo lab. GitHub Pages cannot run this process, and a name under `github.io` cannot point at Lightsail. The parent domain is chosen by the owner. One A record for `play` points at the static IP. When that record answers, the machine receives the setup: Node 24, the match process, Nginx with buffering off, and a certificate for that hostname. `MATCH_DEV` stays unset.
 
 ### Recommendation
 
