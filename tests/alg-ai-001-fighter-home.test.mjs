@@ -310,7 +310,7 @@ test('a wandering fighter whose heading is still on the map is not reissued', ()
   assert.ok(moved.classicWander);
 });
 
-test('a reissued fighter steps toward the carrier and the next activation boards', () => {
+test('a reissued fighter flies to the carrier and boards in the same activation', () => {
   const g = lab(
     [fighter(40, 30, 19), carrier('zz', 42, 30)],
     [{ id: 'near', position: { x: 44, y: 30 }, owner: 'red', production: 'army', progress: 1, firstCycle: false }],
@@ -323,18 +323,10 @@ test('a reissued fighter steps toward the carrier and the next activation boards
   const first = playAiOpponent(g, 'blue');
   const stepped = first.units.find(unit => unit.id === 'aa');
   assert.equal(stepped.classicHomeCarrierId, 'zz');
-  const closer = Math.max(Math.abs(stepped.position.x - 42), Math.abs(stepped.position.y - 30));
-  assert.equal(closer, 1);
-  assert.equal(stepped.order.kind, 'move-to');
+  assert.equal(stepped.aboard, 'zz');
+  assert.equal(stepped.fuel, 20);
+  assert.deepEqual(stepped.position, { x: 42, y: 30 });
   assert.equal(first.units.find(unit => unit.id === 'zz').classicCarrierLink, 0);
-
-  stepped.spent = 0;
-  first.active = 'blue';
-  const second = playAiOpponent(first, 'blue');
-  const landed = second.units.find(unit => unit.id === 'aa');
-  assert.equal(landed.aboard, 'zz');
-  assert.equal(landed.fuel, 20);
-  assert.equal(second.units.find(unit => unit.id === 'zz').classicCarrierLink, 0);
 });
 
 test('the home id and the city flag survive a save', () => {

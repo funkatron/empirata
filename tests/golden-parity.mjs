@@ -91,8 +91,12 @@ export const GOLDEN = {
     // remain. Continents uses 653 more draws. Islands uses 130 more.
     // v0.7.39: a stay with move points left is activated once more. Continents
     // uses 8312 more draws. Islands uses 222 more.
-    continents: { hash: '50f4b100695b41fb', draws: 29222 },
-    islands: { hash: 'a50cd6eb5efc91ec', draws: 1663 },
+    // v0.7.40: each successful step calls the order tick again. Continents
+    // uses 6754 fewer draws. Islands uses 1030 more.
+    // v0.7.41: every movement scan starts at rand() % high water. Continents
+    // uses 700 more draws. Islands uses 385 fewer.
+    continents: { hash: '2a1a2b13ecb11d8a', draws: 23168 },
+    islands: { hash: 'cab476351b6aa99c', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -102,8 +106,9 @@ export const GOLDEN = {
     // v0.7.34: a launch onto a foreign city removes the fighter. These seeds
     // keep the same hash and draw count.
     // v0.7.37: each unit stores its DOS slot. These seeds keep the same draw count.
-    continents: { hash: '8831139b4398780d', draws: 90 },
-    islands: { hash: '67fa1e7ad8a373cc', draws: 22 },
+    // v0.7.42: a ship that ends the phase in port repairs once. Draw counts stay.
+    continents: { hash: '3e8ac0137bceae76', draws: 90 },
+    islands: { hash: 'd354314fb91da348', draws: 22 },
   },
 };
 

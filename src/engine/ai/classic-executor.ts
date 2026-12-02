@@ -54,6 +54,8 @@ import {
   classicSentryEngageTarget,
 } from './classic-order-tick.js';
 import { directions } from '../world.js';
+import { dosUnitHighWater, ensureDosSlots } from '../cargo-overload.js';
+import { nextRandom15 } from '../rng.js';
 import { movementAllowance } from '../units.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { humanRecipients, shouldOfferClassicResign } from './classic-resign.js';
@@ -112,14 +114,36 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
   function runAlgAi001Tranche(turnGame: Game, faction: FactionId, policy: Extract<AiPolicy, { kind: 'classic-dos' }>): Game {
     let g = turnGame;
     const protectedCargo = new Set<string>();
-    const actives = () =>
-      g.units
-        .filter(u => {
-          if (u.owner !== faction) return false;
-          if (!u.aboard) return true;
-          return u.kind === 'army';
-        })
-        .sort((a, b) => a.id.localeCompare(b.id));
+    ensureDosSlots(g.units);
+    const owned = (unit: Unit) => {
+      if (unit.owner !== faction) return false;
+      if (!unit.aboard) return true;
+      return unit.kind === 'army';
+    };
+    // `0xF78C` draws `rand() % 6D9E` at the start of every scan, including the
+    // restore scan. The walk steps forward and wraps to that slot.
+    const scanOrder = () => {
+      const high = dosUnitHighWater(g.units);
+      let origin = 0;
+      if (high > 0) {
+        const draw = nextRandom15(g.rng);
+        g = { ...g, rng: draw.next };
+        let slot = draw.value % high;
+        if (slot < 0) slot += high;
+        origin = slot;
+      }
+      const rank = (slot: number) => {
+        let delta = slot - origin;
+        if (delta < 0) delta += high;
+        return delta;
+      };
+      return g.units.filter(owned).sort((a, b) => {
+        const left = a.dosSlot ?? 0;
+        const right = b.dosSlot ?? 0;
+        if (left !== right) return rank(left) - rank(right);
+        return a.id.localeCompare(b.id);
+      });
+    };
     // `0xF880` defers a computer unit only when the activator stays while its
     // own move points are still positive. Pass count 1 restores that set once.
     const deferredIds: string[] = [];
@@ -131,13 +155,12 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         restrictTo = new Set(deferredIds);
         collectDefer = false;
       }
-      for (const unit of actives()) {
+      for (const unit of scanOrder()) {
       if (restrictTo && !restrictTo.has(unit.id)) continue;
-      let acted = false;
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
       classicForgetArmyRingSquare(g, faction, fresh.position);
-      const hadRandom = fresh.order.kind === 'random';
+      let hadRandom = fresh.order.kind === 'random';
       const hadGoHome = fresh.order.kind === 'go-home';
       let restoreGoHome = hadGoHome;
       let moveToDestination = fresh.order.kind === 'move-to' ? fresh.order.destination : null;
@@ -171,7 +194,40 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       }
       if (!current || current.order.kind === 'load-ship') continue;
       const activationUnitId = unit.id;
+      let endedOnStay = true;
       try {
+      // `0x18681` returns to `0x185CB` after a nonzero step while move points remain,
+      // and that path calls `0x3BFC` again. Eight is above every allowance.
+      for (let square = 0; square < 8; square += 1) {
+      if (square > 0) {
+        const again = g.units.find(u => u.id === unit.id);
+        if (!again || again.aboard || again.spent >= movementAllowance(again)) break;
+        current = again;
+        hadRandom = again.order.kind === 'random';
+        restoreGoHome = again.order.kind === 'go-home';
+        moveToDestination = again.order.kind === 'move-to' ? { x: again.order.destination.x, y: again.order.destination.y } : null;
+        hadMoveTo = moveToDestination !== null;
+        huntDestination = null;
+        stationDestination = null;
+        citySailDestination = null;
+        carrierHeld = false;
+        fighterHandled = false;
+        homeCarrierId = null;
+        fighterCityDestination = null;
+        restoreEscortTarget = null;
+        cachedView = null;
+        const againReissue = classicTacticalReissueOrder(
+          g,
+          () => (cachedView ??= getPlayerViewShared(g, faction)),
+          faction,
+          current,
+        );
+        if (againReissue) {
+          g = ops.setOrder(g, unit.id, againReissue, true);
+          current = g.units.find(u => u.id === unit.id);
+        }
+        if (!current || current.order.kind === 'load-ship') break;
+      }
       // `0x3DD1`: grade 2, `62EA` set, `180C < 0`, order byte other than 5.
       // The clear makes this activation order 0, so the heading must not keep it idle.
       if (classicGrade2CarrierClearsOrder(current, grade)) {
@@ -189,14 +245,14 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           hadMoveTo = false;
         }
       }
-      if (!current) continue;
+      if (!current) break;
       const view = !reissue && cachedView ? cachedView : getPlayerViewShared(g, faction);
       const landing = current.kind === 'transport' ? classicTransportLandingChoice(g, view, current) : null;
       if (landing?.kind === 'disembark') {
         try {
           g = ops.disembarkArmy(g, landing.armyId, landing.to, true);
-          acted = true;
-          continue;
+          endedOnStay = false;
+          break;
         } catch {
           /* Try sea movement this activation. */
         }
@@ -646,16 +702,16 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           step = contact.step;
         }
       }
-      if (!step) continue;
+      if (!step) break;
       const moving = g.units.find(u => u.id === unit.id);
       if (moving && moving.kind === 'army' && moving.aboard) {
         try {
           g = ops.disembarkArmy(g, unit.id, step, true);
-          acted = true;
+          endedOnStay = false;
         } catch {
           /* The class-3 step is not a legal landing. */
         }
-        continue;
+        break;
       }
       const restoreAfterStep = (): void => {
         if (hadRandom) g = ops.setOrder(g, unit.id, { kind: 'random' }, true);
@@ -753,70 +809,23 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         movedOne = true;
-        acted = true;
         restoreAfterStep();
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
       }
-      // `0x18681`: a nonzero step with move points left calls the step again.
-      // The order tick (`0x3BFC`) already ran once for this activation.
-      let extraSteps = 0;
-      while (movedOne && extraSteps < 8) {
-        extraSteps += 1;
-        const live = g.units.find(u => u.id === unit.id);
-        if (!live || live.aboard || live.spent >= movementAllowance(live)) break;
-        const spentBefore = live.spent;
-        const xBefore = live.position.x;
-        const yBefore = live.position.y;
-        let extra: Coord | null = null;
-        if (live.order.kind === 'move-to' && live.classicCitySail) {
-          extra = classicCitySailStep(g, live, live.order.destination, grade);
-        } else if (live.order.kind === 'move-to') {
-          extra = classicMoveToStep(g, live, ops.routeStep, grade);
-        } else if (live.order.kind === 'go-home') {
-          extra = classicHomeRepairStep(g, live, ops.routeStep, grade);
-        } else if (live.order.kind === 'escort') {
-          const escort = classicEscortStep(g, live, grade);
-          g = escort.game;
-          extra = escort.step;
-        } else if (live.order.kind === 'patrol') {
-          extra = classicPatrolStep(g, live, grade);
-        } else if (live.order.kind === 'go-direction') {
-          extra = {
-            x: live.position.x + live.order.direction.x,
-            y: live.position.y + live.order.direction.y,
-          };
-        } else if (live.classicWander) {
-          const heading = directions[live.classicWander.direction];
-          if (!heading) break;
-          extra = { x: live.position.x + heading.x, y: live.position.y + heading.y };
-        }
-        if (!extra) break;
-        if (live.kind !== 'army' && live.kind !== 'fighter') {
-          const contact = classicShipContactStep(g, getPlayerViewShared(g, faction), live, grade, extra);
-          g = contact.game;
-          extra = contact.step;
-          if (!extra) break;
-        }
-        try {
-          g = ops.moveUnit(g, unit.id, extra, protectedCargo, true);
-        } catch {
-          break;
-        }
-        const after = g.units.find(u => u.id === unit.id);
-        if (!after) break;
-        const stayed =
-          after.spent === spentBefore &&
-          after.position.x === xBefore &&
-          after.position.y === yBefore &&
-          !after.aboard;
-        if (stayed) break;
-        restoreAfterStep();
+      if (movedOne) {
+        endedOnStay = false;
+        const paced = g.units.find(u => u.id === unit.id);
+        if (!paced || paced.aboard || paced.spent >= movementAllowance(paced)) break;
+      } else {
+        endedOnStay = true;
+        break;
+      }
       }
       } finally {
         const live = g.units.find(u => u.id === activationUnitId);
         if (live) {
-          const blockedStay = collectDefer && !acted && live.spent < movementAllowance(live);
+          const blockedStay = collectDefer && endedOnStay && live.spent < movementAllowance(live);
           ops.applyFighterLoiterFuel(g, live.id, blockedStay);
           if (blockedStay && g.units.some(u => u.id === live.id)) deferredIds.push(live.id);
         }

@@ -4,6 +4,22 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.43 — The Game menu offers Classic DOS only
+
+The Computer opponent control stays in the Game menu and lists Classic DOS. Grade 1 and grade 2 remain beside it. A new campaign cannot select Modern. A save that already uses the frozen modern executor keeps it, and so do rules-lab fixtures that omit `aiPolicy`.
+
+## Version 0.7.42 — A ship left in port repairs when the phase ends
+
+A damaged ship that is still on an owned coastal city when its side's movement ends repairs one point. A ship that already docked this phase is left alone. The turn does not repair anyone at the start.
+
+## Version 0.7.41 — The classic scan starts at a random slot
+
+Each classic movement scan, including the one that retries a stay, starts at `rand() %` the unit high-water mark and walks forward from there. A hole below the highest slot stays in that count.
+
+## Version 0.7.40 — Each classic step asks for a new order
+
+A classic computer unit that takes a step asks the order tick again while move points remain. A stay does not take another square. Reaching a destination with a point left can spend that point on the next order.
+
 ## Version 0.7.39 — A classic stay gets one more activation
 
 A classic computer unit that stays while it still has move points is activated once more after the rest of the scan. A unit that already spent its allowance is left alone. The second wave runs the order tick again.
@@ -318,7 +334,7 @@ New campaigns can choose **Modern (experimental)** or **Classic DOS** with **gra
 
 ## Version 0.5.2 — Classic resign UI and staged DOS AI
 
-Classic-policy games can show a **resignation** accept/decline dialog; accepting transfers computer cities and removes their units. Staged **classic DOS** AI is the **default campaign opponent** (v0.6.0); choose **Modern (experimental)** in the Game menu to use the frozen modern executor.
+Classic-policy games can show a **resignation** accept/decline dialog; accepting transfers computer cities and removes their units. Staged **classic DOS** AI is the **default campaign opponent** (v0.6.0). The Game menu offers Classic DOS grade 1 or grade 2. A save that already uses the frozen modern executor keeps it until a new campaign.
 
 ## Version 0.5.1 — Random seeds and map recipes
 

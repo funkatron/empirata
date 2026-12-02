@@ -132,7 +132,7 @@ test('a grade-1 carrier sails the station tile, and a stay there drops order 9 i
   // drops the station and the carrier sails.
   assert.equal(parked.order.kind, 'none');
   assert.equal(parked.classicStationOrder, undefined);
-  assert.deepEqual(parked.position, { x: 39, y: 56 });
+  assert.deepEqual(parked.position, { x: 44, y: 51 });
   assert.equal(parked.spent, 2);
 });
 

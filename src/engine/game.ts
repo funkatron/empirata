@@ -565,8 +565,22 @@ export function applyFighterLoiterFuel(g:Game,unit:Unit,keepMovement=false):void
 function settleFighterLoiter(g:Game,unit:Unit):void {
   applyFighterLoiterFuel(g,unit);
 }
+/**
+ * Human direction defaults to stay. A sea unit that ends the phase on an owned
+ * coastal city with move points left takes the dock tick once. A ship that
+ * already docked this phase has spent its allowance, so it is not ticked again.
+ */
+function repairIdleDockedShips(g:Game):void {
+  for(const unit of g.units){
+    if(unit.owner!==g.active||unit.aboard)continue;
+    if(STATS[unit.kind].domain!=='sea')continue;
+    if(unit.spent>=movementAllowance(unit))continue;
+    dockShip(g,unit);
+  }
+}
 export function endTurn(game:Game):Game {
   const g=clone(game),currentIndex=g.players.findIndex(p=>p.id===g.active);
+  repairIdleDockedShips(g);
   for(const unit of g.units.filter(u=>u.owner===g.active))settleFighterLoiter(g,unit);
   updateAllKnowledge(g);
   if(currentIndex<0)throw new Error('Invalid active player');

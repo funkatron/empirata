@@ -19,18 +19,16 @@ export function syncCampaignClassicGrade():void{
 }
 
 export function readCampaignAiPolicy():AiPolicy{
-  const kind=(el('campaignAiPolicy') as HTMLSelectElement).value;
-  if(kind==='classic-dos'){
-    const grade=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
-    return {kind:'classic-dos',grade:grade===2?2:1};
-  }
-  return {kind:'modern-experimental'};
+  const grade=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
+  if(grade===2)return {kind:'classic-dos',grade:2};
+  return {kind:'classic-dos',grade:1};
 }
 
 export function applyAiPolicyToMenu(policy:AiPolicy|undefined):void{
   const resolved=policy??DEFAULT_AI_POLICY;
-  (el('campaignAiPolicy') as HTMLSelectElement).value=resolved.kind;
-  (el('campaignClassicGrade') as HTMLSelectElement).value=String(resolved.kind==='classic-dos'?resolved.grade:1);
+  (el('campaignAiPolicy') as HTMLSelectElement).value='classic-dos';
+  const grade=resolved.kind==='classic-dos'?resolved.grade:1;
+  (el('campaignClassicGrade') as HTMLSelectElement).value=String(grade);
   syncCampaignClassicGrade();
 }
 

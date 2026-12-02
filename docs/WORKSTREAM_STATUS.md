@@ -2,7 +2,7 @@
 
 Updated 2026-11-29. This ledger tracks independent areas of work and their CI gates. **These are workstreams, not claims that separate autonomous subagents have been launched.** For day-to-day priorities see [ROADMAP.md](ROADMAP.md#current-status-2026-11-29).
 
-Classic DOS computer play through v0.7.39 is the current engine. This documentation pass does not change those rules. The ruleset summary for carrier order `0xA` matches the v0.7.13 station probe.
+Classic DOS computer play through v0.7.43 is the current engine. The Game menu does not offer Modern. This documentation pass does not change those rules. The ruleset summary for carrier order `0xA` matches the v0.7.13 station probe.
 
 | Stream | Scope | Status | Dependency / gate | Evidence |
 |---|---|---|---|---|

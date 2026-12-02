@@ -84,9 +84,9 @@ test('Classic none order on the top rim drains its allowance along the first leg
   updateAllKnowledge(g);
   const next = playRedOpponent(structuredClone(g));
   const u = next.units[0];
-  // The first legal wander heading stays on the map. The inner step loop
-  // repeats that heading for the destroyer's remaining move points.
-  assert.deepEqual(u.position, { x: 53, y: 4 });
+  // The scan start consumes the first draw. Each later square asks for a
+  // heading, and the destroyer spends its allowance off the rim.
+  assert.deepEqual(u.position, { x: 47, y: 2 });
   assert.equal(u.spent, 3);
   assert.equal(u.order.kind, 'none');
 });

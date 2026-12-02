@@ -12,6 +12,9 @@ test('Semantic UI: global Game menu and map-local viewport controls',()=>{
   assert.match(html,/id="campaignLayout"/);
   assert.match(html,/id="campaignSeedSource"/);
   assert.match(html,/id="campaignSeed"/);
+  assert.match(html,/id="campaignAiPolicy"/);
+  assert.match(html,/id="campaignClassicGrade"/);
+  assert.ok(!html.includes('modern-experimental'),'the Game menu must not offer Modern');
   assert.match(html,/value="random"/);
   assert.match(html,/id="testScenariosMenu"/);
   assert.match(html,/class="studyMapButton"/);

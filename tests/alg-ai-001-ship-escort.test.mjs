@@ -148,10 +148,11 @@ test('a classic destroyer escorts a reachable transport for the turn, and grade 
   const ship = next.units.find(u => u.id === 'dd');
   assert.equal(ship.order.kind, 'escort');
   assert.equal(ship.order.targetId, 't');
-  // Already beside the transport, so the first activation stays. The transport
-  // sails, and the deferred wave spends the destroyer's allowance following it.
-  assert.deepEqual(ship.position, { x: 43, y: 29 });
-  assert.equal(ship.spent, 3);
+  // The transport's slot is lower, and this seed starts the scan there. It
+  // sails to the destroyer's shoulder, so the escort stays beside it.
+  assert.deepEqual(ship.position, { x: 40, y: 30 });
+  assert.equal(ship.spent, 0);
+  assert.deepEqual(next.units.find(u => u.id === 't').position, { x: 39, y: 30 });
 
   const grade2 = fleet([
     unit('t', 'blue', 'transport', 41, 30),
