@@ -9,7 +9,7 @@ Decisions recorded 1 Dec 2026:
 | Seats | The creator is a human and goes first. The second seat is a human or the Classic DOS computer, grade 1 or 2. |
 | World | The creator picks the same campaign fields the Game menu already has: layout, algorithm, density, and seed. |
 | Who may start a match | Anyone who can open the site. Seat links stay unguessable. |
-| Undo | A live match has no undo. The solo game keeps its undo stack. |
+| Undo | A live match has no undo. The button stays in the toolbar, disabled and hidden with `visibility`, so the zoom controls do not move. The solo game keeps its undo stack. |
 | Mail | The first public version sends one "it is your turn" letter. |
 
 ## What the players do
@@ -78,7 +78,7 @@ The Game menu keeps its current campaign rows. Add one opponent row, human or co
 
 Turn status stays in the existing top bar. One fixed slot beside the round reads "Waiting for Red", "Red is moving", or "Computer is moving". On your own turn the slot stays reserved and the text is hidden with `visibility: hidden`, not `display: none`.
 
-The undo button stays in its toolbar slot. In a match it stays disabled. The solo game still enables it.
+The undo button stays in its toolbar slot. In a match it is disabled and hidden with `visibility: hidden` and `pointer-events: none`, the same treatment `body.cvc .toolbar-actions` already uses in `public/styles.css`. It is not `display: none`, so the zoom controls do not move. The solo game still shows and enables it.
 
 Lab autosave stays local. Rejoin is `GET /match/view` with the stored token.
 
@@ -117,9 +117,9 @@ Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a b
 
 Create `src/ui/match-client.ts` for the token, the view fetch, the event stream, and posting commands. `src/ui/main.ts` uses it only when a seat token is present.
 
-The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button stays disabled for the whole match.
+The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
-Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the undo control does not move and does not accept a click. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
+Verify with two browser windows against one local process, mail unset: a human opponent, a computer opponent, End Turn, and a refresh that returns to the same turn. Confirm the hidden undo control takes no clicks and the zoom controls stay in the same place. Confirm the menu rows and the toolbar do not move when opponent, email, or turn status changes.
 
 ### Phase 4 — public host and mail
 
