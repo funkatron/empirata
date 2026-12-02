@@ -106,3 +106,42 @@ test('mapgen ascii preview contains land markers', () => {
   assert.ok(ascii.includes('.'));
   assert.equal(ascii.split('\n').length, 60);
 });
+
+test('both homes can reach a city on the same navigable ocean without crossing the enemy home', () => {
+  for (const algorithm of ['organic-v1','ellipse-v1']) for (const layout of ['continents','islands','archipelago']) {
+    for (const density of ['standard','sparse']) for (const seed of [927583556,1,17,83]) {
+      const g = makeCampaignMap(layout,seed,'ai-vs-ai',false,{algorithm,density});
+      const ix = p => p.y*g.width+p.x;
+      function neighbors(i) {
+        const out = [];
+        for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+          const x=i%g.width+dx, y=Math.floor(i/g.width)+dy;
+          if ((dx||dy) && x>0 && x<g.width-1 && y>0 && y<g.height-1) out.push(y*g.width+x);
+        }
+        return out;
+      }
+      function flood(start,terrain,blocked=-1) {
+        const seen=new Set([start]);
+        for (const i of seen) for (const j of neighbors(i)) if (j!==blocked && g.tiles[j]===terrain) seen.add(j);
+        return seen;
+      }
+      let ocean=new Set();
+      const visited=new Set();
+      for (let y=1;y<g.height-1;y++) for (let x=1;x<g.width-1;x++) {
+        const i=y*g.width+x;
+        if (g.tiles[i]!=='sea'||visited.has(i)) continue;
+        const sea=flood(i,'sea');
+        for (const j of sea) visited.add(j);
+        const reachesEdge=[...sea].some(j=>j%g.width===1 || j%g.width===g.width-2 ||
+          Math.floor(j/g.width)===1 || Math.floor(j/g.width)===g.height-2);
+        if (reachesEdge && sea.size>ocean.size) ocean=sea;
+      }
+      for (const owner of ['red','blue']) {
+        const home=g.cities.find(c=>c.owner===owner), enemy=g.cities.find(c=>c.owner && c.owner!==owner);
+        const land=flood(ix(home.position),'land',ix(enemy.position));
+        assert.ok(g.cities.some(c=>land.has(ix(c.position)) && neighbors(ix(c.position)).some(i=>ocean.has(i))),
+          JSON.stringify({algorithm,layout,density,seed,owner}));
+      }
+    }
+  }
+});

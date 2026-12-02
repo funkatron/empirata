@@ -11,7 +11,7 @@ import {
 } from '../dist/engine/index.js';
 
 test('Classic inland sealift heuristic maps to army under Empirata ship rules', () => {
-  let g = makeCampaignMap('continents', 42, 'ai-vs-ai', false, { density: 'sparse' });
+  let g = makeCampaignMap('continents', 42, 'ai-vs-ai', false, { density: 'sparse', requireStartPortOpportunity: false });
   for (let i = 0; i < 6; i++) {
     for (const phase of labRoundPhases(g)) g = phase(g);
   }

@@ -455,6 +455,83 @@ export function generateEllipseTerrain(
   return generateEllipseCampaign(layout, seed, 12, 7, width, height).tiles;
 }
 
+/** Choose starts using actual city sites and movement through playable squares. */
+export function oceanConnectedStarts(
+  tiles: Terrain[], positions: Coord[], preferred: [number, number], minSpacing: number,
+): [number, number] {
+  const width = MAP_WIDTH, height = MAP_HEIGHT;
+  const index = (p: Coord) => p.y * width + p.x;
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y));
+  // The sea-colored outer frame cannot be sailed through.
+  const interior = tiles.slice();
+  for (let i = 0; i < interior.length; i++) {
+    const x = i % width, y = Math.floor(i / width);
+    if (!x || !y || x === width-1 || y === height-1) interior[i] = 'land';
+  }
+  const sea = floodSizes(interior, width, height, 'sea');
+  let ocean = -1;
+  for (let i = 0; i < sea.label.length; i++) {
+    const x = i % width, y = Math.floor(i / width);
+    if (x !== 1 && y !== 1 && x !== width-2 && y !== height-2) continue;
+    const id = sea.label[i]!;
+    if (id >= 0 && (ocean < 0 || sea.sizes[id]! > sea.sizes[ocean]!)) ocean = id;
+  }
+  if (ocean < 0) throw new Error('Campaign has no navigable ocean');
+  const port = (p: Coord) => directions.some(d => sea.label[index(p)+d.y*width+d.x] === ocean);
+  function reachable(excluded: number): Uint8Array {
+    const seen = new Uint8Array(tiles.length);
+    const queue = positions.filter((p,i) => i !== excluded && port(p)).map(index);
+    for (const i of queue) seen[i] = 1;
+    const blocked = index(positions[excluded]!);
+    for (let n = 0; n < queue.length; n++) {
+      const at = queue[n]!;
+      for (const d of directions) {
+        const i = at + d.y * width + d.x;
+        if (i !== blocked && !seen[i] && tiles[i] === 'land') {
+          seen[i] = 1;
+          queue.push(i);
+        }
+      }
+    }
+    return seen;
+  }
+  const cache = new Map<number, Uint8Array>();
+  function qualifies(home: number, opponent: number): boolean {
+    if (!cache.has(opponent)) cache.set(opponent, reachable(opponent));
+    return !!cache.get(opponent)![index(positions[home]!)];
+  }
+  if (qualifies(preferred[0], preferred[1]) && qualifies(preferred[1], preferred[0])) return preferred;
+  let best: [number, number] | undefined;
+  let span = -1;
+  for (let a = 0; a < positions.length; a++) for (let b = a+1; b < positions.length; b++) {
+    const separation = distance(positions[a]!, positions[b]!);
+    if (separation > span && qualifies(a,b) && qualifies(b,a)) {
+      best = [a,b];
+      span = separation;
+    }
+  }
+  if (best) return best;
+  // Too few usable ports among the existing cities. Move two home cities
+  // onto the nearest eligible shore, preserving spacing and the city count.
+  const shores: Coord[] = [];
+  for (let y=2; y<height-2; y++) for (let x=2; x<width-2; x++) {
+    if (tiles[y*width+x] === 'land' && port({x,y})) shores.push({x,y});
+  }
+  const fixed = positions.filter((_,i) => !preferred.includes(i));
+  const available = shores.filter(p => fixed.every(q => distance(p,q) >= minSpacing));
+  const byHome = preferred.map(i => [...available].sort((a,b) =>
+    distance(a,positions[i]!) - distance(b,positions[i]!)));
+  for (const a of byHome[0]!) {
+    const b = byHome[1]!.find(q => distance(a,q) >= minSpacing && distance(a,q)>0);
+    if (b) {
+      positions[preferred[0]] = a;
+      positions[preferred[1]] = b;
+      return preferred;
+    }
+  }
+  throw new Error('Cannot place two ocean-connected starts at the requested city spacing');
+}
+
 export function placeCampaignCities(
   tiles: Terrain[],
   layout: CampaignLayout,
@@ -505,35 +582,7 @@ export function placeCampaignCities(
       }
     }
   }
-  if (options.requireOceanPorts) {
-    const landFlood = floodSizes(tiles, width, height, 'land');
-    const portOk = (idx: number) => {
-      const start = positions[idx]!;
-      const component = landFlood.label[start.y * width + start.x]!;
-      for (let i = 0; i < tiles.length; i++) {
-        if (landFlood.label[i] !== component) continue;
-        const p = {x: i % width, y: (i / width) | 0};
-        if (isCoastal(world, p) && touchesMainOcean(world, p, ocean.label, ocean.oceanId)) return true;
-      }
-      return false;
-    };
-    if (!portOk(pair[0]) || !portOk(pair[1])) {
-      let best: [number, number] | null = null;
-      let bestDist = -1;
-      for (let a = 0; a < positions.length; a++) {
-        if (!portOk(a)) continue;
-        for (let b = a + 1; b < positions.length; b++) {
-          if (!portOk(b)) continue;
-          const dist = distance(positions[a]!, positions[b]!);
-          if (dist > bestDist) {
-            bestDist = dist;
-            best = [a, b];
-          }
-        }
-      }
-      if (best) pair = best;
-    }
-  }
+  if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing);
   return {positions, pair};
 }
 
@@ -552,7 +601,7 @@ export function resolveMapgenOptions(options: MapgenOptions = {}): {
     density,
     cityCount: options.cityCount ?? defaults.cityCount,
     minSpacing: options.minSpacing ?? defaults.minSpacing,
-    requireStartPortOpportunity: options.requireStartPortOpportunity ?? algorithm === 'organic-v1',
+    requireStartPortOpportunity: options.requireStartPortOpportunity ?? true,
   };
 }
 
