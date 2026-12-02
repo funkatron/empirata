@@ -306,10 +306,86 @@ function readView(token)
 function postCommand(token, envelope)
 function openEvents(token, send)
 function mailTurn(notice)
-function listen()
+function listen(options)
 ```
 
-`sessionCount` is compared with a named cap of a few hundred before `createMatch` calls `createSession`. `listen` reads `MATCH_DEV`. When that variable is `1`, it binds to localhost and prints both seat links. `mailTurn` fetches `MATCH_MAIL_URL` when a notice is due and that variable is set. There is no function that deletes a snapshot because of its age.
+`sessionCount` is compared with a named cap of a few hundred before `createMatch` calls `createSession`. `listen()` with no options reads `MATCH_DEV`, `MATCH_MAIL_URL`, and that cap. A test passes `options` for the directory, the port, a smaller cap, and a mail stub. When `MATCH_DEV` is `1`, `listen` binds to localhost and prints both seat links. `mailTurn` fetches `MATCH_MAIL_URL` when a notice is due and that variable is set. There is no function that deletes a snapshot because of its age.
+
+## Test sketch
+
+`node:test` names only. No test bodies. The tests import `../dist/multiplayer/` and the server script after `npm run build`. They stay in `tests/*.test.mjs`, so `npm test` runs them. The engine coverage include stays `dist/engine/**/*.js`.
+
+### `tests/match-session.test.mjs`
+
+Phase 1. No sockets. A helper `humanMatch()` builds a human opponent, and `computerMatch()` builds a Classic DOS opponent. Both return the session and the seat tokens.
+
+```js
+test("a red command on blue's turn is rejected and the revision stays")
+test('blue cannot move a unit red owns')
+test("blue endTurn against a human red makes red active, and red's move is accepted")
+test('blue endTurn against a computer runs that seat and returns the turn to blue')
+test('the same command id and body returns the stored view and does not change the revision')
+test('the same command id with a different body conflicts')
+test('a stale revision is rejected and the game is unchanged')
+test("red's view has no tiles, no rng, and no enemy unit outside red's sightings")
+test('an undo command is rejected and the game is unchanged')
+test('respondResign is accepted only for the human named on a pending offer')
+test('a turn that reaches a human with an email records one notice')
+test('a computer seat records no notice')
+test("a human opponent's join path carries red's token in the hash, and a computer opponent has no red seat")
+test('rememberEmail on an unknown token returns null')
+test('a rejected command leaves the revision unchanged')
+```
+
+The sightings test asserts on `JSON.stringify` of the seat view. The undo test passes an envelope whose command is not in the union and expects `rejected`.
+
+### `tests/match-server.test.mjs`
+
+Phase 2. `listen(options)` uses port `0` and a temporary directory. The test closes the listener when it finishes. A second stub receives mail.
+
+```js
+test('a bad token gets no view')
+test('a stale revision is rejected and the reloaded snapshot has the old revision')
+test('a view hides an enemy unit that seat has not sighted')
+test("a computer opponent plays the turn and the next view is blue's again")
+test('an undo command is rejected')
+test('a snapshot reloads to the same revision')
+test('a snapshot dated more than 30 days ago is still loaded')
+test('a second match cannot read the first match with its own token')
+test("one human turn with mail configured sends one notice, and the link hash holds that seat's token")
+test('no notice is sent when the mail address is unset')
+test('no notice is sent for a computer seat')
+test('the create after the snapshot cap is rejected and the directory count stays')
+test('developer mode prints both seat links, and the normal mode does not print the red token')
+```
+
+The cap test passes `snapshotCap: 1`, creates one match, and asserts the next create is refused. It does not generate a few hundred maps. The age test sets the snapshot file's time to 31 days ago, starts a new listener on that directory, and reads the view.
+
+### `tests/match-client.test.mjs`
+
+Phase 3. These talk to the same `listen(options)` through the client functions.
+
+```js
+test('a hash seat token is stored and removed from the address')
+test('a command request carries the token as a bearer value and not in the url')
+test("an event stream reports the computer moving and then blue's view")
+```
+
+### `tests/match-page.test.mjs`
+
+Phase 3. This reads `public/index.html` and `public/styles.css` the way `tests/ui-structure.test.mjs` already reads the page. It does not open a browser.
+
+```js
+test('the game menu reserves an opponent row and an email row')
+test('the top bar reserves a turn-status slot')
+test('a live match hides undo, and hides next round while waiting, without removing the boxes')
+test('a live match removes import, export, and the lab list from the menu')
+test('main imports attachLiveMatch and does not import the session')
+```
+
+The visibility test asserts `visibility` and `pointer-events` on `#undoButton`, `#nextRound`, and `#turnStatus`. It asserts those rules do not use `display: none`. The menu test asserts `display: none` for the import, export, and lab controls under `body.live-match`.
+
+The two-computer game, the check that End turn stays in the Next round corner, and the check that the zoom controls do not move are played in a browser. They are not node tests.
 
 ## Build order
 
@@ -319,32 +395,17 @@ Each phase is its own branch. The solo game keeps working after every phase.
 
 Create `src/multiplayer/multiplayer-match-protocol.ts` and `src/multiplayer/multiplayer-match-session.ts`. The session holds a `Game`, a revision, and the seat records. `view(seat)` returns `getPlayerView`. `apply(seat, envelope)` checks the seat and the revision, calls the existing engine function, and returns the new view. `create` accepts the campaign fields, the opponent kind, the grade, and an optional email. An `undo` envelope is rejected and the game is unchanged.
 
-Tests in `tests/match-session.test.mjs`:
-
-- Red's command on Blue's turn is rejected and the game is unchanged.
-- Blue cannot move a unit Red owns.
-- After Blue's `endTurn` against a human Red, Red is active and Red's move is accepted.
-- Against a computer Red, Blue's `endTurn` runs the computer and returns the turn to Blue.
-- The same `commandId` and body replays. The same id and a different body conflicts.
-- A stale revision is rejected.
-- `JSON.stringify` of Red's view contains no `tiles`, no `rng`, and no enemy unit outside Red's sightings.
-- An `undo` command is rejected and the game is unchanged.
-- `respondResign` is accepted only for the human named on a pending offer.
-- A turn that passes to a human with an email records one due notice. No notice is recorded for a computer seat.
-
-No HTTP and no `main.ts` edits in this phase.
+Write the `test()` names in `tests/match-session.test.mjs` from the test sketch. No HTTP and no `main.ts` edits in this phase.
 
 ### Phase 2 — the process
 
 Create `scripts/multiplayer-match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session. It overwrites one snapshot file per game after each accepted command. It does not delete a snapshot because of its age. Add `npm run match`. Leave `scripts/server.mjs` alone.
 
-When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. A test supplies a local stub and asserts one request when a human's turn starts, and no request when the variable is unset.
-
-Tests in `tests/match-server.test.mjs` listen on an ephemeral port and cover a bad token, a stale revision, a view that hides an undetected enemy, a computer opponent's full handoff, a rejected `undo`, and a snapshot that reloads to the same revision. Shut the listener down in the test.
+When a notice is due and `MATCH_MAIL_URL` is set, the process `fetch`es that URL with the address, the round, and the seat link. Write the `test()` names in `tests/match-server.test.mjs` from the test sketch. The listener uses port `0` and closes before the file finishes.
 
 ### Phase 3 — the page talks to the process
 
-Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fetch, the event stream, and posting commands. Create `src/multiplayer/multiplayer-match-page.ts`, which imports that client and exports `attachLiveMatch`. `src/ui/main.ts` calls `attachLiveMatch` once. A returned handle replaces local engine calls for that page load. No match rules are written in `main.ts`.
+Create `src/multiplayer/multiplayer-match-client.ts` for the token, the view fetch, the event stream, and posting commands. Create `src/multiplayer/multiplayer-match-page.ts`, which imports that client and exports `attachLiveMatch`. `src/ui/main.ts` calls `attachLiveMatch` once. A returned handle replaces local engine calls for that page load. No match rules are written in `main.ts`. Write the `test()` names in `tests/match-client.test.mjs` and `tests/match-page.test.mjs` from the test sketch.
 
 The creator uses the Game menu's campaign controls, the opponent row, and the optional email row, then starts the match. The active seat uses the same map clicks and buttons. The waiting seat can pan and zoom. The undo button is disabled and hidden for the whole match, with its box still occupying the toolbar.
 
