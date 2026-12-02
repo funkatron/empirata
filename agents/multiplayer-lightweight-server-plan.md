@@ -2,7 +2,7 @@
 
 Live play for two browsers. A small Empirata process holds the match. Both players open a link from anywhere. The second seat is another person or the existing Classic DOS computer. When it becomes a person's turn, the process can email them.
 
-The build procedure is the Implementation section. The code sketch and the test sketch are the contracts that procedure implements.
+The build procedure is the Implementation section. The Hosting section is how that process is placed on a machine. The code sketch and the test sketch are the contracts that procedure implements.
 
 Decisions recorded 1 Dec 2026:
 
@@ -482,7 +482,7 @@ The node tests for this phase are `tests/match-client.test.mjs` and `tests/match
 
 ### Phase 4 — public host
 
-Run the same `listen()` on a host that can accept connections. Set `MATCH_MAIL_URL`. Leave `MATCH_DEV` unset. Keep the snapshot directory on a disk that survives a restart. Confirm a letter arrives for a human who left an address, and that a blank address still passes the turn. The GitHub Pages lab is the same solo build it is now.
+Follow the Hosting section. Run the same `listen()` there. Set `MATCH_MAIL_URL`. Leave `MATCH_DEV` unset. Confirm a letter arrives for a human who left an address, and that a blank address still passes the turn. Confirm a restart loads the same revision. The GitHub Pages lab is the same solo build it is now.
 
 A player-visible build of this work bumps the patch version in `package.json`, `public/index.html`, and the README version section together. This planning document does not.
 
@@ -494,6 +494,82 @@ A player-visible build of this work bumps the patch version in `package.json`, `
 - `scripts/server.mjs` is untouched.
 - The visibility rules for Undo, Next round, and turn status use `visibility`, and the menu hides use `display: none` only inside the dialog.
 - No snapshot is removed because of its age.
+
+## Hosting
+
+One always-on Node 24 process and one persistent directory. The process holds the live games in memory and writes each accepted command to `MATCH_SNAPSHOT_DIR`. A restart reads those files back. GitHub Pages keeps serving the solo rules lab. Multiplayer is a second origin, for example `https://play.example/`, and that origin serves both `dist/` and `/match/*`. The page turns multiplayer on only when `GET /match/health` succeeds on the same origin.
+
+### What the process consumes
+
+A saved campaign at round 376 is about 400KB (`tests/fixtures/islands-rim-round-376.json`). Three hundred of those files are about 120MB. A resident game is larger than its file. Plan on about 2MB of RAM per loaded match, about 600MB if the cap of 300 is full, plus Node and one map being generated. Disk traffic is one small rewrite per command. The network is a seat view per command and one quiet server-sent-events connection per open tab.
+
+`makeCampaignMap` and `playAiOpponent` run on the process's one JavaScript thread. A computer handoff pauses every other match's HTTP until it returns. A second vCPU gives the TLS proxy room beside that thread. A second Node process would split memory and write the same snapshot files. The first host runs one process.
+
+### The shape to buy
+
+Buy 2 GB of RAM at the minimum and 4 GB for the first public host. Buy 2 shared vCPUs. Ten gigabytes of disk holds `dist/`, Node, and the snapshot cap with room to copy the directory for a backup. The disk has to survive a reboot and a deploy. The machine stays running. A host that sleeps drops the event streams and can cut off a computer turn.
+
+Put the machine in US East. The players for this project are expected there, and every command is a round trip. An EU machine is the right region when both players are in Europe.
+
+### Recommendation
+
+Use one Hetzner Cloud shared-vCPU machine in the current 2 vCPU, 4 GB, 40 GB class. On the 10 November 2026 Germany price list that class was CX23 at €5.49 per month before tax, and it was already marked limited. Order whichever 2 vCPU / 4 GB shared plan is actually offered, in Ashburn if it is listed, otherwise Falkenstein or Helsinki. Ubuntu LTS, Caddy, and systemd run on that machine. This is the host to use for the first public game.
+
+Use Fly.io when the platform should own TLS and deploys. One machine, `shared-cpu-1x`, 2 GB RAM, always started, plus a 1 GB volume mounted at the snapshot directory. Fly's Ashburn price list in December 2026 puts `shared-cpu-1x` with 1 GB at $6.70 per month and extra RAM at $6 per GB, so 2 GB is about $13 per month before the volume. Set the app to stay started. Fly attaches a volume to one machine, which matches this process. A deploy restarts that machine. Open tabs reconnect and call `fetchView`. Snapshots are already on the volume.
+
+A DigitalOcean, Linode, or Vultr basic virtual machine of the same size is the same design when an account already exists there. The free tiers of Render, Railway, and Fly stop the process when it is idle. Those tiers do not fit this process.
+
+GitHub Pages, a request-scoped function, and a Workers isolate do not fit it either. Pages has no process. A function platform freezes memory between requests and limits how long one computer turn may run. A Workers isolate has no durable directory of snapshot files. Durable Objects would be a different design.
+
+### Layout on the machine
+
+| Path | What it holds |
+|---|---|
+| `/opt/empirata` | The git checkout. `npm ci` and `npm run build` run here. |
+| `/var/lib/empirata/matches` | `MATCH_SNAPSHOT_DIR`. One `{id}.json` per match. |
+| `/etc/empirata/match.env` | Mode `600`. The environment below. |
+| `/etc/systemd/system/empirata-match.service` | Starts the process as a user that can read the checkout and write the snapshot directory. |
+| `/etc/caddy/Caddyfile` | The public HTTPS listener. |
+
+`match.env` contains:
+
+```
+HOST=127.0.0.1
+PORT=4173
+MATCH_SNAPSHOT_DIR=/var/lib/empirata/matches
+MATCH_SNAPSHOT_CAP=300
+MATCH_MAIL_URL=https://mail.example/empirata-turn
+```
+
+`MATCH_DEV` is absent. Node listens on localhost. Caddy is the only public listener. The unit's start command is `node scripts/multiplayer-match-server.mjs` with working directory `/opt/empirata` and `EnvironmentFile=/etc/empirata/match.env`. `Restart=on-failure`.
+
+Caddy proxies `play.example` to `127.0.0.1:4173`. The event-stream path disables response buffering (`flush_interval -1` in Caddy). The first deploy times one Classic DOS grade-2 turn on that host and sets the proxy's read timeout above it. Start that timeout at 120 seconds until the measurement replaces it.
+
+### Deploy and update
+
+Install Node 24, the version in `package.json` `engines`. Clone the repository to `/opt/empirata`. Run `npm ci` and `npm run build`. Create the snapshot directory. Install the env file, the systemd unit, and the Caddy site. Start both services. From another network, `GET https://play.example/match/health` returns `{ ok: true }`.
+
+An update is:
+
+```
+cd /opt/empirata
+git pull
+npm ci
+npm run build
+systemctl restart empirata-match
+```
+
+Then request `/match/health` again and open an existing seat link. The revision is the one from before the restart. The event stream drops during the restart. The client calls `fetchView`.
+
+Each night, copy `/var/lib/empirata/matches/*.json` to a second disk or an object store. Skip `*.tmp`. Those files are the only copy of a game that is in progress. A Hetzner backup add-on, or Fly volume snapshots, can do this. Restoring a file and restarting the process returns that match.
+
+### Mail
+
+The game process sends one HTTPS request per turn to `MATCH_MAIL_URL`. It does not run a mail server. The URL is a small relay that receives `{ to, round, link }` and sends "It is your turn" through Postmark or Resend. One letter per turn is the whole volume, so the smallest plan at either provider is enough. The sending domain gets SPF and DKIM records from that provider. The relay holds the provider API key. The game host holds only the relay URL.
+
+### Phase 4 check
+
+From two computers, using the public name and with `MATCH_DEV` unset: create a human match, play a command, restart the service, and return through the same link to the same revision. End a turn with an email set and receive one letter. End a turn with a blank email and receive none. Create a computer match and let a grade-2 turn finish inside the proxy timeout.
 
 ## Build order
 
@@ -531,10 +607,12 @@ Run that same process on a small public host. Set `MATCH_MAIL_URL` there. Confir
 - Undo inside a live match, and handing the other player a rules-lab save. The solo undo stack stays in the lab.
 - WebRTC between the two tabs.
 - Deleting idle matches by age. The host removes a snapshot by hand when one should go.
+- A second match process, a load balancer, and a database service.
+- A mail transfer agent on the game host. Mail is the relay in the Hosting section.
 - A version bump. This document does not ship a player-visible build.
 
 ## Act
 
 1. Phase 1 branch, following the Implementation section: `src/multiplayer/multiplayer-match-protocol.ts`, `src/multiplayer/multiplayer-match-session.ts`, and the session tests only.
 2. Stop until those tests pass. Phases 2 and 3 are separate branches.
-3. Put the process on a public host, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
+3. Put the process on the host in the Hosting section, with mail configured and `MATCH_DEV` unset, and play from two computers. `MATCH_DEV=1` is only the localhost check that prints both seat links.
