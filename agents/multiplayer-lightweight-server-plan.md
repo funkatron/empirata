@@ -30,7 +30,10 @@ Bounds for the first build:
 - No database, no accounts, no matchmaking, no new npm dependency.
 - Seat tokens are random. They travel in the link hash (`#seat=`), which is not sent on the HTTP request line. The page stores the token in `sessionStorage`.
 - Commands are `POST` requests. Updated views go out as server-sent events.
-- A handful of matches at once is enough. Empire traffic is one request per click, then a long wait while a person thinks.
+- Many matches run in the same process. Each match is its own session, revision, token pair, and snapshot file. One pair cannot read or change another pair's game.
+- A saved campaign at round 376 with 64 units and 64 cities is about 400KB (`tests/fixtures/islands-rim-round-376.json`). At that size, a hundred live matches are on the order of a few hundred megabytes. Each player spends most of a turn looking at the map, so the process is idle between clicks.
+- Open browser connections follow the players, two per match. A few hundred idle event streams are ordinary for one Node process.
+- The first public host should treat "dozens of matches" as the expected load. Past a few hundred live matches, drop idle games from memory and read the snapshot when someone returns. That step is not required for the first build, and it does not need a database.
 
 `npm start` keeps serving the local single-player page. The match command is separate.
 
@@ -87,7 +90,7 @@ No HTTP and no `main.ts` edits in this phase.
 
 ### Phase 2 — the process
 
-Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist/`, implements the calls above, and writes one snapshot file per game after each accepted command. Add `npm run match`. Leave `scripts/server.mjs` alone.
+Create `scripts/match-server.mjs`. It imports the compiled session, serves `dist/`, and keeps a map of game id to session so many matches share the process. It writes one snapshot file per game after each accepted command. Add `npm run match`. Leave `scripts/server.mjs` alone.
 
 Tests in `tests/match-server.test.mjs` listen on an ephemeral port, act as both seats with `fetch`, and cover a bad token, a stale revision, a view that hides an undetected enemy, and a snapshot that reloads to the same revision. Shut the listener down in the test.
 
