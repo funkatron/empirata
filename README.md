@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.45 — Live matches recover after disconnects
+
+An open match reconnects after a connection drops or the browser returns to the foreground. It loads your current seat view automatically, including turns that passed while you were away.
+
 ## Version 0.7.44 — A live match ends the turn in place
 
 When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.

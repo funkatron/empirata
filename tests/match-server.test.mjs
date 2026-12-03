@@ -180,11 +180,12 @@ test("a computer opponent plays the turn and the next view is blue's again", { t
   assert.equal(ended.body.yourTurn, true);
   assert.equal(ended.body.you, 'blue');
   assert.equal(ended.body.revision, 1);
-  const events = await readEvents(stream, 2);
-  assert.equal(events[0].type, 'activity');
-  assert.equal(events[0].who, 'computer');
-  assert.equal(events[1].type, 'view');
-  assert.equal(events[1].seat.yourTurn, true);
+  const events = await readEvents(stream, 3);
+  assert.equal(events[0].type, 'view');
+  assert.equal(events[0].seat.revision, 0);
+  assert.deepEqual(events[1], { type: 'activity', who: 'computer' });
+  assert.equal(events[2].type, 'view');
+  assert.equal(events[2].seat.yourTurn, true);
   const again = await getView(base, created.body.token);
   assert.equal(again.body.yourTurn, true);
   assert.equal(again.body.revision, 1);

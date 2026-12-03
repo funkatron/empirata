@@ -132,21 +132,22 @@ function eventFromFrame(frame: string): MatchEvent | null {
   }
 }
 
-async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void): Promise<void> {
+async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void): Promise<boolean> {
   let response: Response;
   try {
     response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal });
   } catch {
-    return;
+    return true;
   }
-  if (!response.ok || !response.body) return;
+  if (response.status === 401 || response.status === 403) return false;
+  if (!response.ok || !response.body) return true;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
   try {
     while (!signal.aborted) {
       const chunk = await reader.read();
-      if (chunk.done) return;
+      if (chunk.done || signal.aborted) break;
       buffer += decoder.decode(chunk.value, { stream: true });
       let split = buffer.indexOf('\n\n');
       while (split >= 0) {
@@ -159,12 +160,48 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
     }
   } catch {
     // The caller aborted the stream, or the server closed it.
+  } finally {
+    reader.releaseLock();
   }
+  return true;
 }
 
 /** Opens the seat's event stream. The returned function closes it. */
 export function openEvents(token: string, onEvent: (event: MatchEvent) => void): () => void {
-  const controller = new AbortController();
-  void pumpEvents(token, controller.signal, onEvent);
-  return () => controller.abort();
+  const page = globalThis.document;
+  const lifetime = new AbortController();
+  let connection: AbortController | undefined;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let delay = 500;
+
+  function restart(): void {
+    clearTimeout(retry);
+    connection?.abort();
+    if (lifetime.signal.aborted || page?.hidden) return;
+
+    const current = new AbortController();
+    connection = current;
+    void pumpEvents(token, current.signal, event => {
+      delay = 500;
+      onEvent(event);
+    }).then(shouldRetry => {
+      if (current.signal.aborted || lifetime.signal.aborted) return;
+      if (!shouldRetry) {
+        lifetime.abort();
+        return;
+      }
+      retry = setTimeout(restart, delay);
+      delay = Math.min(delay * 2, 5000);
+    });
+  }
+
+  const options = { signal: lifetime.signal };
+  page?.addEventListener('visibilitychange', restart, options);
+  globalThis.addEventListener?.('online', restart, options);
+  restart();
+  return () => {
+    lifetime.abort();
+    clearTimeout(retry);
+    connection?.abort();
+  };
 }

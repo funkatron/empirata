@@ -89,10 +89,8 @@ function jsonResponse(body, status = 200) {
   });
 }
 
-function closedEvents() {
-  const stream = new ReadableStream({
-    start(controller) { controller.close(); },
-  });
+function idleEvents() {
+  const stream = new ReadableStream();
   return new Response(stream, {
     status: 200,
     headers: { 'content-type': 'text/event-stream' },
@@ -183,18 +181,18 @@ serial("the event stream reports the computer moving and then blue's view", { ti
   try {
     const created = await createMatch(campaign({ opponent: 'computer', seed: 12 }));
     stop = openEvents(created.token, (event) => { events.push(event); });
-    await waitFor(() => opened);
+    await waitFor(() => opened && events.length === 1);
     await postCommand(created.token, {
       commandId: 'end-computer',
       revision: 0,
       command: { op: 'endTurn' },
     });
-    await waitFor(() => events.length >= 2);
-    assert.equal(events[0].type, 'activity');
-    assert.equal(events[0].who, 'computer');
-    assert.equal(events[1].type, 'view');
-    assert.equal(events[1].seat.you, 'blue');
-    assert.equal(events[1].seat.yourTurn, true);
+    await waitFor(() => events.length >= 3);
+    assert.equal(events[0].seat.revision, 0);
+    assert.deepEqual(events[1], { type: 'activity', who: 'computer' });
+    assert.equal(events[2].type, 'view');
+    assert.equal(events[2].seat.you, 'blue');
+    assert.equal(events[2].seat.yourTurn, true);
   } finally {
     stop();
     globalThis.fetch = real;
@@ -219,7 +217,7 @@ serial('on HTTP a stale command loads the current seat once and is not sent agai
       if (views === 1) return jsonResponse(seat(0, true, 'blue'));
       return jsonResponse(seat(2, false, 'red'));
     }
-    if (url.endsWith('/match/events')) return closedEvents();
+    if (url.endsWith('/match/events')) return idleEvents();
     if (url.endsWith('/match/commands')) {
       posts.push(JSON.parse(init.body));
       assert.equal(new Headers(init.headers).get('authorization'), 'Bearer blue-seat');
@@ -251,6 +249,49 @@ serial('on HTTP a stale command loads the current seat once and is not sent agai
   }
 });
 
+serial('a waiting player catches up on foreground and reconnects after a server restart', { timeout: 15_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-reconnect-'));
+  let server = await listen({ directory, port: 0, dev: true, log: () => {} });
+  const port = server.address().port;
+  const page = Object.assign(new EventTarget(), { hidden: false });
+  const close = () => new Promise((resolve, reject) => {
+    server.close(error => error ? reject(error) : resolve());
+  });
+  globalThis.location = { origin: `http://127.0.0.1:${port}`, hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  const created = await createMatch(campaign());
+  const redToken = created.joinPath.slice('/#seat='.length);
+  const snapshots = [];
+  globalThis.document = page;
+  const stop = openEvents(redToken, event => {
+    if (event.type === 'view') snapshots.push(event.seat);
+  });
+  try {
+    await waitFor(() => snapshots.length === 1);
+    assert.equal(snapshots[0].yourTurn, false);
+
+    page.hidden = true;
+    page.dispatchEvent(new Event('visibilitychange'));
+    await postCommand(created.token, { commandId: 'handoff', revision: 0, command: { op: 'endTurn' } });
+    assert.equal(snapshots.length, 1);
+
+    page.hidden = false;
+    page.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => snapshots.length === 2);
+    assert.equal(snapshots[1].yourTurn, true);
+    assert.equal(snapshots[1].revision, 1);
+
+    await close();
+    server = await listen({ directory, port, dev: true, log: () => {} });
+    await waitFor(() => snapshots.length === 3);
+    assert.deepEqual(snapshots[2], snapshots[1]);
+  } finally {
+    stop();
+    delete globalThis.document;
+    if (server.listening) await close();
+  }
+});
+
 serial('a second command while one is open is ignored', async () => {
   const real = globalThis.fetch;
   let posts = 0;
@@ -263,7 +304,7 @@ serial('a second command while one is open is ignored', async () => {
     if (!url.startsWith('http://match.test')) return real(input, init);
     if (url.endsWith('/match/health')) return jsonResponse({ ok: true });
     if (url.endsWith('/match/view')) return jsonResponse(seat(0, true, 'blue'));
-    if (url.endsWith('/match/events')) return closedEvents();
+    if (url.endsWith('/match/events')) return idleEvents();
     if (url.endsWith('/match/commands')) {
       posts += 1;
       await gate;

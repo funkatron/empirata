@@ -83,9 +83,16 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
   let note: string | null = null;
   let busy = false;
   let stopEvents: (() => void) | null = null;
+  let activeToken: string | null = null;
 
   function publish(): void {
     onChange();
+  }
+
+  function updateSeat(token: string, next: SeatView): void {
+    if (token !== activeToken || (seat && next.revision < seat.revision)) return;
+    seat = next;
+    statusText = waitingText(next);
   }
 
   async function connect(nextToken: string): Promise<void> {
@@ -96,17 +103,22 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
     }
     stopEvents?.();
     stopEvents = null;
+    activeToken = nextToken;
+    seat = null;
+    statusText = null;
     try {
-      seat = await fetchView(nextToken);
-      statusText = waitingText(seat);
+      updateSeat(nextToken, await fetchView(nextToken));
     } catch (error) {
+      if (activeToken !== nextToken) return;
       const problem = messageFor(error);
       if (note) note = `${note} ${problem}`;
       else note = problem;
-      seat = null;
-      publish();
-      return;
+      if (error instanceof MatchRequestError && error.status === 401) {
+        publish();
+        return;
+      }
     }
+    if (activeToken !== nextToken) return;
     stopEvents = openEvents(nextToken, (event) => {
       if (event.type === 'activity') {
         const you = seat ? seat.you : 'blue';
@@ -114,8 +126,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
         publish();
         return;
       }
-      seat = event.seat;
-      statusText = waitingText(seat);
+      updateSeat(nextToken, event.seat);
       publish();
     });
     publish();
@@ -148,8 +159,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       const token = readSeatToken();
       if (!token) return;
       try {
-        seat = await rememberSeatEmail(token, email);
-        statusText = waitingText(seat);
+        updateSeat(token, await rememberSeatEmail(token, email));
       } catch (error) {
         note = messageFor(error);
       }
@@ -171,13 +181,11 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
           // getRandomValues also works when players use plain HTTP on the LAN.
           const randomWords = crypto.getRandomValues(new Uint32Array(4));
           const commandId = Array.from(randomWords, word => word.toString(16).padStart(8, '0')).join('');
-          seat = await postCommand(token, { revision, commandId, command });
-          statusText = waitingText(seat);
+          updateSeat(token, await postCommand(token, { revision, commandId, command }));
         } catch (error) {
           if (error instanceof MatchRequestError && error.status === 409) {
             try {
-              seat = await fetchView(token);
-              statusText = waitingText(seat);
+              updateSeat(token, await fetchView(token));
             } catch {
               // Keep the seat already on screen.
             }
