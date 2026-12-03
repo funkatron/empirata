@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdir, readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -271,12 +272,23 @@ export async function listen(options = {}) {
       sendJson(res, 400, { reason: 'bad-request' });
       return;
     }
-    const seat = rememberEmail(session, token, body.email);
+    const seat = await enqueue(session.id, async () => {
+      const updated = {
+        ...session,
+        blue: { ...session.blue },
+        red: session.red ? { ...session.red } : null,
+      };
+      const view = rememberEmail(updated, token, body.email);
+      if (view) {
+        await writeSnapshot(updated);
+        Object.assign(session, updated);
+      }
+      return view;
+    });
     if (!seat) {
       sendJson(res, 401, { reason: 'unauthorized' });
       return;
     }
-    await writeSnapshot(session);
     sendJson(res, 200, seat);
   }
 
@@ -299,17 +311,30 @@ export async function listen(options = {}) {
     }
     const origin = `http://${req.headers.host}`;
     const result = await enqueue(session.id, async () => {
-      const beforeRevision = session.revision;
       const beforeActive = session.game.active;
-      const applied = applyCommand(session, token, {
+      const updated = { ...session, accepted: new Map(session.accepted) };
+      let activitySent = false;
+      const applied = applyCommand(updated, token, {
         commandId: body.commandId,
         revision: body.revision,
         command: body.command,
       }, {
-        onActivity(activity) { publishActivity(session, activity); },
+        onActivity(activity) {
+          activitySent = true;
+          publishActivity(session, activity);
+        },
       });
-      if (applied.ok && session.revision !== beforeRevision) {
-        await writeSnapshot(session);
+      if (applied.ok && updated.revision !== session.revision) {
+        try {
+          await writeSnapshot(updated);
+        } catch (error) {
+          log(`match ${session.id} could not save the turn (${error.code ?? 'unknown error'})`);
+          if (activitySent) {
+            emit(token, { type: 'view', seat: viewSession(session, token) });
+          }
+          throw error;
+        }
+        Object.assign(session, updated);
         await mailTurn(session, applied.notice, origin);
         publishViews(session, token, beforeActive, applied);
       }
@@ -405,13 +430,13 @@ export async function listen(options = {}) {
 
   await mkdir(directory, { recursive: true });
   await loadSnapshots();
-  await new Promise((resolveListen) => {
-    server.listen(port, host, () => {
-      const address = server.address();
-      if (address && typeof address === 'object') boundPort = address.port;
-      resolveListen();
-    });
-  });
+  await once(server.listen(port, host), 'listening');
+  const address = server.address();
+  if (address && typeof address === 'object') boundPort = address.port;
+  const browserHost = host === '0.0.0.0' || host === '::' ? 'localhost' : host;
+  const urlHost = browserHost.includes(':') ? `[${browserHost}]` : browserHost;
+  log(`Empirata match server ready at http://${urlHost}:${boundPort}/`);
+  if (dev) log('Open the URL on this machine. In Game, choose Another player and start a campaign to print both seat links.');
 
   const close = server.close.bind(server);
   server.close = (callback) => {
@@ -427,7 +452,7 @@ export async function listen(options = {}) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   listen().catch((error) => {
-    console.error(error instanceof Error ? error.message : 'match server failed');
+    console.error(`Empirata match server could not start: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   });
 }

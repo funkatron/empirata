@@ -4,6 +4,12 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Try multiplayer locally
+
+1. With Node 24, run `npm ci`, then `MATCH_DEV=1 npm run match`.
+2. Leave the process running and open the printed URL on the machine running the server. The default is [http://127.0.0.1:4173/](http://127.0.0.1:4173/). Set `PORT=4174` alongside `MATCH_DEV=1` if port 4173 is busy.
+3. Open **Game**, choose **Another player** under **Opponent**, and select **Start campaign**. The terminal prints both seat links. Open the other seat in a separate browser or browser profile.
+
 ## Version 0.7.44 — A live match ends the turn in place
 
 When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
