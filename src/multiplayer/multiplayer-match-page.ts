@@ -88,6 +88,18 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
     onChange();
   }
 
+  async function resync(token: string): Promise<void> {
+    try {
+      const latest = await fetchView(token);
+      if (seat && latest.revision < seat.revision) return;
+      seat = latest;
+      statusText = waitingText(seat);
+      publish();
+    } catch {
+      // Keep the seat on screen. The next reconnection tries again.
+    }
+  }
+
   async function connect(nextToken: string): Promise<void> {
     if (!nextToken) {
       note = 'This seat link is not valid.';
@@ -117,7 +129,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       seat = event.seat;
       statusText = waitingText(seat);
       publish();
-    });
+    }, () => { void resync(nextToken); });
     publish();
   }
 
