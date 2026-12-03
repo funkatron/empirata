@@ -201,7 +201,10 @@ serial("the event stream reports the computer moving and then blue's view", { ti
   }
 });
 
-serial('a stale command loads the current seat once and is not sent again', async () => {
+serial('on HTTP a stale command loads the current seat once and is not sent again', async (t) => {
+  t.mock.method(globalThis.crypto, 'randomUUID', () => {
+    throw new Error('randomUUID requires a secure context');
+  });
   const real = globalThis.fetch;
   const posts = [];
   let views = 0;
@@ -237,6 +240,7 @@ serial('a stale command loads the current seat once and is not sent again', asyn
     assert.equal(handle.status().yourTurn, true);
     await handle.command({ op: 'endTurn' });
     assert.equal(posts.length, 1);
+    assert.match(posts[0].commandId, /^[a-f0-9]{32}$/);
     assert.equal(posts[0].revision, 0);
     assert.equal(posts[0].command.op, 'endTurn');
     assert.equal(handle.status().yourTurn, false);

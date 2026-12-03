@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, utimes } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rmdir, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
@@ -140,6 +140,29 @@ test('a view hides an enemy unit that seat has not sighted', async (t) => {
   assert.equal(keys.has('rng'), false);
   assert.equal(view.body.view.enemies.every(enemy => enemy.spent === undefined), true);
   assert.equal(view.body.view.ownUnits.every(unit => unit.owner === 'red'), true);
+});
+
+test('a failed snapshot write leaves the turn unchanged and permits an identical retry', async (t) => {
+  const { directory, base } = await start(t);
+  const { body: { matchId, token, joinPath } } = await postMatch(base, campaign());
+  const redToken = joinPath.slice('/#seat='.length);
+  const snapshot = join(directory, `${matchId}.json`);
+  const blockedWrite = `${snapshot}.tmp`;
+  const command = { commandId: 'end-blue-turn', revision: 0, command: { op: 'endTurn' } };
+  await mkdir(blockedWrite);
+
+  const before = await getView(base, token);
+  assert.equal((await postCommand(base, token, command)).status, 500);
+  assert.deepEqual(await getView(base, token), before);
+  assert.equal((await getView(base, redToken)).body.yourTurn, false);
+  assert.equal(JSON.parse(await readFile(snapshot, 'utf8')).revision, 0);
+
+  await rmdir(blockedWrite);
+  const retried = await postCommand(base, token, command);
+  assert.equal(retried.status, 200);
+  assert.equal(retried.body.revision, 1);
+  assert.equal((await getView(base, redToken)).body.yourTurn, true);
+  assert.equal(JSON.parse(await readFile(snapshot, 'utf8')).revision, 1);
 });
 
 test("a computer opponent plays the turn and the next view is blue's again", { timeout: 120000 }, async (t) => {
@@ -304,6 +327,7 @@ test('the create after the snapshot cap is rejected and the directory count stay
 test('developer mode prints both seat links, and the normal mode does not print the red token', async (t) => {
   const devLines = [];
   const dev = await start(t, { dev: true, log: (line) => { devLines.push(line); } });
+  assert.equal(devLines[0], `Empirata match server ready at ${dev.base}/`);
   const created = await postMatch(dev.base, campaign());
   const redToken = created.body.joinPath.slice('/#seat='.length);
   assert.equal(devLines.some(line => line.includes(created.body.token)), true);
@@ -317,4 +341,12 @@ test('developer mode prints both seat links, and the normal mode does not print 
   assert.equal(quietText.includes(hiddenRed), false);
   assert.equal(quietText.includes(hidden.body.token), false);
   assert.equal(quietText.includes('blue@example.com'), false);
+});
+
+test('listen reports a port already in use as a startup error', async (t) => {
+  const { directory, base } = await start(t, { dev: true });
+  const port = Number(new URL(base).port);
+  const logs = [];
+  await assert.rejects(listen({ directory, port, dev: true, log: line => logs.push(line) }), { code: 'EADDRINUSE' });
+  assert.deepEqual(logs, []);
 });
