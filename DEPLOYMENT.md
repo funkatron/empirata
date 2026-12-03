@@ -21,3 +21,16 @@ The accompanying `empirata-v0.2-single-file.html` is self-contained. In an empty
 CI selects verification from the complete base-to-tested-commit diff for PRs and main pushes. Known display-only changes (UI, public assets, unit naming, selected naming/smoke tests, and documentation) run TypeScript, focused naming/result tests, standalone build, and all bundle/observer smoke checks. The same `verify` job gates deployment in both modes.
 
 Engine files, including `presentation.ts` because it contains victory logic, dependency files, workflows, build scripts, unknown paths, and mixed changes require the full engine suite and coverage gates. Manual runs, empty diffs, missing history, and initial pushes also default to full. Renames include both source and destination paths. The job summary records which mode ran. Docs-only main pushes retain the existing workflow exclusion.
+
+## Match server on AWS Lightsail (empirata.com)
+
+Ubuntu 24.04 with Caddy installed. Allow ports 80 and 443 in the Lightsail firewall and attach a static IP.
+
+Run `sudo bash deploy/setup.sh` once. It installs Node 24, builds `main`, runs the match server as a service behind Caddy, and checks for a new `main` every five minutes. A release that fails to build or start is not kept. The check does not wait for GitHub CI.
+
+- Server log: `sudo journalctl -u empirata -n 50`
+- Deploy log: `sudo journalctl -u empirata-update -n 50`
+- Deploy now: `sudo empirata-update --force`
+- Saved matches: `/var/lib/empirata/matches`
+
+Changes to the update script or service files need `deploy/setup.sh` to be run again.
