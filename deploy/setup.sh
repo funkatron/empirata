@@ -149,7 +149,6 @@ echo "== Caddy"
 new=$(mktemp)
 cat > "$new" <<CADDY
 $DOMAIN {
-	encode gzip
 	reverse_proxy 127.0.0.1:4173
 }
 CADDY
