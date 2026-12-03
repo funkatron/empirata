@@ -12,6 +12,8 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On the other device, open `http://<server-LAN-IP>:4173/`. Replace `localhost` in terminal seat links with the same LAN IP, or share the invite shown when you create the match from the LAN address.
 
+To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
+
 ## Version 0.7.44 — A live match ends the turn in place
 
 When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
