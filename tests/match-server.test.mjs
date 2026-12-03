@@ -1,0 +1,320 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, readdir, utimes } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { listen } from '../scripts/multiplayer-match-server.mjs';
+
+function campaign(overrides = {}) {
+  return {
+    layout: 'islands',
+    algorithm: 'ellipse-v1',
+    density: 'sparse',
+    seed: 11,
+    opponent: 'human',
+    grade: 1,
+    email: null,
+    ...overrides,
+  };
+}
+
+async function start(t, options = {}) {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-match-'));
+  const server = await listen({ directory, port: 0, dev: false, ...options });
+  t.after(() => new Promise((resolve, reject) => {
+    server.close((error) => (error ? reject(error) : resolve()));
+  }));
+  const address = server.address();
+  assert.ok(address && typeof address === 'object');
+  return { directory, base: `http://127.0.0.1:${address.port}` };
+}
+
+async function readJson(response) {
+  const text = await response.text();
+  if (!text) return null;
+  return JSON.parse(text);
+}
+
+async function postMatch(base, body) {
+  const response = await fetch(`${base}/match`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  return { status: response.status, body: await readJson(response) };
+}
+
+function bearer(token) {
+  return { authorization: `Bearer ${token}` };
+}
+
+async function getView(base, token) {
+  const response = await fetch(`${base}/match/view`, { headers: bearer(token) });
+  return { status: response.status, body: await readJson(response) };
+}
+
+async function postCommand(base, token, envelope) {
+  const response = await fetch(`${base}/match/commands`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer(token) },
+    body: JSON.stringify(envelope),
+  });
+  return { status: response.status, body: await readJson(response) };
+}
+
+function keysOf(value, keys = new Set(), seen = new Set()) {
+  if (!value || typeof value !== 'object' || seen.has(value)) return keys;
+  seen.add(value);
+  for (const [key, child] of Object.entries(value)) {
+    keys.add(key);
+    keysOf(child, keys, seen);
+  }
+  return keys;
+}
+
+async function readEvents(response, count) {
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  const events = [];
+  while (events.length < count) {
+    const chunk = await reader.read();
+    if (chunk.done) break;
+    buffer += decoder.decode(chunk.value, { stream: true });
+    let split = buffer.indexOf('\n\n');
+    while (split !== -1) {
+      const frame = buffer.slice(0, split);
+      buffer = buffer.slice(split + 2);
+      const data = frame.split('\n').filter(line => line.startsWith('data: ')).map(line => line.slice(6)).join('\n');
+      if (data) events.push(JSON.parse(data));
+      split = buffer.indexOf('\n\n');
+    }
+  }
+  await reader.cancel();
+  return events;
+}
+
+test('a bad token gets no view', async (t) => {
+  const { base } = await start(t);
+  const created = await postMatch(base, campaign());
+  assert.equal(created.status, 201);
+  const missing = await getView(base, 'not-a-seat');
+  assert.equal(missing.status, 401);
+  const fromQuery = await fetch(`${base}/match/view?token=${created.body.token}`);
+  assert.equal(fromQuery.status, 401);
+  const real = await getView(base, created.body.token);
+  assert.equal(real.status, 200);
+  assert.equal(real.body.you, 'blue');
+});
+
+test('a stale revision is rejected and the reloaded snapshot has the old revision', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-match-'));
+  const first = await listen({ directory, port: 0, dev: false });
+  const address = first.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const created = await postMatch(base, campaign());
+  const stale = await postCommand(base, created.body.token, {
+    commandId: 'stale-1',
+    revision: 9,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.reason, 'stale');
+  await new Promise((resolve, reject) => first.close((error) => (error ? reject(error) : resolve())));
+  const second = await listen({ directory, port: 0, dev: false });
+  t.after(() => new Promise((resolve, reject) => second.close((error) => (error ? reject(error) : resolve()))));
+  const reloaded = second.address();
+  const view = await getView(`http://127.0.0.1:${reloaded.port}`, created.body.token);
+  assert.equal(view.status, 200);
+  assert.equal(view.body.revision, 0);
+});
+
+test('a view hides an enemy unit that seat has not sighted', async (t) => {
+  const { base } = await start(t);
+  const created = await postMatch(base, campaign());
+  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const view = await getView(base, redToken);
+  assert.equal(view.status, 200);
+  const keys = keysOf(view.body);
+  assert.equal(keys.has('tiles'), false);
+  assert.equal(keys.has('rng'), false);
+  assert.equal(view.body.view.enemies.every(enemy => enemy.spent === undefined), true);
+  assert.equal(view.body.view.ownUnits.every(unit => unit.owner === 'red'), true);
+});
+
+test("a computer opponent plays the turn and the next view is blue's again", { timeout: 120000 }, async (t) => {
+  const { base } = await start(t);
+  const created = await postMatch(base, campaign({ opponent: 'computer', seed: 12 }));
+  assert.equal(created.body.joinPath, null);
+  const stream = await fetch(`${base}/match/events`, { headers: bearer(created.body.token) });
+  assert.equal(stream.status, 200);
+  const ended = await postCommand(base, created.body.token, {
+    commandId: 'end-1',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(ended.status, 200);
+  assert.equal(ended.body.yourTurn, true);
+  assert.equal(ended.body.you, 'blue');
+  assert.equal(ended.body.revision, 1);
+  const events = await readEvents(stream, 2);
+  assert.equal(events[0].type, 'activity');
+  assert.equal(events[0].who, 'computer');
+  assert.equal(events[1].type, 'view');
+  assert.equal(events[1].seat.yourTurn, true);
+  const again = await getView(base, created.body.token);
+  assert.equal(again.body.yourTurn, true);
+  assert.equal(again.body.revision, 1);
+});
+
+test('an undo command is rejected', async (t) => {
+  const { base } = await start(t);
+  const created = await postMatch(base, campaign());
+  const undone = await postCommand(base, created.body.token, {
+    commandId: 'undo-1',
+    revision: 0,
+    command: { op: 'undo' },
+  });
+  assert.equal(undone.status, 422);
+  assert.equal(undone.body.reason, 'rejected');
+  const view = await getView(base, created.body.token);
+  assert.equal(view.body.revision, 0);
+});
+
+test('a snapshot reloads to the same revision', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-match-'));
+  const first = await listen({ directory, port: 0, dev: false });
+  const address = first.address();
+  const base = `http://127.0.0.1:${address.port}`;
+  const created = await postMatch(base, campaign());
+  const ended = await postCommand(base, created.body.token, {
+    commandId: 'end-1',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(ended.status, 200);
+  assert.equal(ended.body.revision, 1);
+  await new Promise((resolve, reject) => first.close((error) => (error ? reject(error) : resolve())));
+  const second = await listen({ directory, port: 0, dev: false });
+  t.after(() => new Promise((resolve, reject) => second.close((error) => (error ? reject(error) : resolve()))));
+  const reloaded = second.address();
+  const view = await getView(`http://127.0.0.1:${reloaded.port}`, created.body.token);
+  assert.equal(view.status, 200);
+  assert.equal(view.body.revision, 1);
+  assert.equal(view.body.yourTurn, false);
+});
+
+test('a snapshot dated more than 30 days ago is still loaded', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-match-'));
+  const first = await listen({ directory, port: 0, dev: false });
+  const address = first.address();
+  const created = await postMatch(`http://127.0.0.1:${address.port}`, campaign());
+  await new Promise((resolve, reject) => first.close((error) => (error ? reject(error) : resolve())));
+  const file = join(directory, `${created.body.matchId}.json`);
+  const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000);
+  await utimes(file, old, old);
+  const second = await listen({ directory, port: 0, dev: false });
+  t.after(() => new Promise((resolve, reject) => second.close((error) => (error ? reject(error) : resolve()))));
+  const reloaded = second.address();
+  const view = await getView(`http://127.0.0.1:${reloaded.port}`, created.body.token);
+  assert.equal(view.status, 200);
+  assert.equal(view.body.revision, 0);
+  assert.equal(view.body.you, 'blue');
+});
+
+test('a second match cannot read the first match with its own token', async (t) => {
+  const { base } = await start(t);
+  const first = await postMatch(base, campaign({ seed: 11 }));
+  const second = await postMatch(base, campaign({ seed: 29 }));
+  const firstView = await getView(base, first.body.token);
+  const secondView = await getView(base, second.body.token);
+  assert.equal(firstView.status, 200);
+  assert.equal(secondView.status, 200);
+  assert.notDeepEqual(firstView.body.view.ownCities, secondView.body.view.ownCities);
+});
+
+test("one human turn with mail configured sends one notice, and the link hash holds that seat's token", async (t) => {
+  const sent = [];
+  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const created = await postMatch(base, campaign());
+  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const joined = await fetch(`${base}/match/join`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer(redToken) },
+    body: JSON.stringify({ email: 'red@example.com' }),
+  });
+  assert.equal(joined.status, 200);
+  const ended = await postCommand(base, created.body.token, {
+    commandId: 'end-mail',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(ended.status, 200);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].to, 'red@example.com');
+  assert.equal(sent[0].round, ended.body.view.round);
+  assert.equal(sent[0].link.endsWith(`/#seat=${redToken}`), true);
+  const replay = await postCommand(base, created.body.token, {
+    commandId: 'end-mail',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(replay.status, 200);
+  assert.equal(sent.length, 1);
+});
+
+test('no notice is sent when the mail address is unset', async (t) => {
+  const sent = [];
+  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const created = await postMatch(base, campaign());
+  const ended = await postCommand(base, created.body.token, {
+    commandId: 'end-blank',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(ended.status, 200);
+  assert.equal(sent.length, 0);
+});
+
+test('no notice is sent for a computer seat', { timeout: 120000 }, async (t) => {
+  const sent = [];
+  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const created = await postMatch(base, campaign({ opponent: 'computer', email: 'blue@example.com', seed: 13 }));
+  const ended = await postCommand(base, created.body.token, {
+    commandId: 'end-computer',
+    revision: 0,
+    command: { op: 'endTurn' },
+  });
+  assert.equal(ended.status, 200);
+  assert.equal(ended.body.yourTurn, true);
+  assert.equal(sent.length, 0);
+});
+
+test('the create after the snapshot cap is rejected and the directory count stays', async (t) => {
+  const { base, directory } = await start(t, { snapshotCap: 1 });
+  const first = await postMatch(base, campaign({ seed: 11 }));
+  assert.equal(first.status, 201);
+  const second = await postMatch(base, campaign({ seed: 12 }));
+  assert.equal(second.status, 503);
+  assert.equal(second.body.reason, 'full');
+  const files = (await readdir(directory)).filter(name => name.endsWith('.json'));
+  assert.equal(files.length, 1);
+});
+
+test('developer mode prints both seat links, and the normal mode does not print the red token', async (t) => {
+  const devLines = [];
+  const dev = await start(t, { dev: true, log: (line) => { devLines.push(line); } });
+  const created = await postMatch(dev.base, campaign());
+  const redToken = created.body.joinPath.slice('/#seat='.length);
+  assert.equal(devLines.some(line => line.includes(created.body.token)), true);
+  assert.equal(devLines.some(line => line.includes(redToken)), true);
+
+  const quietLines = [];
+  const quiet = await start(t, { dev: false, log: (line) => { quietLines.push(line); } });
+  const hidden = await postMatch(quiet.base, campaign({ email: 'blue@example.com' }));
+  const hiddenRed = hidden.body.joinPath.slice('/#seat='.length);
+  const quietText = quietLines.join('\n');
+  assert.equal(quietText.includes(hiddenRed), false);
+  assert.equal(quietText.includes(hidden.body.token), false);
+  assert.equal(quietText.includes('blue@example.com'), false);
+});

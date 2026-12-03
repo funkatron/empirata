@@ -60,6 +60,10 @@ export type ApplyResult =
   | { ok: true; seat: SeatView; notice: TurnNotice | null; changed: Array<'blue' | 'red'>; activity: 'opponent' | 'computer' | null }
   | { ok: false; reason: RejectReason };
 
+export type CommandHooks = {
+  onActivity?: (activity: 'computer', game: Game) => void;
+};
+
 const COMMAND_OPS = [
   'moveUnit',
   'stayUnit',
@@ -304,7 +308,7 @@ export function rememberEmail(session: MatchSession, token: string, email: strin
   return seatView(session, actor.faction);
 }
 
-export function applyCommand(session: MatchSession, token: string, envelope: CommandEnvelope): ApplyResult {
+export function applyCommand(session: MatchSession, token: string, envelope: CommandEnvelope, hooks?: CommandHooks): ApplyResult {
   const actor = findSeat(session, token);
   if (!actor) return { ok: false, reason: 'forbidden' };
   const raw = envelope.command as { op: string };
@@ -342,6 +346,7 @@ export function applyCommand(session: MatchSession, token: string, envelope: Com
     next = runCommand(session.game, raw);
     if (raw.op === 'endTurn' && session.red === null && next.active !== 'blue') {
       activity = 'computer';
+      if (hooks && hooks.onActivity) hooks.onActivity('computer', next);
       next = handoffComputer(next);
     }
   } catch {
