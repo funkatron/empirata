@@ -28,6 +28,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity }
   let game = makeCampaignMap('continents', 77, 'ai-vs-ai', false, { density: 'sparse' });
   const c = vm.createContext({
     game,
+    liveMatch: null,
     observer: 'blue',
     spectatorMode: 'both',
     revealSpectatorTerrain: true,

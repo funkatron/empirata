@@ -4,6 +4,10 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 **[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
+## Version 0.7.44 — A live match ends the turn in place
+
+When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
+
 ## Version 0.7.43 — The Game menu offers Classic DOS only
 
 The Computer opponent control stays in the Game menu and lists Classic DOS. Grade 1 and grade 2 remain beside it. A new campaign cannot select Modern. A save that already uses the frozen modern executor keeps it, and so do rules-lab fixtures that omit `aiPolicy`.
