@@ -79,7 +79,10 @@ function newToken() {
 
 export async function listen(options = {}) {
   const dev = typeof options.dev === 'boolean' ? options.dev : process.env.MATCH_DEV === '1';
-  const host = dev ? '127.0.0.1' : (process.env.HOST || '127.0.0.1');
+  const host = process.env.HOST || '127.0.0.1';
+  const wildcardHost = host === '0.0.0.0' || host === '::';
+  const browserHost = wildcardHost ? 'localhost' : host;
+  const urlHost = browserHost.includes(':') ? `[${browserHost}]` : browserHost;
   let port = 4173;
   if (typeof options.port === 'number') port = options.port;
   else if (process.env.PORT) port = Number(process.env.PORT);
@@ -198,8 +201,8 @@ export async function listen(options = {}) {
   function logCreated(session) {
     log(`match ${session.id}`);
     if (!dev) return;
-    log(`match ${session.id} http://${host}:${boundPort}/#seat=${session.blue.token}`);
-    if (session.red) log(`match ${session.id} http://${host}:${boundPort}/#seat=${session.red.token}`);
+    log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.blue.token}`);
+    if (session.red) log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.red.token}`);
   }
 
   async function serveFile(res, pathname) {
@@ -433,10 +436,9 @@ export async function listen(options = {}) {
   await once(server.listen(port, host), 'listening');
   const address = server.address();
   if (address && typeof address === 'object') boundPort = address.port;
-  const browserHost = host === '0.0.0.0' || host === '::' ? 'localhost' : host;
-  const urlHost = browserHost.includes(':') ? `[${browserHost}]` : browserHost;
   log(`Empirata match server ready at http://${urlHost}:${boundPort}/`);
-  if (dev) log('Open the URL on this machine. In Game, choose Another player and start a campaign to print both seat links.');
+  if (wildcardHost) log(`Listening on all interfaces (${host}). On another device, replace localhost with this machine's LAN address.`);
+  if (dev) log('In Game, choose Another player and start a campaign to print both seat links.');
 
   const close = server.close.bind(server);
   server.close = (callback) => {

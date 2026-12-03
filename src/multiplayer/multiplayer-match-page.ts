@@ -168,7 +168,10 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       const revision = seat.revision;
       try {
         try {
-          seat = await postCommand(token, { revision, commandId: crypto.randomUUID(), command });
+          // getRandomValues also works when players use plain HTTP on the LAN.
+          const randomWords = crypto.getRandomValues(new Uint32Array(4));
+          const commandId = Array.from(randomWords, word => word.toString(16).padStart(8, '0')).join('');
+          seat = await postCommand(token, { revision, commandId, command });
           statusText = waitingText(seat);
         } catch (error) {
           if (error instanceof MatchRequestError && error.status === 409) {
