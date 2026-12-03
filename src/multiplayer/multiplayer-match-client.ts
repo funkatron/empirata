@@ -132,21 +132,36 @@ function eventFromFrame(frame: string): MatchEvent | null {
   }
 }
 
-async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void): Promise<void> {
-  let response: Response;
+const RETRY_MS = 2_000;
+// The server writes a keepalive every 15 seconds, so a longer silence means a dead connection.
+const SILENCE_MS = 40_000;
+
+function timer(task: () => void, ms: number): ReturnType<typeof setTimeout> {
+  const handle = setTimeout(task, ms);
+  // Under Node, a pending retry must not keep the process alive.
+  (handle as unknown as { unref?: () => void }).unref?.();
+  return handle;
+}
+
+/** Reads one connection until it ends. False means the server refused the seat. */
+async function readEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void, onOpen: () => void): Promise<boolean> {
+  const connection = new AbortController();
+  const drop = (): void => connection.abort();
+  signal.addEventListener('abort', drop);
+  let silence = timer(drop, SILENCE_MS);
   try {
-    response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal });
-  } catch {
-    return;
-  }
-  if (!response.ok || !response.body) return;
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = '';
-  try {
+    const response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal: connection.signal });
+    if (response.status === 401) return false;
+    if (!response.ok || !response.body) return true;
+    onOpen();
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
     while (!signal.aborted) {
       const chunk = await reader.read();
-      if (chunk.done) return;
+      if (chunk.done) break;
+      clearTimeout(silence);
+      silence = timer(drop, SILENCE_MS);
       buffer += decoder.decode(chunk.value, { stream: true });
       let split = buffer.indexOf('\n\n');
       while (split >= 0) {
@@ -158,13 +173,32 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
       }
     }
   } catch {
-    // The caller aborted the stream, or the server closed it.
+    // Aborted, or the connection failed. The caller decides whether to retry.
+  } finally {
+    clearTimeout(silence);
+    signal.removeEventListener('abort', drop);
+  }
+  return true;
+}
+
+async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void, onReconnect: () => void): Promise<void> {
+  let attempts = 0;
+  const opened = (): void => {
+    if (attempts > 0) onReconnect();
+  };
+  while (!signal.aborted) {
+    if (!await readEvents(token, signal, onEvent, opened)) return;
+    attempts += 1;
+    await new Promise<void>((resolve) => { timer(resolve, RETRY_MS); });
   }
 }
 
-/** Opens the seat's event stream. The returned function closes it. */
-export function openEvents(token: string, onEvent: (event: MatchEvent) => void): () => void {
+/**
+ * Opens the seat's event stream and reopens it when it drops. `onReconnect` runs after
+ * each reopening, because events sent in the gap are lost. The returned function closes it.
+ */
+export function openEvents(token: string, onEvent: (event: MatchEvent) => void, onReconnect: () => void = () => undefined): () => void {
   const controller = new AbortController();
-  void pumpEvents(token, controller.signal, onEvent);
+  void pumpEvents(token, controller.signal, onEvent, onReconnect);
   return () => controller.abort();
 }

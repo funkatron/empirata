@@ -284,3 +284,27 @@ serial('a second command while one is open is ignored', async () => {
     globalThis.fetch = real;
   }
 });
+
+serial('a dropped event stream is reopened and reports the reconnection', { timeout: 30_000 }, async () => {
+  const real = globalThis.fetch;
+  globalThis.location = { origin: 'http://match.test', hash: '', pathname: '/', search: '' };
+  let opens = 0;
+  let reconnects = 0;
+  globalThis.fetch = async (_input, init) => {
+    // Earlier tests leave pages open, so count only this seat's connections.
+    if (new Headers(init?.headers).get('authorization') === 'Bearer retry-seat') opens += 1;
+    return new Response(new ReadableStream({ start(controller) { controller.close(); } }));
+  };
+  let stop = () => undefined;
+  const keepAlive = setInterval(() => undefined, 100);
+  try {
+    stop = openEvents('retry-seat', () => undefined, () => { reconnects += 1; });
+    await new Promise((resolve) => setTimeout(resolve, 2_500));
+    assert.equal(opens, 2);
+    assert.equal(reconnects, 1);
+  } finally {
+    stop();
+    clearInterval(keepAlive);
+    globalThis.fetch = real;
+  }
+});
