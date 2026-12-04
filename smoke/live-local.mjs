@@ -1,0 +1,107 @@
+/** Browser smoke: a match server must not block local play, and a seat can be left and rejoined. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { listen } from '../scripts/multiplayer-match-server.mjs';
+
+const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
+
+test('local play with a match server, then join, leave, and rejoin', { timeout: 120_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-local-'));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(base);
+    await page.waitForSelector('body.match-server');
+    const text = id => page.locator(`#${id}`).textContent();
+    const until = (expression) => page.waitForFunction(expression, null, { timeout: 30_000 });
+    const campaign = async (mode, opponent) => {
+      await page.click('#gameMenu');
+      await page.selectOption('#campaignMode', mode);
+      if (opponent) await page.selectOption('#campaignOpponent', opponent);
+      await page.click('#startCampaign');
+    };
+    const advanceOne = async () => {
+      const before = await text('round');
+      await page.click('#advanceRounds');
+      await page.waitForFunction(was => document.getElementById('round').textContent !== was, before);
+    };
+
+    // No seat: computer vs computer advances, and diagnostics say so.
+    await campaign('ai-vs-ai');
+    await advanceOne();
+    const localRound = await text('round');
+    await page.click('#gameMenu');
+    assert.equal(await page.locator('#leaveMatch').isVisible(), false);
+    await page.click('#copyDiagnostics');
+    await until(() => document.getElementById('diagnosticsText').value.includes('No match joined.'));
+    await page.keyboard.press('Escape');
+
+    // The local game survives a reload.
+    await page.waitForTimeout(500);
+    await page.reload();
+    await page.waitForSelector('body.match-server');
+    await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
+    assert.equal(await text('round'), localRound);
+
+    // Join a match.
+    await campaign('user-vs-computer', 'computer');
+    await page.waitForSelector('body.live-match.your-turn');
+    assert.equal(await text('scenarioName'), 'LIVE MATCH');
+
+    // A local start asks first; cancelling stays in the match.
+    await campaign('ai-vs-ai');
+    await page.waitForSelector('#leaveDialog[open]');
+    const link = await page.inputValue('#leaveLink');
+    assert.match(link, /\/#seat=./);
+    await page.click('#leaveCancel');
+    assert.equal(await text('scenarioName'), 'LIVE MATCH');
+
+    // Leave: the local game returns, stays after a reload, and plays.
+    await page.click('#gameMenu');
+    await page.click('#leaveMatch');
+    await page.click('#leaveConfirm');
+    assert.equal(await page.locator('body.live-match').count(), 0);
+    assert.equal(await text('round'), localRound);
+    assert.match(await text('nextRound'), /Next round/);
+    await advanceOne();
+    await page.reload();
+    await page.waitForSelector('body.match-server');
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator('body.live-match').count(), 0);
+
+    // The seat link pasted into the open page rejoins.
+    await page.goto(link);
+    await page.waitForSelector('body.live-match');
+    await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
+
+    // Asked to leave by a local start: confirming goes on to that game.
+    await campaign('ai-vs-ai');
+    await page.click('#leaveConfirm');
+    await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
+    await advanceOne();
+
+    // A bad link shows an error and can be left.
+    await page.goto(`${base}#seat=not-a-seat`);
+    await until(() => document.getElementById('turnStatus').textContent === 'Match not loaded');
+    await page.click('#gameMenu');
+    await page.click('#leaveMatch');
+    await page.click('#leaveConfirm');
+    await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
+    await advanceOne();
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+    server.closeAllConnections?.();
+    server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

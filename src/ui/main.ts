@@ -159,6 +159,10 @@ function clearOrderPath():void {
   pathOverlayKey='';
   pathOverlay=null;
 }
+/** Live mode means holding a seat. A server that only answers leaves play local. */
+function seated():boolean {
+  return liveMatch?.holdsSeat()??false;
+}
 function seatedNow():LiveStatus|null {
   if(!liveMatch)return null;
   return liveMatch.status();
@@ -451,7 +455,7 @@ function startRoundPlayback(repeat:boolean):void {
   playback=setTimeout(tick,repeat?750:0);
 }
 function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null='last action',command?:MatchCommand):boolean {
-  if(liveMatch){
+  if(liveMatch&&seated()){
     if(!command||!liveMatch.status())return false;
     void liveMatch.command(command);
     return false;
@@ -488,7 +492,7 @@ function syncUndoButton():void {
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
-  if(liveMatch)return;
+  if(seated())return;
   const entry=undoStack.pop()??replacedGame;
   if(!entry){uiMessage('Nothing to undo.');return;}
   const restoringGame=entry===replacedGame;
@@ -880,17 +884,18 @@ function refreshSeat(seat:LiveStatus):void {
   if(note)uiMessage(note);
 }
 function refresh():void {
-  if(liveMatch){
+  if(liveMatch&&seated()){
     document.body.classList.add('live-match');
-    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
     el('nextRound').textContent='End turn';
     const seat=liveMatch.status();
     if(seat){
       refreshSeat(seat);
       return;
     }
+    // The seat did not load. The local game stays hidden until the player leaves.
     document.body.classList.remove('your-turn');
-    el('turnStatus').textContent='Start a match';
+    el('turnStatus').textContent='Match not loaded';
+    return;
   }
   view=spectatorView();
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
@@ -988,7 +993,6 @@ function refresh():void {
     resignOffer.open(label);
   }else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds','nextRound']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
-  if(liveMatch)(el('undoButton') as HTMLButtonElement).disabled=true;
   if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton'))control.disabled=true;});
   schedulePaint();
 }
@@ -1062,10 +1066,10 @@ document.addEventListener('keydown',ev=>{
   if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
-  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(liveMatch)return;undo();return;}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(seated())return;undo();return;}
   if(ev.ctrlKey||ev.metaKey)return;
   if(target.matches('button')&&ev.key!=='Escape')return;
-  if(ev.key==='u'){if(liveMatch)return;undo();return;}
+  if(ev.key==='u'){if(seated())return;undo();return;}
   if(ev.key==='n'){nextAwaiting();return;}
   const moves:Record<string,Coord>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
     q:{x:-1,y:-1},e:{x:1,y:-1},z:{x:-1,y:1},c:{x:1,y:1}};
@@ -1080,8 +1084,8 @@ document.addEventListener('keydown',ev=>{
   ev.preventDefault();tapTile({x:u.position.x+delta.x,y:u.position.y+delta.y},false);
 });
 el('nextRound').addEventListener('click',()=>{
-  if(liveMatch&&liveMatch.status()){
-    void liveMatch.command({op:'endTurn'});
+  if(liveMatch&&seated()){
+    if(liveMatch.status())void liveMatch.command({op:'endTurn'});
     return;
   }
   if(game.scenario==='ai-vs-ai'){
@@ -1198,6 +1202,7 @@ gameMenuDialog.addEventListener('close',()=>{
 });
 function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-ai'|'ai-skirmish'):void{
   closeGameMenu();
+  if(seated()){askToLeave(()=>startScenario(kind));return;}
   rememberReplacedGame();
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;game=kind==='ai-skirmish'?makeAiVsAiSkirmishLab():kind==='ai-vs-ai'?makeAiVsAiLab():kind==='ai-invasion'?makeAiInvasionLab():kind==='close-quarters'?makeCloseQuartersLab():makeRulesLab();
   selectedUnit=kind==='ai-invasion'||kind==='ai-vs-ai'||kind==='ai-skirmish'?null:'u1';selectedCity=null;invalidateMapLayer();refresh();focus(kind==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
@@ -1221,6 +1226,10 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   }
   if(chosenSeed===undefined){uiMessage('Enter a positive integer seed between 1 and 4294967295.');return;}
   closeGameMenu();
+  if(seated()&&chosenMode!=='user-vs-computer'){
+    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy));
+    return;
+  }
   if(liveMatch&&chosenMode==='user-vs-computer'){
     const opponentValue=(el('campaignOpponent') as HTMLSelectElement).value;
     const opponent=opponentValue==='human'?'human':'computer';
@@ -1353,28 +1362,76 @@ el('copyDiagnostics').addEventListener('click',()=>{
   });
 });
 el('diagnosticsCopy').addEventListener('click',()=>{void copyDiagnosticsText();});
-async function boot():Promise<void>{
-  liveMatch=await attachLiveMatch(()=>{
-    refresh();
-    const note=liveMatch?liveMatch.takeNote():null;
-    if(note)uiMessage(note);
-  });
-  if(liveMatch){
-    document.body.classList.add('live-match');
-    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
-    revealSpectatorTerrain=false;
-    if(hydrated)return;
-    hydrated=true;
-    selectedUnit=null;
-    invalidateMapLayer();
-    refresh();
-    const note=liveMatch.takeNote();
-    if(note)uiMessage(note);
-    else if(liveMatch.status())uiMessage('Match restored. The map shows only your faction.');
-    else uiMessage('Match server ready. Open Game and start a campaign.');
-    return;
+const leaveDialog=el('leaveDialog') as HTMLDialogElement;
+let afterLeave:(()=>void)|null=null;
+function askToLeave(then:(()=>void)|null=null):void{
+  afterLeave=then;
+  el('leaveStatus').textContent=' ';
+  (el('leaveLink') as HTMLInputElement).value=liveMatch?.seatLink()??'';
+  leaveDialog.showModal();
+}
+el('leaveMatch').addEventListener('click',()=>{closeGameMenu();askToLeave();});
+el('leaveCopy').addEventListener('click',()=>{
+  const box=el('leaveLink') as HTMLInputElement;
+  void (async()=>{
+    try{await navigator.clipboard.writeText(box.value);el('leaveStatus').textContent='Copied.';}
+    catch{box.select();el('leaveStatus').textContent='Copy the selected link.';}
+  })();
+});
+el('leaveCancel').addEventListener('click',()=>{afterLeave=null;leaveDialog.close();});
+el('leaveConfirm').addEventListener('click',()=>{
+  const then=afterLeave;afterLeave=null;
+  leaveDialog.close();
+  liveMatch?.leave();
+  if(then)then();
+  else uiMessage('You left the match. It stays on the server; your seat link returns to it.');
+});
+/** Clears what belongs to one game when the screen moves between local and live play. */
+let wasSeated=false;
+function syncSeatMode():void{
+  const now=seated();
+  if(now===wasSeated)return;
+  wasSeated=now;
+  pausePlayback();
+  selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;orderMode=null;
+  undoStack=[];replacedGame=null;
+  focusedSeat=false;startedTurn='';
+  lastInspectorKey='';lastEventsKey='';
+  revealSpectatorTerrain=!now;
+  resultModal.reset();resignOffer.close();
+  invalidateMapLayer();
+  if(!now){
+    document.body.classList.remove('live-match','your-turn');
+    el('turnStatus').textContent='';
+    el('nextRound').innerHTML='Next round <span aria-hidden="true">→</span>';
   }
+}
+function onMatchChange():void{
+  const left=wasSeated&&!seated();
+  syncSeatMode();
+  refresh();
+  if(left){const home=view.ownCities[0];if(home)focus(home.position);}
+  const note=liveMatch?liveMatch.takeNote():null;
+  if(note)uiMessage(note);
+}
+async function boot():Promise<void>{
+  // Loaded even with a seat, so leaving the match has a local game to return to.
   try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage('Could not load local autosave; use Import JSON if needed.');}
+  liveMatch=await attachLiveMatch(onMatchChange);
+  if(liveMatch){
+    document.body.classList.add('match-server');
+    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
+    if(seated()){
+      if(hydrated)return;
+      hydrated=true;
+      syncSeatMode();
+      refresh();
+      const note=liveMatch.takeNote();
+      if(note)uiMessage(note);
+      else if(liveMatch.status())uiMessage('Match restored. The map shows only your faction.');
+      return;
+    }
+  }
   if(hydrated)return;hydrated=true;selectedUnit=game.units.some(u=>u.id==='u1'&&u.owner==='blue')?'u1':null;invalidateMapLayer();refresh();focus(game.campaignMap?game.cities.find(c=>c.owner==='blue')?.position??{x:50,y:30}:game.scenario==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
   selectFirstAwaiting();
   if(game.scenario==='ai-vs-ai')uiMessage('Computer versus computer restored, paused. Press Play to resume.');

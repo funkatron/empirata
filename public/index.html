@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
-<title>Empirata · Rules Laboratory v0.7.48</title>
+<title>Empirata · Rules Laboratory v0.7.49</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.48</small></div></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.49</small></div></div>
    <button type="button" class="game-menu-trigger" id="gameMenu" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button><div class="topstate"><span class="turn-cluster"><span id="round">ROUND 1</span><span id="turnStatus" class="turn-status" aria-live="polite"></span></span><span class="separator"></span><span class="faction"><span class="dot"></span>BLUE</span></div>
    <button id="nextRound" class="primary">Next round <span aria-hidden="true">→</span></button>
   </header>
@@ -99,6 +99,7 @@
       <h3 class="game-dialog-section">Saved games</h3>
       <button id="copyMapSeed" type="button">Copy map seed</button>
       <button id="copyDiagnostics" type="button">Copy diagnostics</button>
+      <button id="leaveMatch" type="button">Leave match</button>
       <button id="exportMapRecipe" type="button">Export map recipe</button>
       <button id="importMapRecipe" type="button">Import map recipe</button>
       <input id="recipeFile" type="file" accept="application/json,.json" hidden/>
@@ -116,6 +117,15 @@
   <p id="diagnosticsStatus" aria-live="polite">&nbsp;</p>
   <button id="diagnosticsCopy" type="button">Copy</button>
   <form method="dialog"><button type="submit">Close</button></form>
+</dialog>
+<dialog id="leaveDialog" class="endgame-dialog" aria-labelledby="leaveTitle" aria-describedby="leaveDetail">
+  <h2 id="leaveTitle">Leave match?</h2>
+  <p id="leaveDetail">Leaving is not resigning. The match stays on the server. Keep this seat link to return.</p>
+  <input id="leaveLink" type="text" readonly aria-label="Your seat link"/>
+  <p id="leaveStatus" aria-live="polite">&nbsp;</p>
+  <button id="leaveCopy" type="button">Copy seat link</button>
+  <button id="leaveConfirm" type="button">Leave match</button>
+  <button id="leaveCancel" type="button">Cancel</button>
 </dialog>
 <dialog id="stackDialog" class="endgame-dialog stack-dialog" aria-labelledby="stackTitle">
   <h2 id="stackTitle"></h2>

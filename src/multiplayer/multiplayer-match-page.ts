@@ -1,5 +1,6 @@
 import type { FactionId } from '../engine/types.js';
 import {
+  clearSeatToken,
   createMatch,
   fetchDiagnostics,
   fetchView,
@@ -29,6 +30,12 @@ export type LiveMatch = {
   begin(request: CreateMatchRequest): Promise<void>;
   remember(email: string | null): Promise<void>;
   status(): LiveStatus | null;
+  /** True from the moment a seat link is used until leave(), even if the seat did not load. */
+  holdsSeat(): boolean;
+  /** The link that returns to this seat, or null without one. */
+  seatLink(): string | null;
+  /** Drops the seat in this browser only. The match stays on the server. */
+  leave(): void;
   takeNote(): string | null;
   diagnostics(): Promise<string>;
 };
@@ -145,6 +152,23 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       if (!seat) return null;
       return statusFrom(seat, statusText);
     },
+    holdsSeat() {
+      return activeToken !== null;
+    },
+    seatLink() {
+      return activeToken === null ? null : absolute(`/#seat=${encodeURIComponent(activeToken)}`);
+    },
+    leave() {
+      record('left the match');
+      stopEvents?.();
+      stopEvents = null;
+      activeToken = null;
+      seat = null;
+      statusText = null;
+      note = null;
+      clearSeatToken();
+      publish();
+    },
     takeNote() {
       const current = note;
       note = null;
@@ -159,9 +183,10 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
         `revision on screen ${seat ? seat.revision : 'none'}`,
       ];
       let server: string[];
-      try {
-        const token = readSeatToken();
-        if (!token) throw new Error('no seat');
+      const token = readSeatToken();
+      if (!token) {
+        server = ['No match joined.'];
+      } else try {
         const report = await fetchDiagnostics(token);
         server = [
           `server ${report.version}${report.dev ? ' (dev mode)' : ''}`,
@@ -234,6 +259,13 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       }
     },
   };
+
+  // A seat link pasted into an open page changes only the fragment, so nothing reloads.
+  globalThis.addEventListener?.('hashchange', () => {
+    if (!globalThis.location?.hash.startsWith('#seat=')) return;
+    const linked = readSeatToken();
+    if (linked && linked !== activeToken) void connect(linked);
+  });
 
   const token = readSeatToken();
   const ready = token ? connect(token) : Promise.resolve();

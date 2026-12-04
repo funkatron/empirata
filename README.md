@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.49 — Local play on a match server, and leaving a match
+
+- A page served by a match server now plays local games, including Computer vs Computer, until you join a match.
+- **Game → Leave match** returns to your local game. Leaving is not resigning; your seat link returns to the match.
+- Starting a Computer vs Computer game during a match asks you to leave first.
+- Diagnostics say when no match is joined.
+
 ## Version 0.7.48 — Map gestures, order banner, and order status
 
 - On touch screens, two fingers pan and zoom the map. One finger only taps. A mouse drag still pans.
