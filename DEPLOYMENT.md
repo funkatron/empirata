@@ -29,6 +29,10 @@ Ubuntu 24.04 with Caddy installed. Allow ports 80 and 443 in the Lightsail firew
 Run `sudo bash deploy/setup.sh` once. It installs Node 24, builds `main`, runs the match server as a service behind Caddy, and checks for a new `main` every five minutes. A release that fails to build or start is not kept. The check does not wait for GitHub CI.
 
 - Server log: `sudo journalctl -u empirata -n 50`
+- Event diagnostics: `sudo journalctl -u empirata --since "1 hour ago" --no-pager | grep diag`
+- From a browser: **Game → Copy diagnostics** (that seat only; server entries reset when the server restarts)
+- Whole seat links and emails appear only with `MATCH_DEV=1`; otherwise only the first and last three characters
+- Every seat line ends in `key=abc...xyz`. One seat's lines: `sudo journalctl -u empirata --no-pager | grep -F 'key=abc...xyz'`
 - Deploy log: `sudo journalctl -u empirata-update -n 50`
 - Deploy now: `sudo empirata-update --force`
 - Saved matches: `/var/lib/empirata/matches`

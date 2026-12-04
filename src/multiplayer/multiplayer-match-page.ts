@@ -1,6 +1,7 @@
 import type { FactionId } from '../engine/types.js';
 import {
   createMatch,
+  fetchDiagnostics,
   fetchView,
   MatchRequestError,
   openEvents,
@@ -8,6 +9,7 @@ import {
   readSeatToken,
   rememberEmail as rememberSeatEmail,
 } from './multiplayer-match-client.js';
+import { history, note as record } from './multiplayer-diagnostics.js';
 import type { CreateMatchRequest, MatchCommand, SeatView } from './multiplayer-match-protocol.js';
 
 export type { CreateMatchRequest, MatchCommand };
@@ -28,6 +30,7 @@ export type LiveMatch = {
   remember(email: string | null): Promise<void>;
   status(): LiveStatus | null;
   takeNote(): string | null;
+  diagnostics(): Promise<string>;
 };
 
 function matchUrlOrigin(): string {
@@ -90,7 +93,11 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
   }
 
   function updateSeat(token: string, next: SeatView): void {
-    if (token !== activeToken || (seat && next.revision < seat.revision)) return;
+    if (token !== activeToken || (seat && next.revision < seat.revision)) {
+      record(`view revision ${next.revision} ignored (showing ${seat ? seat.revision : 'none'})`);
+      return;
+    }
+    record(`view revision ${next.revision} applied, ${next.yourTurn ? 'your turn' : 'waiting'}`);
     seat = next;
     statusText = waitingText(next);
   }
@@ -111,6 +118,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
     } catch (error) {
       if (activeToken !== nextToken) return;
       const problem = messageFor(error);
+      record(`loading the seat failed: ${problem}`);
       if (note) note = `${note} ${problem}`;
       else note = problem;
       if (error instanceof MatchRequestError && error.status === 401) {
@@ -141,6 +149,31 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       const current = note;
       note = null;
       return current;
+    },
+    async diagnostics() {
+      const lines = [
+        'Empirata diagnostics',
+        `made ${new Date().toISOString()}`,
+        `browser ${globalThis.navigator?.userAgent ?? 'unknown'}`,
+        `online ${globalThis.navigator?.onLine ?? 'unknown'}`,
+        `revision on screen ${seat ? seat.revision : 'none'}`,
+      ];
+      let server: string[];
+      try {
+        const token = readSeatToken();
+        if (!token) throw new Error('no seat');
+        const report = await fetchDiagnostics(token);
+        server = [
+          `server ${report.version}${report.dev ? ' (dev mode)' : ''}`,
+          `match ${report.match} seat ${report.seat}`,
+          `link ${report.link}`,
+          `email ${report.email}`,
+          ...report.entries,
+        ];
+      } catch {
+        server = ['The server log could not be loaded.'];
+      }
+      return [...lines, '', '== This browser', ...history(), '', '== Server, this seat only', ...server].join('\n');
     },
     async begin(request) {
       let createdToken = '';
@@ -183,6 +216,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
           const commandId = Array.from(randomWords, word => word.toString(16).padStart(8, '0')).join('');
           updateSeat(token, await postCommand(token, { revision, commandId, command }));
         } catch (error) {
+          record(`command ${command.op} failed: ${error instanceof MatchRequestError ? `${error.status} ${error.reason}` : 'no answer'}`);
           if (error instanceof MatchRequestError && error.status === 409) {
             try {
               updateSeat(token, await fetchView(token));

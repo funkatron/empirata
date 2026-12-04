@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
-<title>Empirata · Rules Laboratory v0.7.46</title>
+<title>Empirata · Rules Laboratory v0.7.47</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.46</small></div></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.47</small></div></div>
    <button type="button" class="game-menu-trigger" id="gameMenu" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button><div class="topstate"><span class="turn-cluster"><span id="round">ROUND 1</span><span id="turnStatus" class="turn-status" aria-live="polite"></span></span><span class="separator"></span><span class="faction"><span class="dot"></span>BLUE</span></div>
    <button id="nextRound" class="primary">Next round <span aria-hidden="true">→</span></button>
   </header>
@@ -97,6 +97,7 @@
       <div class="game-dialog-footer game-dialog-start"><button class="primary" id="startCampaign" type="button">Start campaign</button></div>
       <h3 class="game-dialog-section">Saved games</h3>
       <button id="copyMapSeed" type="button">Copy map seed</button>
+      <button id="copyDiagnostics" type="button">Copy diagnostics</button>
       <button id="exportMapRecipe" type="button">Export map recipe</button>
       <button id="importMapRecipe" type="button">Import map recipe</button>
       <input id="recipeFile" type="file" accept="application/json,.json" hidden/>
@@ -107,6 +108,13 @@
       <details class="game-submenu" id="testScenariosMenu"><summary aria-label="Lab: test scenarios and study maps (start immediately)">Lab: test scenarios <span aria-hidden="true">▾</span></summary><p class="menu-hint">These start a game as soon as you tap them. Undo restores your current game.</p><div class="game-submenu-panel" role="region" aria-label="Lab fixtures and study maps"><h3>Lab fixtures</h3><button id="newGame" type="button">Close Quarters</button><button id="classicGame" type="button">Original test map</button><button id="invasionGame" type="button">AI Invasion</button><button id="aiVsAiGame" type="button">Computer vs computer · clean start</button><button id="aiSkirmishGame" type="button">Computer skirmish · staged test</button><h3>Study maps · ellipse · sparse</h3><p class="menu-hint">Deterministic evaluation seeds (layout × 17 / 83 / 211). Study buttons still use the ellipse generator.</p><button type="button" class="studyMapButton" data-layout="continents" data-seed="17">Continents · seed 17</button><button type="button" class="studyMapButton" data-layout="continents" data-seed="83">Continents · seed 83</button><button type="button" class="studyMapButton" data-layout="continents" data-seed="211">Continents · seed 211</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="17">Islands · seed 17</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="83">Islands · seed 83</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="211">Islands · seed 211</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="17">Archipelago · seed 17</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="83">Archipelago · seed 83</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="211">Archipelago · seed 211</button></div></details>
     </div>
   </div>
+</dialog>
+<dialog id="diagnosticsDialog" class="endgame-dialog" aria-labelledby="diagnosticsTitle">
+  <h2 id="diagnosticsTitle">Connection diagnostics</h2>
+  <textarea id="diagnosticsText" readonly rows="14" spellcheck="false" aria-label="Diagnostic report"></textarea>
+  <p id="diagnosticsStatus" aria-live="polite">&nbsp;</p>
+  <button id="diagnosticsCopy" type="button">Copy</button>
+  <form method="dialog"><button type="submit">Close</button></form>
 </dialog>
 <dialog id="stackDialog" class="endgame-dialog stack-dialog" aria-labelledby="stackTitle">
   <h2 id="stackTitle"></h2>

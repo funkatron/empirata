@@ -351,3 +351,41 @@ test('listen reports a port already in use as a startup error', async (t) => {
   await assert.rejects(listen({ directory, port, dev: true, log: line => logs.push(line) }), { code: 'EADDRINUSE' });
   assert.deepEqual(logs, []);
 });
+
+for (const dev of [false, true]) {
+  test(`diagnostics ${dev ? 'show' : 'redact'} the seat link and email ${dev ? 'in' : 'outside'} dev mode`, async (t) => {
+    const lines = [];
+    const { base } = await start(t, { dev, log: (line) => { lines.push(line); } });
+    const created = await postMatch(base, {
+      layout: 'islands', algorithm: 'ellipse-v1', density: 'sparse', seed: 11,
+      opponent: 'human', grade: 1, email: 'blue@example.test',
+    });
+    const token = created.body.token;
+    const redToken = created.body.joinPath.slice('/#seat='.length);
+    const controller = new AbortController();
+    await fetch(`${base}/match/events`, { headers: { ...bearer(token), 'x-empirata-connection': 'abc123' }, signal: controller.signal });
+    await postCommand(base, token, { commandId: 'diag-end', revision: 0, command: { op: 'endTurn' } });
+    const response = await fetch(`${base}/match/diagnostics`, { headers: bearer(token) });
+    assert.equal(response.status, 200);
+    const report = await response.json();
+    controller.abort();
+    const text = JSON.stringify(report);
+    const journal = lines.join('\n');
+    assert.match(text, /stream open number=1 client=abc123/);
+    assert.match(text, /command endTurn accepted revision=1/);
+    assert.equal(text.includes(redToken), false);
+    for (const secret of [token, 'blue@example.test']) {
+      assert.equal(text.includes(secret), dev);
+      assert.equal(journal.includes(secret), dev);
+    }
+    const key = `key=${token.slice(0, 3)}...${token.slice(-3)}`;
+    const seatLines = lines.filter((line) => line.startsWith('diag ') && line.includes(' seat=blue '));
+    assert.ok(seatLines.length >= 3);
+    assert.equal(seatLines.every((line) => line.endsWith(key)), true);
+    if (!dev) {
+      assert.equal(report.link, `#seat=${token.slice(0, 3)}...${token.slice(-3)}`);
+      assert.equal(report.email, 'blu...est');
+    }
+    assert.equal((await fetch(`${base}/match/diagnostics`)).status, 401);
+  });
+}

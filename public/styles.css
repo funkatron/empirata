@@ -153,3 +153,5 @@ body.live-match #testScenariosMenu,
 body.live-match #labSection,
 body.live-match #resultExport,
 body.live-match #endgameExport{display:none}
+body:not(.live-match) #copyDiagnostics{display:none}
+#diagnosticsText{width:100%;box-sizing:border-box;font:10px/1.4 ui-monospace,monospace;background:#0e1b25;color:#e9eef0;border:1px solid #4e6876;border-radius:5px}

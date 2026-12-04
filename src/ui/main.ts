@@ -1295,6 +1295,21 @@ el('campaignEmail').addEventListener('change',()=>{
   const raw=(el('campaignEmail') as HTMLInputElement).value.trim();
   void liveMatch.remember(raw?raw:null);
 });
+async function copyDiagnosticsText():Promise<void>{
+  const box=el('diagnosticsText') as HTMLTextAreaElement;
+  try{await navigator.clipboard.writeText(box.value);el('diagnosticsStatus').textContent='Copied.';}
+  catch{box.select();el('diagnosticsStatus').textContent='Tap Copy, or copy the selected text.';}
+}
+el('copyDiagnostics').addEventListener('click',()=>{
+  if(!liveMatch)return;
+  closeGameMenu();
+  void liveMatch.diagnostics().then(report=>{
+    (el('diagnosticsText') as HTMLTextAreaElement).value=report;
+    el('diagnosticsStatus').textContent=' ';
+    (el('diagnosticsDialog') as HTMLDialogElement).showModal();
+  });
+});
+el('diagnosticsCopy').addEventListener('click',()=>{void copyDiagnosticsText();});
 async function boot():Promise<void>{
   liveMatch=await attachLiveMatch(()=>{
     refresh();
