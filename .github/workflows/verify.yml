@@ -83,7 +83,7 @@ jobs:
       - name: Build
         run: npm run build
       - name: Browser smoke (observer)
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

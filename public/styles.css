@@ -153,7 +153,9 @@ body.live-match #testScenariosMenu,
 body.live-match #labSection,
 body.live-match #resultExport,
 body.live-match #endgameExport{display:none}
-body:not(.live-match) #copyDiagnostics{display:none}
+body:not(.match-server) #copyDiagnostics,
+body:not(.live-match) #leaveMatch{display:none}
+#leaveLink{width:100%;box-sizing:border-box;font:12px ui-monospace,monospace;background:#0e1b25;color:#e9eef0;border:1px solid #4e6876;border-radius:5px;padding:6px}
 #diagnosticsText{width:100%;box-sizing:border-box;font:10px/1.4 ui-monospace,monospace;background:#0e1b25;color:#e9eef0;border:1px solid #4e6876;border-radius:5px}
 .order-status{position:absolute;top:6px;right:6px;z-index:6;min-height:40px;padding:4px 10px;border-radius:8px;border:1px solid #f0dd9b;background:#2b2a1ce8;color:#f2e5ba;font-size:12px;font-weight:700}
 .order-status.done{border-color:#7fc77f;background:#1c3322e8;color:#cfeecf}
