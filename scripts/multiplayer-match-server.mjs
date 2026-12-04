@@ -366,7 +366,8 @@ export async function listen(options = {}) {
       listeners.set(token, group);
     }
     group.add(res);
-    res.write(': connected\n\n');
+    const seat = viewSession(byToken.get(token), token);
+    res.write(`data: ${JSON.stringify({ type: 'view', seat })}\n\n`);
     const remove = () => {
       group.delete(res);
       if (group.size === 0) listeners.delete(token);
