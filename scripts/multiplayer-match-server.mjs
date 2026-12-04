@@ -106,12 +106,17 @@ export async function listen(options = {}) {
     return token === session.blue.token ? 'blue' : 'red';
   }
 
-  /** Seat links and emails are shown in dev mode only. */
+  /** Keeps the first and last three characters, so lines can be grouped without the whole value. */
+  function mask(value) {
+    return value.length > 6 ? `${value.slice(0, 3)}...${value.slice(-3)}` : '[redacted]';
+  }
+
+  /** Whole seat links and emails are shown in dev mode only. */
   function identity(session, token) {
     const email = session[seatOf(session, token)].email;
     return {
-      link: dev ? `http://${urlHost}:${boundPort}/#seat=${token}` : '[redacted]',
-      email: email ? (dev ? email : '[redacted]') : 'none',
+      link: dev ? `http://${urlHost}:${boundPort}/#seat=${token}` : `#seat=${mask(token)}`,
+      email: email ? (dev ? email : mask(email)) : 'none',
     };
   }
 
@@ -124,7 +129,7 @@ export async function listen(options = {}) {
     }
     lines.push(line);
     if (lines.length > 200) lines.shift();
-    log(`diag ${line} match=${session.id} seat=${seatOf(session, token)}`);
+    log(`diag ${line} match=${session.id} seat=${seatOf(session, token)} key=${mask(token)}`);
   }
 
   function recordIdentity(session, token, message) {
@@ -400,7 +405,7 @@ export async function listen(options = {}) {
 
   function openEvents(req, res, token) {
     if (!token || !byToken.has(token)) {
-      log(`diag ${new Date().toISOString()} stream refused: unknown seat`);
+      log(`diag ${new Date().toISOString()} stream refused: unknown seat key=${token ? mask(token) : 'none'}`);
       sendJson(res, 401, { reason: 'unauthorized' });
       return;
     }

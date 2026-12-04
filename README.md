@@ -16,7 +16,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 
 ## Version 0.7.47 — Live match diagnostics
 
-**Game → Copy diagnostics** makes a report of this browser's connection history and the server's entries for your seat. Seat links and emails are redacted unless the server runs in dev mode.
+**Game → Copy diagnostics** makes a report of this browser's connection history and the server's entries for your seat. Outside dev mode, seat links and emails keep only their first and last three characters.
 
 ## Version 0.7.46 — Live matches recover after disconnects
 

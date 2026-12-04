@@ -378,6 +378,14 @@ for (const dev of [false, true]) {
       assert.equal(text.includes(secret), dev);
       assert.equal(journal.includes(secret), dev);
     }
+    const key = `key=${token.slice(0, 3)}...${token.slice(-3)}`;
+    const seatLines = lines.filter((line) => line.startsWith('diag ') && line.includes(' seat=blue '));
+    assert.ok(seatLines.length >= 3);
+    assert.equal(seatLines.every((line) => line.endsWith(key)), true);
+    if (!dev) {
+      assert.equal(report.link, `#seat=${token.slice(0, 3)}...${token.slice(-3)}`);
+      assert.equal(report.email, 'blu...est');
+    }
     assert.equal((await fetch(`${base}/match/diagnostics`)).status, 401);
   });
 }
