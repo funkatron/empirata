@@ -93,11 +93,44 @@ export async function listen(options = {}) {
   const mailUrl = options.mailUrl ?? process.env.MATCH_MAIL_URL ?? '';
   const mail = options.mail;
   const log = options.log ?? ((line) => { console.log(line); });
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  const histories = new Map();
+  let connections = 0;
   const sessions = new Map();
   const byToken = new Map();
   const listeners = new Map();
   const queues = new Map();
   let boundPort = port;
+
+  function seatOf(session, token) {
+    return token === session.blue.token ? 'blue' : 'red';
+  }
+
+  /** Seat links and emails are shown in dev mode only. */
+  function identity(session, token) {
+    const email = session[seatOf(session, token)].email;
+    return {
+      link: dev ? `http://${urlHost}:${boundPort}/#seat=${token}` : '[redacted]',
+      email: email ? (dev ? email : '[redacted]') : 'none',
+    };
+  }
+
+  function record(session, token, message) {
+    const line = `${new Date().toISOString()} ${message}`;
+    let lines = histories.get(token);
+    if (!lines) {
+      lines = [];
+      histories.set(token, lines);
+    }
+    lines.push(line);
+    if (lines.length > 200) lines.shift();
+    log(`diag ${line} match=${session.id} seat=${seatOf(session, token)}`);
+  }
+
+  function recordIdentity(session, token, message) {
+    const { link, email } = identity(session, token);
+    record(session, token, `${message} link=${link} email=${email}`);
+  }
 
   function remember(session) {
     sessions.set(session.id, session);
@@ -146,6 +179,11 @@ export async function listen(options = {}) {
 
   function emit(token, event) {
     const group = listeners.get(token);
+    const session = byToken.get(token);
+    if (session) {
+      const detail = event.type === 'view' ? `revision=${event.seat.revision}` : `who=${event.who}`;
+      record(session, token, `sent ${event.type} ${detail} streams=${group ? group.size : 0}`);
+    }
     if (!group) return;
     const frame = `data: ${JSON.stringify(event)}\n\n`;
     for (const res of group) res.write(frame);
@@ -184,6 +222,10 @@ export async function listen(options = {}) {
     if (!token) return;
     const payload = { to: notice.email, round: notice.round, link: `${origin}/#seat=${token}` };
     try {
+      if (!mail && !mailUrl) {
+        recordIdentity(session, token, 'turn mail skipped, no mail relay');
+        return;
+      }
       if (typeof mail === 'function') await mail(payload);
       else if (mailUrl) {
         const response = await fetch(mailUrl, {
@@ -193,8 +235,10 @@ export async function listen(options = {}) {
         });
         if (!response.ok) throw new Error('mail failed');
       }
+      recordIdentity(session, token, 'turn mail handed to relay');
     } catch {
       log(`match ${session.id} mail failed`);
+      recordIdentity(session, token, 'turn mail failed');
     }
   }
 
@@ -285,6 +329,7 @@ export async function listen(options = {}) {
       if (view) {
         await writeSnapshot(updated);
         Object.assign(session, updated);
+        recordIdentity(session, token, 'email preference saved');
       }
       return view;
     });
@@ -343,6 +388,9 @@ export async function listen(options = {}) {
       }
       return applied;
     });
+    record(session, token, result.ok
+      ? `command ${body.command.op} accepted revision=${result.seat.revision}`
+      : `command refused reason=${result.reason} sentRevision=${body.revision} revision=${session.revision}`.replace(/\s+/g, ' '));
     if (!result.ok) {
       sendJson(res, statusFor(result.reason), { reason: result.reason });
       return;
@@ -352,6 +400,7 @@ export async function listen(options = {}) {
 
   function openEvents(req, res, token) {
     if (!token || !byToken.has(token)) {
+      log(`diag ${new Date().toISOString()} stream refused: unknown seat`);
       sendJson(res, 401, { reason: 'unauthorized' });
       return;
     }
@@ -368,12 +417,22 @@ export async function listen(options = {}) {
     group.add(res);
     const seat = viewSession(byToken.get(token), token);
     res.write(`data: ${JSON.stringify({ type: 'view', seat })}\n\n`);
-    const remove = () => {
+    const session = byToken.get(token);
+    const header = req.headers['x-empirata-connection'];
+    const client = typeof header === 'string' && /^[a-z0-9]{1,12}$/.test(header) ? header : 'unknown';
+    const number = ++connections;
+    const opened = Date.now();
+    recordIdentity(session, token, `stream open number=${number} client=${client} revision=${seat.revision} streams=${group.size}`);
+    let closed = false;
+    const remove = (cause) => {
+      if (closed) return;
+      closed = true;
       group.delete(res);
+      record(session, token, `stream close number=${number} client=${client} seconds=${Math.round((Date.now() - opened) / 1000)} cause=${cause} streams=${group.size}`);
       if (group.size === 0) listeners.delete(token);
     };
-    req.on('close', remove);
-    res.on('error', remove);
+    req.on('close', () => remove(res.writableEnded ? 'server-closed' : 'client-or-proxy-closed'));
+    res.on('error', () => remove('write-error'));
   }
 
   const server = http.createServer(async (req, res) => {
@@ -410,6 +469,23 @@ export async function listen(options = {}) {
         await postCommand(req, res, tokenFrom(req));
         return;
       }
+      if (pathname === '/match/diagnostics' && req.method === 'GET') {
+        const token = tokenFrom(req);
+        const session = token ? byToken.get(token) : undefined;
+        if (!session) {
+          sendJson(res, 401, { reason: 'unauthorized' });
+          return;
+        }
+        sendJson(res, 200, {
+          version,
+          dev,
+          match: session.id,
+          seat: seatOf(session, token),
+          ...identity(session, token),
+          entries: histories.get(token) ?? [],
+        });
+        return;
+      }
       if (pathname === '/match/events' && req.method === 'GET') {
         openEvents(req, res, tokenFrom(req));
         return;
@@ -419,7 +495,8 @@ export async function listen(options = {}) {
         return;
       }
       await serveFile(res, pathname);
-    } catch {
+    } catch (error) {
+      log(`diag ${new Date().toISOString()} request failed method=${req.method} code=${error?.code ?? error?.name ?? 'unknown'}`);
       if (!res.headersSent) sendJson(res, 500, { reason: 'error' });
       else res.end();
     }
@@ -438,6 +515,7 @@ export async function listen(options = {}) {
   const address = server.address();
   if (address && typeof address === 'object') boundPort = address.port;
   log(`Empirata match server ready at http://${urlHost}:${boundPort}/`);
+  log(`diag ${new Date().toISOString()} server start version=${version} dev=${dev}`);
   if (wildcardHost) log(`Listening on all interfaces (${host}). On another device, replace localhost with this machine's LAN address.`);
   if (dev) log('In Game, choose Another player and start a campaign to print both seat links.');
 

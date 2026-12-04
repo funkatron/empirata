@@ -1,4 +1,5 @@
 import type { CommandEnvelope, CreateMatchRequest, MatchCreated, MatchEvent, SeatView } from './multiplayer-match-protocol.js';
+import { note } from './multiplayer-diagnostics.js';
 
 const SEAT_KEY = 'empirata.seat';
 
@@ -97,6 +98,22 @@ export async function rememberEmail(token: string, email: string | null): Promis
   return response.json() as Promise<SeatView>;
 }
 
+export type ServerDiagnostics = {
+  version: string;
+  dev: boolean;
+  match: string;
+  seat: string;
+  link: string;
+  email: string;
+  entries: string[];
+};
+
+export async function fetchDiagnostics(token: string): Promise<ServerDiagnostics> {
+  const response = await fetch(matchUrl('/match/diagnostics'), { headers: authHeaders(token) });
+  if (!response.ok) throw await errorFrom(response);
+  return response.json() as Promise<ServerDiagnostics>;
+}
+
 export async function fetchView(token: string): Promise<SeatView> {
   const response = await fetch(matchUrl('/match/view'), { headers: authHeaders(token) });
   if (!response.ok) throw await errorFrom(response);
@@ -138,11 +155,23 @@ const SILENCE_MS = 40_000;
 async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void): Promise<boolean> {
   const connection = new AbortController();
   const drop = (): void => connection.abort();
+  // Sent to the server so that both logs name the same connection.
+  const id = Math.floor(Math.random() * 0x1000000).toString(16).padStart(6, '0');
+  const started = Date.now();
+  let silent = false;
+  function ended(cause: string): void {
+    note(`stream ${id} closed after ${Math.round((Date.now() - started) / 1000)}s: ${cause}`);
+  }
+  function failure(error: unknown): string {
+    if (silent) return 'no data for 40s';
+    if (signal.aborted) return 'closed by this page';
+    return error instanceof Error ? `${error.name}: ${error.message}` : 'unknown error';
+  }
   signal.addEventListener('abort', drop, { once: true });
   let silence: ReturnType<typeof setTimeout> | undefined;
   function heard(): void {
     clearTimeout(silence);
-    silence = setTimeout(drop, SILENCE_MS);
+    silence = setTimeout(() => { silent = true; drop(); }, SILENCE_MS);
     // Under Node, this timer must not keep the process alive.
     (silence as unknown as { unref?: () => void }).unref?.();
   }
@@ -151,23 +180,37 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
     signal.removeEventListener('abort', drop);
   }
   heard();
+  note(`stream ${id} connecting`);
   let response: Response;
   try {
-    response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal: connection.signal });
-  } catch {
+    const headers = authHeaders(token);
+    headers.set('X-Empirata-Connection', id);
+    response = await fetch(matchUrl('/match/events'), { headers, signal: connection.signal });
+  } catch (error) {
+    ended(failure(error));
     finished();
     return true;
   }
-  if (!response.ok || !response.body) finished();
+  if (!response.ok || !response.body) {
+    ended(`HTTP ${response.status}`);
+    finished();
+  } else {
+    note(`stream ${id} open`);
+  }
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok || !response.body) return true;
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = '';
+  let cause = 'closed by this page';
   try {
     while (!signal.aborted) {
       const chunk = await reader.read();
-      if (chunk.done || signal.aborted) break;
+      if (chunk.done || signal.aborted) {
+        if (silent) cause = 'no data for 40s';
+        else if (!signal.aborted) cause = 'ended by the server or network';
+        break;
+      }
       heard();
       buffer += decoder.decode(chunk.value, { stream: true });
       let split = buffer.indexOf('\n\n');
@@ -179,9 +222,11 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
         split = buffer.indexOf('\n\n');
       }
     }
-  } catch {
-    // The caller aborted the stream, or the server closed it.
+  } catch (error) {
+    // The caller aborted the stream, or the connection failed.
+    cause = failure(error);
   } finally {
+    ended(cause);
     reader.releaseLock();
     finished();
   }
@@ -196,7 +241,8 @@ export function openEvents(token: string, onEvent: (event: MatchEvent) => void):
   let retry: ReturnType<typeof setTimeout> | undefined;
   let delay = 500;
 
-  function restart(): void {
+  function restart(reason: string): void {
+    note(`restart: ${reason}${page?.hidden ? ' (page hidden, not connecting)' : ''}`);
     clearTimeout(retry);
     connection?.abort();
     if (lifetime.signal.aborted || page?.hidden) return;
@@ -209,18 +255,21 @@ export function openEvents(token: string, onEvent: (event: MatchEvent) => void):
     }).then(shouldRetry => {
       if (current.signal.aborted || lifetime.signal.aborted) return;
       if (!shouldRetry) {
+        note('seat refused, not retrying');
         lifetime.abort();
         return;
       }
-      retry = setTimeout(restart, delay);
+      note(`retrying in ${delay}ms`);
+      retry = setTimeout(() => restart('retry'), delay);
       delay = Math.min(delay * 2, 5000);
     });
   }
 
   const options = { signal: lifetime.signal };
-  page?.addEventListener('visibilitychange', restart, options);
-  globalThis.addEventListener?.('online', restart, options);
-  restart();
+  page?.addEventListener('visibilitychange', () => restart(page.hidden ? 'page hidden' : 'page visible'), options);
+  globalThis.addEventListener?.('online', () => restart('network online'), options);
+  globalThis.addEventListener?.('offline', () => note('network offline'), options);
+  restart('start');
   return () => {
     lifetime.abort();
     clearTimeout(retry);

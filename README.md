@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.47 — Live match diagnostics
+
+**Game → Copy diagnostics** makes a report of this browser's connection history and the server's entries for your seat. Seat links and emails are redacted unless the server runs in dev mode.
+
 ## Version 0.7.46 — Live matches recover after disconnects
 
 An open match reconnects after a connection drops or the browser returns to the foreground. It loads your current seat view automatically, including turns that passed while you were away.
