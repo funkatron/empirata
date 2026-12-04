@@ -5,6 +5,8 @@ import {
   pinchFrame,
   pinchGestureSample,
   pinchWorldAnchor,
+  dragPans,
+  exceedsZoomThreshold,
   shouldBeginPinch,
   shouldEmitTap,
   shouldSuppressMultiTouch,
@@ -52,6 +54,7 @@ const resignOffer=resignModal(
 let game:Game=makeCloseQuartersLab();
 let liveMatch:LiveMatch|null=null;
 let focusedSeat=false;
+let startedTurn='';
 let observer:'blue'|'red'='blue';
 let spectatorMode:'both'|'blue'|'red'='both';
 // Observer-only preference; not part of game state or either AI's knowledge.
@@ -100,7 +103,7 @@ let spectatorContact:string|null=null,spectatorCity:string|null=null;
 let tileSize=30,cameraX=0,cameraY=0;
 let down:{id:number;x:number;y:number;cameraX:number;cameraY:number;moved:boolean}|null=null;
 const touches=new Map<number,{x:number;y:number}>();
-let pinch:{distance:number;scale:number;worldX:number;worldY:number}|null=null;
+let pinch:{distance:number;scale:number;worldX:number;worldY:number;zooming:boolean}|null=null;
 let suppressTap=false;
 let hydrated=false;
 type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort';
@@ -287,6 +290,29 @@ function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
     .map(u=>({unit:u.id,position:u.position}));
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
   return [...units,...cities];
+}
+/** Says whether anything still needs orders, so the player knows when to end the turn. */
+function showOrderStatus(items:ReturnType<typeof awaitingItems>,yourTurn:boolean):void {
+  const chip=el('orderStatus') as HTMLButtonElement;
+  const active=yourTurn&&game.scenario!=='ai-vs-ai'&&(!!seatedNow()||gameOutcome(game).state!=='finished');
+  chip.hidden=!active;
+  el('nextRound').classList.toggle('orders-done',active&&!items.length);
+  if(!active)return;
+  const units=items.filter(i=>i.unit).length,cities=items.length-units;
+  const parts:string[]=[];
+  if(units)parts.push(`${units} ${units===1?'unit':'units'}`);
+  if(cities)parts.push(`${cities} ${cities===1?'city':'cities'}`);
+  chip.textContent=items.length?`Needs orders: ${parts.join(', ')} ▸`:'✓ All orders given';
+  chip.classList.toggle('done',!items.length);
+  chip.disabled=!items.length;
+}
+/** Selects the first unit, or else the first city, that lacks orders. */
+function selectFirstAwaiting():void {
+  const item=awaitingItems()[0];
+  if(!item)return;
+  cancelOrderMode();
+  selectedUnit=item.unit??null;selectedCity=item.city??null;spectatorContact=null;spectatorCity=null;
+  focus(item.position);refresh();
 }
 function nextAwaiting():void {
   if(game.scenario==='ai-vs-ai')return;
@@ -589,8 +615,8 @@ function syncOrderModeUi():void {
     const label=ORDER_LABEL[orderMode.kind];
     const t=orderMode.target;
     el('orderBannerText').textContent=t
-      ?`${label} → ${t.x}, ${t.y}. Tap it again or press Confirm.`
-      :`${label} for ${unitName(unit)}: ${ORDER_PROMPT[orderMode.kind]}.`;
+      ?`${label} → ${t.x}, ${t.y}`
+      :`${label}: ${ORDER_PROMPT[orderMode.kind]}`;
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
   }
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
@@ -803,6 +829,7 @@ function refreshSeat(seat:LiveStatus):void {
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=String(awaiting.length);
+  showOrderStatus(awaiting,seat.yourTurn&&!showStatus);
   (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
   el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
   el('nextUnit').title=`${awaitingUnits} ${awaitingUnits===1?'unit':'units'} without orders · ${idleCities} idle ${idleCities===1?'city':'cities'} (N)`;
@@ -843,6 +870,11 @@ function refreshSeat(seat:LiveStatus):void {
     focusedSeat=true;
     const home=view.ownCities[0];
     if(home)focus(home.position);
+  }
+  if(seat.yourTurn&&!showStatus){
+    // Once per turn, so later updates do not move the selection.
+    const turn=`${seat.you}:${view.round}:${view.ownCities[0]?.id??''}`;
+    if(turn!==startedTurn){startedTurn=turn;selectFirstAwaiting();}
   }
   const note=liveMatch?liveMatch.takeNote():null;
   if(note)uiMessage(note);
@@ -890,6 +922,7 @@ function refresh():void {
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=game.scenario==='ai-vs-ai'?'—':String(awaiting.length);
+  showOrderStatus(awaiting,true);
   (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
   el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
   el('nextUnit').title=`${awaitingUnits} ${awaitingUnits===1?'unit':'units'} without orders · ${idleCities} idle ${idleCities===1?'city':'cities'} (N)`;
@@ -964,7 +997,7 @@ function beginPinch():void {
   const p=pinchPoints();if(!p)return;
   const rect=canvas.getBoundingClientRect();
   const anchor=pinchWorldAnchor(p.x,p.y,rect.left,rect.top,cameraX,cameraY,tileSize);
-  pinch={distance:p.distance,scale:tileSize,worldX:anchor.worldX,worldY:anchor.worldY};
+  pinch={distance:p.distance,scale:tileSize,worldX:anchor.worldX,worldY:anchor.worldY,zooming:false};
   beginZoomGesture();
   suppressTap=true;down=null;
 }
@@ -983,10 +1016,12 @@ canvas.addEventListener('pointermove',ev=>{
   touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(pinch&&touches.size===2){
     const p=pinchPoints()!,rect=canvas.getBoundingClientRect();
+    // Start zooming from the distance at which the threshold was passed, so the map does not jump.
+    if(!pinch.zooming&&exceedsZoomThreshold(pinch.distance,p.distance)){pinch.zooming=true;pinch.distance=p.distance;}
     const frame=pinchFrame({
       worldX:pinch.worldX,worldY:pinch.worldY,
       startScale:pinch.scale,startDistance:pinch.distance,
-      midX:p.x,midY:p.y,currentDistance:p.distance,
+      midX:p.x,midY:p.y,currentDistance:pinch.zooming?p.distance:pinch.distance,
       rectLeft:rect.left,rectTop:rect.top,
       viewW:canvas.clientWidth,viewH:canvas.clientHeight,
       worldW:view.width,worldH:view.height,
@@ -996,7 +1031,12 @@ canvas.addEventListener('pointermove',ev=>{
   }
   if(!down||down.id!==ev.pointerId)return;
   const dx=ev.clientX-down.x,dy=ev.clientY-down.y;
-  if(exceedsPanThreshold(dx,dy))down.moved=true;
+  const firstMove=!down.moved&&exceedsPanThreshold(dx,dy);
+  if(firstMove)down.moved=true;
+  if(!dragPans(ev.pointerType)){
+    if(firstMove)uiMessage('Use two fingers to move the map.');
+    return;
+  }
   if(down.moved){const next=panCamera(down.cameraX,down.cameraY,dx,dy);cameraX=next.x;cameraY=next.y;clamp();schedulePaint();}
 });
 function finishPointer(ev:PointerEvent,cancelled:boolean):void {
@@ -1054,7 +1094,7 @@ el('nextRound').addEventListener('click',()=>{
       const since=game.nextEventId;
       const ok=dispatch(()=>advanceLabRound(game),false,null);
       setMapActivity(null);
-      if(ok){undoStack=[];combatMarkersSince=since;syncUndoButton();paint();}
+      if(ok){undoStack=[];combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
       if(ok)uiMessage(`Round ${game.round}. Red has completed its response turn.`);
     },0);
   });
@@ -1084,6 +1124,7 @@ el('labMessages').addEventListener('change',()=>{
   refresh();
 });
 el('nextUnit').addEventListener('click',()=>nextAwaiting());
+el('orderStatus').addEventListener('click',()=>nextAwaiting());
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
 el('recenter').addEventListener('click',()=>focus(view.ownUnits.find(u=>u.id===selectedUnit)?.position??view.ownCities[0]?.position??{x:8,y:25}));
@@ -1186,6 +1227,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
     const emailRaw=(el('campaignEmail') as HTMLInputElement).value.trim();
     const gradeNumber=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
     const grade=gradeNumber===2?2:1;
+    startedTurn='';
     void liveMatch.begin({
       layout:layoutRaw,
       algorithm:chosenAlgorithm,
@@ -1212,6 +1254,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,aiPolicy:policy});
   selectedUnit=null;selectedCity=null;invalidateMapLayer();refresh();
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
+  selectFirstAwaiting();
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
   const opponent=formatAiPolicyLabel(policy);
   syncUndoButton();
@@ -1333,6 +1376,7 @@ async function boot():Promise<void>{
   }
   try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage('Could not load local autosave; use Import JSON if needed.');}
   if(hydrated)return;hydrated=true;selectedUnit=game.units.some(u=>u.id==='u1'&&u.owner==='blue')?'u1':null;invalidateMapLayer();refresh();focus(game.campaignMap?game.cities.find(c=>c.owner==='blue')?.position??{x:50,y:30}:game.scenario==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
+  selectFirstAwaiting();
   if(game.scenario==='ai-vs-ai')uiMessage('Computer versus computer restored, paused. Press Play to resume.');
   else if(game.scenario==='user-vs-computer')uiMessage(`User versus computer restored on ${game.campaignMap?.layout??'test map'}. Select your city to set production, then advance rounds.`);
   else if(game.scenario==='ai-invasion')uiMessage('AI Invasion restored. Press Next round to watch the invasion.');

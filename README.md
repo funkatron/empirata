@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.48 — Map gestures, order banner, and order status
+
+- On touch screens, two fingers pan and zoom the map. One finger only taps. A mouse drag still pans.
+- The Move To, Patrol, Go Direction and Escort banner is a short bar at the top of the map.
+- Each turn starts on the first unit, or else city, that lacks orders. A badge on the map says what still needs orders, or that all orders are given.
+
 ## Version 0.7.47 — Live match diagnostics
 
 **Game → Copy diagnostics** makes a report of this browser's connection history and the server's entries for your seat. Outside dev mode, seat links and emails keep only their first and last three characters.
