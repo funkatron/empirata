@@ -104,3 +104,13 @@ export function anchoredClientPoint(
     y: worldY * tileSize + rectTop - cameraY,
   };
 }
+/** A finger drag never moves the map; a mouse or pen drag still does. */
+export function dragPans(pointerType: string): boolean {
+  return pointerType !== 'touch';
+}
+
+/** Two fingers moving together drift apart slightly, so small changes do not zoom. */
+export function exceedsZoomThreshold(startDistance: number, currentDistance: number): boolean {
+  if (startDistance <= 0) return false;
+  return Math.abs(currentDistance / startDistance - 1) > 0.08;
+}
