@@ -132,13 +132,33 @@ function eventFromFrame(frame: string): MatchEvent | null {
   }
 }
 
+// The server writes a keepalive every 15 seconds, so a longer silence means a dead connection.
+const SILENCE_MS = 40_000;
+
 async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: MatchEvent) => void): Promise<boolean> {
+  const connection = new AbortController();
+  const drop = (): void => connection.abort();
+  signal.addEventListener('abort', drop, { once: true });
+  let silence: ReturnType<typeof setTimeout> | undefined;
+  function heard(): void {
+    clearTimeout(silence);
+    silence = setTimeout(drop, SILENCE_MS);
+    // Under Node, this timer must not keep the process alive.
+    (silence as unknown as { unref?: () => void }).unref?.();
+  }
+  function finished(): void {
+    clearTimeout(silence);
+    signal.removeEventListener('abort', drop);
+  }
+  heard();
   let response: Response;
   try {
-    response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal });
+    response = await fetch(matchUrl('/match/events'), { headers: authHeaders(token), signal: connection.signal });
   } catch {
+    finished();
     return true;
   }
+  if (!response.ok || !response.body) finished();
   if (response.status === 401 || response.status === 403) return false;
   if (!response.ok || !response.body) return true;
   const reader = response.body.getReader();
@@ -148,6 +168,7 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
     while (!signal.aborted) {
       const chunk = await reader.read();
       if (chunk.done || signal.aborted) break;
+      heard();
       buffer += decoder.decode(chunk.value, { stream: true });
       let split = buffer.indexOf('\n\n');
       while (split >= 0) {
@@ -162,6 +183,7 @@ async function pumpEvents(token: string, signal: AbortSignal, onEvent: (event: M
     // The caller aborted the stream, or the server closed it.
   } finally {
     reader.releaseLock();
+    finished();
   }
   return true;
 }

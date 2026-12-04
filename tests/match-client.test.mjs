@@ -325,3 +325,35 @@ serial('a second command while one is open is ignored', async () => {
     globalThis.fetch = real;
   }
 });
+
+serial('a silent event stream is dropped and opened again', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const real = globalThis.fetch;
+  globalThis.location = { origin: 'http://match.test', hash: '', pathname: '/', search: '' };
+  let opens = 0;
+  globalThis.fetch = async (_input, init) => {
+    opens += 1;
+    return new Response(new ReadableStream({
+      start(controller) {
+        init.signal.addEventListener('abort', () => controller.error(new Error('aborted')));
+      },
+    }));
+  };
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  let stop = () => undefined;
+  try {
+    stop = openEvents('silent-seat', () => undefined);
+    await settle();
+    t.mock.timers.tick(39_999);
+    await settle();
+    assert.equal(opens, 1);
+    t.mock.timers.tick(1);
+    await settle();
+    t.mock.timers.tick(500);
+    await settle();
+    assert.equal(opens, 2);
+  } finally {
+    stop();
+    globalThis.fetch = real;
+  }
+});
