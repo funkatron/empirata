@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rmdir, utimes } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
+import { createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
 
 function campaign(overrides = {}) {
   return {
@@ -259,7 +260,7 @@ test('a second match cannot read the first match with its own token', async (t) 
 
 test("one human turn with mail configured sends one notice, and the link hash holds that seat's token", async (t) => {
   const sent = [];
-  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
   const created = await postMatch(base, campaign());
   const redToken = created.body.joinPath.slice('/#seat='.length);
   const joined = await fetch(`${base}/match/join`, {
@@ -289,7 +290,7 @@ test("one human turn with mail configured sends one notice, and the link hash ho
 
 test('no notice is sent when the mail address is unset', async (t) => {
   const sent = [];
-  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
   const created = await postMatch(base, campaign());
   const ended = await postCommand(base, created.body.token, {
     commandId: 'end-blank',
@@ -302,7 +303,7 @@ test('no notice is sent when the mail address is unset', async (t) => {
 
 test('no notice is sent for a computer seat', { timeout: 120000 }, async (t) => {
   const sent = [];
-  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
   const created = await postMatch(base, campaign({ opponent: 'computer', email: 'blue@example.com', seed: 13 }));
   const ended = await postCommand(base, created.body.token, {
     commandId: 'end-computer',
@@ -389,3 +390,50 @@ for (const dev of [false, true]) {
     assert.equal((await fetch(`${base}/match/diagnostics`)).status, 401);
   });
 }
+
+test('a seat link is mailed on create and on a newly saved address, with the public address', async (t) => {
+  const sent = [];
+  const { base } = await start(t, { mail: (notice) => { sent.push(notice); }, publicUrl: 'https://play.example/' });
+  const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
+  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const save = () => fetch(`${base}/match/join`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...bearer(redToken) },
+    body: JSON.stringify({ email: 'red@example.com' }),
+  });
+  await save();
+  await save();
+  assert.deepEqual(sent.map((notice) => [notice.kind, notice.to, notice.link]), [
+    ['seat', 'blue@example.com', `https://play.example/#seat=${created.body.token}`],
+    ['seat', 'red@example.com', `https://play.example/#seat=${redToken}`],
+  ]);
+});
+
+test('mail limits hold per address and in total, and clear after a day', () => {
+  let time = 0;
+  const allow = createMailLimiter({ total: 4, perAddress: 3, seatPerAddress: 1 }, () => time);
+  assert.equal(allow('a@x.com', 'seat'), true);
+  assert.equal(allow('A@x.com', 'seat'), false);
+  assert.equal(allow('a@x.com', 'turn'), true);
+  assert.equal(allow('a@x.com', 'turn'), true);
+  assert.equal(allow('a@x.com', 'turn'), false);
+  assert.equal(allow('b@x.com', 'turn'), true);
+  assert.equal(allow('c@x.com', 'turn'), false);
+  time = 24 * 60 * 60 * 1000;
+  assert.equal(allow('c@x.com', 'turn'), true);
+});
+
+test('Resend is used only with a key, a sender, and a public address', async () => {
+  const calls = [];
+  const fetcher = async (url, init) => { calls.push({ url, init }); return { ok: true }; };
+  assert.equal(createSender({ resendKey: 're_test', from: 'E <e@x.com>', publicUrl: '', fetcher }), null);
+  const send = createSender({ resendKey: 're_test', from: 'E <e@x.com>', publicUrl: 'https://x.com', fetcher });
+  await send({ kind: 'turn', to: 'a@x.com', round: 3, link: 'https://x.com/#seat=t' });
+  assert.equal(calls[0].url, 'https://api.resend.com/emails');
+  assert.equal(calls[0].init.headers.authorization, 'Bearer re_test');
+  const body = JSON.parse(calls[0].init.body);
+  assert.equal(body.to, 'a@x.com');
+  assert.match(body.subject, /round 3/);
+  assert.match(body.text, /https:\/\/x\.com\/#seat=t/);
+  assert.equal(validAddress('a@x.com,b@x.com'), false);
+});

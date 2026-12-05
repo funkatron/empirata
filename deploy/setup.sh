@@ -94,7 +94,9 @@ UPDATE
 chmod 755 /usr/local/sbin/empirata-update
 
 echo "== Services"
-cat > /etc/systemd/system/empirata.service <<'UNIT'
+# The mail key is added by hand (see DEPLOYMENT.md). Only root can read it.
+install -d -m 700 /etc/empirata
+cat > /etc/systemd/system/empirata.service <<UNIT
 [Unit]
 Description=Empirata match server
 After=network.target
@@ -104,6 +106,8 @@ User=empirata
 Group=empirata
 WorkingDirectory=/opt/empirata/current
 Environment=HOST=127.0.0.1 PORT=4173 MATCH_SNAPSHOT_DIR=/var/lib/empirata/matches
+Environment=MATCH_PUBLIC_URL=https://$DOMAIN
+EnvironmentFile=-/etc/empirata/mail.env
 ExecStart=/usr/bin/node scripts/multiplayer-match-server.mjs
 Restart=on-failure
 RestartSec=3
