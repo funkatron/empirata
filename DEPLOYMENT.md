@@ -50,7 +50,7 @@ Players who enter an address get their seat link when they create a match or sav
 5. Save the key on the server. Paste this line, then paste the key at the prompt (it is not shown):
 
 ```
-read -rsp 'Resend key: ' K; echo; printf 'RESEND_API_KEY=%s\nMAIL_FROM="Empirata <turns@empirata.com>"\n' "$K" | sudo install -m 600 /dev/stdin /etc/empirata/mail.env; unset K; sudo systemctl restart empirata
+read -rsp 'Resend key: ' K; echo; printf 'RESEND_API_KEY=%s\nMAIL_FROM="Empirata <turns@mail.empirata.com>"\n' "$K" | sudo install -m 600 /dev/stdin /etc/empirata/mail.env; unset K; sudo systemctl restart empirata
 ```
 
 Limits per 24 hours: 90 emails in total, 40 to one address, and 5 of those may be seat links. The counts reset when the server restarts. Results appear in the server log as `seat mail ...` and `turn mail ...`.
