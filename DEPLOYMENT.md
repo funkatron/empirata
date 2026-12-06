@@ -44,13 +44,13 @@ Changes to the update script or service files need `deploy/setup.sh` to be run a
 Players who enter an address get their seat link when they create a match or save the address, and a notice when their turn starts.
 
 1. Create a [Resend](https://resend.com) account.
-2. [Verify the domain](https://resend.com/docs/dashboard/domains/introduction) `mail.empirata.com` by adding the DNS records Resend shows.
+2. [Verify the domain](https://resend.com/docs/dashboard/domains/introduction) `empirata.com` by adding the DNS records Resend shows.
 3. Create an API key with sending access only.
 4. Run `sudo bash deploy/setup.sh` again from a current copy of the script.
 5. Save the key on the server. Paste this line, then paste the key at the prompt (it is not shown):
 
 ```
-read -rsp 'Resend key: ' K; echo; printf 'RESEND_API_KEY=%s\nMAIL_FROM="Empirata <turns@mail.empirata.com>"\n' "$K" | sudo install -m 600 /dev/stdin /etc/empirata/mail.env; unset K; sudo systemctl restart empirata
+read -rsp 'Resend key: ' K; echo; printf 'RESEND_API_KEY=%s\nMAIL_FROM="Empirata <turns@empirata.com>"\n' "$K" | sudo install -m 600 /dev/stdin /etc/empirata/mail.env; unset K; sudo systemctl restart empirata
 ```
 
 Limits per 24 hours: 90 emails in total, 40 to one address, and 5 of those may be seat links. The counts reset when the server restarts. Results appear in the server log as `seat mail ...` and `turn mail ...`.
