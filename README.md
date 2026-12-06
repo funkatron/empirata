@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.51 — Forward mail sent to the domain
+
+- The match server can forward mail that Resend receives for `empirata.com` to one inbox. Setup is in `DEPLOYMENT.md`.
+
 ## Version 0.7.50 — Seat links and turn notices by email
 
 - A player who enters an address gets their seat link right away, then a notice when their turn starts.
