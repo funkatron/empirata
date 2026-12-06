@@ -12,6 +12,7 @@ import {
   storedFromSession,
   viewSession,
 } from '../dist/multiplayer/multiplayer-match-session.js';
+import { createMailLimiter, createSender, validAddress } from './match-mail.mjs';
 
 const root = resolve('dist');
 const mime = {
@@ -91,7 +92,14 @@ export async function listen(options = {}) {
   if (typeof options.snapshotCap === 'number') cap = options.snapshotCap;
   else if (process.env.MATCH_SNAPSHOT_CAP) cap = Number(process.env.MATCH_SNAPSHOT_CAP);
   const mailUrl = options.mailUrl ?? process.env.MATCH_MAIL_URL ?? '';
-  const mail = options.mail;
+  const publicUrl = (options.publicUrl ?? process.env.MATCH_PUBLIC_URL ?? '').replace(/\/+$/, '');
+  const mail = options.mail ?? createSender({
+    resendKey: process.env.RESEND_API_KEY,
+    from: process.env.MAIL_FROM,
+    publicUrl,
+    mailUrl,
+  });
+  const allowMail = createMailLimiter(options.mailLimits);
   const log = options.log ?? ((line) => { console.log(line); });
   const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const histories = new Map();
@@ -221,30 +229,34 @@ export async function listen(options = {}) {
     return null;
   }
 
+  /** Sends a seat link or a turn notice. A failure is logged and never stops the game. */
+  async function sendMail(session, token, kind, to, round, origin) {
+    const label = kind === 'turn' ? 'turn mail' : 'seat mail';
+    try {
+      if (!mail) {
+        recordIdentity(session, token, `${label} skipped, no mail relay`);
+        return;
+      }
+      if (!validAddress(to)) {
+        recordIdentity(session, token, `${label} skipped, address not usable`);
+        return;
+      }
+      if (!allowMail(to, kind)) {
+        recordIdentity(session, token, `${label} skipped, daily limit`);
+        return;
+      }
+      await mail({ kind, to, round, link: `${publicUrl || origin}/#seat=${token}` });
+      recordIdentity(session, token, `${label} handed to relay`);
+    } catch (error) {
+      log(`match ${session.id} mail failed`);
+      recordIdentity(session, token, `${label} failed ${error instanceof Error ? error.message : ''}`.trim());
+    }
+  }
+
   async function mailTurn(session, notice, origin) {
     if (!notice) return;
     const token = tokenForNotice(session, notice);
-    if (!token) return;
-    const payload = { to: notice.email, round: notice.round, link: `${origin}/#seat=${token}` };
-    try {
-      if (!mail && !mailUrl) {
-        recordIdentity(session, token, 'turn mail skipped, no mail relay');
-        return;
-      }
-      if (typeof mail === 'function') await mail(payload);
-      else if (mailUrl) {
-        const response = await fetch(mailUrl, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!response.ok) throw new Error('mail failed');
-      }
-      recordIdentity(session, token, 'turn mail handed to relay');
-    } catch {
-      log(`match ${session.id} mail failed`);
-      recordIdentity(session, token, 'turn mail failed');
-    }
+    if (token) await sendMail(session, token, 'turn', notice.email, notice.round, origin);
   }
 
   function logCreated(session) {
@@ -305,6 +317,9 @@ export async function listen(options = {}) {
     }
     logCreated(created.session);
     sendJson(res, 201, created.created);
+    const { blue, game } = created.session;
+    // Not awaited: the player does not wait for the mail service.
+    if (blue.email) void sendMail(created.session, blue.token, 'seat', blue.email, game.round, `http://${req.headers.host}`);
   }
 
   async function joinMatch(req, res, token) {
@@ -330,11 +345,16 @@ export async function listen(options = {}) {
         blue: { ...session.blue },
         red: session.red ? { ...session.red } : null,
       };
+      const before = session[seatOf(session, token)].email;
       const view = rememberEmail(updated, token, body.email);
       if (view) {
         await writeSnapshot(updated);
         Object.assign(session, updated);
         recordIdentity(session, token, 'email preference saved');
+        const email = session[seatOf(session, token)].email;
+        if (email && email !== before) {
+          void sendMail(session, token, 'seat', email, session.game.round, `http://${req.headers.host}`);
+        }
       }
       return view;
     });

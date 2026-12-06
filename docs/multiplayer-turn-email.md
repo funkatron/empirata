@@ -1,5 +1,7 @@
 # Multiplayer turn email
 
+On the deployed server, mail goes straight to Resend: see [Email (Resend)](../DEPLOYMENT.md#email-resend). The relay below is for LAN testing.
+
 Empirata can email a human player when a turn passes to their seat. The player opts in under **Game → Email for your turn**. Empirata sends a JSON POST with `to`, `round`, and `link` to the endpoint in `MATCH_MAIL_URL`. The relay holds the mail provider credentials and turns that request into an email. Players share the initial invite link themselves.
 
 ## Test on a LAN with Resend
@@ -57,7 +59,7 @@ const relay = createServer(async (req, res) => {
       body: JSON.stringify({
         from: MAIL_FROM,
         to: MAIL_TO,
-        subject: `Empirata · Your turn in round ${notice.round}`,
+        subject: notice.kind === 'seat' ? 'Empirata · Your seat link' : `Empirata · Your turn in round ${notice.round}`,
         text: `Open your seat to play:\n${notice.link}`,
       }),
       signal: AbortSignal.timeout(5000),
