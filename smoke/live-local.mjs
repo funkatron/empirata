@@ -57,27 +57,6 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.waitForSelector('body.live-match.your-turn');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
 
-    // A blocked click shows a notice only while the original order is in flight.
-    const previousMessage = await text('toast');
-    const blockedMessage = 'The last command is still being sent.';
-    const commandGate = Promise.withResolvers();
-    const commandStarted = Promise.withResolvers();
-    await page.route('**/match/commands', async route => {
-      commandStarted.resolve();
-      await commandGate.promise;
-      await route.continue();
-    }, { times: 1 });
-    try {
-      await page.selectOption('#productionSelect', 'army');
-      await commandStarted.promise;
-      await page.click('#nextRound');
-      await page.waitForFunction(message => document.getElementById('toast').textContent === message, blockedMessage);
-    } finally {
-      commandGate.resolve();
-    }
-    await page.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
-    assert.equal(await page.inputValue('#productionSelect'), 'army');
-
     // A local start asks first; cancelling stays in the match.
     await campaign('ai-vs-ai');
     await page.waitForSelector('#leaveDialog[open]');
@@ -119,6 +98,35 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     await advanceOne();
     assert.deepEqual(errors, []);
+
+    const noticePage = await browser.newPage();
+    await noticePage.goto(base);
+    await noticePage.waitForSelector('body.match-server');
+    await noticePage.click('#gameMenu');
+    await noticePage.selectOption('#campaignOpponent', 'human');
+    await noticePage.click('#startCampaign');
+    await noticePage.waitForSelector('#productionSelect');
+    await noticePage.waitForFunction(() => document.getElementById('toast').textContent.includes('Send this link'));
+    // A blocked click shows a notice only while the original order is in flight.
+    const previousMessage = await noticePage.locator('#toast').textContent();
+    const blockedMessage = 'The last command is still being sent.';
+    const commandGate = Promise.withResolvers();
+    const commandStarted = Promise.withResolvers();
+    await noticePage.route('**/match/commands', async route => {
+      commandStarted.resolve();
+      await commandGate.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await noticePage.selectOption('#productionSelect', 'army');
+      await commandStarted.promise;
+      await noticePage.click('#nextRound');
+      await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, blockedMessage);
+    } finally {
+      commandGate.resolve();
+    }
+    await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
+    assert.equal(await noticePage.inputValue('#productionSelect'), 'army');
   } finally {
     await browser.close();
     server.closeAllConnections?.();
