@@ -131,7 +131,16 @@ let showLabMessages=false;
 try{showLabMessages=localStorage.getItem(LAB_MESSAGES_KEY)==='1';}catch{/* storage unavailable */}
 const stackDialog=el('stackDialog') as HTMLDialogElement;
 const gameMenuDialog=el('gameMenuDialog') as HTMLDialogElement;
-function uiMessage(message:string):void {el('toast').textContent=message;}
+let mapMessage='';
+function renderUiMessage():void {
+  const message=liveMatch?.commandNotice()??mapMessage;
+  const toast=el('toast');
+  if(toast.textContent!==message)toast.textContent=message;
+}
+function uiMessage(message:string):void {
+  mapMessage=message;
+  renderUiMessage();
+}
 const colors={blue:'#68c4f1',red:'#f47c73',green:'#a4dc8b',neutral:'#e2c37c'};
 function setMapActivity(title:string|null,detail=''):void {
   const panel=el('mapBusy');
@@ -1413,6 +1422,7 @@ function onMatchChange():void{
   if(left){const home=view.ownCities[0];if(home)focus(home.position);}
   const note=liveMatch?liveMatch.takeNote():null;
   if(note)uiMessage(note);
+  else renderUiMessage();
 }
 async function boot():Promise<void>{
   // Loaded even with a seat, so leaving the match has a local game to return to.

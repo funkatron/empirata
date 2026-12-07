@@ -36,6 +36,7 @@ export type LiveMatch = {
   seatLink(): string | null;
   /** Drops the seat in this browser only. The match stays on the server. */
   leave(): void;
+  commandNotice(): string | null;
   takeNote(): string | null;
   diagnostics(): Promise<string>;
 };
@@ -92,6 +93,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
   let statusText: string | null = null;
   let note: string | null = null;
   let busy = false;
+  let commandBlocked = false;
   let stopEvents: (() => void) | null = null;
   let activeToken: string | null = null;
 
@@ -166,8 +168,12 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       seat = null;
       statusText = null;
       note = null;
+      commandBlocked = false;
       clearSeatToken();
       publish();
+    },
+    commandNotice() {
+      return commandBlocked ? 'The last command is still being sent.' : null;
     },
     takeNote() {
       const current = note;
@@ -227,7 +233,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       const token = readSeatToken();
       if (!token || !seat || busy) {
         if (busy) {
-          note = 'The last command is still being sent.';
+          commandBlocked = true;
           publish();
         }
         return;
@@ -255,6 +261,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
         }
       } finally {
         busy = false;
+        commandBlocked = false;
         publish();
       }
     },
