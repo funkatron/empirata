@@ -1,3 +1,7 @@
+@font-face{font-family:'Iosevka';font-weight:400;font-style:normal;font-display:swap;src:url('./fonts/Iosevka-Regular.woff2') format('woff2')}
+@font-face{font-family:'Iosevka';font-weight:700;font-style:normal;font-display:swap;src:url('./fonts/Iosevka-Bold.woff2') format('woff2')}
+@font-face{font-family:'Iosevka Etoile';font-weight:400;font-style:normal;font-display:swap;src:url('./fonts/IosevkaEtoile-Regular.woff2') format('woff2')}
+@font-face{font-family:'Iosevka Etoile';font-weight:700;font-style:normal;font-display:swap;src:url('./fonts/IosevkaEtoile-Bold.woff2') format('woff2')}
 :root{
   /* Rev 7 tokens: docs/design/rev7/design-system/tokens.json */
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--tap:44px;
@@ -8,7 +12,6 @@
   --link:#a9c3d6;--warn:#f0a868;
   --player-blue:#68c4f1;--player-red:#f47c73;--player-green:#a4dc8b;--neutral:#e2c37c;
   --land:#547354;--sea:#24465d;--shadow:#000;
-  /* Iosevka files ship in PR 0.3; until then the fallbacks render. --font-prose is applied with them. */
   --font-mono:"Iosevka",ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
   --font-prose:"Iosevka Etoile",Georgia,serif;
   --font-serif:Georgia,"Times New Roman",serif;
@@ -178,3 +181,6 @@ body:not(.live-match) #leaveMatch{display:none}
 .order-banner:not([hidden])~.order-status{visibility:hidden}
 #nextRound.orders-done{box-shadow:0 0 0 3px var(--action)}
 .order-status.done:disabled{opacity:1;color:var(--muted);cursor:default}
+/* Prose face: sentences, not controls or values. */
+.report,.card p,.stat-note,.subtle,.map-message,.rule-warning,.menu-hint,.spectator-fog-note,.endgame-dialog #endgameDetail{font-family:var(--font-prose)}
+.report button{font-family:var(--font-prose)}

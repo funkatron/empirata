@@ -33,6 +33,11 @@ test('Standalone browser build contains the map, styles and controls',()=>{
   assert.match(html,/loadShipButton/);
   assert.match(html,/unloadShipButton/);
 });
+test('Standalone browser build embeds the fonts and their licence',()=>{
+  assert.equal(html.match(/data:font\/woff2;base64,/g)?.length,4);
+  assert.doesNotMatch(html,/\.\/fonts\//);
+  assert.match(html,/SIL Open Font License/);
+});
 test('Bundled application JavaScript is syntactically valid and self-contained',()=>{
   const match=html.match(/<script>\s*([\s\S]*?)<\/script>/);
   assert.ok(match,'Expected embedded bundle script');
