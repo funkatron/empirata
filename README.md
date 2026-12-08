@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.51 — Rev 7 palette
+
+- Colours now follow the rev 7 design tokens. End turn and other primary buttons are gold outlines; pressed toggles share one style.
+- Layout is unchanged.
+
 ## Version 0.7.50 — Seat links and turn notices by email
 
 - A player who enters an address gets their seat link right away, then a notice when their turn starts.
