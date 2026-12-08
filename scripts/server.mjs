@@ -4,7 +4,7 @@ import {resolve,extname,sep} from 'node:path';
 const root=resolve('dist');const port=Number(process.env.PORT??4173);
 // Loopback by default; set HOST=0.0.0.0 to test from another device on the network.
 const host=process.env.HOST??'127.0.0.1';
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2'};
 http.createServer(async(req,res)=>{
   try{
     const route=decodeURIComponent(new URL(req.url??'/',`http://localhost:${port}`).pathname);
