@@ -83,9 +83,9 @@ jobs:
         run: npx playwright install webkit chromium --with-deps
       - name: Build
         run: npm run build
-      - name: Browser smoke (observer)
+      - name: Browser smoke (observer, live match, layout)
         timeout-minutes: 5
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

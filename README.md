@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.54 — Rev 7 bottom bar
+
+- Fit, Zoom, Center, Undo and Next now sit in a bar along the bottom of the screen, with icons and words. Next shows how many units and cities await orders.
+- Selection, Reports and Overview buttons open and close those panels. A closed panel keeps its place, so nothing else moves.
+- Wide screens show the bar in one row. Phones show two rows: map and turn controls with the icon over the word, then the three panel buttons.
+- Undo and Next stay in place when they do not apply, such as while observing; they are dimmed instead of hidden.
+
 ## Version 0.7.53 — Rev 7 header
 
 - The header keeps four fixed slots: wordmark, Game, Help and End turn. Next round is now End turn, with a count of units and cities awaiting orders.

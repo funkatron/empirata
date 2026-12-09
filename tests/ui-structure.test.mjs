@@ -49,6 +49,17 @@ test('Game menu and map toolbar expose screen-reader labels',()=>{
   assert.match(html,/id="gameMenu"[^>]*aria-label="Game menu, campaigns and saved games"/);
   assert.match(html,/class="game-dialog-body" role="region" aria-label="Campaign setup, test scenarios, and save files"/);
   assert.match(html,/class="game-dialog-footer[^"]*"[^>]*>[\s\S]*id="startCampaign"/);
-  assert.match(html,/id="recenter" aria-label="Focus selection or home city"/);
-  assert.match(html,/class="toolbar-right" role="toolbar" aria-label="Map zoom and recenter"/);
+  assert.match(html,/<nav class="bottombar" aria-label="Map and turn controls">/);
+  assert.match(html,/class="bb-seg" role="group" aria-label="Zoom"/);
+  assert.match(html,/id="zoomOut"[^>]*aria-label="Zoom out"/);
+  assert.match(html,/id="zoomIn"[^>]*aria-label="Zoom in"/);
+  assert.match(html,/id="recenter"[^>]*>Center<\/button>/);
+});
+
+test('bottom bar panel toggles name their panels and start pressed',()=>{
+  for(const [id,panel] of [['toggleSelection','selectionCard'],['toggleReports','reportsCard'],['toggleOverview','overviewCard']]){
+    assert.match(html,new RegExp(`id="${id}"[^>]*data-panel="${panel}" aria-controls="${panel}" aria-pressed="true"`));
+    assert.match(html,new RegExp(`id="${panel}"`));
+  }
+  assert.match(html,/id="nextUnit"[^>]*>[\s\S]*?id="nextCount"/);
 });
