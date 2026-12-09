@@ -1,6 +1,7 @@
 import type {Game,PlayerView} from '../engine/index.js';
 import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
+import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
 
 export interface RenderParams {
   view: PlayerView;
@@ -16,7 +17,6 @@ export interface RenderParams {
   postPaint: (() => void)|null;
 }
 
-const COLORS={blue:'#68c4f1',red:'#f47c73',green:'#a4dc8b',neutral:'#e2c37c'};
 
 export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingContext2D) {
   let tilesRevision=0;
@@ -69,7 +69,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     const c=code(x,y);
     const terrain=c===1?'land':c===2?'sea':null;
     const px=x*LAYER_TILE,py=y*LAYER_TILE;
-    layer.fillStyle='#08131b';layer.fillRect(px,py,LAYER_TILE,LAYER_TILE);
+    layer.fillStyle=MAP.void;layer.fillRect(px,py,LAYER_TILE,LAYER_TILE);
     drawTerrain(layer,terrain,px,py,LAYER_TILE,x,y);
     if(terrain==='land'){
       const seaAt=(dx:number,dy:number)=>code(x+dx,y+dy)===2;
@@ -142,13 +142,13 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     ctx.beginPath();
     for(let x=sx;x<=ex;x++){const px=Math.round(x*t-p.cameraX)+.5;ctx.moveTo(px,Math.max(0,sy*t-p.cameraY));ctx.lineTo(px,Math.min(viewH,ey*t-p.cameraY));}
     for(let y=sy;y<=ey;y++){const py=Math.round(y*t-p.cameraY)+.5;ctx.moveTo(Math.max(0,sx*t-p.cameraX),py);ctx.lineTo(Math.min(viewW,ex*t-p.cameraX),py);}
-    ctx.strokeStyle='rgba(120,159,166,.14)';ctx.lineWidth=1;ctx.stroke();
+    ctx.strokeStyle=MAP.grid;ctx.lineWidth=1;ctx.stroke();
   }
 
   function paintFrameWith(p:RenderParams):void {
     const paintStarted=performance.now();
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    ctx.clearRect(0,0,w,h);ctx.fillStyle='#08131b';ctx.fillRect(0,0,w,h);
+    ctx.clearRect(0,0,w,h);ctx.fillStyle=MAP.void;ctx.fillRect(0,0,w,h);
     const sx=Math.max(0,Math.floor(p.cameraX/p.tileSize)),ex=Math.min(p.game.width,Math.ceil((p.cameraX+w)/p.tileSize));
     const sy=Math.max(0,Math.floor(p.cameraY/p.tileSize)),ey=Math.min(p.game.height,Math.ceil((p.cameraY+h)/p.tileSize));
     const loadedShips=new Set(p.view.ownUnits.flatMap(u=>u.aboard?[u.aboard]:[]));
@@ -175,15 +175,15 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       const stack=unitsByCell.get(i);
       if(concealedCityCells.has(i)){
         const coastal=neighbors.some(([dx,dy])=>displayTerrain(x+dx,y+dy)==='sea');
-        drawCity(ctx,coastal,px+p.tileSize*.13,py+p.tileSize*.13,p.tileSize*.74,COLORS.neutral);
+        drawCity(ctx,coastal,px+p.tileSize*.13,py+p.tileSize*.13,p.tileSize*.74,PLAYER.neutral);
       }
       if(c.city){
         const coastal=neighbors.some(([dx,dy])=>displayTerrain(x+dx,y+dy)==='sea');
         const size=p.tileSize*(stack?.44:.74);
         const offset=p.tileSize*(stack?.04:.13);
-        drawCity(ctx,coastal,px+offset,py+offset,size,COLORS[c.city.owner??'neutral']);
+        drawCity(ctx,coastal,px+offset,py+offset,size,ownerColor(c.city.owner));
         if(c.city.id===p.selectedCity||c.city.id===p.spectatorCity){
-          ctx.strokeStyle='#fff7c4';ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,Math.max(1,p.tileSize-4),Math.max(1,p.tileSize-4));
+          ctx.strokeStyle=MARK.selectedCity;ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,Math.max(1,p.tileSize-4),Math.max(1,p.tileSize-4));
         }
       }
       if(!stack)continue;
@@ -191,18 +191,18 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       ctx.globalAlpha=u.stale?.48:1;
       const scale=c.city?.66:1;
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
-      drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,COLORS[u.owner],!u.stale&&loadedShips.has(u.id));
+      drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,ownerColor(u.owner),!u.stale&&loadedShips.has(u.id));
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;
       if(count>1&&p.tileSize>=20){
         ctx.font=`bold ${Math.max(8,p.tileSize*.3)}px ui-monospace, monospace`;
         ctx.textAlign='right';ctx.textBaseline='top';
-        ctx.strokeStyle='#0b1b25';ctx.lineWidth=2.5;ctx.lineJoin='round';
-        ctx.fillStyle='#f2e5ba';
+        ctx.strokeStyle=MARK.outline;ctx.lineWidth=2.5;ctx.lineJoin='round';
+        ctx.fillStyle=MARK.stackCount;
         ctx.strokeText(String(count),px+p.tileSize-2,py+2);
         ctx.fillText(String(count),px+p.tileSize-2,py+2);
       }
-      if(u.id===p.selectedUnit||u.id===p.spectatorContact){ctx.strokeStyle='#fff0a4';ctx.lineWidth=2.3;ctx.strokeRect(px+1,py+1,Math.max(1,p.tileSize-2),Math.max(1,p.tileSize-2));}
+      if(u.id===p.selectedUnit||u.id===p.spectatorContact){ctx.strokeStyle=MARK.selected;ctx.lineWidth=2.3;ctx.strokeRect(px+1,py+1,Math.max(1,p.tileSize-2),Math.max(1,p.tileSize-2));}
     }
     blitWorldLayer(ensureFogLayer(p),1,p,w,h);
     p.postPaint?.();

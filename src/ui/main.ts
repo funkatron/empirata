@@ -27,6 +27,7 @@ import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSa
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
+import {MARK,ownerColor} from './palette.js';
 
 const el=(id:string)=>document.getElementById(id)!;
 const canvas=el('map') as HTMLCanvasElement;
@@ -141,7 +142,6 @@ function uiMessage(message:string):void {
   mapMessage=message;
   renderUiMessage();
 }
-const colors={blue:'#68c4f1',red:'#f47c73',green:'#a4dc8b',neutral:'#e2c37c'};
 function setMapActivity(title:string|null,detail=''):void {
   const panel=el('mapBusy');
   if(!title){panel.hidden=true;return;}
@@ -263,7 +263,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
     if(!showSpectatorOrderGoals)return;
     const path=pathForSelection();
     if(!path)return;
-    const color=colors[seat.you]??'#e2c37c';
+    const color=ownerColor(seat.you);
     drawPathOverlay(path,color);
     const end=path.at(-1);
     if(end)drawGoalMarker(end.x*tileSize-cameraX,end.y*tileSize-cameraY,color);
@@ -279,7 +279,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
       const unit=game.units.find(u=>u.id===seen.id&&!u.aboard);
       if(!unit)continue;
       const goals=unitOrderGoals(game,unit);
-      const color=colors[unit.owner]??'#e2c37c';
+      const color=ownerColor(unit.owner);
       goals.forEach((goal,i)=>{
         if(i>0&&pathId===unit.id&&path?.at(-1)&&goal.x===path.at(-1)!.x&&goal.y===path.at(-1)!.y)return;
         drawGoalMarker(goal.x*tileSize-cameraX,goal.y*tileSize-cameraY,color,i>0);
@@ -288,10 +288,10 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   }
   if(path&&pathId){
     const owner=game.units.find(u=>u.id===pathId)?.owner??'blue';
-    drawPathOverlay(path,colors[owner]??'#e2c37c');
+    drawPathOverlay(path,ownerColor(owner));
     if(!goalsOn){
       const goals=unitOrderGoals(game,game.units.find(u=>u.id===pathId)!);
-      const color=colors[owner]??'#e2c37c';
+      const color=ownerColor(owner);
       goals.slice(0,1).forEach(g=>drawGoalMarker(g.x*tileSize-cameraX,g.y*tileSize-cameraY,color));
     }
   }
@@ -343,14 +343,14 @@ function paintPlayerMarkers():void {
   const visible=(p:Coord)=>{const x=p.x*tileSize-cameraX,y=p.y*tileSize-cameraY;return x>-tileSize&&y>-tileSize&&x<w&&y<h;};
   ctx.save();
   // Idle cities: dashed gold ring.
-  ctx.strokeStyle='#f0dd9b';ctx.lineWidth=Math.max(1.5,tileSize*.06);ctx.setLineDash([Math.max(3,tileSize*.12),Math.max(2,tileSize*.08)]);
+  ctx.strokeStyle=MARK.order;ctx.lineWidth=Math.max(1.5,tileSize*.06);ctx.setLineDash([Math.max(3,tileSize*.12),Math.max(2,tileSize*.08)]);
   for(const city of view.ownCities){
     if(city.production||!visible(city.position))continue;
     const x=city.position.x*tileSize-cameraX,y=city.position.y*tileSize-cameraY,inset=Math.max(1,tileSize*.04);
     ctx.strokeRect(x+inset,y+inset,tileSize-2*inset,tileSize-2*inset);
   }
   // Recent combat: red burst in the tile corner.
-  ctx.setLineDash([]);ctx.strokeStyle='#ff6b5e';ctx.lineWidth=Math.max(1.5,tileSize*.07);
+  ctx.setLineDash([]);ctx.strokeStyle=MARK.combat;ctx.lineWidth=Math.max(1.5,tileSize*.07);
   for(const site of combatSites(view,reportsGame(),combatMarkersSince)){
     if(!visible(site))continue;
     const cx=site.x*tileSize-cameraX+tileSize*.8,cy=site.y*tileSize-cameraY+tileSize*.2,r=Math.max(3,tileSize*.16);
@@ -686,8 +686,8 @@ function paintOrderPreview():void {
       if(!path)path=[unit.position,t];
     }
   }
-  if(path)drawPathOverlay(path,'#f0dd9b');
-  drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,'#f0dd9b');
+  if(path)drawPathOverlay(path,MARK.order);
+  drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
 }
 function tapTile(pos:Coord,allowPicker=true):void {
   if(allowPicker&&zoomToCellForTap(pos))return;
