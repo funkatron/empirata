@@ -1,6 +1,7 @@
 import type {Terrain,UnitType} from '../engine/index.js';
 
 import {paintUnitSprite} from './unit-sprites.js';
+import {MAP,MARK} from './palette.js';
 
 const cityIcon = {
   small: new Path2D('M1 21V12H7V8H9V4H15V8H17V12H23V21Z'),
@@ -45,10 +46,10 @@ function tileVariant(column:number,row:number):number {
 
 export function drawTerrain(ctx:CanvasRenderingContext2D,terrain:Terrain|null,x:number,y:number,size:number,column:number,row:number):void {
   if(!terrain){
-    ctx.fillStyle='#080e15';ctx.fillRect(x,y,size+.25,size+.25);return;
+    ctx.fillStyle=MAP.voidTile;ctx.fillRect(x,y,size+.25,size+.25);return;
   }
   if(!atlasReady){
-    ctx.fillStyle=terrain==='land'?'#6f9746':'#134c78';
+    ctx.fillStyle=terrain==='land'?MAP.land:MAP.sea;
     ctx.fillRect(x,y,size+.25,size+.25);return;
   }
   // Toggle only the smoothing flag; a full save/restore per tile is costly.
@@ -71,7 +72,7 @@ function shoreSprite(mask:number):HTMLCanvasElement {
   const c=canvas.getContext('2d')!;
   const n=!!(mask&1),e=!!(mask&2),s=!!(mask&4),w=!!(mask&8);
   const ne=!!(mask&16),se=!!(mask&32),sw=!!(mask&64),nw=!!(mask&128);
-  const shallows='#40a5b4',sand='#c9b57a',highlight='#e3d49c';
+  const shallows=MAP.shallows,sand=MAP.sand,highlight=MAP.coastHighlight;
   const depth=[5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4];
   // A single mask describes water, including diagonal-only coves.
   const water=document.createElement('canvas');
@@ -102,7 +103,7 @@ function shoreSprite(mask:number):HTMLCanvasElement {
     wc.globalCompositeOperation='source-over';
   }else{
     wc.globalCompositeOperation='source-in';
-    wc.fillStyle='#134c78';wc.fillRect(0,0,32,32);
+    wc.fillStyle=MAP.sea;wc.fillRect(0,0,32,32);
     wc.globalCompositeOperation='source-over';
   }
   c.drawImage(water,0,0);
@@ -160,9 +161,9 @@ function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number
   ctx.scale(size/24,size/24);
   paintUnitSprite(ctx,kind,ink,size);
   if(loaded){
-    ctx.fillStyle='#0b1b25';
+    ctx.fillStyle=MARK.outline;
     ctx.fillRect(1,1,7,6);
-    ctx.fillStyle='#ffe49a';
+    ctx.fillStyle=MARK.cargo;
     ctx.fillRect(2,2,2,4);
     ctx.fillRect(5,2,2,4);
   }
@@ -207,13 +208,13 @@ export function drawCity(ctx:CanvasRenderingContext2D,coastal:boolean,x:number,y
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
   ctx.lineJoin='round';
-  ctx.strokeStyle='#0b1b25';
+  ctx.strokeStyle=MARK.outline;
   ctx.lineWidth=small ? 2 : 1.5;
   ctx.stroke(profile);
   ctx.fillStyle=ink;
   ctx.fill(profile,'evenodd');
   if(!small){
-    ctx.fillStyle='#203543';
+    ctx.fillStyle=MARK.detail;
     ctx.fill(icon.detail);
   }
   ctx.restore();

@@ -1,4 +1,5 @@
 import type {UnitType} from '../engine/index.js';
+import {MARK} from './palette.js';
 
 const profiles: Record<Exclude<UnitType, 'fighter'>, {small: Path2D; large: Path2D; detail: Path2D}> = {
   army: {
@@ -45,7 +46,7 @@ const fighterCanopy = new Path2D('M12 4Q13.2 6 12.8 9L12 10L11.2 9Q10.8 6 12 4Z'
 
 export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, ink: string, size: number): void {
   ctx.lineJoin = kind === 'army' ? 'miter' : 'round';
-  ctx.strokeStyle = '#0b1b25';
+  ctx.strokeStyle = MARK.outline;
   ctx.fillStyle = ink;
   if (kind !== 'fighter') {
     const sprite = profiles[kind];
@@ -55,7 +56,7 @@ export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, i
     ctx.stroke(profile);
     ctx.fill(profile);
     if (!small) {
-      ctx.fillStyle = '#203543';
+      ctx.fillStyle = MARK.detail;
       ctx.fill(sprite.detail);
     }
     return;
@@ -71,8 +72,8 @@ export function paintUnitSprite(ctx: CanvasRenderingContext2D, kind: UnitType, i
   ctx.lineWidth = 1.65;
   ctx.stroke(fighterHull);
   ctx.fill(fighterHull);
-  ctx.fillStyle = '#203543';
+  ctx.fillStyle = MARK.detail;
   ctx.fill(fighterShadow);
-  ctx.fillStyle = '#d5dfd7';
+  ctx.fillStyle = MARK.detailLight;
   ctx.fill(fighterCanopy);
 }
