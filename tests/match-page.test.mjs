@@ -14,10 +14,11 @@ test('the menu reserves an opponent row, an email row, and a turn-status slot', 
   assert.match(html, /id="copyMapSeed"/);
 });
 
-test('a live match hides undo and the waiting next-round control without display:none', () => {
-  const rule = css.match(/body\.live-match #undoButton,[\s\S]*?\}/);
+test('a live match keeps undo in its slot, disabled, and hides the waiting End turn without display:none', () => {
+  assert.doesNotMatch(css, /body\.live-match[^{]*#undoButton/, 'undo is dimmed in place, not hidden');
+  assert.match(main, /el\('undoButton'\) as HTMLButtonElement\)\.disabled=true/);
+  const rule = css.match(/body\.live-match:not\(\.your-turn\) #nextRound,[\s\S]*?\}/);
   assert.ok(rule, 'live-match visibility rule');
-  assert.match(rule[0], /body\.live-match:not\(\.your-turn\) #nextRound/);
   assert.match(rule[0], /body\.live-match\.your-turn #turnStatus/);
   assert.match(rule[0], /visibility:\s*hidden/);
   assert.match(rule[0], /pointer-events:\s*none/);

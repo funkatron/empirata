@@ -155,6 +155,17 @@ function setEndTurnCount(count:number|null):void {
   if(count)badge.setAttribute('aria-label',`${count} awaiting orders`);else badge.removeAttribute('aria-label');
 }
 
+/** Next N in the bottom bar. The count keeps a reserved width, so the bar never shifts as it changes. */
+function syncNextButton(units:number,cities:number,enabled:boolean):void {
+  const button=el('nextUnit') as HTMLButtonElement;
+  const total=enabled?units+cities:0;
+  button.disabled=!total;
+  el('nextCount').textContent=total?String(total):'';
+  const label=total?`Next unit or city awaiting orders: ${units} ${units===1?'unit':'units'}, ${cities} ${cities===1?'city':'cities'}`:'Nothing awaiting orders';
+  button.setAttribute('aria-label',label);
+  button.title=`${label} (N)`;
+}
+
 let mapMessage='';
 function renderUiMessage():void {
   const message=liveMatch?.commandNotice()??mapMessage;
@@ -866,9 +877,7 @@ function refreshSeat(seat:LiveStatus):void {
   el('awaitingCount').textContent=String(awaiting.length);
   setEndTurnCount(seat.yourTurn&&!showStatus?awaiting.length:null);
   showOrderStatus(awaiting,seat.yourTurn&&!showStatus);
-  (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
-  el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
-  el('nextUnit').title=`${awaitingUnits} ${awaitingUnits===1?'unit':'units'} without orders · ${idleCities} idle ${idleCities===1?'city':'cities'} (N)`;
+  syncNextButton(awaitingUnits,idleCities,true);
   syncOrderModeUi();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
@@ -961,9 +970,7 @@ function refresh():void {
   el('awaitingCount').textContent=game.scenario==='ai-vs-ai'?'—':String(awaiting.length);
   setEndTurnCount(game.scenario==='ai-vs-ai'?null:awaiting.length);
   showOrderStatus(awaiting,true);
-  (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
-  el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
-  el('nextUnit').title=`${awaitingUnits} ${awaitingUnits===1?'unit':'units'} without orders · ${idleCities} idle ${idleCities===1?'city':'cities'} (N)`;
+  syncNextButton(awaitingUnits,idleCities,game.scenario!=='ai-vs-ai');
   syncOrderModeUi();syncUndoButton();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
@@ -1164,6 +1171,14 @@ el('labMessages').addEventListener('change',()=>{
   refresh();
 });
 el('nextUnit').addEventListener('click',()=>nextAwaiting());
+// Panel toggles. Until floating panels land (rev 7 step 1.4) a closed panel keeps its sidebar slot.
+document.querySelectorAll<HTMLButtonElement>('.bottombar .tog').forEach(button=>button.addEventListener('click',()=>{
+  const open=button.getAttribute('aria-pressed')!=='true';
+  button.setAttribute('aria-pressed',String(open));
+  const panel=el(button.dataset.panel!);
+  panel.classList.toggle('panel-closed',!open);
+  panel.toggleAttribute('inert',!open);
+}));
 el('orderStatus').addEventListener('click',()=>nextAwaiting());
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
