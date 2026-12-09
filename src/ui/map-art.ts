@@ -2,17 +2,11 @@ import type {Terrain,UnitType} from '../engine/index.js';
 
 import {paintUnitSprite} from './unit-sprites.js';
 import {MAP,MARK} from './palette.js';
+import {CITY_PATHS,OUTLINE} from './sprite-paths.js';
 
-const cityIcon = {
-  small: new Path2D('M1 21V12H7V8H9V4H15V8H17V12H23V21Z'),
-  large: new Path2D('M1 21V12H5V10H8V8H9V4H10V3H14V4H15V8H16V10H19V12H23V21Z'),
-  detail: new Path2D('M10.8 5.3H13.2V7.7H10.8Z M4 14H6V19H4Z M9 13H11V19H9Z M13 13H15V19H13Z M18 14H20V19H18Z'),
-};
-const portIcon = {
-  small: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V6L12 9V12H10L13 20H16V23H1Z M6 20H10L8 14Z'),
-  large: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V5L21 5.8V11H19V9H20V6L11.5 9.1V12H10L13.5 20H17V22.5H1Z M6 20H10.8L8.1 13.2Z'),
-  detail: new Path2D('M5.5 8.1H8.3V10H5.5Z M10.4 4.8H17.3L10 7Z'),
-};
+const cityPaths=(kind:'city'|'port')=>({small:new Path2D(CITY_PATHS[kind].small),large:new Path2D(CITY_PATHS[kind].large),detail:new Path2D(CITY_PATHS[kind].detail)});
+const cityIcon = cityPaths('city');
+const portIcon = cityPaths('port');
 
 // Authored pixel-art sprite atlas: 8 land sprites on row 0, 8 sea on row 1.
 // Decorative variants never change Empire's land/sea movement or combat rules.
@@ -209,7 +203,7 @@ export function drawCity(ctx:CanvasRenderingContext2D,coastal:boolean,x:number,y
   ctx.scale(size/24,size/24);
   ctx.lineJoin='round';
   ctx.strokeStyle=MARK.outline;
-  ctx.lineWidth=small ? 2 : 1.5;
+  ctx.lineWidth=small ? OUTLINE.small : OUTLINE.city;
   ctx.stroke(profile);
   ctx.fillStyle=ink;
   ctx.fill(profile,'evenodd');
