@@ -14,8 +14,10 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
   const server = running.server ?? running;
   const base = `http://127.0.0.1:${server.address().port}/`;
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  let browser;
   try {
+    // Launch inside try: a failed launch must still close the server, or Node never exits.
+    browser = await chromium.launch(executablePath ? { executablePath } : {});
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -128,7 +130,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
     assert.equal(await noticePage.inputValue('#productionSelect'), 'army');
   } finally {
-    await browser.close();
+    await browser?.close();
     server.closeAllConnections?.();
     server.close();
     await rm(directory, { recursive: true, force: true });

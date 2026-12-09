@@ -78,11 +78,13 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Playwright and WebKit
-        run: npx playwright install webkit --with-deps
+      - name: Install Playwright browsers
+        # observer.mjs uses WebKit; live-local.mjs uses Chromium.
+        run: npx playwright install webkit chromium --with-deps
       - name: Build
         run: npm run build
       - name: Browser smoke (observer)
+        timeout-minutes: 5
         run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs
 
   deploy:
