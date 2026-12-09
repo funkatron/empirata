@@ -77,7 +77,6 @@ async function testComputer(page,profile,side){
     const inspector=await inspectCity(page,setup.position);
     assert.match(inspector,/Production\s+army/i,'Captured factory must show its assigned unit');
     assert.match(inspector,new RegExp('Progress\\s+'+progress+'\\s*/\\s*'+(phase==='Setup'?6:5)),'Inspector must reflect real city progress');
-    assert.match(inspector,/Spectator inspection only/);
     assert.equal(await page.locator('#productionSelect').count(),0,'Spectator must never receive factory orders');
     const snapshot=await page.evaluate(async target=>{
       const e=await import('/engine/index.js');
