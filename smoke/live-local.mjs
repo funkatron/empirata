@@ -73,7 +73,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#leaveConfirm');
     assert.equal(await page.locator('body.live-match').count(), 0);
     assert.equal(await text('round'), localRound);
-    assert.match(await text('nextRound'), /Next round/);
+    assert.match(await text('nextRound'), /End turn/);
     await advanceOne();
     await page.reload();
     await page.waitForSelector('body.match-server');
@@ -93,7 +93,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
 
     // A bad link shows an error and can be left.
     await page.goto(`${base}#seat=not-a-seat`);
-    await until(() => document.getElementById('turnStatus').textContent === 'Match not loaded');
+    await until(() => document.getElementById('turnStatus').title === 'Match not loaded');
     await page.click('#gameMenu');
     await page.click('#leaveMatch');
     await page.click('#leaveConfirm');

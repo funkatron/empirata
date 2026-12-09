@@ -28,6 +28,8 @@ import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,Ma
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
+import {lineIcon} from './icons.js';
+import type {LineIconName} from './icons.js';
 
 const el=(id:string)=>document.getElementById(id)!;
 const canvas=el('map') as HTMLCanvasElement;
@@ -132,6 +134,27 @@ let showLabMessages=false;
 try{showLabMessages=localStorage.getItem(LAB_MESSAGES_KEY)==='1';}catch{/* storage unavailable */}
 const stackDialog=el('stackDialog') as HTMLDialogElement;
 const gameMenuDialog=el('gameMenuDialog') as HTMLDialogElement;
+const helpDialog=el('helpDialog') as HTMLDialogElement;
+/** The End turn slot shows the turn state when End turn does not apply. `title` is the full sentence. */
+function showTurnSlot(html:string,title:string,icon:LineIconName='waiting'):void {
+  const slot=el('turnStatus');
+  slot.innerHTML=lineIcon(icon)+html;
+  slot.title=title;
+  slot.setAttribute('aria-label',title);
+}
+function clearTurnSlot():void {
+  const slot=el('turnStatus');
+  slot.textContent='';slot.removeAttribute('title');slot.removeAttribute('aria-label');
+}
+function playerTurnHtml(faction:'blue'|'red'):string {
+  return `<b class="pl pl-${faction}">${faction==='red'?'Red':'Blue'}’s</b>&nbsp;turn`;
+}
+function setEndTurnCount(count:number|null):void {
+  const badge=el('endTurnCount');
+  badge.textContent=count?String(count):'';
+  if(count)badge.setAttribute('aria-label',`${count} awaiting orders`);else badge.removeAttribute('aria-label');
+}
+
 let mapMessage='';
 function renderUiMessage():void {
   const message=liveMatch?.commandNotice()??mapMessage;
@@ -330,7 +353,7 @@ function selectFirstAwaiting():void {
 function nextAwaiting():void {
   if(game.scenario==='ai-vs-ai')return;
   const items=awaitingItems();
-  if(!items.length){uiMessage('Every unit has orders and every city is producing. Press Next round when ready.');return;}
+  if(!items.length){uiMessage('Every unit has orders and every city is producing. Press End turn when ready.');return;}
   cancelOrderMode();
   const current=items.findIndex(i=>i.unit?i.unit===selectedUnit:i.city===selectedCity);
   const item=items[(current+1)%items.length]!;
@@ -826,9 +849,8 @@ function refreshSeat(seat:LiveStatus):void {
   document.body.classList.remove('cvc');
   const showStatus=seat.statusText!==null;
   document.body.classList.toggle('your-turn',seat.yourTurn&&!showStatus);
-  el('turnStatus').textContent=seat.statusText??'';
+  if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();
   const endTurn=el('nextRound') as HTMLButtonElement;
-  endTurn.textContent='End turn';
   endTurn.disabled=!seat.yourTurn||showStatus;
   (el('undoButton') as HTMLButtonElement).disabled=true;
   setFactionLabel(seat.you==='red'?'RED':'BLUE');
@@ -842,6 +864,7 @@ function refreshSeat(seat:LiveStatus):void {
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=String(awaiting.length);
+  setEndTurnCount(seat.yourTurn&&!showStatus?awaiting.length:null);
   showOrderStatus(awaiting,seat.yourTurn&&!showStatus);
   (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
   el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
@@ -895,7 +918,6 @@ function refreshSeat(seat:LiveStatus):void {
 function refresh():void {
   if(liveMatch&&seated()){
     document.body.classList.add('live-match');
-    el('nextRound').textContent='End turn';
     const seat=liveMatch.status();
     if(seat){
       refreshSeat(seat);
@@ -903,7 +925,7 @@ function refresh():void {
     }
     // The seat did not load. The local game stays hidden until the player leaves.
     document.body.classList.remove('your-turn');
-    el('turnStatus').textContent='Match not loaded';
+    showTurnSlot('Not&nbsp;loaded','Match not loaded');
     return;
   }
   view=spectatorView();
@@ -933,9 +955,11 @@ function refresh():void {
   }
   el('round').textContent=`ROUND ${game.round}`;
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
+  if(game.scenario==='ai-vs-ai')showTurnSlot('Observing','Observing the computer players','observing');else clearTurnSlot();
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=game.scenario==='ai-vs-ai'?'—':String(awaiting.length);
+  setEndTurnCount(game.scenario==='ai-vs-ai'?null:awaiting.length);
   showOrderStatus(awaiting,true);
   (el('nextUnit') as HTMLButtonElement).disabled=!awaiting.length;
   el('nextUnit').setAttribute('aria-label',`Next unit or city awaiting orders: ${awaitingUnits} units, ${idleCities} cities`);
@@ -1072,7 +1096,7 @@ canvas.addEventListener('pointercancel',ev=>finishPointer(ev,true));
 el('fitWorld').addEventListener('click',fitWorld);
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
 document.addEventListener('keydown',ev=>{
-  if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
+  if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||helpDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(seated())return;undo();return;}
@@ -1092,6 +1116,9 @@ document.addEventListener('keydown',ev=>{
   const u=view.ownUnits.find(u=>u.id===selectedUnit);if(!u)return;
   ev.preventDefault();tapTile({x:u.position.x+delta.x,y:u.position.y+delta.y},false);
 });
+// Icons for controls that carry data-icon in the page.
+document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
+el('helpButton').addEventListener('click',()=>{if(!helpDialog.open)helpDialog.showModal();});
 el('nextRound').addEventListener('click',()=>{
   if(liveMatch&&seated()){
     if(liveMatch.status())void liveMatch.command({op:'endTurn'});
@@ -1217,7 +1244,7 @@ function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-
   selectedUnit=kind==='ai-invasion'||kind==='ai-vs-ai'||kind==='ai-skirmish'?null:'u1';selectedCity=null;invalidateMapLayer();refresh();focus(kind==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; export JSON.'));
   syncUndoButton();
-  uiMessage(`${game.scenario==='ai-vs-ai'?'Computer vs computer ready. Press Play.':kind==='ai-invasion'?'AI Invasion ready. Press Next round to watch the landing.':kind==='close-quarters'?'Close Quarters ready. Select a blue unit, then tap an adjacent enemy or city.':'Classic rules lab reset.'} Undo restores your previous game.`);
+  uiMessage(`${game.scenario==='ai-vs-ai'?'Computer vs computer ready. Press Play.':kind==='ai-invasion'?'AI Invasion ready. Press End turn to watch the landing.':kind==='close-quarters'?'Close Quarters ready. Select a blue unit, then tap an adjacent enemy or city.':'Classic rules lab reset.'} Undo restores your previous game.`);
 }
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
   const source=seedSource();
@@ -1411,8 +1438,7 @@ function syncSeatMode():void{
   invalidateMapLayer();
   if(!now){
     document.body.classList.remove('live-match','your-turn');
-    el('turnStatus').textContent='';
-    el('nextRound').innerHTML='Next round <span aria-hidden="true">→</span>';
+    clearTurnSlot();
   }
 }
 function onMatchChange():void{
@@ -1446,7 +1472,7 @@ async function boot():Promise<void>{
   selectFirstAwaiting();
   if(game.scenario==='ai-vs-ai')uiMessage('Computer versus computer restored, paused. Press Play to resume.');
   else if(game.scenario==='user-vs-computer')uiMessage(`User versus computer restored on ${game.campaignMap?.layout??'test map'}. Select your city to set production, then advance rounds.`);
-  else if(game.scenario==='ai-invasion')uiMessage('AI Invasion restored. Press Next round to watch the invasion.');
+  else if(game.scenario==='ai-invasion')uiMessage('AI Invasion restored. Press End turn to watch the invasion.');
   else if(game.scenario==='close-quarters')uiMessage('Select a blue unit, then tap an adjacent red unit or gold city to fight.');
   else uiMessage('Existing saved game restored. Choose Start Close Quarters to try the immediate combat scenario.');
   if(game.campaignMap&&resolveAiPolicy(game).kind==='modern-experimental')uiMessage('This save uses the frozen Modern (experimental) AI. Start a new campaign to use Classic DOS AI.');
