@@ -63,3 +63,24 @@ test('bottom bar panel toggles name their panels and start pressed',()=>{
   }
   assert.match(html,/id="nextUnit"[^>]*>[\s\S]*?id="nextCount"/);
 });
+
+test('one status line over the map holds waits, order targeting and messages',()=>{
+  const line=html.match(/<div id="statusLine"[\s\S]*?<\/div><\/div>/);
+  assert.ok(line,'status line inside the map holder');
+  for(const id of ['mapBusy','mapBusyMeter','orderBanner','orderConfirm','orderCancel','statusMessage','toast'])
+    assert.match(line[0],new RegExp(`id="${id}"`));
+  assert.match(line[0],/class="spin"/);
+  assert.match(line[0],/<progress id="mapBusyMeter"/);
+  for(const gone of ['orderStatus','map-busy','map-message','class="toolbar"','class="topstate"','class="map-key"'])
+    assert.ok(!html.includes(gone),`${gone} is replaced by the status line or strip`);
+});
+
+test('the status strip carries the map key, round and turn above the bottom bar',()=>{
+  const strip=html.match(/<div class="strip"[\s\S]*?<\/div>/);
+  assert.ok(strip,'status strip');
+  for(const word of ['Land','Sea','Unexplored'])assert.ok(strip[0].includes(word));
+  assert.match(strip[0],/id="round"/);
+  assert.match(strip[0],/id="stripTurn"/);
+  assert.ok(html.indexOf('class="strip"')<html.indexOf('class="bottombar"'),'strip sits above the bottom bar');
+  assert.match(html,/id="labOrderGoals"/,'Show order paths moved into Overview');
+});

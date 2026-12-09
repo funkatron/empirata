@@ -27,7 +27,7 @@ for(const count of [1,10,50,100])test(`Observer ${count}-round batch redraws and
 });
 test('Pause flushes a partial batch and cancels pending advancement',()=>{
  const o=observer(100);o.run('startRoundPlayback(false)');for(let i=0;i<3;i++)o.step();
- assert.equal(o.paints(),0);assert.equal(o.el('mapBusyDetail').textContent,'4 / 100');
+ assert.equal(o.paints(),0);assert.equal(o.el('mapBusyDetail').textContent,'4 of 100');
  o.run('pausePlayback()');assert.equal(o.paints(),1);assert.deepEqual(o.saves,[4]);assert.equal(o.round(),4);
  o.run('pausePlayback()');assert.equal(o.paints(),1);
 });

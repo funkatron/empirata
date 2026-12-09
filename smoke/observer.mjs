@@ -38,9 +38,9 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       const fixture=page.locator('#aiVsAiGame');
       await fixture.scrollIntoViewIfNeeded();
       await fixture.click();
-      await page.waitForFunction(()=>document.querySelector('#round').textContent==='ROUND 1');
+      await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
     };
-    const round=async()=>Number((await page.locator('#round').textContent()).replace('ROUND ',''));
+    const round=async()=>Number((await page.locator('#round').textContent()));
     await start();
     await t.test('All four options advance exactly the selected count and clear progress',async()=>{
       assert.equal(await page.locator('#roundSpeed').inputValue(),'1');
@@ -58,7 +58,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
             await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,'observer-progress-portrait.png')});
           }
         }
-        await page.waitForFunction(expected=>document.querySelector('#round').textContent===`ROUND ${expected}`&&document.querySelector('#mapBusy').hidden,before+count);
+        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#mapBusy').hidden,before+count);
         assert.equal(await page.evaluate(()=>window.observerPaints),1,'One map redraw per completed batch');
         assert.equal(await page.locator('#advanceRounds').isEnabled(),true);
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
@@ -69,7 +69,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
         return (await engine.loadLocal())?.round===expected;
       },finalRound);
       await page.reload();
-      await page.waitForFunction(expected=>document.querySelector('#round').textContent===`ROUND ${expected}`,finalRound);
+      await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected),finalRound);
       assert.equal(await page.locator('#mapBusy').isHidden(),true);
     });
     await t.test('A 100-round manual advance can be paused between rounds',async()=>{
@@ -81,9 +81,9 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
           // #round stays on the pre-batch value until Pause flushes. The detail
           // numerator is the 1-based round being worked. Between rounds it
           // already names the next round, before that round has started.
-          const label=Number(document.querySelector('#round').textContent.replace('ROUND ',''));
+          const label=Number(document.querySelector('#round').textContent);
           const detail=node.textContent;
-          const numer=Number(detail.split(' / ')[0]);
+          const numer=Number(detail.split(' of ')[0]);
           const inPhase=detail.includes('·');
           let current=label+numer;
           if(!inPhase)current=label+numer-1;
@@ -105,7 +105,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       const paused=await page.evaluate(base=>new Promise(done=>{
         const node=document.querySelector('#round');let changed=false;
         const observer=new MutationObserver(()=>{
-          const current=Number(node.textContent.replace('ROUND ',''));
+          const current=Number(node.textContent);
           if(current===base+1&&!changed){
             changed=true;const select=document.querySelector('#roundSpeed');select.value='10';select.dispatchEvent(new Event('change'));
           }
@@ -120,7 +120,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       await page.evaluate(min=>new Promise(done=>{
         const node=document.querySelector('#mapBusyDetail');
         const observer=new MutationObserver(()=>{
-          if(Number(document.querySelector('#round').textContent.replace('ROUND ',''))+Number(node.textContent.split(' / ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
+          if(Number(document.querySelector('#round').textContent)+Number(node.textContent.split(' of ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
       }),before+3);
       await page.waitForTimeout(850);assert.equal(await round(),1);

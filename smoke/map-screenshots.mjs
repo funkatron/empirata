@@ -42,7 +42,7 @@ async function captureScenario(page,prefix){
   await page.locator('#campaignMode').selectOption('ai-vs-ai');
   await page.locator('#testScenariosMenu > summary').click();
   await page.locator('.studyMapButton[data-layout="continents"][data-seed="83"]').click();
-  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='ROUND 1');
+  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='1');
   await page.locator('#fitWorld').click();
   await capture('01-fit-world');
   // A tap in CvC should bring its production/inspection panel into the visible

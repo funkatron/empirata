@@ -113,11 +113,12 @@ type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort';
 /** A visible, cancellable order mode: first tap previews, second tap (or Confirm) commits. */
 let orderMode:{kind:OrderModeKind;unitId:string;target:Coord|null}|null=null;
 const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Patrol','go-direction':'Go Direction','escort':'Escort'};
+/** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
 const ORDER_PROMPT:Record<OrderModeKind,string>={
-  'move-to':'tap a destination',
-  'patrol':'tap the far end of the patrol route',
-  'go-direction':'tap a square next to the unit to pick a bearing',
-  'escort':'tap a friendly unit to escort',
+  'move-to':'Tap a\u00a0destination.',
+  'patrol':'Tap the far end of the patrol\u00a0route.',
+  'go-direction':'Tap a square next to the unit to pick a\u00a0bearing.',
+  'escort':'Tap a friendly unit to\u00a0escort.',
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
@@ -167,21 +168,46 @@ function syncNextButton(units:number,cities:number,enabled:boolean):void {
 }
 
 let mapMessage='';
+/** The status line shows one thing at a time, in one place: work in progress or a wait,
+ * then order targeting, then the latest message. Only `hidden` and `textContent` are used
+ * here, so the sliced playback smoke tests can run this code without a DOM. */
+let activity:{title:string,detail:string,progress:{done:number,total:number}|null}|null=null;
+let waiting:{title:string,detail:string}|null=null;
+let targeting=false;
+function syncStatusLine():void {
+  const busy=activity??waiting;
+  el('mapBusy').hidden=!busy;
+  if(busy){
+    el('mapBusyText').textContent=busy.title;
+    el('mapBusyDetail').textContent=busy.detail;
+    const meter=el('mapBusyMeter') as HTMLProgressElement;
+    const progress=activity?.progress??null;
+    meter.hidden=!progress;
+    if(progress){meter.max=progress.total;meter.value=progress.done;}
+  }
+  el('orderBanner').hidden=!!busy||!targeting;
+  el('statusMessage').hidden=!!busy||targeting||!el('toast').textContent;
+}
 function renderUiMessage():void {
   const message=liveMatch?.commandNotice()??mapMessage;
   const toast=el('toast');
   if(toast.textContent!==message)toast.textContent=message;
+  syncStatusLine();
 }
 function uiMessage(message:string):void {
   mapMessage=message;
   renderUiMessage();
 }
-function setMapActivity(title:string|null,detail=''):void {
-  const panel=el('mapBusy');
-  if(!title){panel.hidden=true;return;}
-  panel.hidden=false;
-  el('mapBusyText').textContent=title;
-  el('mapBusyDetail').textContent=detail;
+/** Processing the player waits for. With `progress`, the amount is known and a bar shows it;
+ * without it, the spinner says the length is unknown. */
+function setMapActivity(title:string|null,detail='',progress:{done:number,total:number}|null=null):void {
+  activity=title?{title,detail,progress}:null;
+  syncStatusLine();
+}
+/** A wait on someone else, such as the opponent in a live match. Activity takes precedence. */
+function setWaiting(title:string|null,detail=''):void {
+  waiting=title?{title,detail}:null;
+  syncStatusLine();
 }
 function spectatorPhaseMessage(phaseIndex:number):string {
   if(game.scenario==='ai-vs-ai'){
@@ -338,20 +364,10 @@ function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
   return [...units,...cities];
 }
-/** Says whether anything still needs orders, so the player knows when to end the turn. */
+/** Rings End turn once nothing needs orders. The counts are on End turn and Next. */
 function showOrderStatus(items:ReturnType<typeof awaitingItems>,yourTurn:boolean):void {
-  const chip=el('orderStatus') as HTMLButtonElement;
   const active=yourTurn&&game.scenario!=='ai-vs-ai'&&(!!seatedNow()||gameOutcome(game).state!=='finished');
-  chip.hidden=!active;
   el('nextRound').classList.toggle('orders-done',active&&!items.length);
-  if(!active)return;
-  const units=items.filter(i=>i.unit).length,cities=items.length-units;
-  const parts:string[]=[];
-  if(units)parts.push(`${units} ${units===1?'unit':'units'}`);
-  if(cities)parts.push(`${cities} ${cities===1?'city':'cities'}`);
-  chip.textContent=items.length?`Needs orders: ${parts.join(', ')} ▸`:'✓ All orders given';
-  chip.classList.toggle('done',!items.length);
-  chip.disabled=!items.length;
 }
 /** Selects the first unit, or else the first city, that lacks orders. */
 function selectFirstAwaiting():void {
@@ -458,7 +474,7 @@ function startRoundPlayback(repeat:boolean):void {
   (el('advanceRounds') as HTMLButtonElement).disabled=true;
   (el('nextRound') as HTMLButtonElement).disabled=true;
   const progress=()=>{
-    setMapActivity('Advancing rounds',`${completed+1} / ${target}`);
+    setMapActivity('Advancing rounds',`${completed+1} of ${target}`,{done:completed,total:target});
   };
   progress();
   const tick=()=>{
@@ -476,7 +492,7 @@ function startRoundPlayback(repeat:boolean):void {
       if(!openRoundPhases.length){pausePlayback();return;}
     }
     const phase=openRoundPhases[openRoundPhaseIndex]!;
-    setMapActivity(spectatorPhaseMessage(openRoundPhaseIndex),`${completed+1} / ${target} · round ${game.round}`);
+    setMapActivity(spectatorPhaseMessage(openRoundPhaseIndex),`${completed+1} of ${target} · round ${game.round}`,{done:completed,total:target});
     if(!dispatch(()=>phase(game),true)){
       uiMessage('Playback paused: a computer turn step failed.');
       pausePlayback();
@@ -654,18 +670,18 @@ function showCityStack(pos:Coord):boolean {
   return true;
 }
 function syncOrderModeUi():void {
-  const banner=el('orderBanner');
   const unit=orderMode?view.ownUnits.find(u=>u.id===orderMode!.unitId):undefined;
-  if(!orderMode||!unit){banner.hidden=true;}
-  else{
-    banner.hidden=false;
+  targeting=!!(orderMode&&unit);
+  if(orderMode&&unit){
     const label=ORDER_LABEL[orderMode.kind];
     const t=orderMode.target;
+    el('orderBannerTitle').textContent=t?`Previewing ${label}`:label;
     el('orderBannerText').textContent=t
-      ?`${label} → ${t.x}, ${t.y}`
-      :`${label}: ${ORDER_PROMPT[orderMode.kind]}`;
+      ?`To ${t.x},\u00a0${t.y}. Confirm, or tap another square.`
+      :ORDER_PROMPT[orderMode.kind];
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
   }
+  syncStatusLine();
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
   for(const [id,kind] of Object.entries(pressed)){
     const button=document.getElementById(id);
@@ -845,13 +861,14 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,`order for ${unitName(unit)}`,{op:'setOrder',unitId:unit.id,order:{kind}}));
   }
 }
-function setFactionLabel(name:string):void {
-  const faction=document.querySelector('.topstate .faction');
-  if(!faction)return;
-  const dot=faction.querySelector('.dot');
-  faction.textContent='';
-  if(dot)faction.append(dot);
-  faction.append(document.createTextNode(name));
+/** Status strip, right side: the round and whose turn it is. Narrow screens drop the word "turn". */
+function setStripTurn(round:number,html:string):void {
+  el('round').textContent=String(round);
+  const turn=el('stripTurn');
+  if(turn.innerHTML!==html)turn.innerHTML=html;
+}
+function stripPlayer(faction:'blue'|'red',suffix=''):string {
+  return `<b class="pl pl-${faction}">${faction==='red'?'Red':'Blue'}</b><span class="strip-long"> turn${suffix}</span>`;
 }
 function refreshSeat(seat:LiveStatus):void {
   view=seat.view;
@@ -861,17 +878,18 @@ function refreshSeat(seat:LiveStatus):void {
   const showStatus=seat.statusText!==null;
   document.body.classList.toggle('your-turn',seat.yourTurn&&!showStatus);
   if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();
+  setWaiting(showStatus?`${seat.statusText}.`:null,'Look around freely; orders unlock on your\u00a0turn.');
   const endTurn=el('nextRound') as HTMLButtonElement;
   endTurn.disabled=!seat.yourTurn||showStatus;
   (el('undoButton') as HTMLButtonElement).disabled=true;
-  setFactionLabel(seat.you==='red'?'RED':'BLUE');
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
   if(spectatorContact&&!view.enemies.some(u=>u.id===spectatorContact&&!u.stale))spectatorContact=null;
   if(spectatorCity&&!view.cells.some(c=>c.city?.id===spectatorCity))spectatorCity=null;
   renderer.invalidateKnowledgeLayer('user-vs-computer',false);
   el('aiSpectator').hidden=true;
   el('spectatorCard').hidden=true;
-  el('round').textContent=`ROUND ${view.round}`;
+  const other=seat.you==='red'?'blue':'red';
+  setStripTurn(view.round,showStatus?stripPlayer(other,' · waiting'):stripPlayer(seat.you==='red'?'red':'blue'));
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=String(awaiting.length);
@@ -962,7 +980,7 @@ function refresh():void {
     el('spectatorBlue').textContent=`${blue.cities} cities · ${blue.units} units`;
     el('spectatorRed').textContent=`${red.cities} cities · ${red.units} units`;
   }
-  el('round').textContent=`ROUND ${game.round}`;
+  setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
   if(game.scenario==='ai-vs-ai')showTurnSlot('Observing','Observing the computer players','observing');else clearTurnSlot();
   const awaiting=awaitingItems();
@@ -1179,7 +1197,6 @@ document.querySelectorAll<HTMLButtonElement>('.bottombar .tog').forEach(button=>
   panel.classList.toggle('panel-closed',!open);
   panel.toggleAttribute('inert',!open);
 }));
-el('orderStatus').addEventListener('click',()=>nextAwaiting());
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
 el('recenter').addEventListener('click',()=>focus(view.ownUnits.find(u=>u.id===selectedUnit)?.position??view.ownCities[0]?.position??{x:8,y:25}));
@@ -1454,6 +1471,7 @@ function syncSeatMode():void{
   if(!now){
     document.body.classList.remove('live-match','your-turn');
     clearTurnSlot();
+    setWaiting(null);
   }
 }
 function onMatchChange():void{

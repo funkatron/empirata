@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.55 — Rev 7 status line and strip
+
+- One status line at the foot of the map now carries messages, order targeting (with Confirm and Cancel), computer turns and waits. It replaces the order banner at the top of the map, the busy box in the corner and the message row under the map.
+- Every wait shows that something is happening: a spinner when the length is unknown (the opponent's turn, the computer's reply), and a progress bar with the count when it is known (advancing rounds).
+- A thin strip above the bottom bar shows the map key and the round with whose turn it is, for example *Round 18 Red turn · waiting*. Narrow phones show *R18 Red*.
+- The round and side left the header; the map toolbar and the "Needs orders" chip are gone (End turn and Next carry the counts). Show order paths is now a row in Overview, and the current game's name is at the top of the Game menu.
+
 ## Version 0.7.54 — Rev 7 bottom bar
 
 - Fit, Zoom, Center, Undo and Next now sit in a bar along the bottom of the screen, with icons and words. Next shows how many units and cities await orders.
