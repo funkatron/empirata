@@ -149,20 +149,11 @@ body.cvc .topstate .separator{visibility:hidden}
 .owner-green { background-position-y: 66.666667%; }
 .owner-neutral { background-position-y: bottom; }
 
-.turn-cluster{display:inline-flex;align-items:center;flex:none}
-body.live-match .turn-cluster{gap:var(--space-3)}
-.turn-status{display:inline-block;width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
-body.live-match .turn-status{width:13.5em;flex:none}
 body.live-match #undoButton,
 body.live-match:not(.your-turn) #nextRound,
 body.live-match.your-turn #turnStatus{
   visibility:hidden;
   pointer-events:none;
-}
-@media(max-width:440px){
-  body.live-match .topstate{display:block;width:0;height:0;margin:0;overflow:visible}
-  body.live-match #round{display:none}
-  body.live-match #turnStatus{position:fixed;top:14px;right:12px;width:max-content;max-width:52vw;z-index:3}
 }
 body.live-match #importSave,
 body.live-match #exportSave,
@@ -184,3 +175,34 @@ body:not(.live-match) #leaveMatch{display:none}
 /* Prose face: sentences, not controls or values. */
 .report,.card p,.stat-note,.subtle,.map-message,.rule-warning,.menu-hint,.spectator-fog-note,.endgame-dialog #endgameDetail{font-family:var(--font-prose)}
 .report button{font-family:var(--font-prose)}
+
+/* Rev 7 header: fixed slots for the wordmark, Game, Help and End turn. A slot is never emptied. */
+.topbar{height:auto;padding:var(--space-3);gap:var(--space-2);background:var(--chrome);border-bottom:1px solid var(--line-soft);justify-content:flex-start}
+.brand{margin-right:auto;min-width:0;gap:var(--space-3)}
+.topbar .brand-mark{display:grid;width:40px;height:40px;border:1px solid var(--line);border-radius:var(--radius-2);color:var(--brand)}
+.brand-mark svg{width:20px;height:20px;fill:currentColor;stroke:none}
+.brand strong{font-size:19px;letter-spacing:.12em;color:var(--brand)}
+.topstate{margin:0 var(--space-3) 0 0}
+.topbar .hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);flex:none;min-height:var(--tap);min-width:var(--tap);margin:0;padding:0 var(--space-3);border-radius:var(--radius-2);font:700 13px/16px var(--font-mono);white-space:nowrap}
+.hdr-btn svg{width:16px;height:16px;flex:none}
+.topbar [data-icon]:not(:has(svg))::before{content:'';width:16px;height:16px;flex:none}
+.topbar .game-menu-trigger,#helpButton{color:var(--ink);background:var(--control);border:1px solid var(--line)}
+.count{display:inline-grid;place-items:center;min-width:28px;height:22px;padding:0 6px;border-radius:11px;background:color-mix(in srgb,var(--action) 18%,transparent);color:var(--action);font-size:12px}
+.count:empty{visibility:hidden}
+.turn-slot{display:inline-grid;flex:none}
+.turn-slot>*{grid-area:1/1}
+#turnStatus{visibility:hidden;pointer-events:none;overflow:hidden;text-overflow:ellipsis;background:var(--chrome);color:var(--muted);border:1px dashed var(--line);cursor:default}
+body.cvc #turnStatus,body.live-match:not(.your-turn) #turnStatus{visibility:visible;pointer-events:auto}
+.pl{font-weight:700}.pl-blue{color:var(--player-blue)}.pl-red{color:var(--player-red)}.pl-green{color:var(--player-green)}
+.help-keys{border-collapse:collapse;font-size:12.5px}
+.help-keys th,.help-keys td{padding:var(--space-2) 0;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}
+.help-keys th{padding-right:var(--space-3);color:var(--ink);white-space:nowrap}
+.help-keys td{color:var(--muted);font-family:var(--font-prose)}
+@media(max-width:560px){
+  .topbar{padding:var(--space-2);gap:var(--space-1)}
+  .topbar .hdr-btn{padding:0 var(--space-2);font-size:12px}
+  .brand{gap:var(--space-2)}
+  .brand strong{font-size:12px;letter-spacing:.05em}
+  .topbar .brand-mark{width:var(--space-6);height:var(--space-6)}
+}
+@media(max-width:340px){.brand strong{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}

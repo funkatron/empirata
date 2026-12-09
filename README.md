@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.53 — Rev 7 header
+
+- The header keeps four fixed slots: wordmark, Game, Help and End turn. Next round is now End turn, with a count of units and cities awaiting orders.
+- When End turn does not apply, its slot shows the state instead: whose turn it is in a live match, or Observing for computer vs computer.
+- Help opens a list of map and keyboard controls.
+- Every header control is at least 44 px tall on phones.
+
 ## Version 0.7.52 — Rev 7 fonts
 
 - Controls and values use Iosevka; sentences use Iosevka Etoile. Both ship with the game under the SIL Open Font License.
@@ -55,7 +62,7 @@ When the connection that announces turns drops or goes quiet, the page opens it 
 
 ## Version 0.7.44 — A live match ends the turn in place
 
-When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
+When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. While you wait, the End turn slot shows whose turn it is. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
 
 ## Version 0.7.43 — The Game menu offers Classic DOS only
 
@@ -405,7 +412,7 @@ Campaign games can opt into **organic-v1** seed-deterministic worlds (noise coas
 - **Conquest:** select a blue army, then tap a nearby neutral city. At normal combat efficiency, the capture attempt has a 50% chance of success. A victorious army becomes the city garrison and is removed from active units; a defeated army is also removed.
 - **More armies:** two additional blue armies are positioned within assault range of the frontier city, allowing retry/testing without immediately rebuilding or restarting the world.
 - **Naval combat:** a blue destroyer is adjacent to a red submarine. Destroyers detect submarines; submarines inflict 3 damage per hit.
-- **Opponent response:** after you select **Next round**, a preliminary red computer opponent makes legal moves and may attack/capture. It sees only its own faction's visible or remembered information; its *strategy* is not a claim of original AI parity.
+- **Opponent response:** after you select **End turn**, a preliminary red computer opponent makes legal moves and may attack/capture. It sees only its own faction's visible or remembered information; its *strategy* is not a claim of original AI parity.
 - **Production and saves:** city unit production, fog of war, local saves, JSON import/export, map pan/zoom, keyboard and iPad touch control remain available.
 
 ### Try it on an iPad
@@ -414,7 +421,7 @@ Campaign games can opt into **organic-v1** seed-deterministic worlds (noise coas
 2. Press **New skirmish** to replace an older saved scenario (export your save first if needed).
 3. The blue army is selected. Tap the adjacent red **A** to fight, or select one of the other blue armies and tap the nearby gold city to attempt capture.
 4. Select the blue **D**, then the adjacent red **S**, for naval combat.
-5. Press **Next round** to give the computer opponent a turn and reset your own units' movement.
+5. Press **End turn** to give the computer opponent a turn and reset your own units' movement.
 
 **There are no scripted win/loss buttons.** The combat results are random but **reproducible from saved game state**, which is valuable for diagnosing bugs.
 
@@ -486,7 +493,7 @@ and exact original DOS start placement is not verified.
 for tactical regression checks. Both modes use the same provisional strategy
 and ordinary movement, combat, production and fog-of-war rules. Choose **1, 10,
 50, or 100 rounds per advance**, then use **Advance** for one step or **Play /
-Pause** for repeated advances. **Next round** always advances a single round.
+Pause** for repeated advances. **End turn** always advances a single round.
 A spinner and completed-round count appear while a step runs. Pause remains
 available between individual rounds, including during a 100-round step.
 Changing speed applies to the next advance.

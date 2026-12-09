@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
-<title>Empirata · Rules Laboratory v0.7.52</title>
+<title>Empirata · Rules Laboratory v0.7.53</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark">✦</span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.52</small></div></div>
-   <button type="button" class="game-menu-trigger" id="gameMenu" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button><div class="topstate"><span class="turn-cluster"><span id="round">ROUND 1</span><span id="turnStatus" class="turn-status" aria-live="polite"></span></span><span class="separator"></span><span class="faction"><span class="dot"></span>BLUE</span></div>
-   <button id="nextRound" class="primary">Next round <span aria-hidden="true">→</span></button>
+  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.53</small></div></div>
+   <div class="topstate"><span id="round">ROUND 1</span><span class="separator"></span><span class="faction"><span class="dot"></span>BLUE</span></div>
+   <button type="button" class="game-menu-trigger hdr-btn" id="gameMenu" data-icon="game" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button>
+   <button type="button" class="hdr-btn" id="helpButton" data-icon="help" aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
+   <span class="turn-slot"><button id="nextRound" type="button" class="primary hdr-btn" data-icon="endTurn">End turn <span id="endTurnCount" class="count"></span></button><span id="turnStatus" class="hdr-btn slot-state" role="status" aria-live="polite"></span></span>
   </header>
   <main class="content">
     <section class="map-area" aria-label="Game map">
@@ -31,6 +33,22 @@
     </div></aside>
   </main>
 </div>
+<dialog id="helpDialog" class="game-dialog" aria-labelledby="helpTitle">
+  <div class="game-dialog-layout">
+    <header class="game-dialog-header"><h2 id="helpTitle">Help</h2><form method="dialog"><button type="submit" class="game-dialog-dismiss" aria-label="Close help">×</button></form></header>
+    <div class="game-dialog-body">
+      <p class="menu-hint">Select a unit or city on the map, then give it an order. End turn when every unit and city has&nbsp;orders.</p>
+      <table class="help-keys"><tbody>
+        <tr><th scope="row">Two fingers, mouse drag</th><td>Pan the map</td></tr>
+        <tr><th scope="row">Pinch, scroll, + −</th><td>Zoom</td></tr>
+        <tr><th scope="row">Arrow keys, Q E Z C</th><td>Move the selected unit</td></tr>
+        <tr><th scope="row">N</th><td>Next unit or city awaiting orders</td></tr>
+        <tr><th scope="row">U, Ctrl+Z, ⌘Z</th><td>Undo</td></tr>
+        <tr><th scope="row">Esc</th><td>Cancel an order or clear the selection</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</dialog>
 <dialog id="gameMenuDialog" class="game-dialog" aria-labelledby="gameMenuTitle">
   <div class="game-dialog-layout">
     <header class="game-dialog-header">
