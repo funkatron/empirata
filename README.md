@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.59 — Rev 7 Selection for units
+
+- A selected unit now shows its portrait across the top of the Selection panel with its name over it, then one line with its owner, kind and order, and a coordinate chip that centres the map on it.
+- Moves left, damage, fuel and cargo read as plain rows of label and value instead of boxes.
+- Orders sit in two rows of four, each with its icon over its label: Move To, Sentry, Skip move, Go Home; then Direction, Patrol, Escort, Clear.
+- When an enemy unit, or for an army a city it does not own, is next to the unit, a **Combat** group appears apart from the orders, with one Attack button per target (for example *Attack Red army · 10, 25*). Attack does what tapping that square does; combat is final.
+- The panel no longer repeats instructions that belong in Help.
+
 ## Version 0.7.58 — Unit names in movement reports
 
 - Reports about standing orders now name the unit, for example *Blue 104th Infantry Division: no safe route; standing order cleared.* They used to show an internal id such as *u104*. The name is a link that selects the unit and centres the map on it.

@@ -18,7 +18,7 @@ import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
-import {cityHeading,unitHeading,knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
+import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
@@ -1018,8 +1018,8 @@ function refresh():void {
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
         `${unitHeading(enemy)}
-        <div class="subtle">${text(enemy.owner)} · ${enemy.position.x}, ${enemy.position.y}</div>
-        <p class="stat-note">Visible enemy contact. Additional details are not available to this faction.</p>`:
+        <div class="meta">${ownerName(enemy.owner)} · ${text(STATS[enemy.kind].name)} · ${enemy.position.x},\u00a0${enemy.position.y}</div>
+        <p class="hint">Visible enemy contact. Additional details are not available to this&nbsp;faction.</p>`:
         '<p>Enemy contact no longer visible.</p>';
     }
     else if(spectatorCity){
@@ -1057,7 +1057,8 @@ function refresh():void {
     resignOffer.open(label);
   }else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds','nextRound']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
-  if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton'))control.disabled=true;});
+  // A finished game keeps looking around (cargo, Center) but gives no more orders.
+  if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton')&&!control.classList.contains('xy'))control.disabled=true;});
   schedulePaint();
 }
 function pinchPoints(){if(touches.size<2)return null;const [a,b]=[...touches.values()];return pinchGestureSample(a!,b!);}
@@ -1172,6 +1173,15 @@ el('nextRound').addEventListener('click',()=>{
 });
 el('zoomIn').addEventListener('click',()=>{beginZoomGesture();zoom(4);});
 el('zoomOut').addEventListener('click',()=>{beginZoomGesture();zoom(-4);});
+// Selection: a coordinate chip centres the map; Attack does exactly what tapping the target square does.
+el('inspector').addEventListener('click',ev=>{
+  const control=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center],button[data-attack]');
+  if(!control||control.disabled)return;
+  const [x,y]=(control.dataset.center??control.dataset.attack!).split(',').map(Number) as [number,number];
+  if(control.dataset.center){focus({x,y});return;}
+  cancelOrderMode();
+  tapTile({x,y},false);
+});
 el('events').addEventListener('click',ev=>{
   const link=(ev.target as HTMLElement).closest<HTMLElement>('.report-link');
   if(!link)return;
