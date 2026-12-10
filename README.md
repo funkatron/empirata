@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.60 — Rev 7 Selection for cities
+
+- A selected city shows its picture and name across the top, then its owner, whether it is a port or inland, and a coordinate chip.
+- **Producing** shows the unit being built with its icon and *3 of 5 turns*, and a progress bar.
+- **Change production** is a grid of eight tiles, each with the unit's icon, name and turns to build; the current one shows the turns left. Inland cities show ships as unavailable, marked *Coastal only*.
+- After a switch that throws away progress, the panel says so (*Army progress discarded (3 of 5 turns).*) next to an Undo button, which brings the old unit and its progress back.
+- The production drop-down is gone.
+
 ## Version 0.7.59 — Rev 7 Selection for units
 
 - A selected unit now shows its portrait across the top of the Selection panel with its name over it, then one line with its owner, kind and order, and a coordinate chip that centres the map on it.
