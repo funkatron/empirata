@@ -108,3 +108,32 @@ test('Spectators see what a city builds and no production controls',()=>{
   assert.match(html,/<b>Army<\/b><span>3 of 5 turns<\/span>/);
   assert.ok(!/<button/.test(html));
 });
+
+test('Cargo shows every space of the hold: full, empty, and closed by damage',()=>{
+  // A transport with one hit holds 4 of its 6 armies; give it 3 aboard.
+  const ship={...own('u9'),id:'t1',kind:'transport',damage:1,aboard:undefined};
+  const armies=['a1','a2','a3'].map(id=>({...own('u1'),id,aboard:'t1'}));
+  const html=selectedUnitBlock({...view,ownUnits:[...view.ownUnits,ship,...armies]},ship);
+  assert.match(html,/<p class="grp">Cargo · 3 of 4<\/p>/);
+  assert.match(html,/<div class="slots" style="--slots:6" role="img" aria-label="3 armies aboard; 2 spaces out of use until repaired">/);
+  assert.equal((html.match(/class="slot full"/g)??[]).length,3);
+  assert.equal((html.match(/class="slot"/g)??[]).length,1);
+  assert.equal((html.match(/class="slot lost"/g)??[]).length,2);
+  assert.match(html,/Each hit of damage closes two spaces \(striped\)/);
+  // Cargo names are links that select the unit; Load and Unload are order buttons.
+  assert.equal((html.match(/<button type="button" class="cargoButton nm" data-cargo="a\d" aria-label="Select [^"]+"><svg/g)??[]).length,3);
+  assert.match(html,/id="loadShipButton" class="vb"><svg[\s\S]*?<span>Load<\/span>[\s\S]*id="unloadShipButton" class="vb"><svg[\s\S]*?<span>Unload<\/span>/);
+  assert.match(html,/so you can land each one/);
+  assert.ok(!/<span>Cargo<\/span>/.test(html),'cargo count is in the group label, not a readout');
+  // Full when every open space is taken.
+  const four=[...armies,{...own('u1'),id:'a4',aboard:'t1'}];
+  assert.match(selectedUnitBlock({...view,ownUnits:[...view.ownUnits,ship,...four]},ship),/Cargo · 4 of 4 · Full<\/p>[\s\S]*aria-label="4 armies aboard; full; 2 spaces/);
+});
+
+test('An undamaged carrier with nothing aboard shows eight empty spaces and no cargo list',()=>{
+  const html=selectedUnitBlock(view,own('u9'));
+  assert.match(html,/<p class="grp">Cargo · 0 of 8<\/p>/);
+  assert.equal((html.match(/class="slot"/g)??[]).length,8);
+  assert.ok(!html.includes('class="slot lost"')&&!html.includes('<ul class="cargo">'));
+  assert.match(html,/closes one space[\s\S]*so you can launch each one/);
+});
