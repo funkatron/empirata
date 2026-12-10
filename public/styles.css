@@ -385,3 +385,13 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 .panel .cargo .nm span{text-decoration:underline;text-underline-offset:3px}
 .panel .cargo .nm svg{flex:none}
 .panel .cargo-orders{margin-bottom:var(--space-2)}
+
+/* rev 7 Reports: round and kind, prose with player names, name links with sprites, coordinate chip */
+#events .report{border-left:2px solid #4c6577;padding:0 0 0 var(--space-3);margin:0 0 var(--space-4);line-height:1.45;display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-1)}
+#events .report time{display:block;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.06em;color:var(--action)}
+#events .report p{margin:0;font-family:var(--font-prose);font-size:13.5px;line-height:1.45;color:var(--ink);text-wrap:pretty}
+#events .report span{display:inline;color:inherit;font-size:inherit}
+#events .report .report-gone{color:var(--muted)}
+#events .report .report-link{display:inline;border:0;padding:0;background:none;color:var(--link);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+#events .report .report-link svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
+#events .report .xy{margin:0}

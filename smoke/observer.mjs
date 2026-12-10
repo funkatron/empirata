@@ -178,7 +178,7 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
     await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
     const combatReports=await page.locator('#events').innerText();
     assert.notEqual(combatReports,reports);
-    assert.match(combatReports,/ROUND 1 \/ COMBAT/i);
+    assert.match(combatReports,/ROUND 1 · COMBAT/i);
 
     assert.deepEqual(errors,[]);
   }finally{

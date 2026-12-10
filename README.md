@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.62 — Rev 7 Reports
+
+- Each report shows its round and kind (*ROUND 18 · COMBAT*), then the text, then a coordinate chip for the first place it names that is still on your map; tapping the chip centres the map there.
+- Unit and city names that are still on your map are links with the unit's or city's icon in its owner's colour; tapping one selects it.
+- Units that are gone are plain text. Player names (*Blue*, *Red*, *Green*) are bold in their colour.
+
 ## Version 0.7.61 — Rev 7 cargo for transports and carriers
 
 - A selected transport or carrier shows **Cargo · 3 of 4**, then one space for each unit its hold takes when undamaged (6 for a transport, 8 for a carrier): filled spaces show the unit aboard, empty spaces are dashed, and spaces closed by damage are striped.
