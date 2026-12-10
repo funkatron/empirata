@@ -57,3 +57,54 @@ test('Coordinate chips and owner names',()=>{
   assert.equal(ownerName('red'),'<b class="pl pl-red">Red</b>');
   assert.equal(ownerName(null),'<b class="pl pl-neutral">Neutral</b>');
 });
+
+// Close Quarters home port: c-blue (Port Victoria) at 8,25 is coastal. An inland copy sits at 10,23.
+import {selectedCityBlock,spectatorCityBlock} from '../dist/ui/inspector-panel.js';
+const port=()=>({...game.cities.find(c=>c.id==='c-blue'),production:'army',progress:3,firstCycle:false});
+
+test('Selection (city) shows what it builds with a progress bar, and a production grid of tiles',()=>{
+  const html=selectedCityBlock(game,port());
+  assert.match(html,/<h3 class="selection-title">Port Victoria<\/h3>/);
+  assert.match(html,/<div class="meta"><span><b class="pl pl-blue">Blue<\/b> · Port city<\/span><button type="button" class="xy" data-center="8,25"/);
+  assert.match(html,/<p class="grp">Producing<\/p><div class="prog"><div class="prog-line"><svg[\s\S]*?<\/svg><b>Army<\/b><span>3 of 5 turns<\/span><\/div>/);
+  assert.match(html,/role="progressbar" aria-label="Army progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><i style="width:60%"><\/i>/);
+  const tiles=[...html.matchAll(/<button type="button" class="tile[^"]*" data-produce="(\w+)"([^>]*)>[\s\S]*?<small>([^<]+)<\/small><\/button>/g)].map(m=>({kind:m[1],attrs:m[2],note:m[3]}));
+  assert.deepEqual(tiles.map(t=>t.kind),engine.UNIT_TYPES);
+  assert.deepEqual(tiles.find(t=>t.kind==='army'),{kind:'army',attrs:' aria-pressed="true"',note:'2 left'});
+  assert.equal(tiles.find(t=>t.kind==='fighter').note,`${engine.requiredProductionTurns('fighter',true)} turns`,'a switch restarts on the first cycle');
+  assert.ok(tiles.every(t=>!t.attrs.includes('disabled')),'a port builds everything');
+  assert.match(html,/Undo brings it back until you end the turn or fight\./);
+  assert.ok(!html.includes('class="callout"'),'no callout without a discarded switch');
+});
+
+test('Inland cities disable ships with a reason; nothing chosen says so',()=>{
+  const inland={id:'inland-test',position:{x:10,y:23},owner:'blue',production:null,progress:0,firstCycle:true};
+  assert.equal(engine.isCoastal(game,inland.position),false,'fixture square is inland');
+  const html=selectedCityBlock(game,inland);
+  assert.match(html,/· Inland city<\/span>/);
+  assert.match(html,/<b>Nothing yet<\/b>/);
+  assert.ok(!html.includes('role="progressbar"'));
+  for(const kind of engine.UNIT_TYPES){
+    const sea=engine.STATS[kind].domain==='sea';
+    const tile=html.match(new RegExp(`<button type="button" class="tile" data-produce="${kind}"([^>]*)>[\\s\\S]*?<small>([^<]+)</small>`));
+    assert.ok(tile,kind);
+    assert.equal(tile[1].includes(`disabled aria-label="${engine.STATS[kind].name}: coastal cities only"`),sea,kind);
+    if(sea)assert.equal(tile[2],'Coastal only');
+  }
+  assert.match(html,/Ships need a coastal city\./);
+});
+
+test('A switch that discarded progress is named beside Undo',()=>{
+  const city={...port(),production:'fighter',progress:0,firstCycle:true};
+  const html=selectedCityBlock(game,city,{discarded:{kind:'army',progress:3,turns:5}});
+  assert.match(html,/<div class="callout" role="status"><span>Army progress discarded \(3 of 5 turns\)\.<\/span><button type="button" id="productionUndo"><svg/);
+  const live=selectedCityBlock(game,city,{discarded:{kind:'army',progress:3,turns:5},undoAvailable:false});
+  assert.match(live,/id="productionUndo" disabled>/);
+  assert.ok(!live.includes('Undo brings it back'),'no Undo promise where Undo is unavailable');
+});
+
+test('Spectators see what a city builds and no production controls',()=>{
+  const html=spectatorCityBlock(game,port());
+  assert.match(html,/<b>Army<\/b><span>3 of 5 turns<\/span>/);
+  assert.ok(!/<button/.test(html));
+});

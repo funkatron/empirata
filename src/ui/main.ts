@@ -18,11 +18,11 @@ import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
-import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
+import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
-  STATS,unitName,cityName,gameOutcome,readableReport,movementAllowance,
+  STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
@@ -123,7 +123,8 @@ const ORDER_PROMPT:Record<OrderModeKind,string>={
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
-type UndoEntry={game:Game;label:string;selectedUnit:string|null;selectedCity:string|null};
+/** `discarded`: what a production switch threw away, shown in Selection with an Undo button. */
+type UndoEntry={game:Game;label:string;selectedUnit:string|null;selectedCity:string|null;discarded?:DiscardedProduction&{cityId:string}};
 let undoStack:UndoEntry[]=[];
 /** The game a New game / scenario start replaced, restorable with Undo until the next action. */
 let replacedGame:UndoEntry|null=null;
@@ -835,6 +836,11 @@ function factionTotals(faction:'blue'|'red'):{cities:number;units:number} {
   for(const unit of game.units)if(unit.owner===faction)units++;
   return {cities,units};
 }
+/** The production a city just lost, while that switch is still the next thing Undo reverses. */
+function discardedAt(cityId:string):DiscardedProduction|null {
+  const top=undoStack.at(-1)?.discarded;
+  return top?.cityId===cityId?top:null;
+}
 function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   const inspector=el('inspector');
   inspector.querySelectorAll<HTMLButtonElement>('.cargoButton').forEach(button=>button.addEventListener('click',()=>{
@@ -858,10 +864,18 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,'last action',{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
       uiMessage(`${unitName(unit)} returning to a friendly city.`);
   });
-  const productionSelect=document.getElementById('productionSelect') as HTMLSelectElement | null;
-  if(productionSelect&&city)productionSelect.addEventListener('change',()=>{
-    if(productionSelect.value)dispatch(()=>selectProduction(game,city.id,productionSelect.value as UnitType),false,`production change in ${cityName(city.id)}`,{op:'selectProduction',cityId:city.id,kind:productionSelect.value as UnitType});
-  });
+  if(city)inspector.querySelectorAll<HTMLButtonElement>('button[data-produce]').forEach(button=>button.addEventListener('click',()=>{
+    const kind=button.dataset.produce as UnitType;
+    if(city.production===kind)return;
+    // Remember what the switch discards, so Selection can say so next to an Undo button.
+    const discarded=city.production&&city.progress>0?{cityId:city.id,kind:city.production,progress:city.progress,turns:requiredProductionTurns(city.production,city.firstCycle)}:null;
+    const depth=undoStack.length;
+    if(dispatch(()=>selectProduction(game,city.id,kind),false,`production change in ${cityName(city.id)}`,{op:'selectProduction',cityId:city.id,kind})&&discarded&&undoStack.length>depth){
+      undoStack.at(-1)!.discarded=discarded;
+      lastInspectorKey='';refresh();
+    }
+  }));
+  document.getElementById('productionUndo')?.addEventListener('click',()=>undo());
   for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip']] as const){
     const target=document.getElementById(button);
     if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,`order for ${unitName(unit)}`,{op:'setOrder',unitId:unit.id,order:{kind}}));
@@ -920,7 +934,7 @@ function refreshSeat(seat:LiveStatus):void {
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
     if(unit)inspector.innerHTML=selectedUnitBlock(view,unit);
-    else if(city)inspector.innerHTML=selectedCityBlock(chart,city);
+    else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false});
     else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
   }
@@ -1006,14 +1020,14 @@ function refresh():void {
   const city=view.ownCities.find(c=>c.id===selectedCity);
   const inspector=el('inspector');
   const inspectorKey=[
-    game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,
+    game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
     if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
-    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city);
+    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city,{discarded:discardedAt(city.id),undoAvailable:!seated()});
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?

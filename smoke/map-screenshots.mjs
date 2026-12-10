@@ -52,7 +52,7 @@ async function captureScenario(page,prefix){
     return g.cities.find(c=>c.owner==='blue').position;
   });
   await page.evaluate(p=>window.empirataMapPaintProbe.selectMapCell(p),home);
-  assert.match(await page.locator('#inspector').innerText(),/Production/i);
+  assert.match(await page.locator('#inspector').innerText(),/Producing/i);
   const inView=await page.locator('#inspector').evaluate(element=>{
     const panel=element.closest('.panel'),body=element.closest('.panel-body');
     return !panel.hidden&&getComputedStyle(panel).visibility==='visible'&&body.scrollTop===0;

@@ -266,6 +266,33 @@ for(const engine of engines){
             assert.match(await page.locator('#events').innerText(),/ROUND 1 \/ COMBAT/i,`${label}: Attack resolves combat`);
           }
 
+          if(width===390||width===1440){
+            // City production (plan 2.2): a switch that discards progress says so beside Undo, and Undo restores it.
+            await page.evaluate(async()=>{
+              const e=await import('/engine/index.js');
+              const g=e.makeCloseQuartersLab(),port=g.cities.find(c=>c.id==='c-blue');
+              port.production='army';port.progress=3;port.firstCycle=false;
+              await e.saveLocally(g);
+            });
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+            await setPanel(page,'toggleSelection',true);
+            await page.keyboard.press('Escape');
+            await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:8,y:25}));
+            const progress=()=>page.locator('#inspector .prog-line').innerText();
+            assert.match(await progress(),/Army\s+3 of 5\u00a0turns/,`${label}: the port is building an army, 3 of 5 turns`);
+            assert.equal(await page.locator('#inspector [data-produce="army"]').getAttribute('aria-pressed'),'true');
+            const tiles=await page.locator('#inspector .tile').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,clipped:n.scrollWidth>n.clientWidth+1};}));
+            assert.equal(tiles.length,8,`${label}: eight production tiles`);
+            for(const t of tiles)assert.ok(t.w>=TAP&&t.h>=TAP&&!t.clipped,`${label}: production tile ${t.w}×${t.h}${t.clipped?' clipped':''}`);
+            await page.locator('#inspector [data-produce="fighter"]').click();
+            assert.match(await progress(),/Fighter\s+0 of 12\u00a0turns/,`${label}: the switch starts from zero`);
+            assert.match(await page.locator('#inspector .callout').innerText(),/Army progress discarded \(3\u00a0of\u00a05\u00a0turns\)\./,`${label}: the discard is named`);
+            await page.locator('#productionUndo').click();
+            assert.match(await progress(),/Army\s+3 of 5\u00a0turns/,`${label}: Undo restores the army and its progress`);
+            assert.equal(await page.locator('#inspector .callout').count(),0,`${label}: the callout goes with the undone switch`);
+          }
+
           // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
           await startObserving(page);
           await setPanel(page,'toggleOverview',true);

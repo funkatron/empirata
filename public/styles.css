@@ -353,3 +353,23 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 .attack>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .panel .hint{margin:0;font:12.5px/1.5 var(--font-prose);color:var(--muted)}
 .pl-neutral{color:var(--neutral)}
+
+/* Rev 7 Selection (city): what it builds with a progress bar, a production grid of sprite tiles, and a
+   callout with Undo after a switch that discarded progress. Ships are disabled in inland cities. */
+.prog{display:flex;flex-direction:column;gap:var(--space-2)}
+.prog-line{display:flex;align-items:center;gap:var(--space-2);font-size:12.5px;color:var(--ink)}
+.prog-line svg{width:24px;height:24px;flex:none}
+.prog-line span{margin-left:auto;color:var(--muted);white-space:nowrap}
+.pbar{position:relative;height:6px;border-radius:3px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden}
+.pbar>i{display:block;height:100%;background:var(--action)}
+.pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
+.tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);min-width:var(--tap);min-height:76px;margin:0;padding:var(--space-2) var(--space-1);border-radius:var(--radius-2);font:700 11px/13px var(--font-mono);color:var(--ink);white-space:nowrap}
+.tile svg{width:28px;height:28px;flex:none}
+.tile small{font-weight:400;font-size:11px;color:var(--muted)}
+.panel .tile[aria-pressed="true"]{border-color:var(--action);background:#24384a;font-weight:700}
+.tile[aria-pressed="true"] small{color:var(--action);font-weight:700}
+.tile:disabled{opacity:.4}
+.callout{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-2) var(--space-2) var(--space-2) var(--space-3);border:1px solid #4c6a80;border-radius:var(--radius-2);background:#1d3342;font:12px/1.45 var(--font-prose);color:var(--ink)}
+.callout>span{flex:1 1 auto;min-width:0}
+.callout button{display:inline-flex;align-items:center;gap:var(--space-2);flex:none;min-height:var(--tap);min-width:var(--tap);margin:0;padding:0 var(--space-3);border-radius:var(--radius-2);font:700 12px/16px var(--font-mono);white-space:nowrap}
+.callout svg{width:16px;height:16px;flex:none}

@@ -1,6 +1,6 @@
-import type {City,Game,PlayerView,Unit} from '../engine/index.js';
+import type {City,Game,PlayerView,Unit,UnitType} from '../engine/index.js';
 import {capacity,cityName,isCoastal,movementAllowance,requiredProductionTurns,STATS,unitName,UNIT_TYPES} from '../engine/index.js';
-import {lineIcon,type LineIconName} from './icons.js';
+import {gameIcon,lineIcon,type LineIconName} from './icons.js';
 
 export function text(value:unknown):string{return String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]!));}
 
@@ -93,20 +93,47 @@ export function cityHeading(city:Pick<City,'id'|'owner'>,coastal:boolean,descrip
   const owner=city.owner??'neutral';
   const kind=coastal?'port':'city';
   return `<div class="sel-banner"><span class="unit-portrait place-portrait place-${kind} owner-${owner}" role="img" aria-label="${text(owner)} ${kind}"></span>
-    <h3 class="selection-title">${text(cityName(city.id))}</h3></div>
-    <div class="meta">${text(description)}</div>`;
+    <h3 class="selection-title">${text(cityName(city.id))}</h3></div>${description?`
+    <div class="meta">${text(description)}</div>`:''}`;
 }
 
-export function selectedCityBlock(game:Game,city:City):string {
+/** What a switch of production threw away, read from the undo entry it made. */
+export type DiscardedProduction={kind:UnitType;progress:number;turns:number};
+
+function cityKind(coastal:boolean):string{return coastal?'Port city':'Inland city';}
+
+/** The unit a city is building, how far along it is, and a progress bar; or that nothing is chosen. */
+function producing(city:City):string {
+  if(!city.production)return `<p class="grp">Producing</p><div class="prog"><div class="prog-line"><b>Nothing yet</b><span>Choose\u00a0below</span></div></div>`;
+  const turns=requiredProductionTurns(city.production,city.firstCycle),name=STATS[city.production].name;
+  const done=Math.min(city.progress,turns);
+  return `<p class="grp">Producing</p><div class="prog"><div class="prog-line">${gameIcon(city.production,city.owner,{size:24})}<b>${text(name)}</b><span>${done} of ${turns}\u00a0turns</span></div>
+  <div class="pbar" role="progressbar" aria-label="${text(name)} progress" aria-valuemin="0" aria-valuemax="${turns}" aria-valuenow="${done}"><i style="width:${Math.round(100*done/turns)}%"></i></div></div>`;
+}
+
+export function selectedCityBlock(game:Game,city:City,options:{discarded?:DiscardedProduction|null;undoAvailable?:boolean}={}):string {
   const coastal=isCoastal(game,city.position);
-  const choices=UNIT_TYPES.filter(kind=>coastal||STATS[kind].domain!=='sea');
-  const turns=city.production?requiredProductionTurns(city.production,city.firstCycle):null;
-  return `${cityHeading(city,coastal,`${coastal?'Coastal port':'Inland'} · ${city.position.x}, ${city.position.y}`)}
-  <label class="subtle" for="productionSelect">Production</label>
-  <select id="productionSelect"><option value="">Choose a unit…</option>${choices.map(kind=>`<option value="${kind}" ${city.production===kind?'selected':''}>${STATS[kind].name} · ${city.firstCycle?STATS[kind].first:STATS[kind].repeat} turns</option>`).join('')}</select>
-  <div class="data"><div class="datum"><small>Factory progress</small><strong>${city.progress} / ${turns??'—'}</strong></div>
-  <div class="datum"><small>Production phase</small><strong>${city.firstCycle?'Setup':'Repeat'}</strong></div></div>
-  <p class="stat-note">Changing production discards unfinished work.</p>`;
+  const undoAvailable=options.undoAvailable??true;
+  const discarded=options.discarded;
+  const tiles=UNIT_TYPES.map(kind=>{
+    const name=STATS[kind].name;
+    if(STATS[kind].domain==='sea'&&!coastal)
+      return `<button type="button" class="tile" data-produce="${kind}" disabled aria-label="${text(name)}: coastal cities only">${gameIcon(kind,city.owner,{size:28})}<span>${text(name)}</span><small>Coastal only</small></button>`;
+    const current=city.production===kind;
+    // Switching restarts at zero on the first (setup) cycle.
+    const note=current?`${Math.max(0,requiredProductionTurns(kind,city.firstCycle)-city.progress)} left`:`${requiredProductionTurns(kind,true)} turns`;
+    return `<button type="button" class="tile${current?' cur':''}" data-produce="${kind}" aria-pressed="${current}">${gameIcon(kind,city.owner,{size:28})}<span>${text(name)}</span><small>${note}</small></button>`;
+  }).join('');
+  const hint=!coastal?'Inland cities build armies and fighters. Ships need a coastal city.'
+    :undoAvailable?'Switching starts the new unit from zero and discards its progress. Undo brings it back until you end the turn or fight.'
+    :'Switching starts the new unit from zero and discards its progress.';
+  return `${cityHeading(city,coastal,'')}
+  <div class="meta"><span>${ownerName(city.owner)} · ${cityKind(coastal)}</span>${coordinateChip(city.position)}</div>
+  ${producing(city)}
+  ${discarded?`<div class="callout" role="status"><span>${text(STATS[discarded.kind].name)} progress discarded (${discarded.progress}\u00a0of\u00a0${discarded.turns}\u00a0turns).</span><button type="button" id="productionUndo"${undoAvailable?'':' disabled'}>${lineIcon('undo',{size:16})}Undo</button></div>`:''}
+  <p class="grp">Change production</p>
+  <div class="pgrid" role="group" aria-label="Production">${tiles}</div>
+  <p class="hint">${noOrphan(hint)}</p>`;
 }
 
 function spectatorOrderLine(view:PlayerView,unit:Unit):string {
@@ -133,9 +160,8 @@ export function spectatorUnitBlock(view:PlayerView,unit:Unit):string {
 }
 
 export function spectatorCityBlock(game:Game,city:City):string {
-  const turns=city.production?requiredProductionTurns(city.production,city.firstCycle):null;
-  return `${cityHeading(city,isCoastal(game,city.position),`${city.owner??'Neutral'} · ${city.position.x}, ${city.position.y}`)}
-    <div class="data"><div class="datum"><small>Production</small><strong>${text(city.production??'None')}</strong></div>
-    <div class="datum"><small>Progress</small><strong>${city.progress} / ${turns??'—'}</strong></div></div>`;
+  const coastal=isCoastal(game,city.position);
+  return `${cityHeading(city,coastal,'')}
+    <div class="meta">${ownerName(city.owner)} · ${cityKind(coastal)} · ${city.position.x},\u00a0${city.position.y}</div>
+    ${producing(city)}`;
 }
-

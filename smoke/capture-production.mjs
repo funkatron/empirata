@@ -75,9 +75,9 @@ async function testComputer(page,profile,side){
   assert.match(await page.locator('#spectatorNow').innerText(),new RegExp('Currently viewing '+side.toUpperCase()));
   async function checkpoint(name,progress,phase,hasProduct){
     const inspector=await inspectCity(page,setup.position);
-    assert.match(inspector,/Production\s+army/i,'Captured factory must show its assigned unit');
-    assert.match(inspector,new RegExp('Progress\\s+'+progress+'\\s*/\\s*'+(phase==='Setup'?6:5)),'Inspector must reflect real city progress');
-    assert.equal(await page.locator('#productionSelect').count(),0,'Spectator must never receive factory orders');
+    assert.match(inspector,/Producing\s+Army/i,'Captured factory must show its assigned unit');
+    assert.match(inspector,new RegExp(progress+' of '+(phase==='Setup'?6:5)+'\\s+turns'),'Inspector must reflect real city progress');
+    assert.equal(await page.locator('#inspector [data-produce]').count(),0,'Spectator must never receive factory orders');
     const snapshot=await page.evaluate(async target=>{
       const e=await import('/engine/index.js');
       const g=await e.loadLocal();
@@ -127,13 +127,13 @@ async function testHuman(page,profile){
   await page.waitForFunction(()=>document.querySelector('#spectatorCard')?.hidden===true &&
     document.querySelector('#round')?.textContent==='1');
   let inspector=await inspectCity(page,fixture.position);
-  assert.match(inspector,/Factory progress\s+0\s*\/\s*—/i);
-  assert.equal(await page.locator('#productionSelect').inputValue(),'','New human capture needs a production choice');
+  assert.match(inspector,/Producing\s+Nothing yet/i);
+  assert.equal(await page.locator('#inspector [data-produce][aria-pressed="true"]').count(),0,'New human capture needs a production choice');
   await shot(page,profile,'human-needs-orders',{city:fixture.cityId,progress:0,production:null});
-  await page.locator('#productionSelect').selectOption('army');
-  assert.equal(await page.locator('#productionSelect').inputValue(),'army');
+  await page.locator('#inspector [data-produce="army"]').click();
+  assert.equal(await page.locator('#inspector [data-produce="army"]').getAttribute('aria-pressed'),'true');
   inspector=await page.locator('#inspector').innerText();
-  assert.match(inspector,/Factory progress\s+0\s*\/\s*6/);
+  assert.match(inspector,/0 of 6\s+turns/);
   await page.waitForFunction(async target=>{
     const e=await import('/engine/index.js');const g=await e.loadLocal();
     return g?.cities.find(c=>c.id===target)?.production==='army';
@@ -142,7 +142,7 @@ async function testHuman(page,profile){
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='2');
   // A new round selects the first unit awaiting orders, so go back to the city.
   inspector=await inspectCity(page,fixture.position);
-  assert.match(inspector,/Factory progress\s+1\s*\/\s*6/,'Human factory must visibly advance');
+  assert.match(inspector,/1 of 6\s+turns/,'Human factory must visibly advance');
   await shot(page,profile,'human-production-progress',{city:fixture.cityId,progress:1,production:'army'});
 }
 

@@ -107,7 +107,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.click('#gameMenu');
     await noticePage.selectOption('#campaignOpponent', 'human');
     await noticePage.click('#startCampaign');
-    await noticePage.waitForSelector('#productionSelect');
+    await noticePage.waitForSelector('#inspector [data-produce="army"]');
     await noticePage.waitForFunction(() => document.getElementById('toast').textContent.includes('Send this link'));
     // A blocked click shows a notice only while the original order is in flight.
     const previousMessage = await noticePage.locator('#toast').textContent();
@@ -120,7 +120,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
       await route.continue();
     }, { times: 1 });
     try {
-      await noticePage.selectOption('#productionSelect', 'army');
+      await noticePage.click('#inspector [data-produce="army"]');
       await commandStarted.promise;
       await noticePage.click('#nextRound');
       await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, blockedMessage);
@@ -128,7 +128,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
       commandGate.resolve();
     }
     await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
-    assert.equal(await noticePage.inputValue('#productionSelect'), 'army');
+    assert.equal(await noticePage.getAttribute('#inspector [data-produce="army"]', 'aria-pressed'), 'true');
   } finally {
     await browser?.close();
     server.closeAllConnections?.();
