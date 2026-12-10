@@ -444,6 +444,10 @@ function publishMapPaintProbe():void {
       (el('spectatorTerrain') as HTMLInputElement).checked=enabled;
       invalidateMapLayer();paint();
     },
+    /** Playwright smoke: the world tile at the centre of the map, and the zoom. */
+    camera(){return {centerX:(cameraX+canvas.clientWidth/2)/tileSize,centerY:(cameraY+canvas.clientHeight/2)/tileSize,tileSize,width:canvas.clientWidth,worldWidth:view.width,worldHeight:view.height};},
+    /** Playwright smoke: put a world tile at the centre of the map. */
+    centerOn(pos:Coord){focus(pos);},
     /** Playwright smoke: tap a map cell through the same path as the UI. A tap on the zoomed-out
      * overview only zooms in, so zoom first, then tap the cell exactly once (a tap can also
      * target an order or attack, which must not repeat). */
@@ -574,8 +578,14 @@ function rememberReplacedGame():void {
 function resize():void{
   const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
   canvas.width=Math.max(1,Math.floor(rect.width*ratio));canvas.height=Math.max(1,Math.floor(rect.height*ratio));
-  ctx.setTransform(ratio,0,0,ratio,0,0); clamp();paint();
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  // Keep the world point at the centre of the map, and the zoom, when the map changes size
+  // (dock shown or hidden, rotation, window resize).
+  if(lastMapWidth>0){cameraX+=(lastMapWidth-rect.width)/2;cameraY+=(lastMapHeight-rect.height)/2;}
+  lastMapWidth=rect.width;lastMapHeight=rect.height;
+  clamp();paint();
 }
+let lastMapWidth=0,lastMapHeight=0;
 function clamp():void {
   const w=canvas.clientWidth,h=canvas.clientHeight;
   cameraX=Math.max(0,Math.min(cameraX,Math.max(0,view.width*tileSize-w)));

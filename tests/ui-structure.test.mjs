@@ -85,6 +85,17 @@ test('floating panels sit over the map, each with a gold title and a Close butto
   assert.match(panelsSource,/NARROW_QUERY='\(max-width: 699px\)'/,'panels.ts and the stylesheet share the breakpoint');
 });
 
+test('from 1024 px, Overview and Reports dock at the left of the map with one Hide dock command',()=>{
+  const panels=html.match(/<div id="panels" class="panels">[\s\S]*?<section/)[0];
+  assert.match(panels,/class="dock-head" role="group" aria-label="Dock"[\s\S]*<button type="button" id="hideDock" data-icon="hideDock"[^>]*>Hide dock<\/button>/);
+  assert.match(panelsSource,/DOCK_QUERY='\(min-width: 1024px\)'/);
+  assert.match(panelsSource,/const DOCKED=\['overviewCard','reportsCard'\]/,'only Overview and Reports dock');
+  assert.match(css,/body\.docked \.canvas-holder\{--dock-w:288px\}/,'288 px dock');
+  assert.match(css,/#map\{position:absolute;top:0;left:var\(--dock-w\);width:calc\(100% - var\(--dock-w\)\)/,'the map narrows beside the dock');
+  assert.match(css,/body\.docked #overviewCard\{grid-area:2\/1\/3\/2/,'Overview above Reports');
+  assert.match(css,/body\.docked #reportsCard\{grid-area:3\/1\/4\/2/);
+});
+
 test('one status line over the map holds waits, order targeting and messages',()=>{
   const line=html.match(/<div id="statusLine"[\s\S]*?<\/div><\/div>/);
   assert.ok(line,'status line inside the map holder');

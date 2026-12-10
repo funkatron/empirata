@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.57 — Rev 7 dock
+
+- On screens 1024 px wide and up, Overview and Reports dock in a solid column at the left of the map, Overview above Reports. The map narrows beside the dock instead of sitting under the panels. Narrower screens keep floating panels.
+- The dock follows one rule: it shows while Overview or Reports is open. **Hide dock** at the top of the dock closes both; the Overview or Reports button brings the dock back.
+- Selection still floats at the top right of the map, in the same place whether the dock shows or not.
+- When the map changes width (the dock appears or goes, the screen rotates, the window resizes), the map keeps the same place at its centre and the same zoom.
+
 ## Version 0.7.56 — Rev 7 floating panels
 
 - Selection, Reports and Overview now float over the map instead of sitting in a sidebar, so the map always uses the full width of the screen.
