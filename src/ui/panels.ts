@@ -4,10 +4,16 @@
  * `aria-pressed` on the toggle is the one record of that state. Wide layouts let every panel open at once,
  * each in its own corner. Narrow layouts (the same breakpoint as the CSS) show one panel at a time, so opening
  * one closes the others. Open panels are remembered per browser.
+ *
+ * Dock rule (one fixed rule, no per-panel choice): from 1024 px wide, Overview and Reports dock in a column at the
+ * left of the map whenever either is open (`body.docked`). Hide dock closes both, so the toggles stay truthful.
  */
 const STORAGE_KEY='empirata.panels';
 /** Keep in step with `@media(max-width:699px)` in styles.css. */
 const NARROW_QUERY='(max-width: 699px)';
+/** Keep in step with the dock width rule; `body.docked` drives the dock styles in styles.css. */
+const DOCK_QUERY='(min-width: 1024px)';
+const DOCKED=['overviewCard','reportsCard'];
 /** Narrow layouts keep the first open panel in this order. */
 const PRIORITY=['selectionCard','reportsCard','overviewCard'];
 
@@ -42,9 +48,16 @@ function syncFade(panel:HTMLElement):void{
   panel.classList.toggle('more-below',below);
 }
 
+/** Dock Overview and Reports on wide layouts while either is open. */
+function syncDock():void{
+  const docked=matchMedia(DOCK_QUERY).matches&&DOCKED.some(isPanelOpen);
+  document.body.classList.toggle('docked',docked);
+}
+
 function apply(id:string,open:boolean):void{
   const panel=document.getElementById(id);
   toggleFor(id)?.setAttribute('aria-pressed',String(open));
+  syncDock();
   if(!panel)return;
   panel.hidden=!open;
   if(open)syncFade(panel);
@@ -76,6 +89,11 @@ export function initPanels():void{
   for(const id of PRIORITY)apply(id,stored?stored[id]===true:!narrow.matches);
   enforceNarrow();
   narrow.addEventListener('change',()=>{enforceNarrow();store();});
+  matchMedia(DOCK_QUERY).addEventListener('change',syncDock);
+  document.getElementById('hideDock')?.addEventListener('click',()=>{
+    for(const id of DOCKED)setPanelOpen(id,false);
+    toggleFor('reportsCard')?.focus();
+  });
 
   for(const button of toggles())button.addEventListener('click',()=>setPanelOpen(button.dataset.panel!,!isPanelOpen(button.dataset.panel!)));
   document.querySelectorAll<HTMLButtonElement>('.panel-close[data-panel]').forEach(button=>button.addEventListener('click',()=>{

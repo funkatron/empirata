@@ -1,6 +1,7 @@
 // Rev 7 layout smoke (plan step 5.1): the header and bottom bar fit every width
 // without wrapping or overflow, and their controls keep fixed places across states.
 // Floating panels (step 1.4) stay inside the map, above the status line, and never move each other.
+// From 1024 px, Overview and Reports dock at the left (step 1.5); the map keeps its world centre and zoom.
 // Run after `npm run build`. Engines: EMPIRATA_LAYOUT_ENGINES=chromium,webkit (default both).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -34,11 +35,11 @@ function measure(page){
   return page.evaluate(()=>{
     const visible=el=>{const s=getComputedStyle(el);return s.visibility!=='hidden'&&s.display!=='none'&&el.getClientRects().length>0;};
     const box=el=>{const r=el.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};};
-    const controls=[...document.querySelectorAll('.topbar button, .topbar .slot-state, .bottombar button, .panel-head button')].filter(visible);
+    const controls=[...document.querySelectorAll('.topbar button, .topbar .slot-state, .bottombar button, .panel-head button, .dock-head button')].filter(visible);
     return {
       viewport:{w:innerWidth,h:innerHeight},
       docWidth:document.documentElement.scrollWidth,
-      controls:controls.map(el=>({id:el.id||el.className,row:el.closest('.bb-row')?.className??el.closest('.panel')?.id??'topbar',...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
+      controls:controls.map(el=>({id:el.id||el.className,row:el.closest('.bb-row')?.className??el.closest('.panel')?.id??(el.closest('.dock-head')?'dock':'topbar'),...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
       // Slots compared across states: they never move, whatever fills them.
       slots:Object.fromEntries(['.brand','#gameMenu','#helpButton','.turn-slot','.bottombar','#fitWorld','#zoomOut','#zoomIn','#recenter','#undoButton','#nextUnit','#toggleSelection','#toggleReports','#toggleOverview']
         .map(sel=>[sel,box(document.querySelector(sel))])),
@@ -47,13 +48,23 @@ function measure(page){
       statusEdge:(()=>{const r=document.querySelector('#statusLine').getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),bottom:Math.round(r.bottom)};})(),
       statusShows:['mapBusy','orderBanner','statusMessage'].filter(id=>!document.getElementById(id).hidden),
       // Panels: open ones are visible, inside the map and above the status line; the fade shows only when more is below.
+      // Docked panels sit in the column left of the map instead of over it.
+      docked:document.body.classList.contains('docked'),
+      dock:box(document.querySelector('.dock-head')),
       panels:Object.fromEntries([...document.querySelectorAll('.panels .panel')].map(panel=>{
         const r=panel.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),s=document.querySelector('#statusLine').getBoundingClientRect();
+        const h=document.querySelector('.canvas-holder').getBoundingClientRect();
         const body=panel.querySelector('.panel-body');
-        return [panel.id,{shown:visible(panel),inMap:r.left>=m.left&&r.right<=m.right&&r.top>=m.top&&r.bottom<=m.bottom,aboveStatus:r.bottom<=s.top,
+        const dockedHere=document.body.classList.contains('docked')&&panel.id!=='selectionCard';
+        const inMap=dockedHere?r.left>=h.left&&r.right<=m.left+1&&r.top>=h.top&&r.bottom<=h.bottom:r.left>=m.left&&r.right<=m.right&&r.top>=m.top&&r.bottom<=m.bottom;
+        const overlapsStatus=r.left<s.right&&r.right>s.left&&r.top<s.bottom&&r.bottom>s.top;
+        return [panel.id,{shown:visible(panel),inMap,aboveStatus:!overlapsStatus,
           scrolls:body.scrollHeight>body.clientHeight+1,fadeBelow:panel.classList.contains('more-below')&&body.scrollTop+body.clientHeight<body.scrollHeight-1}];
       })),
       mapWidth:Math.round(document.querySelector('#map').getBoundingClientRect().width),
+      // While targeting, docked panels stay; the dock rule still holds.
+      dockKept:document.body.classList.contains('docked')&&!document.querySelector('#orderBanner').hidden,
+      camera:window.empirataMapPaintProbe.camera(),
       statusInMap:(()=>{const s=document.querySelector('#statusLine').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();return s.left>=m.left&&s.right<=m.right&&s.bottom<=m.bottom&&s.top>=m.top;})(),
       strip:(()=>{const el=document.querySelector('.strip');return {overflow:el.scrollWidth>el.clientWidth+1,height:Math.round(el.getBoundingClientRect().height)};})(),
     };
@@ -78,7 +89,8 @@ function assertFits(m,label){
   assert.equal(m.strip.height,32,`${label}: status strip is ${m.strip.height}px tall, so it wrapped`);
   assert.ok(m.statusInMap,`${label}: status line leaves the map`);
   assert.ok(m.statusShows.length<=1,`${label}: status line shows ${m.statusShows.join(' and ')} at once`);
-  assert.equal(m.mapWidth,m.viewport.w,`${label}: the map does not fill the width`);
+  assert.equal(m.docked,m.viewport.w>=1024&&(m.panels.overviewCard.shown||m.panels.reportsCard.shown||m.dockKept),`${label}: dock rule`);
+  assert.equal(m.mapWidth,m.viewport.w-(m.docked?288:0),`${label}: the map does not fill the width beside the dock`);
   for(const [id,p] of Object.entries(m.panels)){
     if(!p.shown)continue;
     assert.ok(p.inMap,`${label} ${id}: panel leaves the map`);
@@ -106,6 +118,12 @@ async function setPanel(page,id,open){
   const toggle=page.locator(`#${id}`);
   if((await toggle.getAttribute('aria-pressed')==='true')!==open)await toggle.click();
   assert.equal(await toggle.getAttribute('aria-pressed'),String(open),`${id} ${open?'opens':'closes'}`);
+}
+/** The world tile at the map centre and the zoom stay put when the map changes width. */
+function assertCamera(a,b,label){
+  assert.equal(b.camera.tileSize,a.camera.tileSize,`${label}: zoom changed`);
+  assert.ok(Math.abs(b.camera.centerX-a.camera.centerX)<0.01&&Math.abs(b.camera.centerY-a.camera.centerY)<0.01,
+    `${label}: map centre moved from ${a.camera.centerX.toFixed(2)},${a.camera.centerY.toFixed(2)} to ${b.camera.centerX.toFixed(2)},${b.camera.centerY.toFixed(2)}`);
 }
 const shown=m=>Object.entries(m.panels).filter(([,p])=>p.shown).map(([id])=>id).sort();
 
@@ -157,7 +175,7 @@ for(const engine of engines){
           assertFits(targeting,`${label} targeting`);
           assert.deepEqual(targeting.statusEdge,playing.statusEdge,`${label}: status line moved while targeting`);
           assertSame(playing.slots,targeting.slots,`${label} targeting`);
-          assert.deepEqual(shown(targeting),[],`${label}: panels step aside while targeting`);
+          assert.deepEqual(shown(targeting),width>=1024?['overviewCard','reportsCard']:[],`${label}: floating panels step aside while targeting; docked ones stay`);
           await page.locator('#orderCancel').click();
           assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
 
@@ -173,7 +191,7 @@ for(const engine of engines){
             await page.locator('#reportsCard .panel-close').click();
             assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'false',`${label}: Close updates the toggle`);
             assert.deepEqual(shown(await settled(page)),[],`${label}: Close leaves the map`);
-          }else{
+          }else if(width<1024){
             await setPanel(page,'toggleReports',false);
             const closed=await settled(page);
             assert.deepEqual(shown(closed),['overviewCard','selectionCard'],`${label}: Reports closed`);
@@ -187,6 +205,41 @@ for(const engine of engines){
             assert.equal(reportsBack.cards['#reportsCard'].y,open.cards['#reportsCard'].y,`${label}: Reports keeps its top edge`);
             await setPanel(page,'toggleOverview',true);
             assert.deepEqual((await settled(page)).cards,open.cards,`${label}: reopening restores every panel`);
+          }else{
+            // Docked: zoom in and centre the world so no edge clamps the camera, then check every dock change.
+            assert.ok(open.docked,`${label}: Overview and Reports dock`);
+            assert.equal(open.dock.x,0,`${label}: the dock starts at the left edge`);
+            for(let i=0;i<8;i++)await page.locator('#zoomIn').click();
+            await page.evaluate(()=>{const c=window.empirataMapPaintProbe.camera();window.empirataMapPaintProbe.centerOn({x:Math.floor(c.worldWidth/2),y:Math.floor(c.worldHeight/2)});});
+            const zoomed=await settled(page);
+            await setPanel(page,'toggleReports',false);
+            const overviewOnly=await settled(page);
+            assert.ok(overviewOnly.docked,`${label}: Overview alone keeps the dock`);
+            assert.deepEqual(overviewOnly.cards['#overviewCard'],zoomed.cards['#overviewCard'],`${label}: Overview moved when Reports closed`);
+            assert.deepEqual(overviewOnly.cards['#selectionCard'],zoomed.cards['#selectionCard'],`${label}: Selection moved when Reports closed`);
+            assertCamera(zoomed,overviewOnly,`${label} Reports closed`);
+            await setPanel(page,'toggleOverview',false);
+            const undocked=await settled(page);
+            assert.ok(!undocked.docked,`${label}: the dock goes when both panels close`);
+            assert.deepEqual(undocked.cards['#selectionCard'],zoomed.cards['#selectionCard'],`${label}: Selection moved when the dock went`);
+            assertSame(zoomed.slots,undocked.slots,`${label} undocked`);
+            assertCamera(zoomed,undocked,`${label} undocked`);
+            await setPanel(page,'toggleReports',true);
+            const reportsDocked=await settled(page);
+            assert.ok(reportsDocked.docked,`${label}: Reports alone docks`);
+            assertCamera(zoomed,reportsDocked,`${label} Reports docked`);
+            await setPanel(page,'toggleOverview',true);
+            const redocked=await settled(page);
+            assert.deepEqual(redocked.cards,zoomed.cards,`${label}: reopening restores every panel`);
+            // Hide dock closes both docked panels; the toggles say so.
+            await page.locator('#hideDock').click();
+            const hidden=await settled(page);
+            assert.ok(!hidden.docked,`${label}: Hide dock hides the dock`);
+            for(const id of ['toggleOverview','toggleReports'])assert.equal(await page.locator(`#${id}`).getAttribute('aria-pressed'),'false',`${label}: Hide dock closes ${id}`);
+            assertCamera(zoomed,hidden,`${label} Hide dock`);
+            await setPanel(page,'toggleOverview',true);
+            await setPanel(page,'toggleReports',true);
+            assert.deepEqual((await settled(page)).cards,zoomed.cards,`${label}: the dock comes back as it was`);
           }
 
           // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
