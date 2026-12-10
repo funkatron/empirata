@@ -95,8 +95,12 @@ export const GOLDEN = {
     // uses 6754 fewer draws. Islands uses 1030 more.
     // v0.7.41: every movement scan starts at rand() % high water. Continents
     // uses 700 more draws. Islands uses 385 fewer.
-    continents: { hash: '2a1a2b13ecb11d8a', draws: 23168 },
-    islands: { hash: 'cab476351b6aa99c', draws: 2308 },
+    // v0.7.58: standing-order movement reports name the unit (`u1 (Blue 1st …): no safe
+    // route; …`) instead of a bare id. Report text only: the draw counts stay, and
+    // turning those messages back into the old form restores the previous hashes
+    // (2a1a2b13ecb11d8a, cab476351b6aa99c).
+    continents: { hash: '14514723ab385645', draws: 23168 },
+    islands: { hash: '0ee5199b46785542', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
