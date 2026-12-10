@@ -140,7 +140,8 @@ async function testHuman(page,profile){
   },fixture.cityId);
   await page.locator('#nextRound').click();
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='2');
-  inspector=await page.locator('#inspector').innerText();
+  // A new round selects the first unit awaiting orders, so go back to the city.
+  inspector=await inspectCity(page,fixture.position);
   assert.match(inspector,/Factory progress\s+1\s*\/\s*6/,'Human factory must visibly advance');
   await shot(page,profile,'human-production-progress',{city:fixture.cityId,progress:1,production:'army'});
 }
@@ -155,7 +156,8 @@ try{
       deviceScaleFactor:profile.deviceScaleFactor,reducedMotion:'reduce'});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+    // The static server has no match server, so the app's /match/health probe 404s by design.
+    page.on('console',message=>{if(message.type()==='error'&&!message.location().url.endsWith('/match/health'))errors.push(message.text());});
     page.on('requestfailed',request=>errors.push(request.url()+' '+request.failure()?.errorText));
     page.on('dialog',dialog=>dialog.accept());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
