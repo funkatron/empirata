@@ -85,7 +85,11 @@ jobs:
         run: npm run build
       - name: Browser smoke (observer, live match, layout)
         timeout-minutes: 5
-        run: node smoke/perf-dock-experiment.mjs
+        run: |
+          git fetch --depth=1 origin 6d93cb9cd0b006afd4981d2efaf796ee5949ed0f
+          git worktree add /tmp/old FETCH_HEAD
+          (cd /tmp/old && ln -s "$GITHUB_WORKSPACE/node_modules" node_modules && npm run build)
+          node smoke/perf-dock-experiment.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
