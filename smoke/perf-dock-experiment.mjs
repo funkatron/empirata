@@ -17,7 +17,7 @@ const variants={
   dockedNoSelectionBlur:{css:'#selectionCard,.status-line{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#152633!important}'},
   dockedContain:{css:'body.docked :is(#overviewCard,#reportsCard){contain:layout paint}'},
 };
-for(const round of [1,2]){
+for(const round of [1]){
   for(const [name,v] of Object.entries(variants)){
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     await page.goto(`http://127.0.0.1:${server.address().port}`);
@@ -29,11 +29,17 @@ for(const round of [1,2]){
     if(v.css)await page.addStyleTag({content:v.css});
     if(v.js)await page.evaluate(v.js);
     await page.waitForTimeout(300);
-    await page.locator('#roundSpeed').selectOption('100');
-    const t0=Date.now();
-    await page.locator('#advanceRounds').click();
-    await page.waitForFunction(()=>document.querySelector('#round').textContent==='101'&&document.querySelector('#mapBusy').hidden,null,{timeout:180000});
-    console.log(`TIMING pass${round} ${name.padEnd(22)} ${Date.now()-t0} ms  body="${await page.evaluate(()=>document.body.className)}"`);
+    const times=[];
+    for(const count of [1,10,50,100]){
+      const before=Number(await page.locator('#round').textContent());
+      await page.locator('#roundSpeed').selectOption(String(count));
+      const t0=Date.now();
+      await page.locator('#advanceRounds').click();
+      await page.waitForFunction(e=>document.querySelector('#round').textContent===String(e)&&document.querySelector('#mapBusy').hidden,before+count,{timeout:180000});
+      times.push(Date.now()-t0);
+    }
+    const reports=await page.evaluate(()=>({nodes:document.querySelectorAll('#events *').length,events:document.querySelectorAll('#events .report').length}));
+    console.log(`TIMING pass${round} ${name.padEnd(22)} batches ${times.join(' / ')} ms  reports=${reports.events} nodes=${reports.nodes} body="${await page.evaluate(()=>document.body.className)}"`);
     await page.close();
   }
 }
