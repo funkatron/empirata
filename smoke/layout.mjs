@@ -42,6 +42,11 @@ function measure(page){
       slots:Object.fromEntries(['.brand','#gameMenu','#helpButton','.turn-slot','.bottombar','#fitWorld','#zoomOut','#zoomIn','#recenter','#undoButton','#nextUnit','#toggleSelection','#toggleReports','#toggleOverview']
         .map(sel=>[sel,box(document.querySelector(sel))])),
       cards:Object.fromEntries(['#overviewCard','#selectionCard','#reportsCard'].map(sel=>[sel,box(document.querySelector(sel))])),
+      // The status line keeps its bottom edge and width in every state; only its height may grow (two lines, buttons).
+      statusEdge:(()=>{const r=document.querySelector('#statusLine').getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),bottom:Math.round(r.bottom)};})(),
+      statusShows:['mapBusy','orderBanner','statusMessage'].filter(id=>!document.getElementById(id).hidden),
+      statusInMap:(()=>{const s=document.querySelector('#statusLine').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();return s.left>=m.left&&s.right<=m.right&&s.bottom<=m.bottom&&s.top>=m.top;})(),
+      strip:(()=>{const el=document.querySelector('.strip');return {overflow:el.scrollWidth>el.clientWidth+1,height:Math.round(el.getBoundingClientRect().height)};})(),
     };
   });
 }
@@ -60,6 +65,10 @@ async function settled(page){
 
 function assertFits(m,label){
   assert.ok(m.docWidth<=m.viewport.w,`${label}: page is ${m.docWidth}px wide in a ${m.viewport.w}px viewport`);
+  assert.ok(!m.strip.overflow,`${label}: status strip overflows`);
+  assert.equal(m.strip.height,32,`${label}: status strip is ${m.strip.height}px tall, so it wrapped`);
+  assert.ok(m.statusInMap,`${label}: status line leaves the map`);
+  assert.ok(m.statusShows.length<=1,`${label}: status line shows ${m.statusShows.join(' and ')} at once`);
   for(const c of m.controls){
     const where=`${label} ${c.id}`;
     assert.ok(c.x>=0&&c.x+c.w<=m.viewport.w,`${where}: outside the viewport horizontally (${c.x}+${c.w})`);
@@ -112,12 +121,25 @@ for(const engine of engines){
           assertFits(playing,`${label} playing`);
           assert.ok(await page.locator('#nextCount').textContent(),`${label}: Next shows its count`);
 
+          // Targeting an order uses the same status line as messages and waits.
+          assert.deepEqual(playing.statusShows,['statusMessage'],`${label}: a message shows at start`);
+          await page.locator('#moveToButton').click();
+          const targeting=await settled(page);
+          assert.deepEqual(targeting.statusShows,['orderBanner'],`${label}: Move To shows in the status line`);
+          assertFits(targeting,`${label} targeting`);
+          assert.deepEqual(targeting.statusEdge,playing.statusEdge,`${label}: status line moved while targeting`);
+          assertSame(playing.slots,targeting.slots,`${label} targeting`);
+          await page.locator('#orderCancel').click();
+          assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
+
           // A panel toggle changes only its own state: no bar control or other panel moves.
+          // (Clicking Move To may have scrolled the sidebar, so measure again first.)
+          const open=await settled(page);
           await page.locator('#toggleReports').click();
           assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'false');
           const closed=await settled(page);
-          assertSame(playing.slots,closed.slots,`${label} Reports closed`);
-          assertSame(playing.cards,closed.cards,`${label} Reports closed`);
+          assertSame(open.slots,closed.slots,`${label} Reports closed`);
+          assertSame(open.cards,closed.cards,`${label} Reports closed`);
           await page.locator('#toggleReports').click();
           assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'true');
 
@@ -128,6 +150,20 @@ for(const engine of engines){
           assertSame(playing.slots,observing.slots,`${label} observing`);
           assert.ok(await page.locator('#nextUnit').isDisabled(),`${label}: Next is disabled while observing`);
           assert.ok(await page.locator('#nextUnit').isVisible(),`${label}: Next keeps its slot while observing`);
+          assert.match(await page.locator('#stripSide').textContent(),/Observing$/,`${label}: strip says Observing`);
+
+          // Processing shows a spinner, words and a progress bar in the same place.
+          await page.locator('#roundSpeed').selectOption('100');
+          await page.locator('#advanceRounds').click();
+          await page.waitForFunction(()=>!document.querySelector('#mapBusy').hidden);
+          const busy=await measure(page);
+          const meterShown=await page.locator('#mapBusyMeter').isVisible();
+          await page.locator('#autoPlay').click();
+          assert.ok(meterShown,`${label}: a known amount of work shows a progress bar`);
+          assert.deepEqual(busy.statusShows,['mapBusy'],`${label}: processing shows in the status line`);
+          assert.deepEqual(busy.statusEdge,playing.statusEdge,`${label}: status line moved while processing`);
+          assertSame(playing.slots,busy.slots,`${label} processing`);
+          await page.waitForFunction(()=>document.querySelector('#mapBusy').hidden);
 
           if(process.env.EMPIRATA_SCREENSHOT_DIR)await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`layout-${engine}-${width}.png`)});
           assert.deepEqual(errors,[],`${label}: page errors`);

@@ -1,36 +1,31 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
-<title>Empirata · Rules Laboratory v0.7.54</title>
+<title>Empirata · Rules Laboratory v0.7.55</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.54</small></div></div>
-   <div class="topstate"><span id="round">ROUND 1</span><span class="separator"></span><span class="faction"><span class="dot"></span>BLUE</span></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.55</small></div></div>
    <button type="button" class="game-menu-trigger hdr-btn" id="gameMenu" data-icon="game" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button>
    <button type="button" class="hdr-btn" id="helpButton" data-icon="help" aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
    <span class="turn-slot"><button id="nextRound" type="button" class="primary hdr-btn" data-icon="endTurn">End turn <span id="endTurnCount" class="count"></span></button><span id="turnStatus" class="hdr-btn slot-state" role="status" aria-live="polite"></span></span>
   </header>
   <main class="content">
     <section class="map-area" aria-label="Game map">
-       <div class="toolbar"><div class="toolbar-left"><span class="live-label"><span class="pulse"></span> <span id="scenarioName">CLOSE QUARTERS · PLAYABLE</span></span><span id="mapStatus">100 × 60 map</span></div></div>
        <div class="canvas-holder"><canvas id="map" tabindex="0" aria-label="Interactive tile map, use two fingers or a mouse drag to pan, and click to select a unit or city"></canvas>
-       <div id="orderBanner" class="order-banner" role="status" aria-live="polite" hidden><span id="orderBannerText"></span><span class="order-banner-actions"><button id="orderConfirm" type="button" class="primary" disabled>Confirm</button><button id="orderCancel" type="button">Cancel</button></span></div>
-       <button type="button" id="orderStatus" class="order-status" hidden></button>
-       <div class="map-key"><span><i class="key-land"></i> Land</span><span><i class="key-sea"></i> Sea</span><span><i class="key-fog"></i> Unexplored</span><label class="map-key-toggle" for="labOrderGoals"><input id="labOrderGoals" type="checkbox" checked/> Order paths</label></div>
-       <div id="mapBusy" class="map-busy" role="status" aria-live="polite" hidden>
-         <span class="map-busy-spinner" aria-hidden="true"></span>
-         <span id="mapBusyText" class="map-busy-title">Working…</span>
-         <span id="mapBusyDetail" class="map-busy-detail"></span>
+       <div id="statusLine" class="status-line" role="status" aria-live="polite">
+         <span id="mapBusy" class="status-part status-busy" hidden><span class="spin" aria-hidden="true"></span><span class="status-text"><strong id="mapBusyText">Working</strong> <span id="mapBusyDetail" class="prose"></span></span><progress id="mapBusyMeter" class="meter" max="1" value="0" aria-label="Progress" hidden></progress></span>
+         <span id="orderBanner" class="status-part status-order" hidden><span class="status-text"><strong id="orderBannerTitle"></strong> <span id="orderBannerText" class="prose"></span></span><span class="status-actions"><button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm</button><button id="orderCancel" type="button" data-icon="close">Cancel</button></span></span>
+         <span id="statusMessage" class="status-part status-message"><span id="toast" class="status-text prose">Two fingers to pan and zoom. Mouse: drag and scroll.</span></span>
        </div></div>
-       <div class="map-message"><span id="toast" role="status" aria-live="polite">Two fingers to pan and zoom · Mouse: drag and scroll · Arrow keys / Q E Z C move · N next · U undo</span></div>
     </section>
     <aside class="sidebar" aria-label="Unit and city controls"><div class="side-content">
       <section class="spectator card" id="spectatorCard" hidden><h2>Computer vs computer</h2><div class="ai-spectator" id="aiSpectator" hidden><label for="spectatorSide">Observe</label><select id="spectatorSide" aria-label="Spectator viewpoint"><option value="both">Blue + Red intelligence</option><option value="blue">Blue intelligence only</option><option value="red">Red intelligence only</option></select><label class="spectator-fog-toggle" for="spectatorTerrain"><input type="checkbox" id="spectatorTerrain" checked/> Show entire map beneath fog (75%)</label><label class="spectator-fog-toggle" for="spectatorOrderGoals" title="Draws every visible unit's order destination. The selected unit's route stays when this is off."><input type="checkbox" id="spectatorOrderGoals" checked/> Show order destinations on map</label><p class="spectator-fog-note">Unexplored terrain has 75% fog; explored but unseen terrain has 52%. City ownership and unit details follow the union of both sides when Blue + Red is selected, otherwise the chosen faction’s chart.</p><p id="spectatorNow" aria-live="off">Currently viewing Blue</p><div class="spectator-scores" aria-label="Both player totals"><div><strong>Blue</strong><span id="spectatorBlue">—</span></div><div><strong>Red</strong><span id="spectatorRed">—</span></div></div><label for="roundSpeed">Rounds per advance</label><select id="roundSpeed"><option value="1">1 round</option><option value="10">10 rounds</option><option value="50">50 rounds</option><option value="100">100 rounds</option></select><div class="actions"><button id="autoPlay" type="button">▶ Play</button><button id="advanceRounds" type="button">Advance 1 round</button></div><p>The map reveal is for you only; both computer players keep their own fog of war.</p></div></section>
-      <section class="card" id="gameResult" role="status" hidden><h2 id="gameResultTitle">Game over</h2><p id="gameResultDetail"></p><div class="actions"><button id="resultReview" type="button">View result</button><button id="resultExport" type="button">Export final game</button><button id="resultNewGame" type="button">New game</button></div></section><section class="status card" id="overviewCard"><h2>Overview</h2><div class="statrow"><span>Controlled cities</span><strong id="cityCount">1</strong></div><div class="statrow"><span>Active units</span><strong id="unitCount">2</strong></div><div class="statrow"><span>Visible enemies</span><strong id="threatCount">0</strong></div><div class="statrow statrow-player"><span>Awaiting orders</span><strong id="awaitingCount">0</strong></div><div class="statrow statrow-cvc"><span>Current view</span><strong id="viewFaction">Blue</strong></div></section>
+      <section class="card" id="gameResult" role="status" hidden><h2 id="gameResultTitle">Game over</h2><p id="gameResultDetail"></p><div class="actions"><button id="resultReview" type="button">View result</button><button id="resultExport" type="button">Export final game</button><button id="resultNewGame" type="button">New game</button></div></section><section class="status card" id="overviewCard"><h2>Overview</h2><div class="statrow"><span>Controlled cities</span><strong id="cityCount">1</strong></div><div class="statrow"><span>Active units</span><strong id="unitCount">2</strong></div><div class="statrow"><span>Visible enemies</span><strong id="threatCount">0</strong></div><div class="statrow statrow-player"><span>Awaiting orders</span><strong id="awaitingCount">0</strong></div><div class="statrow statrow-cvc"><span>Current view</span><strong id="viewFaction">Blue</strong></div><label class="statrow statrow-toggle map-key-toggle" for="labOrderGoals"><span>Show order paths</span><input id="labOrderGoals" type="checkbox" checked/></label></section>
       <section class="inspector card" id="selectionCard"><div class="card-head"><h2>Selection &amp; orders</h2></div><div id="inspector" aria-live="polite"></div></section>
       <section class="events card" id="reportsCard"><div class="card-head"><h2>Reports</h2><label class="lab-toggle"><input type="checkbox" id="labMessages"/> Lab messages</label></div><div id="events"></div></section>
     </div></aside>
   </main>
+  <div class="strip" aria-label="Map key and turn"><span class="strip-key"><i class="key-land"></i>Land</span><span class="strip-key"><i class="key-sea"></i>Sea</span><span class="strip-key strip-fog"><i class="key-fog"></i>Unexplored</span><span id="stripSide" class="strip-side"><span id="round" class="strip-round">1</span> <span id="stripTurn"><b class="pl pl-blue">Blue</b><span class="strip-long"> turn</span></span></span></div>
   <nav class="bottombar" aria-label="Map and turn controls">
     <div class="bb-row bb-tools">
       <button type="button" class="bb-btn" id="fitWorld" data-icon="fit" aria-label="Fit entire world" title="Fit entire world">Fit</button>
@@ -70,6 +65,7 @@
       <form method="dialog"><button type="submit" class="game-dialog-dismiss" aria-label="Close game menu">×</button></form>
     </header>
     <div class="game-dialog-body" role="region" aria-label="Campaign setup, test scenarios, and save files">
+      <p class="current-game"><span class="current-game-label">Current game</span> <span id="scenarioName">CLOSE QUARTERS · PLAYABLE</span></p>
       <h3 class="game-dialog-section">New campaign</h3>
       <p class="menu-hint">Choose who plays, a generator, and a seed. Starting a game replaces the current autosave.</p>
       <div class="game-dialog-row game-dialog-row--2">

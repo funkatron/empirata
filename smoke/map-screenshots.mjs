@@ -42,7 +42,7 @@ async function captureScenario(page,prefix){
   await page.locator('#campaignMode').selectOption('ai-vs-ai');
   await page.locator('#testScenariosMenu > summary').click();
   await page.locator('.studyMapButton[data-layout="continents"][data-seed="83"]').click();
-  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='ROUND 1');
+  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='1');
   await page.locator('#fitWorld').click();
   await capture('01-fit-world');
   // A tap in CvC should bring its production/inspection panel into the visible
@@ -97,7 +97,8 @@ try{
       reducedMotion:'reduce',
     });
     const errors=[];
-    page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
+    // The static server has no match server, so the app's /match/health probe 404s by design.
+    page.on('console',message=>{if(message.type()==='error'&&!message.location().url.endsWith('/match/health'))errors.push('console: '+message.text());});
     page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
     page.on('pageerror',error=>errors.push(error.message));
     page.on('dialog',dialog=>dialog.accept());

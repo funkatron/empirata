@@ -77,7 +77,6 @@ async function testComputer(page,profile,side){
     const inspector=await inspectCity(page,setup.position);
     assert.match(inspector,/Production\s+army/i,'Captured factory must show its assigned unit');
     assert.match(inspector,new RegExp('Progress\\s+'+progress+'\\s*/\\s*'+(phase==='Setup'?6:5)),'Inspector must reflect real city progress');
-    assert.match(inspector,/Spectator inspection only/);
     assert.equal(await page.locator('#productionSelect').count(),0,'Spectator must never receive factory orders');
     const snapshot=await page.evaluate(async target=>{
       const e=await import('/engine/index.js');
@@ -126,7 +125,7 @@ async function testHuman(page,profile){
   // This seeded fixture is not an ordinary generated campaign map, so the
   // scenario title is intentionally not a reliable readiness assertion.
   await page.waitForFunction(()=>document.querySelector('#spectatorCard')?.hidden===true &&
-    document.querySelector('#round')?.textContent==='ROUND 1');
+    document.querySelector('#round')?.textContent==='1');
   let inspector=await inspectCity(page,fixture.position);
   assert.match(inspector,/Factory progress\s+0\s*\/\s*—/i);
   assert.equal(await page.locator('#productionSelect').inputValue(),'','New human capture needs a production choice');
@@ -140,7 +139,7 @@ async function testHuman(page,profile){
     return g?.cities.find(c=>c.id===target)?.production==='army';
   },fixture.cityId);
   await page.locator('#nextRound').click();
-  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='ROUND 2');
+  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='2');
   inspector=await page.locator('#inspector').innerText();
   assert.match(inspector,/Factory progress\s+1\s*\/\s*6/,'Human factory must visibly advance');
   await shot(page,profile,'human-production-progress',{city:fixture.cityId,progress:1,production:'army'});

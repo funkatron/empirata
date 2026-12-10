@@ -37,7 +37,7 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
     const testMenu=page.locator('#testScenariosMenu');
     if(!(await testMenu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
     await page.locator('#aiVsAiGame').click({force:true});
-    await page.waitForFunction(()=>document.querySelector('#round').textContent==='ROUND 1');
+    await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
     await page.waitForFunction(()=>window.empirataMapPaintProbe&&document.querySelector('#spectatorTerrain'));
     // Atlas load rebuilds the layer once; wait so cold/warm samples are stable.
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0,{timeout:15_000});
