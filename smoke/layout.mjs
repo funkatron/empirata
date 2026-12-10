@@ -61,6 +61,8 @@ function measure(page){
         return [panel.id,{shown:visible(panel),inMap,aboveStatus:!overlapsStatus,
           scrolls:body.scrollHeight>body.clientHeight+1,fadeBelow:panel.classList.contains('more-below')&&body.scrollTop+body.clientHeight<body.scrollHeight-1}];
       })),
+      // Selection order buttons: icon over label, never clipped, never under the tap size.
+      orderButtons:[...document.querySelectorAll('#inspector .order-grid .vb, #inspector .attack')].filter(visible).map(el=>({id:el.id||el.className,...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
       mapWidth:Math.round(document.querySelector('#map').getBoundingClientRect().width),
       // While targeting, docked panels stay; the dock rule still holds.
       dockKept:document.body.classList.contains('docked')&&!document.querySelector('#orderBanner').hidden,
@@ -96,6 +98,11 @@ function assertFits(m,label){
     assert.ok(p.inMap,`${label} ${id}: panel leaves the map`);
     assert.ok(p.aboveStatus,`${label} ${id}: panel covers the status line`);
     assert.equal(p.fadeBelow,p.scrolls,`${label} ${id}: fade ${p.fadeBelow?'shown':'missing'} though content ${p.scrolls?'scrolls':'fits'}`);
+  }
+  for(const b of m.orderButtons){
+    assert.ok(b.w>=TAP&&b.h>=TAP&&b.w>=b.h,`${label} ${b.id}: ${b.w}×${b.h} is under the tap size or narrower than tall`);
+    assert.ok(b.h<=48,`${label} ${b.id}: ${b.h}px tall, so its label wrapped`);
+    assert.ok(!b.clipped,`${label} ${b.id}: label is clipped`);
   }
   for(const c of m.controls){
     const where=`${label} ${c.id}`;
@@ -167,6 +174,7 @@ for(const engine of engines){
           assertFits(playing,`${label} playing`);
           assert.ok(await page.locator('#nextCount').textContent(),`${label}: Next shows its count`);
 
+          assert.equal(playing.orderButtons.filter(b=>/Button$/.test(b.id)).length,8,`${label}: Selection shows the eight order buttons`);
           // Targeting an order uses the same status line as messages and waits.
           assert.deepEqual(playing.statusShows,['statusMessage'],`${label}: a message shows at start`);
           await page.locator('#moveToButton').click();
@@ -240,6 +248,22 @@ for(const engine of engines){
             await setPanel(page,'toggleOverview',true);
             await setPanel(page,'toggleReports',true);
             assert.deepEqual((await settled(page)).cards,zoomed.cards,`${label}: the dock comes back as it was`);
+          }
+
+          await setPanel(page,'toggleSelection',true);
+          if(width===1440){
+            // The coordinate chip centres the map on the unit; Attack resolves combat like tapping the target.
+            await page.locator('#inspector .xy').click();
+            const unitAt=(await page.locator('#inspector .xy').getAttribute('data-center')).split(',').map(Number);
+            const cam=await page.evaluate(()=>window.empirataMapPaintProbe.camera());
+            assert.ok(Math.abs(cam.centerX-unitAt[0])<0.01||Math.abs(cam.centerX-cam.width/cam.tileSize/2)<0.01,`${label}: the chip centres on the unit unless the map's left edge stops it (centre ${cam.centerX})`);
+            // Close Quarters puts the Red submarine beside the selected destroyer.
+            const attack=page.locator('#inspector [data-attack]').first();
+            assert.equal(await attack.count(),1,`${label}: Combat offers the adjacent submarine`);
+            const before=await page.locator('#events').innerText();
+            await attack.click();
+            await page.waitForFunction(text=>document.querySelector('#events').innerText!==text,before);
+            assert.match(await page.locator('#events').innerText(),/ROUND 1 \/ COMBAT/i,`${label}: Attack resolves combat`);
           }
 
           // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
