@@ -1,5 +1,6 @@
 // Rev 7 layout smoke (plan step 5.1): the header and bottom bar fit every width
 // without wrapping or overflow, and their controls keep fixed places across states.
+// Floating panels (step 1.4) stay inside the map, above the status line, and never move each other.
 // Run after `npm run build`. Engines: EMPIRATA_LAYOUT_ENGINES=chromium,webkit (default both).
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -33,11 +34,11 @@ function measure(page){
   return page.evaluate(()=>{
     const visible=el=>{const s=getComputedStyle(el);return s.visibility!=='hidden'&&s.display!=='none'&&el.getClientRects().length>0;};
     const box=el=>{const r=el.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height)};};
-    const controls=[...document.querySelectorAll('.topbar button, .topbar .slot-state, .bottombar button')].filter(visible);
+    const controls=[...document.querySelectorAll('.topbar button, .topbar .slot-state, .bottombar button, .panel-head button')].filter(visible);
     return {
       viewport:{w:innerWidth,h:innerHeight},
       docWidth:document.documentElement.scrollWidth,
-      controls:controls.map(el=>({id:el.id||el.className,row:el.closest('.bb-row')?.className??'topbar',...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
+      controls:controls.map(el=>({id:el.id||el.className,row:el.closest('.bb-row')?.className??el.closest('.panel')?.id??'topbar',...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
       // Slots compared across states: they never move, whatever fills them.
       slots:Object.fromEntries(['.brand','#gameMenu','#helpButton','.turn-slot','.bottombar','#fitWorld','#zoomOut','#zoomIn','#recenter','#undoButton','#nextUnit','#toggleSelection','#toggleReports','#toggleOverview']
         .map(sel=>[sel,box(document.querySelector(sel))])),
@@ -45,6 +46,14 @@ function measure(page){
       // The status line keeps its bottom edge and width in every state; only its height may grow (two lines, buttons).
       statusEdge:(()=>{const r=document.querySelector('#statusLine').getBoundingClientRect();return {left:Math.round(r.left),right:Math.round(r.right),bottom:Math.round(r.bottom)};})(),
       statusShows:['mapBusy','orderBanner','statusMessage'].filter(id=>!document.getElementById(id).hidden),
+      // Panels: open ones are visible, inside the map and above the status line; the fade shows only when more is below.
+      panels:Object.fromEntries([...document.querySelectorAll('.panels .panel')].map(panel=>{
+        const r=panel.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),s=document.querySelector('#statusLine').getBoundingClientRect();
+        const body=panel.querySelector('.panel-body');
+        return [panel.id,{shown:visible(panel),inMap:r.left>=m.left&&r.right<=m.right&&r.top>=m.top&&r.bottom<=m.bottom,aboveStatus:r.bottom<=s.top,
+          scrolls:body.scrollHeight>body.clientHeight+1,fadeBelow:panel.classList.contains('more-below')&&body.scrollTop+body.clientHeight<body.scrollHeight-1}];
+      })),
+      mapWidth:Math.round(document.querySelector('#map').getBoundingClientRect().width),
       statusInMap:(()=>{const s=document.querySelector('#statusLine').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();return s.left>=m.left&&s.right<=m.right&&s.bottom<=m.bottom&&s.top>=m.top;})(),
       strip:(()=>{const el=document.querySelector('.strip');return {overflow:el.scrollWidth>el.clientWidth+1,height:Math.round(el.getBoundingClientRect().height)};})(),
     };
@@ -69,6 +78,13 @@ function assertFits(m,label){
   assert.equal(m.strip.height,32,`${label}: status strip is ${m.strip.height}px tall, so it wrapped`);
   assert.ok(m.statusInMap,`${label}: status line leaves the map`);
   assert.ok(m.statusShows.length<=1,`${label}: status line shows ${m.statusShows.join(' and ')} at once`);
+  assert.equal(m.mapWidth,m.viewport.w,`${label}: the map does not fill the width`);
+  for(const [id,p] of Object.entries(m.panels)){
+    if(!p.shown)continue;
+    assert.ok(p.inMap,`${label} ${id}: panel leaves the map`);
+    assert.ok(p.aboveStatus,`${label} ${id}: panel covers the status line`);
+    assert.equal(p.fadeBelow,p.scrolls,`${label} ${id}: fade ${p.fadeBelow?'shown':'missing'} though content ${p.scrolls?'scrolls':'fits'}`);
+  }
   for(const c of m.controls){
     const where=`${label} ${c.id}`;
     assert.ok(c.x>=0&&c.x+c.w<=m.viewport.w,`${where}: outside the viewport horizontally (${c.x}+${c.w})`);
@@ -85,6 +101,13 @@ function assertFits(m,label){
     assert.ok(Math.max(...mids)-Math.min(...mids)<=2,`${label}: controls in ${row} sit on more than one line`);
   }
 }
+
+async function setPanel(page,id,open){
+  const toggle=page.locator(`#${id}`);
+  if((await toggle.getAttribute('aria-pressed')==='true')!==open)await toggle.click();
+  assert.equal(await toggle.getAttribute('aria-pressed'),String(open),`${id} ${open?'opens':'closes'}`);
+}
+const shown=m=>Object.entries(m.panels).filter(([,p])=>p.shown).map(([id])=>id).sort();
 
 function assertSame(a,b,label){
   for(const key of Object.keys(a))assert.deepEqual(b[key],a[key],`${label}: ${key} moved`);
@@ -117,6 +140,11 @@ for(const engine of engines){
           await page.evaluate(()=>document.fonts.ready);
           const label=`${engine} ${width}px`;
 
+          // Wide layouts open every panel on a first visit; narrow layouts start on the map.
+          const narrow=width<700;
+          const first=await settled(page);
+          assert.deepEqual(shown(first),narrow?[]:['overviewCard','reportsCard','selectionCard'],`${label}: panels on a first visit`);
+          await setPanel(page,'toggleSelection',true);
           const playing=await settled(page);
           assertFits(playing,`${label} playing`);
           assert.ok(await page.locator('#nextCount').textContent(),`${label}: Next shows its count`);
@@ -129,22 +157,41 @@ for(const engine of engines){
           assertFits(targeting,`${label} targeting`);
           assert.deepEqual(targeting.statusEdge,playing.statusEdge,`${label}: status line moved while targeting`);
           assertSame(playing.slots,targeting.slots,`${label} targeting`);
+          assert.deepEqual(shown(targeting),[],`${label}: panels step aside while targeting`);
           await page.locator('#orderCancel').click();
           assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
 
-          // A panel toggle changes only its own state: no bar control or other panel moves.
-          // (Clicking Move To may have scrolled the sidebar, so measure again first.)
+          // A panel opens and closes by itself. Wide: no other panel moves. Narrow: one panel at a time.
           const open=await settled(page);
-          await page.locator('#toggleReports').click();
-          assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'false');
-          const closed=await settled(page);
-          assertSame(open.slots,closed.slots,`${label} Reports closed`);
-          assertSame(open.cards,closed.cards,`${label} Reports closed`);
-          await page.locator('#toggleReports').click();
-          assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'true');
+          assert.deepEqual(shown(open),narrow?['selectionCard']:['overviewCard','reportsCard','selectionCard'],`${label}: panels after targeting`);
+          if(narrow){
+            await setPanel(page,'toggleReports',true);
+            assert.equal(await page.locator('#toggleSelection').getAttribute('aria-pressed'),'false',`${label}: Reports replaces Selection`);
+            const reports=await settled(page);
+            assert.deepEqual(shown(reports),['reportsCard'],`${label}: one panel at a time`);
+            assertSame(open.slots,reports.slots,`${label} Reports open`);
+            await page.locator('#reportsCard .panel-close').click();
+            assert.equal(await page.locator('#toggleReports').getAttribute('aria-pressed'),'false',`${label}: Close updates the toggle`);
+            assert.deepEqual(shown(await settled(page)),[],`${label}: Close leaves the map`);
+          }else{
+            await setPanel(page,'toggleReports',false);
+            const closed=await settled(page);
+            assert.deepEqual(shown(closed),['overviewCard','selectionCard'],`${label}: Reports closed`);
+            assertSame(open.slots,closed.slots,`${label} Reports closed`);
+            for(const id of ['#selectionCard','#overviewCard'])assert.deepEqual(closed.cards[id],open.cards[id],`${label}: ${id} moved when Reports closed`);
+            await setPanel(page,'toggleOverview',false);
+            const reportsOnly=await settled(page);
+            assert.deepEqual(reportsOnly.cards['#selectionCard'],open.cards['#selectionCard'],`${label}: Selection moved when Overview closed`);
+            await setPanel(page,'toggleReports',true);
+            const reportsBack=await settled(page);
+            assert.equal(reportsBack.cards['#reportsCard'].y,open.cards['#reportsCard'].y,`${label}: Reports keeps its top edge`);
+            await setPanel(page,'toggleOverview',true);
+            assert.deepEqual((await settled(page)).cards,open.cards,`${label}: reopening restores every panel`);
+          }
 
           // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
           await startObserving(page);
+          await setPanel(page,'toggleOverview',true);
           const observing=await settled(page);
           assertFits(observing,`${label} observing`);
           assertSame(playing.slots,observing.slots,`${label} observing`);

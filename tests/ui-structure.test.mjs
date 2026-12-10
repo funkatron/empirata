@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const css=readFileSync(new URL('../public/styles.css',import.meta.url),'utf8');
+const panelsSource=readFileSync(new URL('../src/ui/panels.ts',import.meta.url),'utf8');
 
 test('Semantic UI: global Game menu and map-local viewport controls',()=>{
   assert.match(html,/id="gameMenu"/);
@@ -62,6 +64,25 @@ test('bottom bar panel toggles name their panels and start pressed',()=>{
     assert.match(html,new RegExp(`id="${panel}"`));
   }
   assert.match(html,/id="nextUnit"[^>]*>[\s\S]*?id="nextCount"/);
+});
+
+test('floating panels sit over the map, each with a gold title and a Close button, and the sidebar is gone',()=>{
+  assert.ok(!html.includes('class="sidebar"'),'the sidebar is replaced by floating panels');
+  const holder=html.match(/<div class="canvas-holder">[\s\S]*?<div id="statusLine"/);
+  assert.ok(holder,'map holder');
+  for(const [panel,title] of [['selectionCard','Selection'],['reportsCard','Reports'],['overviewCard','Overview']]){
+    const section=holder[0].match(new RegExp(`<section class="panel" id="${panel}"[\\s\\S]*?</section>\\n`));
+    assert.ok(section,`${panel} floats in the map holder`);
+    assert.match(section[0],new RegExp(`<h2 id="${panel}Title"><span data-icon="[a-z]+" aria-hidden="true"></span>${title}</h2>`));
+    assert.match(section[0],new RegExp(`class="panel-close" data-icon="close" data-panel="${panel}" aria-label="Close ${title}"`));
+    assert.match(section[0],/class="panel-body"[\s\S]*class="fade fade-top"[\s\S]*class="fade fade-bottom"/);
+  }
+  const overview=holder[0].match(/<section class="panel" id="overviewCard"[\s\S]*?<\/section>\n/)[0];
+  for(const id of ['spectatorCard','gameResult','cityCount','labOrderGoals'])assert.match(overview,new RegExp(`id="${id}"`),`${id} lives in Overview`);
+  assert.match(holder[0],/id="reportsCard"[\s\S]*id="labMessages"[\s\S]*id="events"/);
+  assert.match(css,/@media\(max-width:699px\)\{\s*\.panels\{/,'narrow breakpoint for one panel at a time');
+  assert.match(css,/prefers-reduced-transparency:reduce\)\{\.panel\{background:var\(--panel\)/);
+  assert.match(panelsSource,/NARROW_QUERY='\(max-width: 699px\)'/,'panels.ts and the stylesheet share the breakpoint');
 });
 
 test('one status line over the map holds waits, order targeting and messages',()=>{

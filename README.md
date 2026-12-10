@@ -14,6 +14,15 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.56 — Rev 7 floating panels
+
+- Selection, Reports and Overview now float over the map instead of sitting in a sidebar, so the map always uses the full width of the screen.
+- Wide screens can show all three at once, each in its own corner: Reports at the top left, Overview at the bottom left, Selection at the top right. Opening or closing one never moves another.
+- Phones show one panel at a time, filling the map; opening a panel closes the one that was open. The first visit on a phone starts with the map and every panel closed. Open panels are remembered.
+- Each panel has a gold title with a Close button. Long content scrolls inside the panel, with a fade on the edge where more is hidden.
+- Panels are 80% opaque with a blur behind them, and solid when the system asks for reduced transparency. They step aside while an order is being targeted, so the map stays in view, and come back after Confirm or Cancel.
+- Overview now holds the computer-vs-computer controls and the game result. "Include lab messages" moved into Reports.
+
 ## Version 0.7.55 — Rev 7 status line and strip
 
 - One status line at the foot of the map now carries messages, order targeting (with Confirm and Cancel), computer turns and waits. It replaces the order banner at the top of the map, the busy box in the corner and the message row under the map.
