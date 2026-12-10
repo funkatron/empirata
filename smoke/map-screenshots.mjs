@@ -45,8 +45,7 @@ async function captureScenario(page,prefix){
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='1');
   await page.locator('#fitWorld').click();
   await capture('01-fit-world');
-  // A tap in CvC should bring its production/inspection panel into the visible
-  // sidebar, even when the spectator controls are taller than the viewport.
+  // A tap in CvC shows its production/inspection in the Selection panel, scrolled to the top.
   const home=await page.evaluate(async()=>{
     const {makeCampaignMap}=await import('/engine/index.js');
     const g=makeCampaignMap('continents',83,'ai-vs-ai');
@@ -55,13 +54,11 @@ async function captureScenario(page,prefix){
   await page.evaluate(p=>window.empirataMapPaintProbe.selectMapCell(p),home);
   assert.match(await page.locator('#inspector').innerText(),/Production/i);
   const inView=await page.locator('#inspector').evaluate(element=>{
-    const card=element.closest('.card').getBoundingClientRect();
-    const sidebar=element.closest('.sidebar').getBoundingClientRect();
-    return card.top>=sidebar.top-3&&card.top<sidebar.bottom-44;
+    const panel=element.closest('.panel'),body=element.closest('.panel-body');
+    return !panel.hidden&&getComputedStyle(panel).visibility==='visible'&&body.scrollTop===0;
   });
-  assert.ok(inView,'A tapped CvC city must reveal its inspector in the sidebar');
+  assert.ok(inView,'A tapped CvC city must show its inspector in the Selection panel');
   await capture('01b-cvc-inspector-selected');
-  await page.locator('.sidebar').evaluate(element=>{element.scrollTop=0;});
   for(let i=0;i<6;i++)await page.locator('#zoomIn').click();
   await page.locator('#recenter').click();
   await capture('02-normal');

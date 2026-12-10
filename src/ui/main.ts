@@ -17,6 +17,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
+import {initPanels} from './panels.js';
 import {cityHeading,unitHeading,knownUnitName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -617,17 +618,12 @@ function cellFromPointer(ev:PointerEvent):Coord {
   const rect=canvas.getBoundingClientRect();
   return {x:Math.floor((ev.clientX-rect.left+cameraX)/tileSize),y:Math.floor((ev.clientY-rect.top+cameraY)/tileSize)};
 }
-/** Keep a tapped spectator selection visible in the sidebar on iPad and desktop.
+/** Show a tapped spectator selection from its start: the Selection panel scrolls back to the top.
  * Only user-initiated selection scrolls; background turns never move the panel.
  */
 function revealSpectatorInspector():void {
-  const inspector=el('inspector').closest('.card') as HTMLElement|null;
-  const sidebar=el('inspector').closest('.sidebar') as HTMLElement|null;
-  if(!inspector||!sidebar)return;
-  const item=inspector.getBoundingClientRect(),region=sidebar.getBoundingClientRect();
-  // If the inspector header is already visible, avoid a disruptive jump.
-  if(item.top>=region.top&&item.top<region.bottom-44)return;
-  sidebar.scrollTop+=item.top-region.top-8;
+  const body=el('inspector').closest<HTMLElement>('.panel-body');
+  if(body)body.scrollTop=0;
 }
 function showCityStack(pos:Coord):boolean {
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return false;
@@ -1189,14 +1185,8 @@ el('labMessages').addEventListener('change',()=>{
   refresh();
 });
 el('nextUnit').addEventListener('click',()=>nextAwaiting());
-// Panel toggles. Until floating panels land (rev 7 step 1.4) a closed panel keeps its sidebar slot.
-document.querySelectorAll<HTMLButtonElement>('.bottombar .tog').forEach(button=>button.addEventListener('click',()=>{
-  const open=button.getAttribute('aria-pressed')!=='true';
-  button.setAttribute('aria-pressed',String(open));
-  const panel=el(button.dataset.panel!);
-  panel.classList.toggle('panel-closed',!open);
-  panel.toggleAttribute('inert',!open);
-}));
+// Floating panels: bottom-bar toggles, Close buttons and scroll fades.
+initPanels();
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
 el('recenter').addEventListener('click',()=>focus(view.ownUnits.find(u=>u.id===selectedUnit)?.position??view.ownCities[0]?.position??{x:8,y:25}));
