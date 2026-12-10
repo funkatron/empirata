@@ -444,12 +444,12 @@ function publishMapPaintProbe():void {
       (el('spectatorTerrain') as HTMLInputElement).checked=enabled;
       invalidateMapLayer();paint();
     },
-    /** Playwright smoke: select a map cell through the same tap path as the UI (incl. overview zoom). */
+    /** Playwright smoke: tap a map cell through the same path as the UI. A tap on the zoomed-out
+     * overview only zooms in, so zoom first, then tap the cell exactly once (a tap can also
+     * target an order or attack, which must not repeat). */
     selectMapCell(pos:Coord){
-      for(let attempt=0;attempt<4;attempt++){
-        tapTile(pos,true);
-        if(el('inspector').querySelector('.selection-title'))return;
-      }
+      for(let attempt=0;attempt<4&&zoomToCellForTap(pos);attempt++){/* zoom until a tap reaches the cell */}
+      tapTile(pos,true);
     },
   };
 }
