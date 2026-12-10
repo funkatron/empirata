@@ -58,7 +58,9 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
             await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,'observer-progress-portrait.png')});
           }
         }
-        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#mapBusy').hidden,before+count);
+        // The last batch (rounds 62–162) takes 17–30 s in WebKit depending on the CI runner, so wait
+        // longer than Playwright's 30 s default; a real hang still fails within the step's time limit.
+        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#mapBusy').hidden,before+count,{timeout:120000});
         assert.equal(await page.evaluate(()=>window.observerPaints),1,'One map redraw per completed batch');
         assert.equal(await page.locator('#advanceRounds').isEnabled(),true);
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
