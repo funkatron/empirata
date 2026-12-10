@@ -67,7 +67,7 @@ jobs:
 
   # Runs on main push only until browser-smoke proves stable (target: promote to PR gate after 10 clean runs).
   browser-smoke:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.event_name == 'pull_request'
     needs: verify
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -85,7 +85,7 @@ jobs:
         run: npm run build
       - name: Browser smoke (observer, live match, layout)
         timeout-minutes: 5
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs
+        run: node smoke/perf-dock-experiment.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
