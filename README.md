@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.58 — Unit names in movement reports
+
+- Reports about standing orders now name the unit, for example *Blue 104th Infantry Division: no safe route; standing order cleared.* They used to show an internal id such as *u104*. The name is a link that selects the unit and centres the map on it.
+- Older saves keep their old report text; those lines now show the unit's name too, or *A unit* when the unit is gone.
+
 ## Version 0.7.57 — Rev 7 dock
 
 - On screens 1024 px wide and up, Overview and Reports dock in a solid column at the left of the map, Overview above Reports. The map narrows beside the dock instead of sitting under the panels. Narrower screens keep floating panels.
