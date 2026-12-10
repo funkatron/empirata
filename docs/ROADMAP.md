@@ -31,6 +31,13 @@ Use this section for **what to work on now**. Older dated sections below are his
 
 **UI (Priority 1):** Game menu, map toolbar, fit-world, and pinch-zoom are in source. iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work. Finish the rest of the Priority 1 checklist only where a behavior still fails.
 
+**UI (rev 7, December 2026):** The rev 7 interface is being built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md). Phase 1 (header, bottom bar, status line, floating panels, dock) and step 2.1 (Selection for units) are on `main` as of v0.7.59.
+
+**Art backlog (separate from rev 7 steps):**
+
+- **Coastline corner tiles — redesign.** The land/sea edge at corners is drawn as square steps and reads as jagged when zoomed in. Redesign the corner pieces so the coast looks right at high zoom. Art: `public/terrain-atlas.svg` / `public/terrain-atlas.png` ([TERRAIN_ART.md](TERRAIN_ART.md)); drawing: `src/ui/map-art.ts`. Done when corners read as smooth coast at maximum zoom in the map screenshots (`smoke/map-screenshots.mjs`), with tile size and map rules unchanged.
+- **Infantry portrait art.** The only army portrait (`public/unit-portraits*.webp`) shows a modern tank, while armies are named "… Infantry Division". Create or commission infantry art; keep the names.
+
 **Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap, [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
 
 This is the working roadmap for the browser-based Empire rules laboratory. Items are proposals until marked implemented and verified. Historical rule fidelity, reproducibility, and accessibility remain core constraints.
