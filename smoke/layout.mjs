@@ -293,6 +293,20 @@ for(const engine of engines){
             assert.equal(await page.locator('#inspector .callout').count(),0,`${label}: the callout goes with the undone switch`);
           }
 
+          if(width===320||width===1440){
+            // Cargo (plan 2.3): the carrier's eight spaces fit the panel, and Load/Unload are full-size buttons.
+            await setPanel(page,'toggleSelection',true);
+            await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:4,y:26}));
+            assert.match(await page.locator('#inspector .grp',{hasText:'Cargo'}).innerText(),/Cargo · 0 of 8/i,`${label}: the carrier's cargo label`);
+            const slots=await page.locator('#inspector .slot').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.closest('.panel-body').getBoundingClientRect();return {w:r.width,h:r.height,inside:r.left>=p.left-0.5&&r.right<=p.right+0.5};}));
+            assert.equal(slots.length,8,`${label}: eight cargo spaces`);
+            for(const s of slots)assert.ok(s.h>=TAP&&s.w>=24&&s.inside,`${label}: cargo space ${s.w.toFixed(1)}×${s.h} inside the panel`);
+            for(const id of ['loadShipButton','unloadShipButton']){
+              const b=await page.locator(`#${id}`).boundingBox();
+              assert.ok(b.width>=TAP&&b.height>=TAP,`${label}: ${id} ${b.width}×${b.height}`);
+            }
+          }
+
           // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
           await startObserving(page);
           await setPanel(page,'toggleOverview',true);

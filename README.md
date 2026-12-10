@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.61 — Rev 7 cargo for transports and carriers
+
+- A selected transport or carrier shows **Cargo · 3 of 4**, then one space for each unit its hold takes when undamaged (6 for a transport, 8 for a carrier): filled spaces show the unit aboard, empty spaces are dashed, and spaces closed by damage are striped.
+- A line under the spaces says how many it holds, how damage closes spaces, and that it repairs one hit per turn docked in a friendly port.
+- The units aboard are listed by name with their icons; tapping a name selects that unit.
+- **Load** and **Unload** are order buttons with icons, with a line saying what each does. The Cargo readout row is gone, as the group label now gives the count.
+
 ## Version 0.7.60 — Rev 7 Selection for cities
 
 - A selected city shows its picture and name across the top, then its owner, whether it is a port or inland, and a coordinate chip.

@@ -67,18 +67,41 @@ export function attackTargets(view:PlayerView,unit:Unit):{at:{x:number,y:number}
   return targets;
 }
 
+/** Undamaged hold of each ship that carries units, and the cargo it takes. */
+const HOLD={transport:{spaces:6,perHit:2,cargo:'army',plural:'armies'},carrier:{spaces:8,perHit:1,cargo:'fighter',plural:'fighters'}} as const;
+
+/** Cargo slots (full, empty, closed by damage), cargo names that select, and Load/Unload. */
+function cargoGroup(ship:Unit,cargo:Unit[],open:number):string {
+  const hold=HOLD[ship.kind as keyof typeof HOLD];
+  const lost=hold.spaces-open,full=open>0&&cargo.length>=open;
+  const state=full?' · Full':open===0?' · Closed':'';
+  const slots=Array.from({length:hold.spaces},(_,i)=>{
+    const u=cargo[i];
+    if(u)return `<div class="slot full" aria-hidden="true">${gameIcon(u.kind,u.owner,{size:24})}</div>`;
+    return `<div class="slot${i>=open?' lost':''}" aria-hidden="true"></div>`;
+  }).join('');
+  const one=hold.cargo==='army'?'army':'fighter';
+  const label=`${cargo.length} ${cargo.length===1?one:hold.plural} aboard${full?'; full':''}${lost?`; ${lost} ${lost===1?'space':'spaces'} out of use until repaired`:''}`;
+  const closes=hold.perHit===1?'one space':'two spaces';
+  const what=hold.cargo==='army'?'armies':'fighters';
+  return `<p class="grp">Cargo · ${cargo.length} of ${open}${state}</p>
+  <div class="slots" style="--slots:${hold.spaces}" role="img" aria-label="${label}">${slots}</div>
+  <p class="hint">${noOrphan(`Holds ${hold.spaces} ${hold.plural} when undamaged. Each hit of damage closes ${closes} (striped). Docked in a friendly port, it repairs one hit per turn.`)}</p>
+  ${cargo.length?`<ul class="cargo">${cargo.map(u=>`<li><button type="button" class="cargoButton nm" data-cargo="${text(u.id)}" aria-label="Select ${text(unitName(u))}">${gameIcon(u.kind,u.owner,{size:16})}<span>${text(unitName(u))}</span></button></li>`).join('')}</ul>`:''}
+  <div class="order-grid cargo-orders">${orderButton('loadShipButton','load','Load')}${orderButton('unloadShipButton','unload','Unload')}</div>
+  <p class="hint">${noOrphan(`Load waits here and takes aboard ${what} beside the ${ship.kind} until it is full. Unload wakes every ${one} aboard so you can ${hold.cargo==='army'?'land':'launch'} each one with its own order.`)}</p>`;
+}
+
 export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   const allowance=movementAllowance(unit),stats=STATS[unit.kind],possible=capacity(unit);
   const cargo=view.ownUnits.filter(u=>u.aboard===unit.id);
   const rows:[string,string][]=[['Moves left',`${Math.max(0,allowance-unit.spent)} of ${allowance}`],['Damage',`${unit.damage} of ${stats.hitPoints}`]];
   if(unit.kind==='fighter')rows.push(['Fuel',`${unit.fuel} of 20`]);
-  if(possible!==null)rows.push(['Cargo',`${cargo.length} of ${possible}`]);
   const targets=attackTargets(view,unit);
   return `${unitHeading(unit)}
   <div class="meta"><span>${ownerName(unit.owner)} · ${text(stats.name)} · ${noOrphan(orderStatus(view,unit))}</span>${coordinateChip(unit.position)}</div>
   ${readouts(rows)}
-  ${(unit.kind==='transport'||unit.kind==='carrier')?`<p class="grp">Cargo</p>
-  <div class="actions"><button id="loadShipButton">Load Ship</button><button id="unloadShipButton">Unload Ship</button></div>${cargo.length?`<div class="actions">${cargo.map(u=>`<button class="cargoButton" data-cargo="${text(u.id)}">Select ${text(unitName(u))}</button>`).join('')}</div>`:''}`:''}
+  ${possible!==null?cargoGroup(unit,cargo,possible):''}
   ${unit.aboard?`<p class="hint">${noOrphan('Embarked: tap an adjacent legal square to launch or disembark, if movement remains.')}</p>`:''}
   <p class="grp">Orders</p>
   <div class="order-grid">${orderButton('moveToButton','moveTo','Move To',true)}${orderButton('sentryButton','sentry','Sentry')}${orderButton('skipButton','next','Skip move')}${orderButton('homeButton','goHome','Go Home')}</div>
