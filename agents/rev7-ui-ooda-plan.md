@@ -19,7 +19,7 @@
 - Follow `AGENTS.md`: one PR per row below, never push `main`; `npm run build` on Node 24; `npm test` for engine changes; browser check for UI; **before/after screenshots** for any PR that shows or hides chrome; patch bump per user-visible change.
 - Layout stability is the product rule in `AGENTS.md` and in the design: reserve slots, never reflow siblings.
 - Interstel 2.05 rules stay intact. Engine work is limited to reveal tracking for Undo and Undo end turn.
-- Out of scope: hot-seat play, a button-display preference, AI strategy, coastline corner tiles and infantry portrait art (separate tasks).
+- Out of scope: hot-seat play, a button-display preference, AI strategy, coastline corner tiles and infantry portrait art (separate tasks, tracked under **Art backlog** in `docs/ROADMAP.md`).
 
 ## Decide (PR sequence)
 
