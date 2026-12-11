@@ -263,7 +263,20 @@ for(const engine of engines){
             const before=await page.locator('#events').innerText();
             await attack.click();
             await page.waitForFunction(text=>document.querySelector('#events').innerText!==text,before);
-            assert.match(await page.locator('#events').innerText(),/ROUND 1 \/ COMBAT/i,`${label}: Attack resolves combat`);
+            assert.match(await page.locator('#events').innerText(),/ROUND 1 · COMBAT/i,`${label}: Attack resolves combat`);
+            // Reports (plan 2.4): the combat report's first live name selects it, and its chip centres the map.
+            const report=page.locator('#events .report').first();
+            const link=report.locator('.report-link').first();
+            assert.equal(await link.locator('svg').count(),1,`${label}: report names carry their sprite`);
+            const name=(await link.innerText()).trim();
+            await link.click();
+            assert.ok((await page.locator('#inspector .selection-title').innerText()).includes(name),`${label}: tapping ${name} in Reports selects it`);
+            const chip=report.locator('.xy');
+            const chipAt=(await chip.getAttribute('data-center')).split(',').map(Number);
+            await page.evaluate(()=>window.empirataMapPaintProbe.centerOn({x:20,y:5}));
+            await chip.click();
+            const after=await page.evaluate(()=>window.empirataMapPaintProbe.camera());
+            assert.ok(Math.abs(after.centerX-chipAt[0])<0.01||Math.abs(after.centerX-after.width/after.tileSize/2)<0.01,`${label}: the report chip centres on ${chipAt} (centre ${after.centerX})`);
           }
 
           if(width===390||width===1440){

@@ -1197,6 +1197,8 @@ el('inspector').addEventListener('click',ev=>{
   tapTile({x,y},false);
 });
 el('events').addEventListener('click',ev=>{
+  const chip=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center]');
+  if(chip){const [x,y]=chip.dataset.center!.split(',').map(Number) as [number,number];focus({x,y});return;}
   const link=(ev.target as HTMLElement).closest<HTMLElement>('.report-link');
   if(!link)return;
   const unitId=link.dataset.unit??null,cityId=link.dataset.city??null;
