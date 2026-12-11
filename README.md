@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.64 — Rev 7 stack picker
+
+- Tapping a city square with units on it opens a picker titled with the city and its coordinates. It lists the city, then your units, then visible enemy units, each with its portrait and a line such as *Blue army · awaiting orders*.
+- The picker is for inspecting only: it no longer offers Attack. Attack stays in Selection's Combat group, which already lists adjacent enemy cities. Cancel closes the picker.
+
 ## Version 0.7.63 — Rev 7 Overview readouts
 
 - Overview counts (cities, units, visible enemies, awaiting orders) are plain label-and-value rows with hairlines between them, matching Selection.
