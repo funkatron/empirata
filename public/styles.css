@@ -68,7 +68,7 @@
 #stackChoices>p{margin:0;font:13px/1.45 var(--font-prose);color:var(--muted)}
 #stackChoices .pick{display:flex;align-items:center;gap:var(--space-3);min-height:56px;padding:var(--space-1) var(--space-3) var(--space-1) var(--space-1);text-align:left;white-space:normal;font-weight:700}
 #stackChoices .pick small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
-.pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
+.pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:auto;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
   background-size:264px 176px;background-position:calc(var(--col) * -132px - 34px) calc(var(--row) * -44px)}
 /* Thumbs reuse the portrait classes (.unit-portrait, .faction-*, .place-portrait) so each sheet URL appears once for the single-file build. */
 .pick .thumb.faction-green{background-size:132px 176px;background-position:calc(var(--col) * -66px - 1px) calc(var(--row) * -44px)}
@@ -117,7 +117,7 @@ body.cvc .kv-player{display:none}
   aspect-ratio: 3 / 1;
   background: var(--panel) url('./unit-portraits.webp') no-repeat;
   background-size: 200% 400%;
-  image-rendering: pixelated;
+  image-rendering: auto;
   border-radius: 3px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
 }
