@@ -8,13 +8,44 @@ import type {UnitType} from '../engine/index.js';
  * the target square, the unit it is for, and Confirm / Cancel. The card never covers the marker, so a second
  * tap on the marker still confirms.
  */
+export type OrderKind='move-to'|'patrol'|'go-direction'|'escort';
 export type TargetCardInfo={
+  /** Which order is being previewed; Move To when left out. */
+  kind?:OrderKind;
   label:string;
   target:Coord;
   unit:{name:string;kind:UnitType;owner:string;position:Coord};
   /** Turns to arrive, when a route is known; null leaves it out. */
   turns:number|null;
+  /** Escort only: the unit to follow. */
+  escorted?:{name:string;kind:UnitType;owner:string};
 };
+
+/** The eight bearings, clockwise from north, as the Go Direction ring lays them out. */
+export const DIRECTIONS:ReadonlyArray<{x:-1|0|1;y:-1|0|1;name:string}>=[
+  {x:0,y:-1,name:'North'},{x:1,y:-1,name:'Northeast'},{x:1,y:0,name:'East'},{x:1,y:1,name:'Southeast'},
+  {x:0,y:1,name:'South'},{x:-1,y:1,name:'Southwest'},{x:-1,y:0,name:'West'},{x:-1,y:-1,name:'Northwest'},
+];
+export function directionName(dx:number,dy:number):string {
+  return DIRECTIONS.find(d=>d.x===Math.sign(dx)&&d.y===Math.sign(dy))?.name??'';
+}
+/** Ring radius in CSS px: 44 px buttons need 64 px to stay apart; larger squares push the ring out to the neighbours. */
+export function ringRadius(tile:number):number {
+  return Math.max(64,Math.round(tile*1.25));
+}
+/** Button centres relative to the unit's centre. Diagonals sit on the same circle. */
+export function ringOffsets(radius:number):Array<{x:number;y:number;dx:number;dy:number;name:string}> {
+  const diagonal=Math.round(radius*Math.SQRT1_2);
+  return DIRECTIONS.map(d=>({dx:d.x,dy:d.y,name:d.name,x:d.x*(d.x&&d.y?diagonal:radius),y:d.y*(d.x&&d.y?diagonal:radius)}));
+}
+const ARROW='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>';
+/** The eight ring buttons. `selected` is the chosen bearing, if any. */
+export function directionRingHtml(radius:number,selected:{x:number;y:number}|null):string {
+  return ringOffsets(radius).map((d,i)=>{
+    const on=!!selected&&selected.x===d.dx&&selected.y===d.dy;
+    return `<button type="button" class="dirb${on?' on':''}" data-dir="${d.dx},${d.dy}" aria-label="${d.name}" aria-pressed="${on}" style="left:${d.x}px;top:${d.y}px"><span style="transform:rotate(${i*45}deg)">${ARROW}</span></button>`;
+  }).join('');
+}
 
 /** Whole turns to cover `steps` squares at `movement` squares a turn. */
 export function turnsToReach(steps:number,movement:number):number|null {
@@ -22,12 +53,33 @@ export function turnsToReach(steps:number,movement:number):number|null {
   return Math.ceil(steps/movement);
 }
 
-export function targetCardHtml(info:TargetCardInfo):{head:string;sub:string;confirmLabel:string} {
-  const {label,target,unit,turns}=info;
-  const eta=turns?`<span class="tc-eta">${turns} ${turns===1?'turn':'turns'}</span>`:'';
+const HINT:Record<OrderKind,string>={
+  'move-to':'Tap the marker again to confirm. Tap elsewhere to move the\u00a0target.',
+  'patrol':'Goes back and forth between the two points. Tap the map to move the far end; the near end is where the unit\u00a0stands.',
+  'go-direction':'Keeps moving that way every turn. It stops and waits for orders when it cannot go\u00a0on.',
+  'escort':'Follows the chosen unit. Highlighted units can be escorted. The order ends if that unit is lost or boards a\u00a0ship.',
+};
+
+export function targetCardHtml(info:TargetCardInfo):{head:string;sub:string;hint:string;confirmLabel:string} {
+  const {label,target,unit,turns}=info,kind=info.kind??'move-to';
+  const dot='<span class="tc-dot" aria-hidden="true">·</span>';
+  const order=`<span class="tc-order">${text(label)}</span>${dot}`;
+  const sub=`<span class="tc-unit">${gameIcon(unit.kind,unit.owner,{size:16})}${text(unit.name)}</span> ${kind==='move-to'?'from':'at'} ${unit.position.x},\u00a0${unit.position.y}`;
+  if(kind==='go-direction'){
+    const name=directionName(target.x-unit.position.x,target.y-unit.position.y);
+    return {head:`${order}<span class="tc-value">${name}</span>`,sub,hint:HINT[kind],confirmLabel:`Confirm ${label} ${name.toLowerCase()}`};
+  }
+  if(kind==='patrol')return {
+    head:`${order}${coordinateChip(unit.position)}<span class="tc-to">to</span>${coordinateChip(target)}`,sub,hint:HINT[kind],
+    confirmLabel:`Confirm ${label} from ${unit.position.x}, ${unit.position.y} to ${target.x}, ${target.y}`,
+  };
+  if(kind==='escort'&&info.escorted){
+    const e=info.escorted;
+    return {head:`${order}<span class="tc-value tc-unit">${gameIcon(e.kind,e.owner,{size:16})}${text(e.name)}</span>`,sub,hint:HINT[kind],confirmLabel:`Confirm ${label} of ${e.name}`};
+  }
+  const eta=turns?`<span class="tc-eta">${turns}\u00a0${turns===1?'turn':'turns'}</span>`:'';
   return {
-    head:`<span class="tc-order">${text(label)}</span><span class="tc-dot" aria-hidden="true">·</span>${coordinateChip(target)}${eta}`,
-    sub:`<span class="tc-unit">${gameIcon(unit.kind,unit.owner,{size:16})}${text(unit.name)}</span> from ${unit.position.x}, ${unit.position.y}`,
+    head:`${order}${coordinateChip(target)}${eta}`,sub,hint:HINT['move-to'],
     confirmLabel:`Confirm ${label} to ${target.x}, ${target.y}`,
   };
 }

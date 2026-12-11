@@ -207,6 +207,29 @@ for(const engine of engines){
           await page.locator('#moveToButton').click();
           await page.locator('#orderCancel').click();
           assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
+          // Plan 3.2: Go Direction shows eight tap targets around the unit, all on the map and clear of each other and the card.
+          await page.locator('#directionButton').click();
+          await page.locator('#directionRing [aria-label="North"]').waitFor({state:'visible'});
+          await page.locator('#directionRing [aria-label="Northeast"]').click();
+          await page.locator('#targetCard').waitFor({state:'visible'});
+          const ringed=await settled(page);
+          assertSame(playing.slots,ringed.slots,`${label} choosing a direction`);
+          const ring=await page.evaluate(()=>{
+            const h=document.querySelector('.canvas-holder').getBoundingClientRect(),s=document.querySelector('#statusLine').getBoundingClientRect(),c=document.querySelector('#targetCard').getBoundingClientRect();
+            const bs=[...document.querySelectorAll('#directionRing .dirb')].map(b=>b.getBoundingClientRect());
+            const hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+            return {count:bs.length,tap:Math.min(...bs.map(b=>Math.min(b.width,b.height))),
+              inside:bs.every(b=>b.left>=h.left&&b.right<=h.right&&b.top>=h.top&&b.bottom<=s.top),
+              apart:bs.every((a,i)=>bs.every((b,j)=>i>=j||!hit(a,b))),clear:bs.every(b=>!hit(b,c)),
+              pressed:document.querySelector('#directionRing [aria-pressed="true"]')?.getAttribute('aria-label')};
+          });
+          assert.equal(ring.count,8,`${label}: eight directions`);
+          assert.ok(ring.tap>=TAP,`${label}: direction buttons are ${TAP} px targets`);
+          assert.ok(ring.inside&&ring.apart,`${label}: the ring is on the map and its buttons do not overlap`);
+          assert.ok(ring.clear,`${label}: the preview card does not cover the ring`);
+          assert.equal(ring.pressed,'Northeast');
+          await page.locator('#targetCancel').click();
+          assert.ok(await page.locator('#directionRing .dirb').first().isHidden(),`${label}: Cancel removes the ring`);
 
           // A panel opens and closes by itself. Wide: no other panel moves. Narrow: one panel at a time.
           const open=await settled(page);

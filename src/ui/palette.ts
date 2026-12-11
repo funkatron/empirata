@@ -43,4 +43,6 @@ export const MARK={
   /** Order paths, goal markers and idle-city rings. */
   order:'#f0dd9b',
   combat:'#ff6b5e',
+  /** Halo on units that can be chosen as an order's target (Escort). */
+  candidate:'#68c4f1',
 } as const;
