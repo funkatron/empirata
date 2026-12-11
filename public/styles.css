@@ -68,7 +68,7 @@
 #stackChoices>p{margin:0;font:13px/1.45 var(--font-prose);color:var(--muted)}
 #stackChoices .pick{display:flex;align-items:center;gap:var(--space-3);min-height:56px;padding:var(--space-1) var(--space-3) var(--space-1) var(--space-1);text-align:left;white-space:normal;font-weight:700}
 #stackChoices .pick small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
-.pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
+.pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:auto;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
   background-size:264px 176px;background-position:calc(var(--col) * -132px - 34px) calc(var(--row) * -44px)}
 /* Thumbs reuse the portrait classes (.unit-portrait, .faction-*, .place-portrait) so each sheet URL appears once for the single-file build. */
 .pick .thumb.faction-green{background-size:132px 176px;background-position:calc(var(--col) * -66px - 1px) calc(var(--row) * -44px)}
@@ -341,10 +341,7 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 /* Rev 7 Selection (unit): portrait banner with the name, meta line with a coordinate chip, readouts,
    order grids (icon over label), and Combat apart with Attack in the warning colour. */
 .sel-banner{position:relative;flex:none;margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0}
-.sel-banner .unit-portrait{display:block;width:100%;max-width:384px;margin-inline:auto;aspect-ratio:3 / 1;border-radius:0;box-shadow:none}
-/* 384 CSS px = half the 768 px portrait cell: the browser never enlarges the art on 2x screens. */
-.sel-banner{container-type:inline-size}
-@container (min-width:400px){.sel-banner .unit-portrait{-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}}
+.sel-banner .unit-portrait{display:block;width:100%;aspect-ratio:3 / 1;border-radius:0;box-shadow:none}
 .sel-banner::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,var(--panel) 100%);pointer-events:none}
 .sel-banner .selection-title{position:absolute;z-index:1;left:var(--space-4);right:var(--space-4);bottom:var(--space-2);margin:0;font:700 21px/1.2 var(--font-serif);color:#fff;text-shadow:0 1px 3px var(--shadow);text-wrap:balance}
 .meta{display:flex;align-items:center;gap:var(--space-2);min-height:var(--space-6);font-size:12px;color:var(--muted)}

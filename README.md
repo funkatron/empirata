@@ -14,9 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
-## Version 0.7.65 — Sharper unit and city portraits
+## Version 0.7.65 — New high-detail unit and city portraits
 
-- Unit, city and port portraits in Selection are twice the resolution (three times for the green and neutral sheet) and draw smoothly instead of as enlarged blocks. The artwork itself is unchanged; the sheets were upscaled with a super-resolution model (EDSR), and are smaller in total than before (1.0 MB, was 1.3 MB). The Selection portrait is at most 384 CSS px wide (half its 768 px cell), so the browser never enlarges it on 2× screens; in wider narrow-layout panels it is centred and its sides fade into the panel.
+- New painted portraits for every unit and for cities and ports, for Blue, Red, Green and neutral. The army portrait now shows an infantry squad instead of a tank.
+- Each portrait is 1152 × 384 pixels (768 × 512 for Green), about three times what the Selection panel shows on an iPad, so portraits stay sharp on high-DPI screens at every width.
+
 ## Version 0.7.64 — Rev 7 stack picker
 
 - Tapping a city square with units on it opens a picker titled with the city and its coordinates. It lists the city, then your units, then visible enemy units, each with its portrait and a line such as *Blue army · awaiting orders*.
