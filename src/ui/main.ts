@@ -21,13 +21,14 @@ import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
+import {SAVED_GAMES_CAP,newSlotId,parseSavedAction,removeSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
-import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
+import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
@@ -130,6 +131,13 @@ type UndoEntry={game:Game;label:string;selectedUnit:string|null;selectedCity:str
 let undoStack:UndoEntry[]=[];
 /** The game a New game / scenario start replaced, restorable with Undo until the next action. */
 let replacedGame:UndoEntry|null=null;
+/** Saved games index (newest first) and the slot the current game came from, if any. */
+let savedIndex:SavedGameMeta[]=[];
+let currentSlot:string|null=null;
+let replacedSlot:string|null=null;
+let confirmDeleteSlot:string|null=null;
+let savedWrite:Promise<void>=Promise.resolve();
+const CURRENT_SLOT_KEY='empirata.currentSlot';
 /** Combat reported from this event id onward is marked on the map. */
 let combatMarkersSince=Number.MAX_SAFE_INTEGER;
 let lastEventsKey='';
@@ -566,17 +574,86 @@ function undo():void {
   pausePlayback();
   orderMode=null;
   game=entry.game;selectedUnit=entry.selectedUnit;selectedCity=entry.selectedCity;spectatorContact=null;spectatorCity=null;
-  if(restoringGame){resultModal.reset();observer='blue';spectatorMode='both';invalidateMapLayer();}
+  if(restoringGame){resultModal.reset();observer='blue';spectatorMode='both';invalidateMapLayer();setCurrentSlot(replacedSlot);}
   refresh();syncUndoButton();
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
   uiMessage(restoringGame?'Previous game restored.':`Undid ${entry.label}.`);
 }
 /** Keep the outgoing game so a New game / scenario start can be undone (replaces confirm dialogs). */
 function rememberReplacedGame():void {
+  replacedSlot=keepCurrentGame();
+  setCurrentSlot(null);
   replacedGame={game,label:'new game',selectedUnit,selectedCity};
   undoStack=[];
   combatMarkersSince=Number.MAX_SAFE_INTEGER;
 }
+function setCurrentSlot(id:string|null):void{
+  currentSlot=id;
+  try{if(id)localStorage.setItem(CURRENT_SLOT_KEY,id);else localStorage.removeItem(CURRENT_SLOT_KEY);}catch{/* storage unavailable */}
+}
+function persistSavedGames(put:{id:string;json:string}|null,removed:string[]):void{
+  const index=savedIndex.slice();
+  savedWrite=savedWrite.then(()=>writeSavedGames(index,put,removed)).catch(()=>uiMessage('Saved games are unavailable on this device; use Export JSON.'));
+}
+/**
+ * Copies the outgoing local game into Saved games (updating its own slot if it came from one).
+ * Returns the slot id, or null when the game is not kept (round 1 with no slot).
+ */
+function keepCurrentGame():string|null{
+  if(!shouldKeep(game,currentSlot))return null;
+  const id=currentSlot??newSlotId(Date.now());
+  const {index,dropped}=upsertSavedGame(savedIndex,{id,title:savedGameTitle(game),round:game.round,savedAt:Date.now()});
+  savedIndex=index;
+  persistSavedGames({id,json:exportAutosave(game)},dropped);
+  if(dropped.length)uiMessage(`Saved games keeps ${SAVED_GAMES_CAP}; the oldest was removed.`);
+  return id;
+}
+function renderSavedGames():void{
+  const current=seated()?null:{title:savedGameTitle(game),round:game.round};
+  el('savedGamesList').innerHTML=savedGamesHtml(savedIndex,currentSlot,current,confirmDeleteSlot);
+  el('savedGamesCount').textContent=String(savedGamesCount(savedIndex,currentSlot,current));
+}
+async function loadSlot(id:string):Promise<void>{
+  if(seated()){closeGameMenu();askToLeave(()=>void loadSlot(id));return;}
+  let loaded:Game;
+  try{loaded=await loadSavedGame(id);if(loaded.active!=='blue')throw new Error('This saved game is not at the blue turn.');}
+  catch(error){uiMessage(error instanceof Error?error.message:'Saved game could not be loaded.');return;}
+  closeGameMenu();
+  rememberReplacedGame();
+  setCurrentSlot(id);
+  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;
+  game=loaded;selectedUnit=null;selectedCity=null;
+  if(loaded.campaignMap)syncMenuFromCampaign(loaded.campaignMap);
+  invalidateMapLayer();refresh();
+  const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
+  selectFirstAwaiting();syncUndoButton();
+  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
+  uiMessage(`${savedGameTitle(game)}, round ${game.round} loaded. Your previous game is in Saved games; Undo also restores it.`);
+}
+let confirmDeleteTimer:ReturnType<typeof setTimeout>|null=null;
+function deleteSlot(id:string):void{
+  if(confirmDeleteTimer){clearTimeout(confirmDeleteTimer);confirmDeleteTimer=null;}
+  if(confirmDeleteSlot!==id){
+    confirmDeleteSlot=id;renderSavedGames();
+    (el('savedGamesList').querySelector(`[data-saved="delete:${CSS.escape(id)}"]`) as HTMLButtonElement|null)?.focus();
+    confirmDeleteTimer=setTimeout(()=>{confirmDeleteSlot=null;confirmDeleteTimer=null;renderSavedGames();},4000);
+    return;
+  }
+  confirmDeleteSlot=null;
+  const meta=savedIndex.find(m=>m.id===id);
+  savedIndex=removeSavedGame(savedIndex,id);
+  persistSavedGames(null,[id]);
+  renderSavedGames();
+  (el('savedGamesSummary') as HTMLElement).focus();
+  if(meta)uiMessage(`Deleted ${meta.title}, round ${meta.round}.`);
+}
+el('savedGamesList').addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest('button[data-saved]') as HTMLButtonElement|null;
+  const action=parseSavedAction(button?.dataset.saved);
+  if(!action)return;
+  if(action.kind==='load')void loadSlot(action.id);
+  else deleteSlot(action.id);
+});
 function resize():void{
   const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
   canvas.width=Math.max(1,Math.floor(rect.width*ratio));canvas.height=Math.max(1,Math.floor(rect.height*ratio));
@@ -1293,10 +1370,12 @@ el('saveFile').addEventListener('change',async()=>{
   const input=el('saveFile') as HTMLInputElement,file=input.files?.[0];if(!file)return;
   pausePlayback();
   try{const loaded=importSave(await file.text());if(loaded.active!=='blue')throw new Error('This lab UI only supports saves during the blue faction turn.');
+    if(seated())throw new Error('Leave the match before importing a saved game.');
+    rememberReplacedGame();
     resultModal.reset();spectatorContact=null;spectatorCity=null;orderMode=null;game=loaded;selectedUnit=null;selectedCity=null;
     if(loaded.campaignMap)syncMenuFromCampaign(loaded.campaignMap);
     invalidateMapLayer();
-    refresh();void saveLocally(game);uiMessage('Saved game imported.');}
+    refresh();syncUndoButton();void saveLocally(game);uiMessage('Saved game imported. Your previous game is in Saved games; Undo also restores it.');}
   catch(error){uiMessage(error instanceof Error?error.message:'Save could not be loaded.');}finally{input.value='';}
 });
 el('copyMapSeed').addEventListener('click',async()=>{
@@ -1329,6 +1408,7 @@ function openGameMenu():void{
   gameMenuReturnFocus=document.activeElement as HTMLElement;
   if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);
   syncCurrentGameNote();
+  confirmDeleteSlot=null;renderSavedGames();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
   el('campaignMode').focus();
 }
@@ -1336,7 +1416,7 @@ function closeGameMenu():void{if(gameMenuDialog.open)gameMenuDialog.close();}
 /** A seat keeps its match on the server; a server match started from a local game leaves that game on the device. */
 function syncCurrentGameNote():void{
   const serverStart=liveMatch!==null&&(el('campaignMode') as HTMLSelectElement).value==='user-vs-computer';
-  el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':'undo');
+  el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':shouldKeep(game,currentSlot)?'saved':'undo');
 }
 el('campaignMode').addEventListener('change',()=>syncCurrentGameNote());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
@@ -1561,6 +1641,8 @@ function onMatchChange():void{
 async function boot():Promise<void>{
   // Loaded even with a seat, so leaving the match has a local game to return to.
   try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage('Could not load local autosave; use Import JSON if needed.');}
+  try{savedIndex=await listSavedGames();}catch{savedIndex=[];}
+  try{const slot=localStorage.getItem(CURRENT_SLOT_KEY);currentSlot=slot&&savedIndex.some(m=>m.id===slot)?slot:null;}catch{currentSlot=null;}
   liveMatch=await attachLiveMatch(onMatchChange);
   if(liveMatch){
     document.body.classList.add('match-server');

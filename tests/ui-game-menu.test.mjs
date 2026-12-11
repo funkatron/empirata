@@ -14,5 +14,6 @@ test('Game menu states what happens to the current game beside Start new campaig
 test('The current-game note has one sentence set per place the game is kept',()=>{
   assert.match(source,/Round \$\{round\} of this match stays on the server\. Starting a new campaign does not delete it\./);
   assert.match(source,/Round \$\{round\} stays on this device\. Starting a new campaign does not delete it\./);
-  assert.match(source,/Round \$\{round\} is replaced by a new campaign\. Undo restores it until you give your first order\./);
+  assert.match(source,/Round \$\{round\} stays in Saved games\. Starting a new campaign does not delete it\./);
+  assert.match(source,/Round \$\{round\} is not kept in Saved games\. Undo restores it until you give your first order\./);
 });
