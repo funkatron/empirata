@@ -20,7 +20,7 @@ function pick(choice:StackPick,art:string,name:string,detail:string):string {
 
 function unitThumb(unit:Pick<Unit,'kind'|'owner'>):string {
   const [col,row]=SHEET[unit.kind];
-  return thumb(`thumb-unit faction-${text(unit.owner)}`,col,row);
+  return thumb(`unit-portrait faction-${text(unit.owner)}`,col,row);
 }
 
 function lowerFirst(s:string):string{return s.charAt(0).toLowerCase()+s.slice(1);}
@@ -34,7 +34,7 @@ export function stackPickerHtml(view:PlayerView,options:{
   const place=coastal?'port':'city';
   const making=owned?` · producing ${owned.production?text(STATS[owned.production].name):'nothing'}`:'';
   const choices=[
-    pick({kind:'city',id:city.id},thumb(`thumb-place owner-${text(city.owner??'neutral')}`,coastal?1:0,CITY_ROW[city.owner??'neutral']??3),
+    pick({kind:'city',id:city.id},thumb(`unit-portrait place-portrait owner-${text(city.owner??'neutral')}`,coastal?1:0,CITY_ROW[city.owner??'neutral']??3),
       cityName(city.id),`${ownerName(city.owner)} ${place}${making}`),
     ...own.map(u=>pick({kind:'unit',id:u.id},unitThumb(u),unitName(u),
       `${ownerName(u.owner)} ${text(STATS[u.kind].name.toLowerCase())} · ${lowerFirst(orderStatus(view,u))}`)),

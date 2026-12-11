@@ -13,11 +13,11 @@ test('the stack picker offers the city and each unit to inspect, with portraits 
   assert.match(body,/<p>Choose what to inspect\.<\/p>/);
   const picks=[...body.matchAll(/<button type="button" class="pick" data-pick="([^"]+)">/g)].map(m=>m[1]);
   assert.deepEqual(picks,['city:c1','unit:u1','contact:u9'],'city first, then own units, then enemies');
-  assert.match(body,/class="thumb thumb-place owner-blue" style="--col:1;--row:0"/,'port portrait for a coastal Blue city');
+  assert.match(body,/class="thumb unit-portrait place-portrait owner-blue" style="--col:1;--row:0"/,'port portrait for a coastal Blue city');
   assert.match(body,/<b class="pl pl-blue">Blue<\/b> port · producing Army/);
-  assert.match(body,/class="thumb thumb-unit faction-blue" style="--col:0;--row:0"/);
+  assert.match(body,/class="thumb unit-portrait faction-blue" style="--col:0;--row:0"/);
   assert.match(body,/<b class="pl pl-blue">Blue<\/b> army · awaiting orders/);
-  assert.match(body,/class="thumb thumb-unit faction-red" style="--col:0;--row:2"/,'submarine cell');
+  assert.match(body,/class="thumb unit-portrait faction-red" style="--col:0;--row:2"/,'submarine cell');
   assert.match(body,/<b class="pl pl-red">Red<\/b> submarine<\/small>/);
 });
 
