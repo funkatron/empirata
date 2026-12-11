@@ -21,7 +21,7 @@ import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
-import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
+import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
@@ -1323,10 +1323,17 @@ let gameMenuReturnFocus:HTMLElement|null=null;
 function openGameMenu():void{
   gameMenuReturnFocus=document.activeElement as HTMLElement;
   if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);
+  syncCurrentGameNote();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
   el('campaignMode').focus();
 }
 function closeGameMenu():void{if(gameMenuDialog.open)gameMenuDialog.close();}
+/** A seat keeps its match on the server; a server match started from a local game leaves that game on the device. */
+function syncCurrentGameNote():void{
+  const serverStart=liveMatch!==null&&(el('campaignMode') as HTMLSelectElement).value==='user-vs-computer';
+  el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':'undo');
+}
+el('campaignMode').addEventListener('change',()=>syncCurrentGameNote());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
 gameMenuDialog.addEventListener('close',()=>{
   if(gameMenuReturnFocus){gameMenuReturnFocus.focus();gameMenuReturnFocus=null;}

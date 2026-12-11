@@ -268,7 +268,10 @@ body.cvc #turnStatus,body.live-match:not(.your-turn) #turnStatus{visibility:visi
 .check-row input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--brand);cursor:pointer}
 body.cvc .paths-toggle{display:none}
 .current-game{margin:0;font-size:11px;color:var(--muted);line-height:1.5}
-.current-game-label{color:var(--panel-accent);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+/* Game menu (rev 7 #14): what happens to the game in progress, stated beside the button that replaces it. */
+.current-game-callout{align-items:flex-start;padding:var(--space-3)}
+.game-dialog-start .primary{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);width:auto;padding:0 var(--space-4);font:700 13px/16px var(--font-mono);white-space:nowrap}
+.game-dialog-start .primary svg{width:16px;height:16px;flex:none}
 #scenarioName{color:var(--ink)}
 
 /* Rev 7 floating panels (Selection, Reports, Overview) over the map, which keeps its full width.
