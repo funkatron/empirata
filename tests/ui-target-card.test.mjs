@@ -68,3 +68,53 @@ test('targeting holds End turn and the status line says other commands cancel',(
   assert.match(main,/el\('nextRound'\)\.addEventListener\('click',\(\)=>\{\n  if\(orderMode\)return;/);
   assert.match(main,/Other commands cancel the\\u00a0preview\./);
 });
+
+test('Go Direction ring: eight named bearings, the chosen one pressed, off-map ones disabled',async()=>{
+  const {BEARINGS,bearingName,directionRingHtml,parseRingDir,ringOffset,ringRadius}=await import('../dist/ui/target-card.js');
+  assert.equal(BEARINGS.length,8);
+  assert.equal(bearingName({x:3,y:-2}),'Northeast');
+  const out=directionRingHtml({x:1,y:-1},d=>d.y===-1);
+  assert.equal((out.match(/class="ring-btn"/g)||[]).length,8);
+  assert.match(out,/data-dir="1,-1"[^>]*aria-label="Northeast" aria-pressed="true" disabled/);
+  assert.match(out,/data-dir="0,1"[^>]*aria-label="South" aria-pressed="false">/);
+  assert.deepEqual(parseRingDir('-1,0'),{x:-1,y:0});
+  assert.equal(parseRingDir('0,0'),null);
+  assert.equal(parseRingDir('2,0'),null);
+  assert.ok(ringRadius(20)>=62&&ringRadius(80)>=80,'clear of the unit, and on its neighbours when zoomed in');
+  const r=ringRadius(30);
+  for(const b of BEARINGS){const o=ringOffset(b,r);assert.ok(Math.abs(Math.hypot(o.dx,o.dy)-r)<=1,`${b.name} on the circle`);}
+  // Neighbouring 44 px buttons do not touch at the smallest radius.
+  const a=ringOffset(BEARINGS[0],62),c=ringOffset(BEARINGS[1],62);
+  assert.ok(Math.hypot(a.dx-c.dx,a.dy-c.dy)>=44);
+});
+
+test('Patrol, Go Direction and Escort cards say what the order does',async()=>{
+  const {modeCardHtml}=await import('../dist/ui/target-card.js');
+  const unit={name:'Blue Destroyer 1',kind:'destroyer',owner:'blue',position:{x:37,y:38}};
+  const dir=modeCardHtml({kind:'go-direction',direction:{x:1,y:-1},unit});
+  assert.match(dir.head,/Go Direction<\/span>.*Northeast/);
+  assert.match(dir.note,/^Moves northeast at full speed every turn\. It stops and waits for orders when the way is blocked or the next square holds an enemy unit or city\.$/);
+  assert.equal(dir.confirmLabel,'Confirm Go Direction Northeast');
+  const patrol=modeCardHtml({kind:'patrol',to:{x:45,y:30},unit});
+  assert.match(patrol.head,/data-center="37,38".*<span class="tc-to">to<\/span>.*data-center="45,30"/);
+  assert.match(patrol.note,/the near end is where the unit stands/);
+  const escort=modeCardHtml({kind:'escort',target:{x:40,y:40},escortee:{name:'Blue Transport <2>',kind:'transport',owner:'blue'},unit});
+  assert.match(escort.head,/Escort<\/span>.*Blue Transport &lt;2&gt;/);
+  assert.match(escort.note,/If the unit is lost or boards a ship, the order ends\./);
+});
+
+test('a card that fits nowhere pins to the map edge that covers less of the ring',()=>{
+  const short={width:390,height:570,left:0,bottom:68};
+  const tall={width:300,height:245};
+  const at=placeTargetCard({x:195,y:335},30,short,tall,88);
+  assert.equal(at.top,8,'top edge: the ring sits in the lower part of the map');
+  const low=placeTargetCard({x:195,y:150},30,short,tall,88);
+  assert.equal(low.top,570-68-8-245,'bottom edge when the ring is high');
+});
+
+test('the card has a note line and a hint per mode; the ring is an overlay in the map holder',()=>{
+  assert.match(html,/<div id="directionRing" class="direction-ring" role="group" aria-label="Go Direction: choose a bearing" hidden><\/div><div id="targetCard"/);
+  assert.match(html,/<p class="tc-note prose" id="targetCardNote" hidden><\/p>/);
+  assert.match(main,/'go-direction':'Choose a direction',\n  'patrol':'Choose the far end',\n  'escort':'Choose a unit to escort',/);
+  assert.match(main,/function escortCandidates\(unitId:string\):Unit\[\] \{\n  return view\.ownUnits\.filter\(u=>u\.id!==unitId&&!u\.aboard\);/);
+});

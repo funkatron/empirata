@@ -20,11 +20,11 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
-import {placeTargetCard,targetCardHtml,turnsToReach} from './target-card.js';
+import {CARD_HINT_DEFAULT,directionRingHtml,modeCardHtml,parseRingDir,placeTargetCard,ringOffset,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  playable,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
@@ -123,6 +123,12 @@ const ORDER_PROMPT:Record<OrderModeKind,string>={
   'patrol':'Tap the far end of the patrol\u00a0route.',
   'go-direction':'Tap a square next to the unit to pick a\u00a0bearing.',
   'escort':'Tap a friendly unit to\u00a0escort.',
+};
+/** Status-line titles while a rev 7 mode waits for its pick (OrderDirection, OrderPatrol, OrderEscort). */
+const ORDER_PICK_TITLE:Partial<Record<OrderModeKind,string>>={
+  'go-direction':'Choose a direction',
+  'patrol':'Choose the far end',
+  'escort':'Choose a unit to escort',
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
@@ -681,11 +687,13 @@ function syncOrderModeUi():void {
   if(orderMode&&unit){
     const label=ORDER_LABEL[orderMode.kind];
     const t=orderMode.target;
-    el('orderBannerTitle').textContent=t?`Previewing ${label}`:label;
-    el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':ORDER_PROMPT[orderMode.kind];
+    const pick=ORDER_PICK_TITLE[orderMode.kind];
+    el('orderBannerTitle').textContent=t?`Previewing ${label}`:pick??label;
+    el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':pick?'Other commands\u00a0cancel.':ORDER_PROMPT[orderMode.kind];
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
   }
   if(!targeting||!orderMode?.target)hideTargetCard();
+  if(!targeting||orderMode?.kind!=='go-direction')hideDirectionRing();
   applyEndTurn();
   syncStatusLine();
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
@@ -713,23 +721,88 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const mode=orderMode!;
   const card=el('targetCard'),holder=card.parentElement!;
   const turns=steps===null?null:turnsToReach(steps,movementAllowance(unit));
-  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}`;
+  const escortee=mode.kind==='escort'?view.ownUnits.find(u=>u.id!==unit.id&&!u.aboard&&u.position.x===target.x&&u.position.y===target.y):undefined;
+  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escortee?.id??''}`;
   if(key!==targetCardKey){
-    const html=targetCardHtml({label:ORDER_LABEL[mode.kind],target,unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},turns});
+    const who={name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position};
+    const html=mode.kind==='go-direction'?modeCardHtml({kind:'go-direction',direction:{x:target.x-unit.position.x,y:target.y-unit.position.y},unit:who}):
+      mode.kind==='patrol'?modeCardHtml({kind:'patrol',to:target,unit:who}):
+      mode.kind==='escort'&&escortee?modeCardHtml({kind:'escort',target,escortee:{name:unitName(escortee),kind:escortee.kind,owner:escortee.owner},unit:who}):
+      {...targetCardHtml({label:ORDER_LABEL[mode.kind],target,unit:who,turns}),note:'',hint:CARD_HINT_DEFAULT};
     el('targetCardHead').innerHTML=html.head;
     el('targetCardSub').innerHTML=html.sub;
+    const note=el('targetCardNote');note.textContent=html.note;note.hidden=!html.note;
+    el('targetCardHint').textContent=html.hint;
     el('orderConfirm').setAttribute('aria-label',html.confirmLabel);
     targetCardKey=key;
   }
   card.hidden=false;
   const status=el('statusLine');
   const mapLeft=canvas.offsetLeft;
-  const at=placeTargetCard({x:mapLeft+target.x*tileSize-cameraX+tileSize/2,y:target.y*tileSize-cameraY+tileSize/2},tileSize,
+  // Go Direction keeps the card clear of the whole ring around the unit, not just the chosen square.
+  const ring=mode.kind==='go-direction';
+  const anchor=ring?unit.position:target;
+  const at=placeTargetCard({x:mapLeft+anchor.x*tileSize-cameraX+tileSize/2,y:anchor.y*tileSize-cameraY+tileSize/2},tileSize,
     {width:holder.clientWidth,height:holder.clientHeight,left:mapLeft,bottom:holder.clientHeight-status.offsetTop},
-    {width:card.offsetWidth,height:card.offsetHeight});
+    {width:card.offsetWidth,height:card.offsetHeight},ring?ringRadius(tileSize)+26:0);
   const left=`${Math.round(at.left)}px`,top=`${Math.round(at.top)}px`;
   if(card.style.left!==left)card.style.left=left;
   if(card.style.top!==top)card.style.top=top;
+}
+/** The eight-arrow ring around a unit in Go Direction (OrderDirection artboard). An overlay: it moves nothing else. */
+let directionRingKey='';
+function hideDirectionRing():void {
+  const ring=el('directionRing');
+  if(!ring.hidden)ring.hidden=true;
+  directionRingKey='';
+}
+function paintDirectionRing():void {
+  if(orderMode?.kind!=='go-direction'){hideDirectionRing();return;}
+  const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
+  if(!unit){hideDirectionRing();return;}
+  const ring=el('directionRing');
+  const t=orderMode.target;
+  const chosen=t?{x:Math.sign(t.x-unit.position.x),y:Math.sign(t.y-unit.position.y)}:null;
+  const radius=ringRadius(tileSize);
+  const key=`${unit.id}|${unit.position.x},${unit.position.y}|${chosen?`${chosen.x},${chosen.y}`:''}|${radius}`;
+  if(key!==directionRingKey){
+    ring.innerHTML=directionRingHtml(chosen,d=>!playable(view,{x:unit.position.x+d.x,y:unit.position.y+d.y}));
+    const buttons=ring.querySelectorAll<HTMLButtonElement>('button[data-dir]');
+    for(let i=0;i<buttons.length;i++){const button=buttons[i]!;
+      const d=parseRingDir(button.dataset.dir);if(!d)continue;
+      const o=ringOffset(d,radius);
+      button.style.left=`${o.dx}px`;button.style.top=`${o.dy}px`;
+    }
+    directionRingKey=key;
+  }
+  ring.hidden=false;
+  const left=`${Math.round(canvas.offsetLeft+unit.position.x*tileSize-cameraX+tileSize/2)}px`,top=`${Math.round(unit.position.y*tileSize-cameraY+tileSize/2)}px`;
+  if(ring.style.left!==left)ring.style.left=left;
+  if(ring.style.top!==top)ring.style.top=top;
+}
+el('directionRing').addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-dir]');
+  const d=parseRingDir(button?.dataset.dir);
+  if(!d||orderMode?.kind!=='go-direction')return;
+  const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
+  if(!unit)return;
+  const t=orderMode.target;
+  if(t&&Math.sign(t.x-unit.position.x)===d.x&&Math.sign(t.y-unit.position.y)===d.y){commitOrderMode();canvas.focus({preventScroll:true});return;}
+  pickOrderTarget({x:unit.position.x+d.x,y:unit.position.y+d.y});
+  // The ring is rebuilt on paint; keep focus on the same bearing for keyboard users.
+  requestAnimationFrame(()=>el('directionRing').querySelector<HTMLButtonElement>(`button[data-dir="${d.x},${d.y}"]`)?.focus({preventScroll:true}));
+});
+/** Escort candidates: other friendly units that are not aboard a ship (what setOrder accepts). */
+function escortCandidates(unitId:string):Unit[] {
+  return view.ownUnits.filter(u=>u.id!==unitId&&!u.aboard);
+}
+function drawCandidateRing(p:Coord,color:string):void {
+  const inset=Math.max(1,tileSize*.06),x=p.x*tileSize-cameraX+inset,y=p.y*tileSize-cameraY+inset,size=tileSize-inset*2;
+  ctx.save();
+  ctx.strokeStyle=color;ctx.lineWidth=Math.max(1.5,tileSize*.06);ctx.globalAlpha=.9;
+  ctx.beginPath();
+  if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,size,size,Math.max(3,tileSize*.18));else ctx.rect(x,y,size,size);
+  ctx.stroke();ctx.restore();
 }
 function startOrderMode(kind:OrderModeKind,unitId:string):void {
   if(orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
@@ -763,6 +836,15 @@ function commitOrderMode():void {
     uiMessage(`${ORDER_LABEL[mode.kind]} order given to ${name}.`);
 }
 function paintOrderPreview():void {
+  paintDirectionRing();
+  if(orderMode?.kind==='escort'){
+    const seen=new Set<string>();
+    for(const u of escortCandidates(orderMode.unitId)){
+      const k=`${u.position.x},${u.position.y}`;
+      if(seen.has(k))continue;seen.add(k);
+      drawCandidateRing(u.position,MARK.order);
+    }
+  }
   const order=pendingOrder();
   if(!orderMode||!order)return;
   const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
@@ -773,7 +855,9 @@ function paintOrderPreview():void {
   if(order.kind==='go-direction'){
     path=[unit.position];
     for(let i=1;i<=4;i++)path.push({x:unit.position.x+order.direction.x*i,y:unit.position.y+order.direction.y*i});
-  }else if(order.kind!=='escort'){
+  }else if(order.kind==='escort'){
+    path=[unit.position,t];
+  }else{
     if(seatedNow())path=[unit.position,t];
     else{
       try{path=unitOrderPath(game,{...unit,order});}catch{path=null;}
@@ -784,6 +868,22 @@ function paintOrderPreview():void {
   if(path)drawPathOverlay(path,MARK.order);
   drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
   showTargetCard(unit,t,steps);
+}
+/** A tap (or ring arrow) while an order mode is open: first pick previews, the same pick again confirms. */
+function pickOrderTarget(pos:Coord):void {
+  if(!orderMode)return;
+  if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
+  const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
+  if(!unit){cancelOrderMode();return;}
+  if(orderMode.kind==='escort'&&!view.ownUnits.some(u=>u.id!==unit.id&&!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y)){
+    uiMessage('Escort: tap a different friendly unit.');return;
+  }
+  if(orderMode.kind==='go-direction'&&pos.x===unit.position.x&&pos.y===unit.position.y){
+    uiMessage('Go Direction: tap a square next to the unit, not the unit itself.');return;
+  }
+  if(orderMode.target&&orderMode.target.x===pos.x&&orderMode.target.y===pos.y){commitOrderMode();return;}
+  orderMode.target={...pos};
+  syncOrderModeUi();schedulePaint();
 }
 function tapTile(pos:Coord,allowPicker=true):void {
   if(allowPicker&&zoomToCellForTap(pos))return;
@@ -809,21 +909,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
     if(chosen)revealSpectatorInspector();
     return;
   }
-  if(orderMode){
-    if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
-    const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
-    if(!unit){cancelOrderMode();return;}
-    if(orderMode.kind==='escort'&&!view.ownUnits.some(u=>u.id!==unit.id&&!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y)){
-      uiMessage('Escort: tap a different friendly unit.');return;
-    }
-    if(orderMode.kind==='go-direction'&&pos.x===unit.position.x&&pos.y===unit.position.y){
-      uiMessage('Go Direction: tap a square next to the unit, not the unit itself.');return;
-    }
-    if(orderMode.target&&orderMode.target.x===pos.x&&orderMode.target.y===pos.y){commitOrderMode();return;}
-    orderMode.target={...pos};
-    syncOrderModeUi();schedulePaint();
-    return;
-  }
+  if(orderMode){pickOrderTarget(pos);return;}
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
   const embarked=selectedUnit?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
   if(embarked){

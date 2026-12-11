@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.71 — Rev 7 orders: Go Direction ring, Patrol and Escort cards
+
+- Go Direction shows eight arrows around the unit. Tap one to preview that bearing, then tap it again or Confirm. Arrows that would leave the map are off.
+- Patrol's card shows both ends of the route; tap the map to move the far end.
+- Escort outlines every unit it can follow; the card names the chosen unit and says the order ends if that unit is lost or boards a ship.
+- While these orders wait for a pick, the status line says what to choose.
+
 ## Version 0.7.69 — Rev 7 order preview at the target
 
 - Move To, Patrol, Go Direction and Escort now preview in a card beside the target marker: the order, the target square, the unit it is for, turns to arrive when a route is known, and Confirm / Cancel. Tapping the marker again still confirms; tapping elsewhere moves the target.
