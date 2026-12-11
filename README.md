@@ -20,6 +20,12 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - The orange *Attack* on the card, or a second tap on the target, fights. Cancel, Esc or another command drops it.
 - Odds come from the same rules as combat: per-hit chances from the combat efficiencies and each unit's hit points and hit damage. Enemy damage is not visible, so their strength reads "up to" and the odds assume they are undamaged. Army attacks on cities show the capture roll's odds.
 
+## Version 0.7.71 — Rev 7 Game menu: Saved games
+
+- The Game menu has a *Saved games* list. Starting a new campaign or lab scenario, loading a saved game, or importing JSON keeps the game in progress there instead of replacing it. Round-1 games are not kept; Undo still restores them until your first order.
+- Each saved game shows its map or scenario, round and the time it was kept, with *Load* and *Delete* (press Delete twice). The game in progress is listed first as *Current*.
+- The device keeps the 12 most recent games. *Export JSON* and *Import JSON* moved into the Saved games section.
+
 ## Version 0.7.70 — Rev 7 order pickers: direction ring, patrol ends, escort candidates
 
 - Go Direction shows eight buttons around the unit. Tap one to preview that bearing; tap it again, or Confirm, to give the order. The map pans a little if the unit is too near an edge for the ring to fit.
