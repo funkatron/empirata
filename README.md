@@ -20,6 +20,12 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - Each saved game shows its map or scenario, round and the time it was kept, with *Load* and *Delete* (press Delete twice). The game in progress is listed first as *Current*.
 - The device keeps the 12 most recent games. *Export JSON* and *Import JSON* moved into the Saved games section.
 
+## Version 0.7.69 — Rev 7 order preview at the target
+
+- Move To, Patrol, Go Direction and Escort now preview in a card beside the target marker: the order, the target square, the unit it is for, turns to arrive when a route is known, and Confirm / Cancel. Tapping the marker again still confirms; tapping elsewhere moves the target.
+- End turn is off while an order is being targeted. The status line says that other commands cancel the preview, and keeps a Cancel button.
+- The card is an overlay: it never covers the marker and moves no other control.
+
 ## Version 0.7.68 — Rev 7 keyboard: Tab is Next, Undo is Ctrl/⌘+Z
 
 - While the map has focus, Tab selects the next unit or city awaiting orders. Shift+Tab leaves the map, and Tab moves on as usual when nothing awaits orders. N still does the same from anywhere.

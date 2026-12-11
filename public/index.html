@@ -21,9 +21,10 @@
        </div>
        <div id="statusLine" class="status-line" role="status" aria-live="polite">
          <span id="mapBusy" class="status-part status-busy" hidden><span class="spin" aria-hidden="true"></span><span class="status-text"><strong id="mapBusyText">Working</strong> <span id="mapBusyDetail" class="prose"></span></span><progress id="mapBusyMeter" class="meter" max="1" value="0" aria-label="Progress" hidden></progress></span>
-         <span id="orderBanner" class="status-part status-order" hidden><span class="status-text"><strong id="orderBannerTitle"></strong> <span id="orderBannerText" class="prose"></span></span><span class="status-actions"><button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm</button><button id="orderCancel" type="button" data-icon="close">Cancel</button></span></span>
+         <span id="orderBanner" class="status-part status-order" hidden><span class="status-text"><strong id="orderBannerTitle"></strong> <span id="orderBannerText" class="prose"></span></span><span class="status-actions"><button id="orderCancel" type="button" data-icon="close">Cancel</button></span></span>
          <span id="statusMessage" class="status-part status-message"><span id="toast" class="status-text prose"></span></span>
-       </div></div>
+       </div>
+       <div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden><div class="tc-head" id="targetCardHead"></div><div class="tc-sub" id="targetCardSub"></div><div class="tc-row"><button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm</button><button id="targetCancel" type="button" data-icon="close">Cancel</button></div><p class="tc-hint prose">Tap the marker again to confirm. Tap elsewhere to move the target.</p></div></div>
     </section>
   </main>
   <div class="strip" aria-label="Map key and turn"><span class="strip-key"><i class="key-land"></i>Land</span><span class="strip-key"><i class="key-sea"></i>Sea</span><span class="strip-key strip-fog"><i class="key-fog"></i>Unexplored</span><span id="stripSide" class="strip-side"><span id="round" class="strip-round">1</span> <span id="stripTurn"><b class="pl pl-blue">Blue</b><span class="strip-long"> turn</span></span></span></div>
