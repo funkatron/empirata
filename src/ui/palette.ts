@@ -45,4 +45,6 @@ export const MARK={
   combat:'#ff6b5e',
   /** Halo on units that can be chosen as an order's target (Escort). */
   candidate:'#68c4f1',
+  /** Attack preview path and marker (matches --warn). */
+  attack:'#f0a868',
 } as const;
