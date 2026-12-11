@@ -1,0 +1,65 @@
+import {lineIcon} from './icons.js';
+
+/**
+ * Rev 7 Help (HelpSelection, HelpReports, HelpTurns artboards): one Help panel whose topic follows the panel
+ * last in focus. Text describes what the game does today; keys follow the current key handler in main.ts.
+ */
+export type HelpTopic='selection'|'reports'|'turns';
+
+export const HELP_TOPICS:Record<HelpTopic,string>={selection:'Selection',reports:'Reports',turns:'Turns and Undo'};
+
+/** Which topic a panel's Help shows. Anything else (map, header, bottom bar) gets Turns and Undo. */
+export function topicForPanel(panelId:string|null|undefined):HelpTopic {
+  if(panelId==='selectionCard')return 'selection';
+  if(panelId==='reportsCard'||panelId==='overviewCard')return 'reports';
+  return 'turns';
+}
+
+/** Join the last two words so neither stands alone on a line. */
+function tight(s:string):string {
+  return s.replace(/ (\S+)$/,' $1');
+}
+function section(title:string,body:string):string {
+  return `<h3>${title}</h3><p>${tight(body)}</p>`;
+}
+function keys(rows:[string,string][]):string {
+  return `<h3>Keyboard</h3><table class="help-keys"><tbody>${rows.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${tight(v)}</td></tr>`).join('')}</tbody></table>`;
+}
+const PLAY_KEYS:[string,string][]=[
+  ['N','Next unit or city awaiting orders'],
+  ['U, Ctrl+Z','Undo, when available (⌘Z on Apple keyboards)'],
+  ['Arrows','Move the selected unit; Q E Z C move diagonally'],
+  ['Esc','Cancel an order or clear the selection'],
+];
+const sampleChip=`<span class="xy help-xy" aria-hidden="true">${lineIcon('center',{size:16})}37, 38</span>`;
+
+function others(topic:HelpTopic):string {
+  const links=(Object.keys(HELP_TOPICS) as HelpTopic[]).filter(t=>t!==topic)
+    .map(t=>`<button type="button" class="help-topic" data-topic="${t}">${HELP_TOPICS[t]}</button>`).join('');
+  return `<h3>Other topics</h3><nav class="help-topics" aria-label="Other help topics">${links}</nav>`;
+}
+
+/** Title and body of the Help panel for a topic. Observers give no orders, so their Help leaves orders out. */
+export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:string;body:string} {
+  const {observing}=options;
+  let body='';
+  if(topic==='selection'){
+    body=section('Selection','Shows the unit or city you tapped. Tap any unit or city name, in any panel, to select it here.')
+      +`<h3>Coordinates</h3><p>Tap a coordinate such as ${sampleChip} to center the map there.</p>`
+      +(observing?'':section('Orders','Move To, Patrol, Go Direction and Escort preview on the map first: tap the target, then Confirm or tap it again. Esc or Cancel drops the preview. Attack happens at once and is final.')
+        +keys(PLAY_KEYS));
+  }else if(topic==='reports'){
+    body=section('Reports','Everything that happened since your last turn, newest first: combat, production, captures and movement problems.')
+      +section('Names and places','Tap a unit or city name to select it. Tap a coordinate to center the map where it happened.')
+      +section('Lab messages','Turn on Include lab messages to see engine and AI diagnostics. They are off by default.')
+      +section('Overview',`Overview counts your cities, active units, visible enemies and ${observing?'shows which side you are viewing':'units awaiting orders'}.${observing?'':' Show order paths draws every standing order on the map.'}`);
+  }else{
+    body=(observing
+      ?section('Observing','Both sides are played by the computer. Play runs the game and Advance moves it on by rounds. Nothing you inspect changes the game.')
+      :section('Your turn','Give orders, then End turn. The number on End turn is how many units and cities still await orders. Next (or N) moves to the next one.')
+        +section('Undo','Undo reverses your moves, orders and production changes this turn. Combat is final and clears Undo, and so does ending your turn.'))
+      +section('Map controls','Fit shows the whole map. Zoom changes scale; Center returns to the selected unit. Use two fingers to pan and pinch, or drag and scroll with a mouse.')
+      +keys(observing?[['+ / −','Zoom in and out']]:[...PLAY_KEYS,['+ / −','Zoom in and out']]);
+  }
+  return {title:`Help · ${HELP_TOPICS[topic]}`,body:body+others(topic)};
+}
