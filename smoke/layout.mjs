@@ -184,6 +184,27 @@ for(const engine of engines){
           assert.deepEqual(targeting.statusEdge,playing.statusEdge,`${label}: status line moved while targeting`);
           assertSame(playing.slots,targeting.slots,`${label} targeting`);
           assert.deepEqual(shown(targeting),width>=1024?['overviewCard','reportsCard']:[],`${label}: floating panels step aside while targeting; docked ones stay`);
+          // Plan 3.1: a target shows the preview card beside the marker; End turn waits; nothing else moves.
+          assert.ok(await page.locator('#targetCard').isHidden(),`${label}: no preview card before a target`);
+          assert.ok(await page.locator('#nextRound').isDisabled(),`${label}: End turn is off while targeting`);
+          await page.evaluate(()=>{
+            const [x,y]=document.querySelector('#inspector [data-center]').dataset.center.split(',').map(Number);
+            window.empirataMapPaintProbe.selectMapCell({x:x+2,y:y-1});
+          });
+          await page.locator('#targetCard').waitFor({state:'visible'});
+          const previewing=await settled(page);
+          assertSame(playing.slots,previewing.slots,`${label} previewing`);
+          assert.deepEqual(previewing.statusEdge,playing.statusEdge,`${label}: status line moved while previewing`);
+          const card=await page.evaluate(()=>{
+            const r=document.querySelector('#targetCard').getBoundingClientRect(),h=document.querySelector('.canvas-holder').getBoundingClientRect(),s=document.querySelector('#statusLine').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();
+            return {inside:r.left>=m.left&&r.right<=h.right&&r.top>=h.top&&r.bottom<=s.top,confirm:!document.querySelector('#orderConfirm').disabled,tap:Math.min(...[...document.querySelectorAll('#targetCard .tc-row button')].map(b=>b.getBoundingClientRect().height))};
+          });
+          assert.ok(card.inside,`${label}: preview card stays on the map, above the status line`);
+          assert.ok(card.confirm&&card.tap>=TAP,`${label}: Confirm and Cancel are ${TAP} px targets`);
+          await page.locator('#targetCancel').click();
+          assert.ok(await page.locator('#targetCard').isHidden()&&await page.locator('#orderBanner').isHidden(),`${label}: the card's Cancel leaves targeting`);
+          assert.ok(!(await page.locator('#nextRound').isDisabled()),`${label}: End turn returns after Cancel`);
+          await page.locator('#moveToButton').click();
           await page.locator('#orderCancel').click();
           assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
 

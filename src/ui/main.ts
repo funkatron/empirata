@@ -20,6 +20,7 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
+import {placeTargetCard,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -681,17 +682,54 @@ function syncOrderModeUi():void {
     const label=ORDER_LABEL[orderMode.kind];
     const t=orderMode.target;
     el('orderBannerTitle').textContent=t?`Previewing ${label}`:label;
-    el('orderBannerText').textContent=t
-      ?`To ${t.x},\u00a0${t.y}. Confirm, or tap another square.`
-      :ORDER_PROMPT[orderMode.kind];
+    el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':ORDER_PROMPT[orderMode.kind];
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
   }
+  if(!targeting||!orderMode?.target)hideTargetCard();
+  applyEndTurn();
   syncStatusLine();
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
   for(const [id,kind] of Object.entries(pressed)){
     const button=document.getElementById(id);
     if(button)button.setAttribute('aria-pressed',String(orderMode?.kind===kind));
   }
+}
+/** End turn is off while an order is being targeted (rev 7 Main), on top of whatever the game state says. */
+let endTurnBlocked=false;
+function applyEndTurn():void {
+  (el('nextRound') as HTMLButtonElement).disabled=endTurnBlocked||!!orderMode;
+}
+function setEndTurnBlocked(blocked:boolean):void {
+  endTurnBlocked=blocked;applyEndTurn();
+}
+/** The preview card beside the target marker. It is an overlay: showing it moves nothing else. */
+let targetCardKey='';
+function hideTargetCard():void {
+  const card=el('targetCard');
+  if(!card.hidden)card.hidden=true;
+  targetCardKey='';
+}
+function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
+  const mode=orderMode!;
+  const card=el('targetCard'),holder=card.parentElement!;
+  const turns=steps===null?null:turnsToReach(steps,movementAllowance(unit));
+  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}`;
+  if(key!==targetCardKey){
+    const html=targetCardHtml({label:ORDER_LABEL[mode.kind],target,unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},turns});
+    el('targetCardHead').innerHTML=html.head;
+    el('targetCardSub').innerHTML=html.sub;
+    el('orderConfirm').setAttribute('aria-label',html.confirmLabel);
+    targetCardKey=key;
+  }
+  card.hidden=false;
+  const status=el('statusLine');
+  const mapLeft=canvas.offsetLeft;
+  const at=placeTargetCard({x:mapLeft+target.x*tileSize-cameraX+tileSize/2,y:target.y*tileSize-cameraY+tileSize/2},tileSize,
+    {width:holder.clientWidth,height:holder.clientHeight,left:mapLeft,bottom:holder.clientHeight-status.offsetTop},
+    {width:card.offsetWidth,height:card.offsetHeight});
+  const left=`${Math.round(at.left)}px`,top=`${Math.round(at.top)}px`;
+  if(card.style.left!==left)card.style.left=left;
+  if(card.style.top!==top)card.style.top=top;
 }
 function startOrderMode(kind:OrderModeKind,unitId:string):void {
   if(orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
@@ -731,6 +769,7 @@ function paintOrderPreview():void {
   if(!unit)return;
   const t=orderMode.target!;
   let path:Coord[]|null=null;
+  let steps:number|null=null;
   if(order.kind==='go-direction'){
     path=[unit.position];
     for(let i=1;i<=4;i++)path.push({x:unit.position.x+order.direction.x*i,y:unit.position.y+order.direction.y*i});
@@ -738,11 +777,13 @@ function paintOrderPreview():void {
     if(seatedNow())path=[unit.position,t];
     else{
       try{path=unitOrderPath(game,{...unit,order});}catch{path=null;}
+      if(path&&order.kind==='move-to')steps=path.length-1;
       if(!path)path=[unit.position,t];
     }
   }
   if(path)drawPathOverlay(path,MARK.order);
   drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
+  showTargetCard(unit,t,steps);
 }
 function tapTile(pos:Coord,allowPicker=true):void {
   if(allowPicker&&zoomToCellForTap(pos))return;
@@ -897,8 +938,7 @@ function refreshSeat(seat:LiveStatus):void {
   document.body.classList.toggle('your-turn',seat.yourTurn&&!showStatus);
   if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();
   setWaiting(showStatus?`${seat.statusText}.`:null,'Look around freely; orders unlock on your\u00a0turn.');
-  const endTurn=el('nextRound') as HTMLButtonElement;
-  endTurn.disabled=!seat.yourTurn||showStatus;
+  setEndTurnBlocked(!seat.yourTurn||showStatus);
   (el('undoButton') as HTMLButtonElement).disabled=true;
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
   if(spectatorContact&&!view.enemies.some(u=>u.id===spectatorContact&&!u.stale))spectatorContact=null;
@@ -1068,7 +1108,8 @@ function refresh():void {
     const label=game.players.find(p=>p.id===pendingComputer)?.label??pendingComputer.toUpperCase();
     resignOffer.open(label);
   }else resignOffer.close();
-  for(const id of ['autoPlay','advanceRounds','nextRound']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
+  for(const id of ['autoPlay','advanceRounds']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
+  setEndTurnBlocked(finished||resignBlocked);
   // A finished game keeps looking around (cargo, Center) but gives no more orders.
   if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton')&&!control.classList.contains('xy'))control.disabled=true;});
   schedulePaint();
@@ -1208,6 +1249,7 @@ el('helpBody').addEventListener('click',ev=>{
   el('helpCardTitle').focus();
 });
 el('nextRound').addEventListener('click',()=>{
+  if(orderMode)return;
   if(liveMatch&&seated()){
     if(liveMatch.status())void liveMatch.command({op:'endTurn'});
     return;
@@ -1267,6 +1309,11 @@ el('nextUnit').addEventListener('click',()=>nextAwaiting());
 initPanels();
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
+el('targetCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');canvas.focus({preventScroll:true});});
+el('targetCard').addEventListener('click',ev=>{
+  const chip=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center]');
+  if(chip){const [x,y]=chip.dataset.center!.split(',').map(Number) as [number,number];focus({x,y});}
+});
 el('recenter').addEventListener('click',()=>focus(view.ownUnits.find(u=>u.id===selectedUnit)?.position??view.ownCities[0]?.position??{x:8,y:25}));
 function downloadText(filename:string,text:string):void{
   const data=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(data);
