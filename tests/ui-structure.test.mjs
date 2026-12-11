@@ -111,7 +111,7 @@ test('from 1024 px, Overview and Reports dock at the left of the map with one Hi
 });
 
 test('one status line over the map holds waits, order targeting and messages',()=>{
-  const line=html.match(/<div id="statusLine"[\s\S]*?<\/span><\/span>\s*<\/div>/);
+  const line=html.match(/<div id="statusLine"[\s\S]*?<\/span>\n\s*<\/div>/);
   assert.ok(line,'status line inside the map holder');
   for(const id of ['mapBusy','mapBusyMeter','orderBanner','orderCancel','statusMessage','toast'])
     assert.match(line[0],new RegExp(`id="${id}"`));

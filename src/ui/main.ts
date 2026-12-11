@@ -470,11 +470,18 @@ function publishMapPaintProbe():void {
   };
 }
 publishMapPaintProbe();
+/** Play/Pause in the status line (rev 7 Observer). Only plain properties, so the sliced playback smokes run it. */
+function setPlayButton(playing:boolean):void {
+  const button=el('autoPlay');
+  el('autoPlayLabel').textContent=playing?'Pause':'Play';
+  button.ariaPressed=String(playing);
+  button.ariaLabel=playing?'Pause':'Play';
+}
 function pausePlayback():void {
   playbackGeneration++;
   if(playback!==null){clearTimeout(playback);playback=null;}
   finishOpenLabRound();
-  const button=document.getElementById('autoPlay');if(button)button.textContent='▶ Play';
+  setPlayButton(false);
   (el('advanceRounds') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
   (el('nextRound') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
   setMapActivity(null);
@@ -487,7 +494,7 @@ function startRoundPlayback(repeat:boolean):void {
   pausePlayback();if(game.scenario!=='ai-vs-ai'||gameOutcome(game).state==='finished')return;
   const generation=playbackGeneration;
   let target=roundsPerAdvance,completed=0;
-  el('autoPlay').textContent='Ⅱ Pause';
+  setPlayButton(true);
   (el('advanceRounds') as HTMLButtonElement).disabled=true;
   (el('nextRound') as HTMLButtonElement).disabled=true;
   const progress=()=>{
@@ -1143,6 +1150,7 @@ function refreshSeat(seat:LiveStatus):void {
   if(seat.resignOffer)resignOffer.open('Computer');
   else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds'])(el(id) as HTMLButtonElement).disabled=true;
+  el('observerActions').hidden=true;
   schedulePaint();
   if(!focusedSeat){
     focusedSeat=true;
@@ -1197,6 +1205,7 @@ function refresh():void {
   }
   setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
+  el('observerActions').hidden=game.scenario!=='ai-vs-ai';syncStatusLine();
   if(game.scenario==='ai-vs-ai')showTurnSlot('Observing','Observing the computer players','observing');else clearTurnSlot();
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
@@ -1676,7 +1685,8 @@ el('spectatorSide').addEventListener('change',()=>{
 el('roundSpeed').addEventListener('change',()=>{
   const speed=Number((el('roundSpeed') as HTMLSelectElement).value);
   roundsPerAdvance=[1,10,50,100].includes(speed)?speed:1;
-  el('advanceRounds').textContent=`Advance ${roundsPerAdvance} ${roundsPerAdvance===1?'round':'rounds'}`;
+  el('advanceRoundsLabel').textContent=`+${roundsPerAdvance}`;
+  el('advanceRounds').setAttribute('aria-label',`Advance ${roundsPerAdvance} ${roundsPerAdvance===1?'round':'rounds'}`);
   uiMessage(`${roundsPerAdvance} ${roundsPerAdvance===1?'round':'rounds'} selected for the next advance.`);
 });
 el('advanceRounds').addEventListener('click',()=>startRoundPlayback(false));

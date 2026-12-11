@@ -41,6 +41,7 @@ export const LINE_ICONS={
   attack:'<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>',
   observing:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   play:'<path d="m6 3 14 9-14 9z"/>',
+  pause:'<path d="M8 4v16M16 4v16"/>',
   fastForward:'<path d="m4 5 8 7-8 7zM13 5l8 7-8 7z"/>',
   sentry:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>',
   load:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',

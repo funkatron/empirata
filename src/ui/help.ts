@@ -55,7 +55,7 @@ export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:str
       +section('Overview',`Overview counts your cities, active units, visible enemies and ${observing?'shows which side you are viewing':'units awaiting orders'}.${observing?'':' Show order paths draws every standing order on the map.'}`);
   }else{
     body=(observing
-      ?section('Observing','Both sides are played by the computer. Play runs the game and Advance moves it on by rounds. Nothing you inspect changes the game.')
+      ?section('Observing','Both sides are played by the computer. Play and +N sit in the status line: Play runs rounds until you press Pause, and +N advances by the rounds chosen in Overview. Nothing you inspect changes the game.')
       :section('Your turn','Give orders, then End turn. The number on End turn is how many units and cities still await orders. Next (Tab or N) moves to the next one.')
         +section('Undo','Undo reverses your moves, orders and production changes this turn. Combat is final and clears Undo, and so does ending your turn.'))
       +section('Map controls','Fit shows the whole map. Zoom changes scale; Center returns to the selected unit. Use two fingers to pan and pinch, or drag and scroll with a mouse.')

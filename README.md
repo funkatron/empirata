@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.73 — Rev 7 observer controls in the status line
+
+- Computer vs computer: *Play* / *Pause* and *+N* moved from Overview to the status line, beside the round progress. Overview keeps the rounds-per-advance choice that sets N.
+- Live matches already show the wait in the status line ("Waiting for …"), with no dialog. The observer controls stay hidden there.
+
 ## Version 0.7.72 — Rev 7 Attack preview with odds
 
 - Attack no longer fights on the first tap. Choosing Attack in Selection, or tapping an enemy beside the selected unit, opens a card with the odds (*Likely*, *Even* or *Unlikely*), each side's strength and hit damage, and the rule that combat is final.
