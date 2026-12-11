@@ -114,3 +114,18 @@ export function placeTargetCard(marker:Coord,tile:number,area:CardArea,card:{wid
   if(leftSide>=minLeft)return {left:Math.min(leftSide,maxLeft),top};
   return {left:centred,top};
 }
+
+export interface AttackCardSide {label:string;kind:UnitType;owner:string;strength:number;of:number;hitsFor:number;known:boolean}
+/**
+ * The Attack preview (OrderAttack artboard): target, odds band, both sides, and the rule that combat is final.
+ * Enemy damage is not visible, so their strength reads "up to" when it could be lower.
+ */
+export function attackCardHtml(info:{target:Coord;targetHtml:string;band:string;yours?:AttackCardSide;theirs?:AttackCardSide;city?:boolean}):{head:string;odds:string;sides:string;note:string;confirmLabel:string}{
+  const side=(s:AttackCardSide)=>`<div class="tc-side"><span class="tc-unit">${gameIcon(s.kind,s.owner,{size:16})}${text(s.label)}</span><span>Strength ${s.known||s.strength===1?'':'up to '}${s.strength} of ${s.of}</span><span class="tc-muted">Hits for ${s.hitsFor}</span></div>`;
+  const sides=info.yours&&info.theirs?side(info.yours)+side(info.theirs):'';
+  const unknown=info.theirs&&!info.theirs.known&&info.theirs.of>1;
+  const note=info.city?'An army takes the city on one roll. If the roll fails, the army is lost. Combat is final once you confirm.':
+    `Combat is final once you confirm. The loser is destroyed.${unknown?' The odds assume the enemy is undamaged.':''}`;
+  return {head:`<span class="tc-order tc-attack">Attack</span><span class="tc-dot" aria-hidden="true">·</span><span class="tc-target">${info.targetHtml}</span>${coordinateChip(info.target)}`,
+    odds:`<b>Odds:</b> ${text(info.band)}`,sides,note,confirmLabel:`Attack ${info.target.x}, ${info.target.y}. Odds ${info.band}. Final.`};
+}
