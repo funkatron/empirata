@@ -85,6 +85,19 @@ test('floating panels sit over the map, each with a gold title and a Close butto
   assert.match(panelsSource,/NARROW_QUERY='\(max-width: 699px\)'/,'panels.ts and the stylesheet share the breakpoint');
 });
 
+test('Overview counts are .kv readouts and Show order paths is a checkbox line',()=>{
+  const overview=html.match(/<section class="panel" id="overviewCard"[\s\S]*?<\/section>\n/)[0];
+  const list=overview.match(/<div class="kv-list readouts">[\s\S]*?<\/label><\/div>/);
+  assert.ok(list,'one .kv list');
+  for(const [label,id] of [['Controlled cities','cityCount'],['Active units','unitCount'],['Visible enemies','threatCount'],['Awaiting orders','awaitingCount'],['Current view','viewFaction']])
+    assert.match(list[0],new RegExp(`<div class="kv[^"]*"><span>${label}</span><b id="${id}">`),`${label} is a .kv row`);
+  assert.match(list[0],/<label class="check-row paths-toggle" for="labOrderGoals"><input id="labOrderGoals" type="checkbox" checked\/>Show order paths<\/label>/);
+  assert.ok(!/statrow|<strong id=/.test(overview),'no old stat rows');
+  assert.match(css,/body:not\(\.cvc\) \.kv-cvc\{display:none\}/);
+  assert.match(css,/body\.cvc \.kv-player\{display:none\}/);
+  assert.match(css,/\.check-row\{[^}]*min-height:var\(--tap\)/,'the checkbox line is a full tap target');
+});
+
 test('from 1024 px, Overview and Reports dock at the left of the map with one Hide dock command',()=>{
   const panels=html.match(/<div id="panels" class="panels">[\s\S]*?<section/)[0];
   assert.match(panels,/class="dock-head" role="group" aria-label="Dock"[\s\S]*<button type="button" id="hideDock" data-icon="hideDock"[^>]*>Hide dock<\/button>/);
