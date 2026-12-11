@@ -261,6 +261,15 @@ body.cvc #turnStatus,body.live-match:not(.your-turn) #turnStatus{visibility:visi
 .tc-row button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);flex:1 1 0;min-height:var(--tap);padding:0 var(--space-3);border-radius:var(--radius-2);font:700 12px/16px var(--font-mono);white-space:nowrap}
 .tc-row svg{width:16px;height:16px;flex:none}
 .tc-hint{margin:0;font-family:var(--font-prose);font-size:11.5px;line-height:1.45;color:var(--muted)}
+.target-card.compact .tc-sub,.target-card.compact .tc-hint{display:none}
+.tc-value{color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-to{color:var(--muted);font-weight:400}
+/* Go Direction ring: eight 44 px buttons around the unit (rev 7 OrderDirection). main.ts sets left/top to the unit's centre. */
+.direction-ring{position:absolute;left:0;top:0;z-index:6;width:0;height:0}
+.direction-ring[hidden]{display:none}
+.dirb{position:absolute;width:var(--tap);height:var(--tap);margin:calc(var(--tap) / -2) 0 0 calc(var(--tap) / -2);display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--ink);box-shadow:0 2px 8px color-mix(in srgb,var(--shadow) 35%,transparent)}
+.dirb span{display:grid}
+.dirb.on{background:var(--action);border-color:var(--action);color:var(--bg)}
 @media(prefers-reduced-transparency:reduce){.target-card{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 .spin{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--highlight) 25%,transparent);border-top-color:var(--highlight);animation:round-spin .9s linear infinite}
 .meter{position:absolute;left:var(--space-3);right:var(--space-3);bottom:0;width:auto;height:3px;margin:0;border:0;border-radius:2px;background:color-mix(in srgb,var(--muted) 20%,transparent);overflow:hidden;-webkit-appearance:none;appearance:none}
