@@ -1,6 +1,6 @@
 {
   "name": "empirata-rules-lab",
-  "version": "0.7.71",
+  "version": "0.7.73",
   "private": true,
   "type": "module",
   "engines": {

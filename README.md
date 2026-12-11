@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.73 — Rev 7 observer controls in the status line
+
+- Computer vs computer: *Play* / *Pause* and *+N* moved from Overview to the status line, beside the round progress. Overview keeps the rounds-per-advance choice that sets N.
+- Live matches already show the wait in the status line ("Waiting for …"), with no dialog. The observer controls stay hidden there.
+
 ## Version 0.7.71 — Rev 7 Game menu: Saved games
 
 - The Game menu has a *Saved games* list. Starting a new campaign or lab scenario, loading a saved game, or importing JSON keeps the game in progress there instead of replacing it. Round-1 games are not kept; Undo still restores them until your first order.
