@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {placeTargetCard,targetCardHtml,turnsToReach} from '../dist/ui/target-card.js';
+
+const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
+const area={width:834,height:900,left:0,bottom:68};
+const card={width:300,height:170};
+const overlaps=(at,marker,tile)=>at.left<marker.x+tile/2&&at.left+card.width>marker.x-tile/2&&at.top<marker.y+tile/2&&at.top+card.height>marker.y-tile/2;
+const inside=(at,a=area)=>at.left>=a.left+8&&at.left+card.width<=a.width-8&&at.top>=8&&at.top+card.height<=a.height-a.bottom-8;
+
+test('the preview card is an overlay in the map holder with Confirm and Cancel',()=>{
+  assert.match(html,/<div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden>/);
+  assert.match(html,/id="targetCard"[\s\S]*?<button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm<\/button><button id="targetCancel" type="button" data-icon="close">Cancel<\/button>/);
+  assert.match(html,/Tap the marker again to confirm\. Tap elsewhere to move the target\./);
+});
+
+test('the card names the order, target, unit and turns',()=>{
+  const out=targetCardHtml({label:'Move To',target:{x:42,y:27},unit:{name:'Blue 1st <Infantry>',kind:'army',owner:'blue',position:{x:37,y:38}},turns:1});
+  assert.match(out.head,/<span class="tc-order">Move To<\/span>/);
+  assert.match(out.head,/data-center="42,27"/);
+  assert.match(out.head,/<span class="tc-eta">1 turn<\/span>/);
+  assert.match(out.sub,/Blue 1st &lt;Infantry&gt;<\/span> from 37, 38/);
+  assert.equal(out.confirmLabel,'Confirm Move To to 42, 27');
+  const far=targetCardHtml({label:'Patrol',target:{x:1,y:2},unit:{name:'A',kind:'destroyer',owner:'blue',position:{x:0,y:0}},turns:4});
+  assert.match(far.head,/4 turns/);
+  assert.doesNotMatch(targetCardHtml({label:'Escort',target:{x:1,y:2},unit:{name:'A',kind:'destroyer',owner:'blue',position:{x:0,y:0}},turns:null}).head,/tc-eta/);
+});
+
+test('turns round up by the unit’s movement',()=>{
+  assert.equal(turnsToReach(1,1),1);
+  assert.equal(turnsToReach(11,1),11);
+  assert.equal(turnsToReach(5,5),1);
+  assert.equal(turnsToReach(6,5),2);
+  assert.equal(turnsToReach(7,2),4);
+  assert.equal(turnsToReach(0,2),null);
+});
+
+test('the card sits above the marker, else below, else beside, and never covers it',()=>{
+  const tile=30;
+  const mid=placeTargetCard({x:400,y:500},tile,area,card);
+  assert.deepEqual(mid,{left:250,top:500-15-12-170});
+  const top=placeTargetCard({x:400,y:60},tile,area,card);
+  assert.equal(top.top,60+15+12,'below when there is no room above');
+  for(const marker of [{x:10,y:10},{x:820,y:20},{x:15,y:820},{x:825,y:825},{x:400,y:400},{x:400,y:120},{x:400,y:700}]){
+    const at=placeTargetCard(marker,tile,area,card);
+    assert.ok(inside(at),`inside the map at ${marker.x},${marker.y}`);
+    assert.ok(!overlaps(at,marker,tile),`clear of the marker at ${marker.x},${marker.y}`);
+  }
+});
+
+test('short maps put the card beside the marker; the dock and status line stay clear',()=>{
+  const short={width:700,height:330,left:0,bottom:68};
+  const at=placeTargetCard({x:200,y:130},40,short,card);
+  assert.ok(inside(at,short));
+  assert.ok(!overlaps(at,{x:200,y:130},40));
+  assert.ok(at.left>=200+20+12,'to the right of the marker');
+  const docked={width:1194,height:700,left:340,bottom:68};
+  const d=placeTargetCard({x:350,y:300},30,docked,card);
+  assert.ok(d.left>=348,'never over the dock');
+  const off=placeTargetCard({x:-500,y:2000},30,area,card);
+  assert.ok(inside(off),'stays in view when the marker is off screen');
+});
+
+test('targeting holds End turn and the status line says other commands cancel',()=>{
+  assert.match(main,/disabled=endTurnBlocked\|\|!!orderMode/);
+  assert.match(main,/el\('nextRound'\)\.addEventListener\('click',\(\)=>\{\n  if\(orderMode\)return;/);
+  assert.match(main,/Other commands cancel the\\u00a0preview\./);
+});
