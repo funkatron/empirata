@@ -26,8 +26,8 @@ function keys(rows:[string,string][]):string {
   return `<h3>Keyboard</h3><table class="help-keys"><tbody>${rows.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${tight(v)}</td></tr>`).join('')}</tbody></table>`;
 }
 const PLAY_KEYS:[string,string][]=[
-  ['N','Next unit or city awaiting orders'],
-  ['U, Ctrl+Z','Undo, when available (⌘Z on Apple keyboards)'],
+  ['Tab, N','Next unit or city awaiting orders. Tab works while the map has focus; Shift+Tab leaves the map'],
+  ['Ctrl+Z','Undo, when available (⌘Z on Apple keyboards)'],
   ['Arrows','Move the selected unit; Q E Z C move diagonally'],
   ['Esc','Cancel an order or clear the selection'],
 ];
@@ -56,7 +56,7 @@ export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:str
   }else{
     body=(observing
       ?section('Observing','Both sides are played by the computer. Play runs the game and Advance moves it on by rounds. Nothing you inspect changes the game.')
-      :section('Your turn','Give orders, then End turn. The number on End turn is how many units and cities still await orders. Next (or N) moves to the next one.')
+      :section('Your turn','Give orders, then End turn. The number on End turn is how many units and cities still await orders. Next (Tab or N) moves to the next one.')
         +section('Undo','Undo reverses your moves, orders and production changes this turn. Combat is final and clears Undo, and so does ending your turn.'))
       +section('Map controls','Fit shows the whole map. Zoom changes scale; Center returns to the selected unit. Use two fingers to pan and pinch, or drag and scroll with a mouse.')
       +keys(observing?[['+ / −','Zoom in and out']]:[...PLAY_KEYS,['+ / −','Zoom in and out']]);

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.68 — Rev 7 keyboard: Tab is Next, Undo is Ctrl/⌘+Z
+
+- While the map has focus, Tab selects the next unit or city awaiting orders. Shift+Tab leaves the map, and Tab moves on as usual when nothing awaits orders. N still does the same from anywhere.
+- Undo is Ctrl+Z (⌘Z on Apple keyboards). The U key no longer undoes.
+- Help's keyboard table lists the new keys.
+
 ## Version 0.7.67 — Rev 7 Game menu: what happens to the current game
 
 - The Game menu says what happens to the game in progress, next to the button that starts a new one. A local game is replaced and Undo restores it until your first order; a live match stays on the server; a local game stays on the device when you open a server match.

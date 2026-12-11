@@ -167,7 +167,7 @@ function syncNextButton(units:number,cities:number,enabled:boolean):void {
   el('nextCount').textContent=total?String(total):'';
   const label=total?`Next unit or city awaiting orders: ${units} ${units===1?'unit':'units'}, ${cities} ${cities===1?'city':'cities'}`:'Nothing awaiting orders';
   button.setAttribute('aria-label',label);
-  button.title=`${label} (N)`;
+  button.title=`${label} (Tab or N)`;
 }
 
 let mapMessage='';
@@ -1145,8 +1145,13 @@ document.addEventListener('keydown',ev=>{
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(seated())return;undo();return;}
   if(ev.ctrlKey||ev.metaKey)return;
+  // Tab is Next only while the map has focus and something awaits orders; otherwise it moves focus as usual,
+  // and Shift+Tab always leaves the map (rev 7 plan 3.4).
+  if(ev.key==='Tab'){
+    if(target===canvas&&!ev.shiftKey&&game.scenario!=='ai-vs-ai'&&awaitingItems().length){ev.preventDefault();nextAwaiting();}
+    return;
+  }
   if(target.matches('button')&&ev.key!=='Escape')return;
-  if(ev.key==='u'){if(seated())return;undo();return;}
   if(ev.key==='n'){nextAwaiting();return;}
   const moves:Record<string,Coord>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
     q:{x:-1,y:-1},e:{x:1,y:-1},z:{x:-1,y:1},c:{x:1,y:1}};
