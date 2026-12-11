@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.71 — Rev 7 Game menu: Saved games
+
+- The Game menu has a *Saved games* list. Starting a new campaign or lab scenario, loading a saved game, or importing JSON keeps the game in progress there instead of replacing it. Round-1 games are not kept; Undo still restores them until your first order.
+- Each saved game shows its map or scenario, round and the time it was kept, with *Load* and *Delete* (press Delete twice). The game in progress is listed first as *Current*.
+- The device keeps the 12 most recent games. *Export JSON* and *Import JSON* moved into the Saved games section.
+
 ## Version 0.7.70 — Rev 7 order pickers: direction ring, patrol ends, escort candidates
 
 - Go Direction shows eight buttons around the unit. Tap one to preview that bearing; tap it again, or Confirm, to give the order. The map pans a little if the unit is too near an edge for the ring to fit.
