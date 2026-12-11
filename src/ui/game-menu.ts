@@ -52,3 +52,11 @@ export function currentMenuRecipe():MapRecipe{
   if(seed===null)throw new Error('Enter a positive integer seed between 1 and 4294967295.');
   return mapRecipeFromCampaign({layout:layoutRaw,seed,algorithm:algorithmRaw,density:densityRaw});
 }
+
+export type CurrentGame={round:number;live:boolean;finished:boolean};
+/** What starting a new campaign does to the game on screen. Shown beside Start new campaign, so no confirm dialog is needed. */
+export function currentGameNote(current:CurrentGame):string{
+  const round=`Round ${current.round}${current.finished?', finished':''}.`;
+  if(current.live)return `${round} The match stays on the server, and starting a new campaign does not end it. Use Leave match first to copy your seat link.`;
+  return `${round} Starting a new campaign replaces it. Undo restores it until you give an order in the new game or reload the page.`;
+}

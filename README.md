@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.67 — Rev 7 Game menu
+
+- The Game menu says what happens to the game on screen, next to the button that starts a new one: *Current game: … Round 18. Starting a new campaign replaces it. Undo restores it until you give an order in the new game or reload the page.* In a live match it says the match stays on the server.
+- *Start campaign* is now *Start new campaign*, with the flag icon, at its own width instead of the full width of the menu.
+
 ## Version 0.7.66 — Rev 7 Help panel
 
 - Help opens as a panel instead of a dialog, and its topic follows the panel you last used: Selection, Reports (also for Overview), or Turns and Undo (from the map or the bottom bar). Each topic links to the other two.
