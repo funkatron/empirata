@@ -60,9 +60,21 @@
 .endgame-actions{display:grid;gap:10px;margin-top:var(--space-5)}
 .endgame-actions button{min-height:var(--tap);white-space:normal}
 
-.stack-dialog{max-height:80vh;overflow:auto}
-#stackChoices{display:grid;gap:.4rem;margin:.8rem 0}
-#stackChoices button{min-height:var(--tap);text-align:left;white-space:normal}
+/* Rev 7 stack picker (Picker artboard): things to inspect only, then Cancel. */
+.stack-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-3);background:var(--panel);color:var(--ink);box-shadow:0 14px 40px color-mix(in srgb,var(--shadow) 50%,transparent)}
+.stack-dialog::backdrop{background:rgba(6,12,18,.6)}
+.stack-dialog h2{margin:0 0 var(--space-3);font:600 22px/1.2 var(--font-serif);color:var(--brand)}
+#stackChoices{display:flex;flex-direction:column;gap:var(--space-3)}
+#stackChoices>p{margin:0;font:13px/1.45 var(--font-prose);color:var(--muted)}
+#stackChoices .pick{display:flex;align-items:center;gap:var(--space-3);min-height:56px;padding:var(--space-1) var(--space-3) var(--space-1) var(--space-1);text-align:left;white-space:normal;font-weight:700}
+#stackChoices .pick small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
+.pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:pixelated;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
+  background-size:264px 176px;background-position:calc(var(--col) * -132px - 34px) calc(var(--row) * -44px)}
+/* Thumbs reuse the portrait classes (.unit-portrait, .faction-*, .place-portrait) so each sheet URL appears once for the single-file build. */
+.pick .thumb.faction-green{background-size:132px 176px;background-position:calc(var(--col) * -66px - 1px) calc(var(--row) * -44px)}
+.picker-foot{display:flex;align-items:center;gap:var(--space-3)}
+.picker-cancel{display:inline-flex;align-items:center;gap:var(--space-2);flex:none;min-height:var(--tap)}
+.picker-foot .hint{flex:1 1 auto;min-width:0;margin:0;font:12.5px/1.45 var(--font-prose);color:var(--muted)}
 
 .ai-spectator .spectator-fog-toggle{display:flex;align-items:center;gap:9px;margin:var(--space-3) 0 5px;color:var(--panel-accent);line-height:1.5;cursor:pointer}
 .ai-spectator .spectator-fog-toggle input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--brand);cursor:pointer}

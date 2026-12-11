@@ -38,7 +38,8 @@ test('City stack selector dialog is present for U1 inspection flows',()=>{
   assert.match(html,/id="stackDialog"/);
   assert.match(html,/id="stackChoices"/);
   assert.match(html,/id="stackTitle"/);
-  assert.match(html,/Choose a unit or the city to inspect/);
+  assert.doesNotMatch(html,/<form method="dialog"><button>Cancel/,'Cancel is part of the rendered picker');
+  assert.match(css,/\.stack-dialog::backdrop\{/);
 });
 
 test('CvC observer has a checked-by-default full-map fog toggle',()=>{

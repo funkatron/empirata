@@ -34,7 +34,7 @@ async function inspectCity(page,position){
   await page.locator('#fitWorld').click();
   await page.evaluate(p=>window.empirataMapPaintProbe.selectMapCell(p),position);
   if(await page.locator('#stackDialog').isVisible()){
-    await page.locator('#stackChoices button').filter({hasText:'Inspect '}).first().click();
+    await page.locator('#stackChoices button[data-pick^="city:"]').click();
   }
   return await page.locator('#inspector').innerText();
 }

@@ -18,13 +18,14 @@ import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
+import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
-  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath} from '../engine/index.js';
+  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
@@ -648,34 +649,31 @@ function showCityStack(pos:Coord):boolean {
   const enemies=view.enemies.filter(u=>!u.stale&&atTile(u));
   if(!own.length&&!enemies.length)return false;
 
-  const list=el('stackChoices');
-  list.replaceChildren();
-  el('stackTitle').textContent=cityName(city.id);
-  const addChoice=(label:string,choose:()=>void)=>{
-    const button=document.createElement('button');
-    button.type='button';button.textContent=label;
-    button.addEventListener('click',()=>{stackDialog.close();choose();});
-    list.append(button);
-  };
-  const select=(unit:string|null,contact:string|null,cityId:string|null)=>{
-    clearOrderPath();
-    selectedUnit=unit;spectatorContact=contact;
-    selectedCity=view.ownCities.some(c=>c.id===cityId)?cityId:null;
-    spectatorCity=selectedCity?null:cityId;
-    refresh();
-    if(game.scenario==='ai-vs-ai')revealSpectatorInspector();
-  };
-  addChoice(`Inspect ${cityName(city.id)} · ${city.owner??'neutral'} city`,()=>select(null,null,city.id));
-  for(const unit of own) addChoice(`${unitName(unit)} · ${STATS[unit.kind].name}`,()=>select(unit.id,null,null));
-  for(const unit of enemies) addChoice(`${unitName(unit)} · ${STATS[unit.kind].name} · ${unit.owner}`,()=>select(null,unit.id,null));
-  const active=view.ownUnits.find(u=>u.id===selectedUnit);
-  if(game.scenario!=='ai-vs-ai'&&!own.length&&active&&city.owner!==observer&&
-    Math.max(Math.abs(active.position.x-pos.x),Math.abs(active.position.y-pos.y))===1){
-    addChoice(`Attack with ${unitName(active)}`,()=>tapTile(pos,false));
-  }
+  const picker=stackPickerHtml(view,{city:{...city,position:pos},coastal:isCoastal(game,pos),own,enemies,observing:game.scenario==='ai-vs-ai'});
+  el('stackTitle').textContent=picker.title;
+  el('stackChoices').innerHTML=picker.body;
   stackDialog.showModal();
   return true;
 }
+/** Inspect what the stack picker offered; the picker never gives orders. */
+function chooseFromStack(choice:StackPick):void {
+  clearOrderPath();
+  selectedUnit=choice.kind==='unit'?choice.id:null;
+  spectatorContact=choice.kind==='contact'?choice.id:null;
+  const cityId=choice.kind==='city'?choice.id:null;
+  selectedCity=view.ownCities.some(c=>c.id===cityId)?cityId:null;
+  spectatorCity=selectedCity?null:cityId;
+  refresh();
+  if(game.scenario==='ai-vs-ai')revealSpectatorInspector();
+}
+el('stackChoices').addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-pick]');
+  if(!button)return;
+  const choice=parsePick(button.dataset.pick);
+  if(!choice)return;
+  stackDialog.close();
+  if(choice!=='cancel')chooseFromStack(choice);
+});
 function syncOrderModeUi():void {
   const unit=orderMode?view.ownUnits.find(u=>u.id===orderMode!.unitId):undefined;
   targeting=!!(orderMode&&unit);
