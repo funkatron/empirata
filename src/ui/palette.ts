@@ -43,4 +43,6 @@ export const MARK={
   /** Order paths, goal markers and idle-city rings. */
   order:'#f0dd9b',
   combat:'#ff6b5e',
+  /** Attack preview path and marker (matches --warn). */
+  attack:'#f0a868',
 } as const;

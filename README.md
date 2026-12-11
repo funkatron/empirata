@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.72 — Rev 7 Attack preview with odds
+
+- Attack no longer fights on the first tap. Choosing Attack in Selection, or tapping an enemy beside the selected unit, opens a card with the odds (*Likely*, *Even* or *Unlikely*), each side's strength and hit damage, and the rule that combat is final.
+- The orange *Attack* on the card, or a second tap on the target, fights. Cancel, Esc or another command drops it.
+- Odds come from the same rules as combat: per-hit chances from the combat efficiencies and each unit's hit points and hit damage. Enemy damage is not visible, so their strength reads "up to" and the odds assume they are undamaged. Army attacks on cities show the capture roll's odds.
+
 ## Version 0.7.71 — Rev 7 orders: Go Direction ring, Patrol and Escort cards
 
 - Go Direction shows eight arrows around the unit. Tap one to preview that bearing, then tap it again or Confirm. Arrows that would leave the map are off.

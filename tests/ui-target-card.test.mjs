@@ -12,7 +12,7 @@ const inside=(at,a=area)=>at.left>=a.left+8&&at.left+card.width<=a.width-8&&at.t
 
 test('the preview card is an overlay in the map holder with Confirm and Cancel',()=>{
   assert.match(html,/<div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden>/);
-  assert.match(html,/id="targetCard"[\s\S]*?<button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm<\/button><button id="targetCancel" type="button" data-icon="close">Cancel<\/button>/);
+  assert.match(html,/id="targetCard"[\s\S]*?<button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm<\/button><button id="attackConfirm"[^>]*>Attack<\/button><button id="targetCancel" type="button" data-icon="close">Cancel<\/button>/);
   assert.match(html,/Tap the marker again to confirm\. Tap elsewhere to move the target\./);
 });
 
@@ -117,4 +117,48 @@ test('the card has a note line and a hint per mode; the ring is an overlay in th
   assert.match(html,/<p class="tc-note prose" id="targetCardNote" hidden><\/p>/);
   assert.match(main,/'go-direction':'Choose a direction',\n  'patrol':'Choose the far end',\n  'escort':'Choose a unit to escort',/);
   assert.match(main,/function escortCandidates\(unitId:string\):Unit\[\] \{\n  return view\.ownUnits\.filter\(u=>u\.id!==unitId&&!u\.aboard\);/);
+});
+
+test('Attack odds bands agree with simulated win rates from resolveCombat',async()=>{
+  const {makeCloseQuartersLab,resolveCombat}=await import('../dist/engine/index.js');
+  const {unitOdds,cityOdds,winChance,attackerHitChance,oddsBand}=await import('../dist/ui/attack-odds.js');
+  const base=makeCloseQuartersLab();
+  const pick=(o,sea)=>base.units.find(u=>u.owner===o&&!u.aboard&&(['army','fighter'].includes(u.kind))!==sea);
+  const cases=[['army','army',0],['destroyer','submarine',0],['battleship','cruiser',4],['transport','destroyer',0],['submarine','battleship',0],['cruiser','destroyer',5]];
+  const N=1000;
+  for(const [ak,dk,ad] of cases){
+    const sea=ak!=='army',blue=pick('blue',sea),red=pick('red',sea);
+    let wins=0;
+    for(let s=0;s<N;s++){
+      const g=structuredClone(base);
+      const a=g.units.find(u=>u.id===blue.id),d=g.units.find(u=>u.id===red.id);
+      a.kind=ak;a.damage=ad;d.kind=dk;d.damage=0;g.rng={seed:s*7919+13,draws:0};
+      if(resolveCombat(g,a.id,d.id).units.some(u=>u.id===a.id))wins++;
+    }
+    const rate=wins/N,odds=unitOdds({kind:ak,damage:ad,efficiency:50},{kind:dk,damage:0,efficiency:50});
+    assert.ok(Math.abs(rate-odds.win)<0.05,`${ak} vs ${dk}: simulated ${rate.toFixed(3)}, computed ${odds.win.toFixed(3)}`);
+    // Away from a band edge the simulated rate falls in the same band.
+    if(Math.abs(odds.win-.4)>.05&&Math.abs(odds.win-.6)>.05)assert.equal(oddsBand(rate),odds.band,`${ak} vs ${dk}: band`);
+  }
+  assert.equal(attackerHitChance(100),16400/32768,"163 full cycles of 200, plus 100 of the last 168");
+  assert.equal(winChance(.5,1,1),.5);
+  assert.equal(cityOdds(50).band,'Even');
+  assert.ok(cityOdds(50).win>.5&&cityOdds(50).win<.52,'51 of every 100 remainders capture');
+});
+
+test('Attack card: target, odds, both sides, final; unknown enemy damage reads "up to"',async()=>{
+  const {attackCardHtml}=await import('../dist/ui/target-card.js');
+  const card=attackCardHtml({target:{x:38,y:38},targetHtml:'<b class="pl pl-red">Red</b> destroyer',band:'Unlikely',
+    yours:{label:'Yours',kind:'submarine',owner:'blue',strength:2,of:2,hitsFor:3,known:true},
+    theirs:{label:'Red destroyer',kind:'destroyer',owner:'red',strength:3,of:3,hitsFor:1,known:false}});
+  assert.match(card.head,/tc-attack">Attack<\/span>.*Red<\/b> destroyer.*data-center="38,38"/);
+  assert.equal(card.odds,'<b>Odds:</b> Unlikely');
+  assert.match(card.sides,/Yours<\/span><span>Strength 2 of 2<\/span><span class="tc-muted">Hits for 3/);
+  assert.match(card.sides,/Red destroyer<\/span><span>Strength up to 3 of 3<\/span>/);
+  assert.equal(card.note,'Combat is final once you confirm. The loser is destroyed. The odds assume the enemy is undamaged.');
+  const city=attackCardHtml({target:{x:1,y:2},targetHtml:'Neutral city',band:'Even',city:true});
+  assert.equal(city.sides,'');
+  assert.match(city.note,/If the roll fails, the army is lost/);
+  assert.match(html,/<button id="attackConfirm" type="button" class="attack" data-icon="attack" hidden>Attack<\/button>/);
+  assert.match(main,/an enemy beside the unit opens the Attack preview first\.\n      if\(attackTargets\(view,unit\)\.some\(t=>t\.at\.x===pos\.x&&t\.at\.y===pos\.y\)\)\{startOrderMode\('attack',unit\.id,pos\);return;\}/);
 });

@@ -20,12 +20,13 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
-import {CARD_HINT_DEFAULT,directionRingHtml,modeCardHtml,parseRingDir,placeTargetCard,ringOffset,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
-import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
+import {CARD_HINT_DEFAULT,attackCardHtml,directionRingHtml,modeCardHtml,parseRingDir,placeTargetCard,ringOffset,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
+import {cityOdds,unitOdds} from './attack-odds.js';
+import {attackTargets,cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   playable,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
-  STATS,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
+  STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,Unit,UnitType,PlayerView} from '../engine/index.js';
@@ -113,22 +114,24 @@ const touches=new Map<number,{x:number;y:number}>();
 let pinch:{distance:number;scale:number;worldX:number;worldY:number;zooming:boolean}|null=null;
 let suppressTap=false;
 let hydrated=false;
-type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort';
+type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort'|'attack';
 /** A visible, cancellable order mode: first tap previews, second tap (or Confirm) commits. */
 let orderMode:{kind:OrderModeKind;unitId:string;target:Coord|null}|null=null;
-const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Patrol','go-direction':'Go Direction','escort':'Escort'};
+const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Patrol','go-direction':'Go Direction','escort':'Escort','attack':'Attack'};
 /** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
 const ORDER_PROMPT:Record<OrderModeKind,string>={
   'move-to':'Tap a\u00a0destination.',
   'patrol':'Tap the far end of the patrol\u00a0route.',
   'go-direction':'Tap a square next to the unit to pick a\u00a0bearing.',
   'escort':'Tap a friendly unit to\u00a0escort.',
+  'attack':'Tap an enemy beside the\u00a0unit.',
 };
 /** Status-line titles while a rev 7 mode waits for its pick (OrderDirection, OrderPatrol, OrderEscort). */
 const ORDER_PICK_TITLE:Partial<Record<OrderModeKind,string>>={
   'go-direction':'Choose a direction',
   'patrol':'Choose the far end',
   'escort':'Choose a unit to escort',
+  'attack':'Choose a target',
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
@@ -691,6 +694,7 @@ function syncOrderModeUi():void {
     el('orderBannerTitle').textContent=t?`Previewing ${label}`:pick??label;
     el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':pick?'Other commands\u00a0cancel.':ORDER_PROMPT[orderMode.kind];
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
+    (el('attackConfirm') as HTMLButtonElement).disabled=!t;
   }
   if(!targeting||!orderMode?.target)hideTargetCard();
   if(!targeting||orderMode?.kind!=='go-direction')hideDirectionRing();
@@ -717,13 +721,55 @@ function hideTargetCard():void {
   if(!card.hidden)card.hidden=true;
   targetCardKey='';
 }
+/** Attack preview: odds from the same rules as resolveCombat / resolveCityAssault (plan 3.3, OrderAttack). */
+function attackCardContent(unit:Unit,target:Coord):ReturnType<typeof attackCardHtml>|null {
+  const at=attackTargets(view,unit).find(t=>t.at.x===target.x&&t.at.y===target.y);
+  if(!at)return null;
+  const efficiency=(owner:string|null)=>{
+    if(seated()||!owner)return 50;
+    try{return combatEfficiency(game,owner);}catch{return 50;}
+  };
+  const cell=view.cells[target.y*view.width+target.x];
+  if(unit.kind==='army'&&cell?.city&&cell.city.owner!==unit.owner){
+    // City assault uses the base efficiency, without the classic AI grade factor.
+    const base=seated()?50:game.players.find(p=>p.id===unit.owner)?.combatEfficiency??50;
+    return attackCardHtml({target,targetHtml:at.html,band:cityOdds(base).band,city:true});
+  }
+  const enemy=view.enemies.find(e=>!e.stale&&e.position.x===target.x&&e.position.y===target.y);
+  if(!enemy)return null;
+  const odds=unitOdds({kind:unit.kind,damage:unit.damage,efficiency:efficiency(unit.owner)},{kind:enemy.kind,damage:0,efficiency:efficiency(enemy.owner)});
+  return attackCardHtml({target,targetHtml:at.html,band:odds.band,
+    yours:{label:'Yours',kind:unit.kind,owner:unit.owner,...odds.yours,known:true},
+    theirs:{label:`${ownerName(enemy.owner).replace(/<[^>]*>/g,'')} ${STATS[enemy.kind].name.toLowerCase()}`,kind:enemy.kind,owner:enemy.owner,...odds.theirs,known:false}});
+}
 function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const mode=orderMode!;
   const card=el('targetCard'),holder=card.parentElement!;
+  const attack=mode.kind==='attack';
+  card.classList.toggle('is-attack',attack);
+  (el('orderConfirm') as HTMLButtonElement).hidden=attack;
+  (el('attackConfirm') as HTMLButtonElement).hidden=!attack;
+  if(attack){
+    const key=`attack|${unit.id}|${unit.position.x},${unit.position.y}|${unit.damage}|${target.x},${target.y}`;
+    if(key!==targetCardKey){
+      const html=attackCardContent(unit,target);
+      if(!html){hideTargetCard();return;}
+      el('targetCardHead').innerHTML=html.head;
+      el('targetCardSub').innerHTML='';
+      const odds=el('targetCardOdds');odds.innerHTML=html.odds;odds.hidden=false;
+      const sides=el('targetCardSides');sides.innerHTML=html.sides;sides.hidden=!html.sides;
+      const note=el('targetCardNote');note.textContent=html.note;note.hidden=false;
+      el('targetCardHint').textContent='Tap the target again to attack.';
+      el('attackConfirm').setAttribute('aria-label',html.confirmLabel);
+      targetCardKey=key;
+    }
+  }else{
+    el('targetCardOdds').hidden=true;el('targetCardSides').hidden=true;
+  }
   const turns=steps===null?null:turnsToReach(steps,movementAllowance(unit));
   const escortee=mode.kind==='escort'?view.ownUnits.find(u=>u.id!==unit.id&&!u.aboard&&u.position.x===target.x&&u.position.y===target.y):undefined;
-  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escortee?.id??''}`;
-  if(key!==targetCardKey){
+  const key=attack?targetCardKey:`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escortee?.id??''}`;
+  if(!attack&&key!==targetCardKey){
     const who={name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position};
     const html=mode.kind==='go-direction'?modeCardHtml({kind:'go-direction',direction:{x:target.x-unit.position.x,y:target.y-unit.position.y},unit:who}):
       mode.kind==='patrol'?modeCardHtml({kind:'patrol',to:target,unit:who}):
@@ -804,9 +850,9 @@ function drawCandidateRing(p:Coord,color:string):void {
   if(typeof ctx.roundRect==='function')ctx.roundRect(x,y,size,size,Math.max(3,tileSize*.18));else ctx.rect(x,y,size,size);
   ctx.stroke();ctx.restore();
 }
-function startOrderMode(kind:OrderModeKind,unitId:string):void {
-  if(orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
-  orderMode={kind,unitId,target:null};
+function startOrderMode(kind:OrderModeKind,unitId:string,target:Coord|null=null):void {
+  if(!target&&orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
+  orderMode={kind,unitId,target:target?{...target}:null};
   syncOrderModeUi();schedulePaint();
 }
 function cancelOrderMode():void {
@@ -828,6 +874,12 @@ function pendingOrder():Unit['order']|null {
   return {kind:'move-to',destination:{...pos}};
 }
 function commitOrderMode():void {
+  if(orderMode?.kind==='attack'){
+    const mode=orderMode,unit=view.ownUnits.find(u=>u.id===mode.unitId),t=mode.target;
+    orderMode=null;syncOrderModeUi();
+    if(unit&&t)stepOrAttack(unit,t);
+    return;
+  }
   const mode=orderMode,order=pendingOrder();
   if(!mode||!order)return;
   orderMode=null;syncOrderModeUi();
@@ -844,6 +896,15 @@ function paintOrderPreview():void {
       if(seen.has(k))continue;seen.add(k);
       drawCandidateRing(u.position,MARK.order);
     }
+  }
+  if(orderMode?.kind==='attack'&&orderMode.target){
+    const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
+    if(!unit)return;
+    const t=orderMode.target;
+    drawPathOverlay([unit.position,t],MARK.attack);
+    drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.attack);
+    showTargetCard(unit,t,null);
+    return;
   }
   const order=pendingOrder();
   if(!orderMode||!order)return;
@@ -878,12 +939,24 @@ function pickOrderTarget(pos:Coord):void {
   if(orderMode.kind==='escort'&&!view.ownUnits.some(u=>u.id!==unit.id&&!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y)){
     uiMessage('Escort: tap a different friendly unit.');return;
   }
+  if(orderMode.kind==='attack'&&!attackTargets(view,unit).some(t=>t.at.x===pos.x&&t.at.y===pos.y)){
+    uiMessage('Attack: tap an enemy beside the unit.');return;
+  }
   if(orderMode.kind==='go-direction'&&pos.x===unit.position.x&&pos.y===unit.position.y){
     uiMessage('Go Direction: tap a square next to the unit, not the unit itself.');return;
   }
   if(orderMode.target&&orderMode.target.x===pos.x&&orderMode.target.y===pos.y){commitOrderMode();return;}
   orderMode.target={...pos};
   syncOrderModeUi();schedulePaint();
+}
+/** One step onto an adjacent square: a move, or (after the Attack preview) combat or a city assault. */
+function stepOrAttack(unit:Unit,pos:Coord):void {
+  const cell=view.cells[pos.y*view.width+pos.x];
+  const targetCity=cell?.city?.owner!==unit.owner?cell?.city:null;
+  if(dispatch(()=>moveUnit(game,unit.id,pos),false,`move of ${unitName(unit)}`,{op:'moveUnit',unitId:unit.id,to:pos,protectedCargo:[]})&&targetCity){
+    const newlyOwned=view.ownCities.find(c=>c.id===targetCity.id);
+    if(newlyOwned){selectedUnit=null;selectedCity=newlyOwned.id;refresh();}
+  }
 }
 function tapTile(pos:Coord,allowPicker=true):void {
   if(allowPicker&&zoomToCellForTap(pos))return;
@@ -939,11 +1012,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
   if(selectedUnit){
     const unit=view.ownUnits.find(u=>u.id===selectedUnit);
     if(unit&&Math.max(Math.abs(unit.position.x-pos.x),Math.abs(unit.position.y-pos.y))===1){
-      const targetCity=cell?.city?.owner!=='blue'?cell?.city:null;
-      if(dispatch(()=>moveUnit(game,selectedUnit!,pos),false,`move of ${unitName(unit)}`,{op:'moveUnit',unitId:selectedUnit!,to:pos,protectedCargo:[]})&&targetCity){
-        const newlyOwned=view.ownCities.find(c=>c.id===targetCity.id);
-        if(newlyOwned){selectedUnit=null;selectedCity=newlyOwned.id;refresh();}
-      }
+      // Plan 3.3: a fight is final, so an enemy beside the unit opens the Attack preview first.
+      if(attackTargets(view,unit).some(t=>t.at.x===pos.x&&t.at.y===pos.y)){startOrderMode('attack',unit.id,pos);return;}
+      stepOrAttack(unit,pos);
       return;
     }
   }
@@ -1363,6 +1434,7 @@ el('inspector').addEventListener('click',ev=>{
   if(!control||control.disabled)return;
   const [x,y]=(control.dataset.center??control.dataset.attack!).split(',').map(Number) as [number,number];
   if(control.dataset.center){focus({x,y});return;}
+  if(selectedUnit){startOrderMode('attack',selectedUnit,{x,y});return;}
   cancelOrderMode();
   tapTile({x,y},false);
 });
@@ -1394,6 +1466,7 @@ el('nextUnit').addEventListener('click',()=>nextAwaiting());
 // Floating panels: bottom-bar toggles, Close buttons and scroll fades.
 initPanels();
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
+el('attackConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
 el('targetCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');canvas.focus({preventScroll:true});});
 el('targetCard').addEventListener('click',ev=>{

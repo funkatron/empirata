@@ -197,7 +197,7 @@ for(const engine of engines){
           assert.deepEqual(previewing.statusEdge,playing.statusEdge,`${label}: status line moved while previewing`);
           const card=await page.evaluate(()=>{
             const r=document.querySelector('#targetCard').getBoundingClientRect(),h=document.querySelector('.canvas-holder').getBoundingClientRect(),s=document.querySelector('#statusLine').getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();
-            return {inside:r.left>=m.left&&r.right<=h.right&&r.top>=h.top&&r.bottom<=s.top,confirm:!document.querySelector('#orderConfirm').disabled,tap:Math.min(...[...document.querySelectorAll('#targetCard .tc-row button')].map(b=>b.getBoundingClientRect().height))};
+            return {inside:r.left>=m.left&&r.right<=h.right&&r.top>=h.top&&r.bottom<=s.top,confirm:!document.querySelector('#orderConfirm').disabled,tap:Math.min(...[...document.querySelectorAll('#targetCard .tc-row button')].filter(b=>!b.hidden).map(b=>b.getBoundingClientRect().height))};
           });
           assert.ok(card.inside,`${label}: preview card stays on the map, above the status line`);
           assert.ok(card.confirm&&card.tap>=TAP,`${label}: Confirm and Cancel are ${TAP} px targets`);
@@ -273,7 +273,7 @@ for(const engine of engines){
 
           await setPanel(page,'toggleSelection',true);
           if(width===1440){
-            // The coordinate chip centres the map on the unit; Attack resolves combat like tapping the target.
+            // The coordinate chip centres the map on the unit; Attack previews odds, then resolves combat.
             await page.locator('#inspector .xy').click();
             const unitAt=(await page.locator('#inspector .xy').getAttribute('data-center')).split(',').map(Number);
             const cam=await page.evaluate(()=>window.empirataMapPaintProbe.camera());
@@ -283,6 +283,11 @@ for(const engine of engines){
             assert.equal(await attack.count(),1,`${label}: Combat offers the adjacent submarine`);
             const before=await page.locator('#events').innerText();
             await attack.click();
+            // Plan 3.3: Attack previews odds first; the orange Attack on the card is final.
+            await page.locator('#targetCard').waitFor({state:'visible'});
+            assert.match(await page.locator('#targetCardOdds').innerText(),/^Odds: (Likely|Even|Unlikely)$/,`${label}: Attack shows the odds`);
+            assert.equal(await page.locator('#events').innerText(),before,`${label}: the preview does not fight`);
+            await page.locator('#attackConfirm').click();
             await page.waitForFunction(text=>document.querySelector('#events').innerText!==text,before);
             assert.match(await page.locator('#events').innerText(),/ROUND 1 · COMBAT/i,`${label}: Attack resolves combat`);
             // Reports (plan 2.4): the combat report's first live name selects it, and its chip centres the map.

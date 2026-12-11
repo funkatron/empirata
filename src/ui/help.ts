@@ -46,7 +46,7 @@ export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:str
   if(topic==='selection'){
     body=section('Selection','Shows the unit or city you tapped. Tap any unit or city name, in any panel, to select it here.')
       +`<h3>Coordinates</h3><p>Tap a coordinate such as ${sampleChip} to center the map there.</p>`
-      +(observing?'':section('Orders','Move To, Patrol, Go Direction and Escort preview on the map first: tap the target, then Confirm on the card beside it or tap the marker again. Go Direction shows eight arrows around the unit; Escort outlines the units it can follow. Esc, Cancel or another command drops the preview, and End turn waits until you decide. Attack happens at once and is final.')
+      +(observing?'':section('Orders','Move To, Patrol, Go Direction and Escort preview on the map first: tap the target, then Confirm on the card beside it or tap the marker again. Go Direction shows eight arrows around the unit; Escort outlines the units it can follow. Esc, Cancel or another command drops the preview, and End turn waits until you decide. Attack previews too: the card shows the odds (Likely, Even or Unlikely) and the strength of both sides. Attack on the card, or a second tap on the target, is final.')
         +keys(PLAY_KEYS));
   }else if(topic==='reports'){
     body=section('Reports','Everything that happened since your last turn, newest first: combat, production, captures and movement problems.')
