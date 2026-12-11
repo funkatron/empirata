@@ -648,13 +648,6 @@ function deleteSlot(id:string):void{
   (el('savedGamesSummary') as HTMLElement).focus();
   if(meta)uiMessage(`Deleted ${meta.title}, round ${meta.round}.`);
 }
-el('savedGamesList').addEventListener('click',ev=>{
-  const button=(ev.target as HTMLElement).closest('button[data-saved]') as HTMLButtonElement|null;
-  const action=parseSavedAction(button?.dataset.saved);
-  if(!action)return;
-  if(action.kind==='load')void loadSlot(action.id);
-  else deleteSlot(action.id);
-});
 function resize():void{
   const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
   canvas.width=Math.max(1,Math.floor(rect.width*ratio));canvas.height=Math.max(1,Math.floor(rect.height*ratio));
@@ -1411,6 +1404,14 @@ el('exportSave').addEventListener('click',()=>{
     ?`empirata-${map.layout}-seed-${map.seed}-round-${game.round}.json`
     :`empirata-lab-round-${game.round}.json`;
   downloadText(name,exportSave(game));
+});
+// Outside the playback slice the observer smokes run in a VM (between `let playback` and `resize`).
+el('savedGamesList').addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest('button[data-saved]') as HTMLButtonElement|null;
+  const action=parseSavedAction(button?.dataset.saved);
+  if(!action)return;
+  if(action.kind==='load')void loadSlot(action.id);
+  else deleteSlot(action.id);
 });
 el('importSave').addEventListener('click',()=>(el('saveFile') as HTMLInputElement).click());
 el('saveFile').addEventListener('change',async()=>{
