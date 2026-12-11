@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {placeTargetCard,targetCardHtml,turnsToReach} from '../dist/ui/target-card.js';
+import {DIRECTIONS,directionName,directionRingHtml,placeTargetCard,ringOffsets,ringRadius,targetCardHtml,turnsToReach} from '../dist/ui/target-card.js';
 
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
@@ -13,7 +13,8 @@ const inside=(at,a=area)=>at.left>=a.left+8&&at.left+card.width<=a.width-8&&at.t
 test('the preview card is an overlay in the map holder with Confirm and Cancel',()=>{
   assert.match(html,/<div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden>/);
   assert.match(html,/id="targetCard"[\s\S]*?<button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm<\/button><button id="targetCancel" type="button" data-icon="close">Cancel<\/button>/);
-  assert.match(html,/Tap the marker again to confirm\. Tap elsewhere to move the target\./);
+  assert.match(html,/<p class="tc-hint prose" id="targetCardHint">Tap the marker again to confirm\. Tap elsewhere to move the target\.<\/p>/);
+  assert.match(html,/<div id="directionRing" class="direction-ring" role="group" aria-label="Direction" hidden><\/div>/);
 });
 
 test('the card names the order, target, unit and turns',()=>{
@@ -67,4 +68,53 @@ test('targeting holds End turn and the status line says other commands cancel',(
   assert.match(main,/disabled=endTurnBlocked\|\|!!orderMode/);
   assert.match(main,/el\('nextRound'\)\.addEventListener\('click',\(\)=>\{\n  if\(orderMode\)return;/);
   assert.match(main,/Other commands cancel the\\u00a0preview\./);
+});
+
+test('the Go Direction ring is eight separate 44 px buttons, clockwise from north',()=>{
+  assert.deepEqual(DIRECTIONS.map(d=>d.name),['North','Northeast','East','Southeast','South','Southwest','West','Northwest']);
+  assert.equal(directionName(3,-2),'Northeast');
+  assert.equal(directionName(0,5),'South');
+  assert.equal(ringRadius(24),64);
+  assert.equal(ringRadius(80),100);
+  for(const tile of [12,24,48,96]){
+    const at=ringOffsets(ringRadius(tile));
+    assert.equal(at.length,8);
+    for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){
+      const dx=Math.abs(at[i].x-at[j].x),dy=Math.abs(at[i].y-at[j].y);
+      assert.ok(dx>=44||dy>=44,`buttons ${at[i].name} and ${at[j].name} do not overlap at ${tile} px squares`);
+    }
+    for(const d of at)assert.ok(Math.sign(d.x)===d.dx&&Math.sign(d.y)===d.dy,`${d.name} sits on its own side`);
+  }
+  const ring=directionRingHtml(64,{x:1,y:-1});
+  assert.equal((ring.match(/<button type="button" class="dirb/g)||[]).length,8);
+  assert.match(ring,/class="dirb on" data-dir="1,-1" aria-label="Northeast" aria-pressed="true" style="left:45px;top:-45px"/);
+  assert.match(ring,/class="dirb" data-dir="0,-1" aria-label="North" aria-pressed="false" style="left:0px;top:-64px"/);
+  assert.equal((directionRingHtml(64,null).match(/aria-pressed="true"/g)||[]).length,0);
+});
+
+test('Go Direction, Patrol and Escort each get their own card',()=>{
+  const unit={name:'Blue 3rd Destroyer',kind:'destroyer',owner:'blue',position:{x:37,y:38}};
+  const dir=targetCardHtml({kind:'go-direction',label:'Go Direction',target:{x:38,y:37},unit,turns:null});
+  assert.match(dir.head,/<span class="tc-order">Go Direction<\/span>.*<span class="tc-value">Northeast<\/span>/);
+  assert.equal(dir.confirmLabel,'Confirm Go Direction northeast');
+  assert.match(dir.hint,/^Keeps moving that way every turn\./);
+  assert.match(dir.sub,/Blue 3rd Destroyer<\/span> at 37,\u00a038/);
+  const patrol=targetCardHtml({kind:'patrol',label:'Patrol',target:{x:45,y:30},unit,turns:null});
+  assert.match(patrol.head,/data-center="37,38".*<span class="tc-to">to<\/span>.*data-center="45,30"/);
+  assert.equal(patrol.confirmLabel,'Confirm Patrol from 37, 38 to 45, 30');
+  assert.match(patrol.hint,/the near end is where the unit\u00a0stands\.$/);
+  const escort=targetCardHtml({kind:'escort',label:'Escort',target:{x:40,y:38},unit,turns:null,escorted:{name:'Blue <Transport> 2',kind:'transport',owner:'blue'}});
+  assert.match(escort.head,/Blue &lt;Transport&gt; 2<\/span>$/);
+  assert.equal(escort.confirmLabel,'Confirm Escort of Blue <Transport> 2');
+  assert.match(escort.hint,/Highlighted units can be escorted\./);
+  assert.match(targetCardHtml({label:'Move To',target:{x:1,y:1},unit,turns:2}).hint,/^Tap the marker again to confirm\./);
+});
+
+test('the map wires the ring, the escort halo and the patrol near end',()=>{
+  assert.match(main,/el\('directionRing'\)\.addEventListener\('click'/);
+  assert.match(main,/for\(const u of escortCandidates\(unit\)\)drawCandidate\(u\.position\)/);
+  assert.match(main,/view\.ownUnits\.filter\(u=>u\.id!==unit\.id&&!u\.aboard\)/,'same rule as setOrder: another friendly unit that is not aboard');
+  assert.match(main,/'go-direction':'Choose a direction\. Other commands\\u00a0cancel\.'/);
+  assert.match(main,/'patrol':'Choose the far end\. Other commands\\u00a0cancel\.'/);
+  assert.match(main,/'escort':'Choose a unit to escort\. Other commands\\u00a0cancel\.'/);
 });

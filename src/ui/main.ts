@@ -20,7 +20,7 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
-import {placeTargetCard,targetCardHtml,turnsToReach} from './target-card.js';
+import {directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -120,9 +120,9 @@ const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Pa
 /** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
 const ORDER_PROMPT:Record<OrderModeKind,string>={
   'move-to':'Tap a\u00a0destination.',
-  'patrol':'Tap the far end of the patrol\u00a0route.',
-  'go-direction':'Tap a square next to the unit to pick a\u00a0bearing.',
-  'escort':'Tap a friendly unit to\u00a0escort.',
+  'patrol':'Choose the far end. Other commands\u00a0cancel.',
+  'go-direction':'Choose a direction. Other commands\u00a0cancel.',
+  'escort':'Choose a unit to escort. Other commands\u00a0cancel.',
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
@@ -319,6 +319,16 @@ function drawGoalMarker(px:number,py:number,color:string,secondary=false):void {
   ctx.beginPath();
   ctx.moveTo(cx,cy-r);ctx.lineTo(cx+r,cy);ctx.lineTo(cx,cy+r);ctx.lineTo(cx-r,cy);
   ctx.closePath();ctx.stroke();
+  ctx.restore();
+}
+/** Escort: a halo on each square holding a unit that can be escorted (rev 7 OrderEscort). */
+function drawCandidate(pos:Coord):void {
+  const px=pos.x*tileSize-cameraX,py=pos.y*tileSize-cameraY;
+  if(px<-tileSize||py<-tileSize||px>canvas.clientWidth||py>canvas.clientHeight)return;
+  const inset=1.5,r=Math.max(3,tileSize*.18);
+  ctx.save();
+  ctx.strokeStyle=MARK.candidate;ctx.lineWidth=3;ctx.globalAlpha=.85;
+  ctx.beginPath();ctx.roundRect(px+inset,py+inset,tileSize-2*inset,tileSize-2*inset,r);ctx.stroke();
   ctx.restore();
 }
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
@@ -686,6 +696,7 @@ function syncOrderModeUi():void {
     (el('orderConfirm') as HTMLButtonElement).disabled=!t;
   }
   if(!targeting||!orderMode?.target)hideTargetCard();
+  if(!targeting||orderMode?.kind!=='go-direction')hideDirectionRing();
   applyEndTurn();
   syncStatusLine();
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
@@ -713,28 +724,88 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const mode=orderMode!;
   const card=el('targetCard'),holder=card.parentElement!;
   const turns=steps===null?null:turnsToReach(steps,movementAllowance(unit));
-  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}`;
+  const escorted=mode.kind==='escort'?escortCandidates(unit).find(u=>u.position.x===target.x&&u.position.y===target.y):undefined;
+  const key=`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escorted?.id??''}`;
   if(key!==targetCardKey){
-    const html=targetCardHtml({label:ORDER_LABEL[mode.kind],target,unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},turns});
+    const html=targetCardHtml({kind:mode.kind,label:ORDER_LABEL[mode.kind],target,turns,
+      unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},
+      ...(escorted?{escorted:{name:unitName(escorted),kind:escorted.kind,owner:escorted.owner}}:{})});
     el('targetCardHead').innerHTML=html.head;
     el('targetCardSub').innerHTML=html.sub;
+    el('targetCardHint').textContent=html.hint;
     el('orderConfirm').setAttribute('aria-label',html.confirmLabel);
     targetCardKey=key;
   }
   card.hidden=false;
   const status=el('statusLine');
   const mapLeft=canvas.offsetLeft;
-  const at=placeTargetCard({x:mapLeft+target.x*tileSize-cameraX+tileSize/2,y:target.y*tileSize-cameraY+tileSize/2},tileSize,
-    {width:holder.clientWidth,height:holder.clientHeight,left:mapLeft,bottom:holder.clientHeight-status.offsetTop},
-    {width:card.offsetWidth,height:card.offsetHeight});
+  const ring=mode.kind==='go-direction';
+  // Short maps (phones in landscape, 320 px wide) cannot hold the full card and the ring: drop the two text lines.
+  card.classList.toggle('compact',ring&&status.offsetTop<RING_COMPACT_BELOW);
+  const area={width:holder.clientWidth,height:holder.clientHeight,left:mapLeft,bottom:holder.clientHeight-status.offsetTop};
+  const size={width:card.offsetWidth,height:card.offsetHeight};
+  const centre=(p:Coord)=>({x:mapLeft+p.x*tileSize-cameraX+tileSize/2,y:p.y*tileSize-cameraY+tileSize/2});
+  let at:{left:number;top:number};
+  if(ring){
+    // Go Direction pins the card to the top of the map (rev 7 OrderDirection) and keeps it clear of the whole ring.
+    const c=centre(unit.position),reach=ringRadius(tileSize)+22;
+    const pinned={left:Math.min(Math.max(c.x-size.width/2,area.left+8),Math.max(area.left+8,area.width-8-size.width)),top:8};
+    at=c.y-reach>=pinned.top+size.height+8?pinned:placeTargetCard(c,2*reach,area,size);
+  }else at=placeTargetCard(centre(target),tileSize,area,size);
   const left=`${Math.round(at.left)}px`,top=`${Math.round(at.top)}px`;
   if(card.style.left!==left)card.style.left=left;
   if(card.style.top!==top)card.style.top=top;
 }
+/** Units the selected unit may escort: the engine takes any other friendly unit that is not aboard. */
+function escortCandidates(unit:Unit):Unit[] {
+  return view.ownUnits.filter(u=>u.id!==unit.id&&!u.aboard);
+}
+/** Go Direction ring: eight 44 px buttons around the unit (rev 7 OrderDirection). An overlay, like the card. */
+let directionRingKey='';
+function hideDirectionRing():void {
+  const ring=el('directionRing');
+  if(!ring.hidden)ring.hidden=true;
+  directionRingKey='';
+}
+function showDirectionRing(unit:Unit):void {
+  const ring=el('directionRing'),radius=ringRadius(tileSize),t=orderMode?.target??null;
+  const selected=t?{x:Math.sign(t.x-unit.position.x),y:Math.sign(t.y-unit.position.y)}:null;
+  const key=`${radius}|${selected?`${selected.x},${selected.y}`:''}`;
+  if(key!==directionRingKey){
+    const focused=(document.activeElement as HTMLElement|null)?.closest<HTMLElement>('#directionRing .dirb')?.dataset.dir;
+    ring.innerHTML=directionRingHtml(radius,selected);
+    if(focused)ring.querySelector<HTMLElement>(`[data-dir="${focused}"]`)?.focus({preventScroll:true});
+    directionRingKey=key;
+  }
+  ring.hidden=false;
+  const left=`${Math.round(canvas.offsetLeft+unit.position.x*tileSize-cameraX+tileSize/2)}px`,top=`${Math.round(unit.position.y*tileSize-cameraY+tileSize/2)}px`;
+  if(ring.style.left!==left)ring.style.left=left;
+  if(ring.style.top!==top)ring.style.top=top;
+}
+/** Below this much map height the Go Direction card goes compact. */
+const RING_COMPACT_BELOW=420;
+/**
+ * Pan just far enough that all eight ring buttons can be tapped and the card fits above them.
+ * Card heights are estimates (it is not laid out yet); showTargetCard falls back if they are off.
+ */
+function revealForRing(unit:Unit):void {
+  const reach=ringRadius(tileSize)+22+8,bottom=el('statusLine').offsetTop;
+  const cardHeight=bottom<RING_COMPACT_BELOW?116:212;
+  const maxY=bottom-reach,minY=Math.min(8+cardHeight+8+reach,maxY);
+  const minX=reach,maxX=Math.max(reach,canvas.clientWidth-reach);
+  const x=unit.position.x*tileSize-cameraX+tileSize/2,y=unit.position.y*tileSize-cameraY+tileSize/2;
+  const nx=Math.min(Math.max(x,minX),maxX),ny=Math.min(Math.max(y,minY),maxY);
+  if(nx===x&&ny===y)return;
+  cameraX+=x-nx;cameraY+=y-ny;
+  clamp();paint();
+}
 function startOrderMode(kind:OrderModeKind,unitId:string):void {
   if(orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
   orderMode={kind,unitId,target:null};
-  syncOrderModeUi();schedulePaint();
+  syncOrderModeUi();
+  const unit=kind==='go-direction'?view.ownUnits.find(u=>u.id===unitId):undefined;
+  if(unit)revealForRing(unit);
+  schedulePaint();
 }
 function cancelOrderMode():void {
   if(!orderMode)return;
@@ -763,17 +834,23 @@ function commitOrderMode():void {
     uiMessage(`${ORDER_LABEL[mode.kind]} order given to ${name}.`);
 }
 function paintOrderPreview():void {
-  const order=pendingOrder();
-  if(!orderMode||!order)return;
+  if(!orderMode)return;
   const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
   if(!unit)return;
+  if(orderMode.kind==='go-direction')showDirectionRing(unit);
+  if(orderMode.kind==='escort')for(const u of escortCandidates(unit))drawCandidate(u.position);
+  if(orderMode.kind==='patrol')drawGoalMarker(unit.position.x*tileSize-cameraX,unit.position.y*tileSize-cameraY,MARK.order,true);
+  const order=pendingOrder();
+  if(!order)return;
   const t=orderMode.target!;
   let path:Coord[]|null=null;
   let steps:number|null=null;
   if(order.kind==='go-direction'){
     path=[unit.position];
     for(let i=1;i<=4;i++)path.push({x:unit.position.x+order.direction.x*i,y:unit.position.y+order.direction.y*i});
-  }else if(order.kind!=='escort'){
+  }else if(order.kind==='escort'){
+    path=[unit.position,t];
+  }else{
     if(seatedNow())path=[unit.position,t];
     else{
       try{path=unitOrderPath(game,{...unit,order});}catch{path=null;}
@@ -782,7 +859,8 @@ function paintOrderPreview():void {
     }
   }
   if(path)drawPathOverlay(path,MARK.order);
-  drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
+  // The ring shows the chosen bearing, so Go Direction needs no marker on the next square.
+  if(order.kind!=='go-direction')drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
   showTargetCard(unit,t,steps);
 }
 function tapTile(pos:Coord,allowPicker=true):void {
@@ -1310,6 +1388,17 @@ initPanels();
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
 el('targetCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');canvas.focus({preventScroll:true});});
+el('directionRing').addEventListener('click',ev=>{
+  const button=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-dir]');
+  const unit=orderMode?.kind==='go-direction'?view.ownUnits.find(u=>u.id===orderMode!.unitId):undefined;
+  if(!button||!unit)return;
+  const [dx,dy]=button.dataset.dir!.split(',').map(Number) as [number,number];
+  const t={x:unit.position.x+dx,y:unit.position.y+dy};
+  // Same rule as the map: a second tap on the chosen bearing confirms.
+  if(orderMode!.target&&Math.sign(orderMode!.target.x-unit.position.x)===dx&&Math.sign(orderMode!.target.y-unit.position.y)===dy){commitOrderMode();return;}
+  orderMode!.target=t;
+  syncOrderModeUi();schedulePaint();
+});
 el('targetCard').addEventListener('click',ev=>{
   const chip=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center]');
   if(chip){const [x,y]=chip.dataset.center!.split(',').map(Number) as [number,number];focus({x,y});}
