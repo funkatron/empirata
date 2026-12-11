@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.63 — Rev 7 Overview readouts
+
+- Overview counts (cities, units, visible enemies, awaiting orders) are plain label-and-value rows with hairlines between them, matching Selection.
+- *Show order paths* is a checkbox line under the counts, with the box before its label.
+
 ## Version 0.7.62 — Rev 7 Reports
 
 - Each report shows its round and kind (*ROUND 18 · COMBAT*), then the text, then a coordinate chip for the first place it names that is still on your map; tapping the chip centres the map there.
