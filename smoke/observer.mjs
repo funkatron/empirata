@@ -176,6 +176,11 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
     assert.equal(await page.locator('#inspector .portrait-destroyer').count(),1);
     const reports=await page.locator('#events').innerText();
     await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
+    // Plan 3.3: tapping an enemy in range previews the attack; the card's Attack button fights.
+    await page.locator('#targetCard').waitFor({state:'visible'});
+    assert.equal(await page.locator('#events').innerText(),reports,'the preview does not fight');
+    await page.locator('#attackConfirm').click();
+    await page.waitForFunction(text=>document.querySelector('#events').innerText!==text,reports);
     const combatReports=await page.locator('#events').innerText();
     assert.notEqual(combatReports,reports);
     assert.match(combatReports,/ROUND 1 · COMBAT/i);
