@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
-<title>Empirata · Rules Laboratory v0.7.66</title>
+<title>Empirata · Rules Laboratory v0.7.67</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.66</small></div></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><strong>EMPIRATA</strong><small>CLASSIC RULES LAB · v0.7.67</small></div></div>
    <button type="button" class="game-menu-trigger hdr-btn" id="gameMenu" data-icon="game" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games">Game</button>
    <button type="button" class="hdr-btn" id="helpButton" data-icon="help" aria-controls="helpCard" aria-expanded="false">Help</button>
    <span class="turn-slot"><button id="nextRound" type="button" class="primary hdr-btn" data-icon="endTurn">End turn <span id="endTurnCount" class="count"></span></button><span id="turnStatus" class="hdr-btn slot-state" role="status" aria-live="polite"></span></span>
@@ -50,9 +50,9 @@
       <form method="dialog"><button type="submit" class="game-dialog-dismiss" aria-label="Close game menu">×</button></form>
     </header>
     <div class="game-dialog-body" role="region" aria-label="Campaign setup, test scenarios, and save files">
-      <p class="current-game"><span class="current-game-label">Current game</span> <span id="scenarioName">CLOSE QUARTERS · PLAYABLE</span></p>
+      <p class="current-game" id="scenarioName">CLOSE QUARTERS · PLAYABLE</p>
       <h3 class="game-dialog-section">New campaign</h3>
-      <p class="menu-hint">Choose who plays, a generator, and a seed. Starting a game replaces the current autosave.</p>
+      <p class="menu-hint">Choose who plays, a generator, and a seed.</p>
       <div class="game-dialog-row game-dialog-row--2">
         <div class="game-dialog-field">
           <label for="campaignMode">Players</label>
@@ -107,8 +107,9 @@
           <input id="campaignSeed" type="number" inputmode="numeric" min="1" max="4294967295" step="1" value="17" aria-describedby="campaignSeedHint"/>
         </div>
       </div>
-      <p id="campaignSeedHint" class="menu-hint">Random picks a new seed when you press Start campaign.</p>
-      <div class="game-dialog-footer game-dialog-start"><button class="primary" id="startCampaign" type="button">Start campaign</button></div>
+      <p id="campaignSeedHint" class="menu-hint">Random picks a new seed each time you start.</p>
+      <div class="callout current-game-callout" id="currentGameCallout"><span><b>Current game:</b> <span id="currentGameNote"></span></span></div>
+      <div class="game-dialog-footer game-dialog-start"><button class="primary" id="startCampaign" type="button" data-icon="endTurn">Start new campaign</button></div>
       <h3 class="game-dialog-section">Saved games</h3>
       <button id="copyMapSeed" type="button">Copy map seed</button>
       <button id="copyDiagnostics" type="button">Copy diagnostics</button>
