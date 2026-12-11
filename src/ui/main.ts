@@ -19,6 +19,7 @@ import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
+import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -138,7 +139,6 @@ let showLabMessages=false;
 try{showLabMessages=localStorage.getItem(LAB_MESSAGES_KEY)==='1';}catch{/* storage unavailable */}
 const stackDialog=el('stackDialog') as HTMLDialogElement;
 const gameMenuDialog=el('gameMenuDialog') as HTMLDialogElement;
-const helpDialog=el('helpDialog') as HTMLDialogElement;
 /** The End turn slot shows the turn state when End turn does not apply. `title` is the full sentence. */
 function showTurnSlot(html:string,title:string,icon:LineIconName='waiting'):void {
   const slot=el('turnStatus');
@@ -1140,7 +1140,7 @@ canvas.addEventListener('pointercancel',ev=>finishPointer(ev,true));
 el('fitWorld').addEventListener('click',fitWorld);
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
 document.addEventListener('keydown',ev=>{
-  if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||helpDialog.open||ev.altKey)return;
+  if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(seated())return;undo();return;}
@@ -1151,6 +1151,7 @@ document.addEventListener('keydown',ev=>{
   const moves:Record<string,Coord>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
     q:{x:-1,y:-1},e:{x:1,y:-1},z:{x:-1,y:1},c:{x:1,y:1}};
   if(ev.key==='Escape'){
+    if(!helpCard.hidden&&helpCard.contains(target)){setHelpOpen(false);el('helpButton').focus();return;}
     if(orderMode){cancelOrderMode();return;}
     selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;refresh();return;
   }
@@ -1162,7 +1163,45 @@ document.addEventListener('keydown',ev=>{
 });
 // Icons for controls that carry data-icon in the page.
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
-el('helpButton').addEventListener('click',()=>{if(!helpDialog.open)helpDialog.showModal();});
+// Help panel: one Help button; the topic follows the panel last in focus (rev 7).
+const helpCard=el('helpCard');
+let helpTopic:HelpTopic='turns';
+function renderHelp():void {
+  const help=helpHtml(helpTopic,{observing:game.scenario==='ai-vs-ai'});
+  el('helpTitle').textContent=help.title;
+  el('helpBody').innerHTML=help.body;
+}
+function setHelpOpen(open:boolean):void {
+  if(open)renderHelp();
+  helpCard.hidden=!open;
+  el('helpButton').setAttribute('aria-expanded',String(open));
+}
+function followFocus(ev:Event):void {
+  const panel=(ev.target as HTMLElement).closest<HTMLElement>('.panels .panel');
+  if(!panel||panel===helpCard)return;
+  const topic=topicForPanel(panel.id);
+  if(topic===helpTopic)return;
+  helpTopic=topic;
+  if(!helpCard.hidden)renderHelp();
+}
+el('panels').addEventListener('pointerdown',followFocus);
+el('panels').addEventListener('focusin',followFocus);
+el('map').addEventListener('pointerdown',()=>{helpTopic='turns';});
+document.querySelector('.bottombar')?.addEventListener('click',ev=>{
+  const toggle=(ev.target as HTMLElement).closest<HTMLElement>('.tog[data-panel]');
+  // A panel toggle shows that panel, so Help steps aside; it opens on that panel's topic next time.
+  if(toggle){helpTopic=topicForPanel(toggle.dataset.panel);setHelpOpen(false);}
+});
+el('helpButton').addEventListener('click',()=>setHelpOpen(helpCard.hidden));
+el('helpClose').addEventListener('click',()=>{setHelpOpen(false);el('helpButton').focus();});
+el('helpBody').addEventListener('click',ev=>{
+  const link=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-topic]');
+  if(!link)return;
+  helpTopic=link.dataset.topic as HelpTopic;
+  renderHelp();
+  el('helpBody').scrollTop=0;
+  el('helpCardTitle').focus();
+});
 el('nextRound').addEventListener('click',()=>{
   if(liveMatch&&seated()){
     if(liveMatch.status())void liveMatch.command({op:'endTurn'});

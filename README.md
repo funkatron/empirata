@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.66 — Rev 7 Help panel
+
+- Help opens as a panel instead of a dialog, and its topic follows the panel you last used: Selection, Reports (also for Overview), or Turns and Undo (from the map or the bottom bar). Each topic links to the other two.
+- The keyboard table lists the keys the game handles today. Observers get Help without orders or Undo.
+- The status line no longer starts with the "Two fingers to pan and zoom" hint; that text is in Help under Map controls.
+
 ## Version 0.7.65 — New high-detail unit and city portraits
 
 - New painted portraits for every unit and for cities and ports, for Blue, Red, Green and neutral. The army portrait now shows an infantry squad instead of a tank.
