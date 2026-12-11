@@ -28,17 +28,19 @@ test('each topic has its title, sections and links to the other two',()=>{
 test('the keyboard table matches the keys the game handles today',()=>{
   const body=helpHtml('turns',{observing:false}).body;
   const rows=[...body.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(m=>m[1]);
-  assert.deepEqual(rows,['N','U, Ctrl+Z','Arrows','Esc','+ / −']);
+  assert.deepEqual(rows,['Tab, N','Ctrl+Z','Arrows','Esc','+ / −']);
   const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
-  for(const handled of ["ev.key==='n'","ev.key==='u'","ev.key.toLowerCase()==='z'","ev.key==='Escape'","q:{x:-1,y:-1}","ev.key==='+'","ev.key==='-'"])
+  for(const handled of ["ev.key==='Tab'","target===canvas&&!ev.shiftKey","ev.key==='n'","ev.key.toLowerCase()==='z'","ev.key==='Escape'","q:{x:-1,y:-1}","ev.key==='+'","ev.key==='-'"])
     assert.ok(main.includes(handled),`main.ts handles ${handled}`);
-  assert.doesNotMatch(body,/Tab|Undo end turn/,'not until those ship (plan 3.4 and Undo end turn)');
+  assert.ok(!main.includes("ev.key==='u'"),'U is retired; Undo is Ctrl/⌘+Z (plan 3.4)');
+  assert.match(body,/Shift\+Tab leaves/);
+  assert.doesNotMatch(body,/Undo end turn/,'not until it ships');
 });
 
 test('observers get Help without orders, Undo or order keys',()=>{
   const turns=helpHtml('turns',{observing:true}).body;
   assert.match(turns,/<h3>Observing<\/h3>/);
-  assert.doesNotMatch(turns,/<h3>(Your turn|Undo)<\/h3>|<th scope="row">N</);
+  assert.doesNotMatch(turns,/<h3>(Your turn|Undo)<\/h3>|<th scope="row">Tab, N</);
   assert.doesNotMatch(helpHtml('selection',{observing:true}).body,/<h3>(Orders|Keyboard)<\/h3>/);
   assert.doesNotMatch(helpHtml('reports',{observing:true}).body,/Show order paths/);
 });
