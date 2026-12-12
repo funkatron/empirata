@@ -51,7 +51,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         await page.locator('#roundSpeed').selectOption(String(count));
         await page.locator('#advanceRounds').click();
         if(count===100){
-          assert.equal(await page.locator('#mapBusy').isVisible(),true);
+          assert.equal(await page.locator('#stripBusy').isVisible(),true);
           assert.equal(await page.locator('#nextRound').isDisabled(),true);
           if(process.env.EMPIRATA_SCREENSHOT_DIR){
             await mkdir(process.env.EMPIRATA_SCREENSHOT_DIR,{recursive:true});
@@ -60,7 +60,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         }
         // The last batch (rounds 62–162) takes 17–30 s in WebKit depending on the CI runner, so wait
         // longer than Playwright's 30 s default; a real hang still fails within the step's time limit.
-        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#mapBusy').hidden,before+count,{timeout:120000});
+        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#stripBusy').hidden,before+count,{timeout:120000});
         assert.equal(await page.evaluate(()=>window.observerPaints),1,'One map redraw per completed batch');
         assert.equal(await page.locator('#advanceRounds').isEnabled(),true);
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
@@ -72,13 +72,13 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
       },finalRound);
       await page.reload();
       await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected),finalRound);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     await t.test('A 100-round manual advance can be paused between rounds',async()=>{
       await page.locator('#roundSpeed').selectOption('100');
       const before=await round();
       const paused=await page.evaluate(min=>new Promise(done=>{
-        const node=document.querySelector('#mapBusyDetail');
+        const node=document.querySelector('#stripBusyDetail');
         const observer=new MutationObserver(()=>{
           // #round stays on the pre-batch value until Pause flushes. The detail
           // numerator is the 1-based round being worked. Between rounds it
@@ -90,7 +90,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
           let current=label+numer;
           if(!inPhase)current=label+numer-1;
           if(current>=min){
-            const visible=!document.querySelector('#mapBusy').hidden;
+            const visible=!document.querySelector('#stripBusy').hidden;
             document.querySelector('#autoPlay').click();observer.disconnect();done({current,visible});
           }
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
@@ -99,7 +99,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
       assert.ok(paused.current>before);
       assert.ok(paused.current<before+100);
       await page.waitForTimeout(200);assert.equal(await round(),paused.current);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     await t.test('Playback uses a changed speed on its next advance and stops cleanly',async()=>{
       const before=await round();
@@ -120,14 +120,14 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
     await t.test('Starting another scenario cancels pending round work',async()=>{
       await page.locator('#roundSpeed').selectOption('100');const before=await round();
       await page.evaluate(min=>new Promise(done=>{
-        const node=document.querySelector('#mapBusyDetail');
+        const node=document.querySelector('#stripBusyDetail');
         const observer=new MutationObserver(()=>{
           if(Number(document.querySelector('#round').textContent)+Number(node.textContent.split(' of ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
       }),before+3);
       await page.waitForTimeout(850);assert.equal(await round(),1);
       assert.equal(await page.locator('#spectatorCard').isHidden(),true);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     assert.deepEqual(errors,[]);
   }finally{
