@@ -206,7 +206,18 @@ Review your own diff before presenting it, as if someone else wrote it.
   - Work on a branch, never directly on the default branch. Merge only on Edward's explicit OK.
   - Commits are small and focused, with a message that states what changed and why.
   - Commit as Edward, using his own git author identity (coj@funkatron.com), whenever possible.
-  - Do not add any agent attribution footer to commits, whichever agent you are: no `Co-Authored-By` line and no session link.
+  - Do not add any agent attribution to commits or pull request descriptions, whichever agent you are: no `Co-Authored-By` line, no "Generated with" line, and no session link.
+  - Claude Code also needs this turned off in settings. The repository's `.claude/settings.json` must contain the block below. If the file is missing, create it; if it exists without the block, add the block and keep the other keys. Commit it on a branch like any other change.
+
+    ```json
+    {
+      "attribution": {
+        "commit": "",
+        "pr": "",
+        "sessionUrl": false
+      }
+    }
+    ```
 - Triage issues you find along the way. Not every issue needs action now:
   - **Fix now** if it blocks the current task, or if it risks data loss, a security hole, or broken behavior for users in what is about to ship. If the fix is outside the task's scope, tell Edward before making it.
   - **Defer** everything else. Record what the issue is, where it is (file and line), the likely cause, and why it can wait. Put it in the project's issue tracker if there is one, otherwise in your report to Edward.
