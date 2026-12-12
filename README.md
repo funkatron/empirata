@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.84 — Opponent marks on the map
+
+- Your opponent's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Your own side and neutral cities are unmarked. In a live match seated as Red, Blue is the opponent. Observers see the mark on the side they are not viewing (Red when viewing both).
+- The strip's map key shows the mark as Opponent from 480 px wide.
+
 ## Version 0.7.83 — Owner marks on the map
 
 - Red's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Blue and neutral are unmarked. The strip's map key shows the mark from 480 px wide.

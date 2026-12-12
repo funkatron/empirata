@@ -30,7 +30,7 @@ import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSa
   STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
-import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
+import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
@@ -83,6 +83,12 @@ function normalizeSpectatorPlaybackTurn():void {
   for(let i=0;i<8&&game.active!=='blue';i++){
     try{game=endTurn(game);}catch{break;}
   }
+}
+/** The side the map is drawn for: your seat in a live match, otherwise the side being viewed (Blue when both). */
+function viewerFaction():FactionId {
+  const seat=liveMatch?.status();
+  if(seat)return seat.you;
+  return spectatorMode==='red'?'red':'blue';
 }
 function spectatorView():PlayerView {
   if(game.scenario==='ai-vs-ai'&&spectatorMode==='both'){
@@ -450,7 +456,7 @@ function paintPlayerMarkers():void {
 function buildRenderParams():RenderParams{
   const displayUnits=[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
-  return {view,game,tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,
+  return {view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,
     postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
