@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.75 — Favicon; browser checks on every pull request
+
+- The page has an icon: a small map with the gold target marker.
+- Browser smoke tests now run on Chromium for every pull request, not only after merge. A smaller WebKit check still runs on `main` as a stand-in for iPad Safari.
+
 ## Version 0.7.74 — Rev 7 Undo rule: scouting is final
 
 - Undo is cleared by any action that shows you something new: uncharted map, a city you had not seen or that changed hands, or an enemy unit sighted, found again or found gone. That action and the ones before it can no longer be undone.
@@ -637,11 +642,13 @@ knowledge or reveals the entire world. Changing the viewpoint does not change
 the game state. Playback pauses when
 the tab is hidden. Save/export and import work between rounds.
 
-Optional real-browser observer checks run with `npm run test:observer` after
-installing Playwright and WebKit (`npm install --no-save --package-lock=false
-playwright`, then `npx playwright install --with-deps webkit`). They exercise
+Real-browser observer checks run with `npm run test:observer` after
+installing Playwright and a browser (`npm install --no-save --package-lock=false
+playwright`, then `npx playwright install --with-deps chromium`, and set
+`EMPIRATA_SMOKE_ENGINE=chromium`; the default engine is WebKit). They exercise
 exact step counts, progress visibility, pause, speed changes and scenario
-cancellation. Browser downloads are not part of normal CI.
+cancellation. CI runs them on Chromium for every pull request and on `main`;
+a smaller WebKit layout check runs on `main` only.
 
 These are deterministic **experimental AI modes**, not reconstructions of the
 original DOS opponent. The staged fixture intentionally places forces near combat;
