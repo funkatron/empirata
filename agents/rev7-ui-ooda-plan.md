@@ -74,7 +74,7 @@ Sizes: S ≤ 1 day, M 2–3 days, L ≈ 1 week.
 | --- | --- | --- | --- |
 | 4.1 | Clear the undo stack when an action reveals map or enemies (compare knowledge before/after in `dispatch`) | Test: reveal → Undo unavailable | S |
 | 4.2 | Undo end turn vs computer: 3 s grace period before the AI moves; Undo end turn in the status line | Matches `EndTurnUndo` | M — done (#336, grace set to 3 s in 0.7.77) |
-| 4.3 | Undo end turn in live matches: the same 3 s grace period. The client holds `endTurn` for 3 s and Undo end turn cancels it before it is sent, so no protocol change is needed | Session/UI tests: undo within 3 s sends nothing; after 3 s `endTurn` is sent and there is no undo | S |
+| 4.3 | Undo end turn in live matches: the same 3 s grace period. The client holds `endTurn` for 3 s and Undo end turn cancels it before it is sent, so no protocol change is needed | Session/UI tests: undo within 3 s sends nothing; after 3 s `endTurn` is sent and there is no undo | S — done (0.7.78) |
 | 4.4 | ~~Undo within a turn in live matches~~ | Not planned for now; revisit only if players ask | — |
 
 **Decision (Edward, 2026-12-12):** ending a turn can be undone only during a 3-second grace period, like undoing a sent email. After the grace period there is no undo, against the computer or in live matches: players do not expect it, and taking back a turn after the opponent has started is unfair. The earlier 4.3 design (server holds the turn until the opponent's first command) is dropped. Undo of moves within your own turn (4.1 rules) is unchanged.

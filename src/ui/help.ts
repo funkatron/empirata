@@ -58,7 +58,7 @@ export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:str
       ?section('Observing','Both sides are played by the computer. Play and +N sit in the status line: Play runs rounds until you press Pause, and +N advances by the rounds chosen in Overview. Nothing you inspect changes the game.')
       :section('Your turn','Give orders, then End turn. The number on End turn is how many units and cities still await orders. Next (Tab or N) moves to the next one.')
         +section('Undo','Undo reverses your moves, orders and production changes this turn. Combat is final and clears Undo. So does any move that shows you something new, such as uncharted map or an enemy unit.')
-        +section('Undo end turn','After End turn you have three seconds to change your mind, like undoing a sent email. Until then, Undo end turn in the status line (or Undo) gives the turn back with nothing changed. After that the turn is final and cannot be undone.'))
+        +section('Undo end turn','After End turn you have three seconds to change your mind, like undoing a sent email. In a live match, your opponent is told only when the three seconds are up. Until then, Undo end turn in the status line (or Undo) gives the turn back with nothing changed. After that the turn is final and cannot be undone.'))
       +section('Map controls','Fit shows the whole map. Zoom changes scale; Center returns to the selected unit. Use two fingers to pan and pinch, or drag and scroll with a mouse.')
       +keys(observing?[['+ / −','Zoom in and out']]:[...PLAY_KEYS,['+ / −','Zoom in and out']]);
   }

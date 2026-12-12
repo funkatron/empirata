@@ -551,13 +551,13 @@ function startRoundPlayback(repeat:boolean):void {
   playback=setTimeout(tick,repeat?750:0);
 }
 function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null='last action',command?:MatchCommand):boolean {
+  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return false;}
   if(liveMatch&&seated()){
     if(!command||!liveMatch.status())return false;
     void liveMatch.command(command);
     return false;
   }
   if(gameOutcome(game).state==='finished'){uiMessage('Game over. Inspect the map, export the save, or start a new game.');return false;}
-  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return false;}
   try {
     const before=game.nextEventId;
     const recordUndo=undoLabel!==null&&!deferObserverRefresh&&game.scenario!=='ai-vs-ai';
@@ -597,8 +597,8 @@ function syncUndoButton():void {
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
-  if(seated())return;
   if(endTurnGrace!==null){undoEndTurn();return;}
+  if(seated())return;
   const entry=undoStack.pop()??replacedGame;
   if(!entry){uiMessage('Nothing to undo.');return;}
   undoCleared=null;
@@ -619,6 +619,10 @@ function undo():void {
  */
 const END_TURN_GRACE_MS=3000;
 let endTurnGrace:number|null=null;
+/** What happens when the grace period runs out: the computer moves, or a live match is sent End turn. */
+let endTurnGraceResolve:(()=>void)|null=null;
+/** The side that moves next, for the status line and the header during the grace period. */
+let endTurnGraceOpponent:'blue'|'red'='red';
 function endTurnGraceMs():number {
   // Browser smokes shorten or lengthen the wait; players always get the default.
   const override=(window as unknown as {empirataEndTurnGraceMs?:unknown}).empirataEndTurnGraceMs;
@@ -628,21 +632,29 @@ function syncEndTurnGrace():void {
   const pending=endTurnGrace!==null;
   document.body.classList.toggle('turn-ended',pending);
   el('undoEndTurn').hidden=!pending;
-  if(pending)showTurnSlot(playerTurnHtml('red'),'Red’s turn');
+  const opponent=endTurnGraceOpponent==='red'?'Red':'Blue';
+  if(pending)showTurnSlot(playerTurnHtml(endTurnGraceOpponent),`${opponent}’s turn`);
   else if(!seated()&&game.scenario!=='ai-vs-ai')clearTurnSlot();
   applyEndTurn();syncUndoButton();
+  // A live seat redraws its own header and buttons from the latest status.
+  if(!pending&&seated()){const seat=seatedNow();if(seat)refreshSeat(seat);}
 }
-function beginEndTurnGrace():void {
+/**
+ * Start the grace period (rev 7 plan 4.2 and 4.3; Edward 2026-12-12: 3 s, then final). Nothing is changed or
+ * sent until it runs out, so undoing it needs no snapshot and no message to the server.
+ */
+function beginEndTurnGrace(resolve:()=>void,opponent:'blue'|'red'):void {
   if(endTurnGrace!==null)return;
   cancelOrderMode();
+  endTurnGraceResolve=resolve;endTurnGraceOpponent=opponent;
   endTurnGrace=window.setTimeout(resolveEndTurn,endTurnGraceMs());
-  setMapActivity('Turn ended.','Red has not moved yet.');
+  setMapActivity('Turn ended.',`${opponent==='red'?'Red':'Blue'} has not moved yet.`);
   syncEndTurnGrace();
 }
 /** Drop the grace period without moving the computer. Returns whether one was running. */
 function cancelEndTurnGrace():boolean {
   if(endTurnGrace===null)return false;
-  window.clearTimeout(endTurnGrace);endTurnGrace=null;
+  window.clearTimeout(endTurnGrace);endTurnGrace=null;endTurnGraceResolve=null;
   setMapActivity(null);
   syncEndTurnGrace();
   return true;
@@ -651,9 +663,20 @@ function undoEndTurn():void {
   if(cancelEndTurnGrace())uiMessage('End turn undone. It is still your turn.');
 }
 function resolveEndTurn():void {
-  if(endTurnGrace===null)return;
-  endTurnGrace=null;
+  const resolve=endTurnGraceResolve;
+  if(endTurnGrace===null||!resolve)return;
+  endTurnGrace=null;endTurnGraceResolve=null;
+  setMapActivity(null);
   syncEndTurnGrace();
+  resolve();
+}
+/** In a live match: End turn goes to the server only now, after the grace period. */
+function sendLiveEndTurn():void {
+  if(liveMatch&&seated()&&liveMatch.status()){void liveMatch.command({op:'endTurn'});return;}
+  uiMessage('End turn was not sent: the match is not connected. It is still your turn.');
+}
+/** Against the computer: Red moves now. */
+function computerTakesTurn():void {
   setMapActivity('Computer turn','Resolving round…');
   requestAnimationFrame(()=>{
     window.setTimeout(()=>{
@@ -1228,10 +1251,12 @@ function refreshSeat(seat:LiveStatus):void {
   document.body.classList.remove('cvc');
   const showStatus=seat.statusText!==null;
   document.body.classList.toggle('your-turn',seat.yourTurn&&!showStatus);
-  if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();
+  // The turn is no longer ours (the match ended, the opponent resigned): a pending End turn has nothing to end.
+  if(endTurnGrace!==null&&(!seat.yourTurn||showStatus))cancelEndTurnGrace();
+  if(endTurnGrace===null){if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();}
   setWaiting(showStatus?`${seat.statusText}.`:null,'Look around freely; orders unlock on your\u00a0turn.');
   setEndTurnBlocked(!seat.yourTurn||showStatus);
-  (el('undoButton') as HTMLButtonElement).disabled=true;
+  if(endTurnGrace!==null)syncUndoButton();else (el('undoButton') as HTMLButtonElement).disabled=true;
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
   if(spectatorContact&&!view.enemies.some(u=>u.id===spectatorContact&&!u.stale))spectatorContact=null;
   if(spectatorCity&&!view.cells.some(c=>c.city?.id===spectatorCity))spectatorCity=null;
@@ -1545,14 +1570,16 @@ el('helpBody').addEventListener('click',ev=>{
 el('nextRound').addEventListener('click',()=>{
   if(orderMode)return;
   if(liveMatch&&seated()){
-    if(liveMatch.status())void liveMatch.command({op:'endTurn'});
+    const seat=liveMatch.status();
+    if(!seat)return;
+    beginEndTurnGrace(sendLiveEndTurn,seat.you==='red'?'blue':'red');
     return;
   }
   if(game.scenario==='ai-vs-ai'){
     startRoundPlayback(false);
     return;
   }
-  beginEndTurnGrace();
+  beginEndTurnGrace(computerTakesTurn,'red');
 });
 el('undoEndTurn').addEventListener('click',()=>{undoEndTurn();canvas.focus({preventScroll:true});});
 el('zoomIn').addEventListener('click',()=>{beginZoomGesture();zoom(4);});
