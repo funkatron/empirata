@@ -1,6 +1,6 @@
 # Rev 7 Phase 5 — accessibility pass and 0.8.0 (OODA plan)
 
-**December 12, 2026.** Covers steps 5.2 and 5.3 of [`rev7-ui-ooda-plan.md`](rev7-ui-ooda-plan.md). Step 5.1 (layout smoke) already runs in CI. Written to the `AGENTS.md` Planning standard: each Act step can be executed without a design decision.
+**December 12, 2026. Done in 0.8.0** (#340–#345, checklist in `docs/ACCESSIBILITY.md`). Step D changed during review: the corner triangle marks the viewer's opponent rather than Red (Edward, 2026-12-12). Covers steps 5.2 and 5.3 of [`rev7-ui-ooda-plan.md`](rev7-ui-ooda-plan.md). Step 5.1 (layout smoke) already runs in CI. Written to the `AGENTS.md` Planning standard: each Act step can be executed without a design decision.
 
 **Goal:** the rev 7 interface meets WCAG 2.2 level AA where a browser wargame can, the gaps that remain are written down, and the version moves to 0.8.0.
 

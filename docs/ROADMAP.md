@@ -31,7 +31,7 @@ Use this section for **what to work on now**. Older dated sections below are his
 
 **UI (Priority 1):** Game menu, map toolbar, fit-world, and pinch-zoom are in source. iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work. Finish the rest of the Priority 1 checklist only where a behavior still fails.
 
-**UI (rev 7, December 2026):** The rev 7 interface is being built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md). Phase 1 (header, bottom bar, status line, floating panels, dock) and steps 2.1–2.4 (Selection for units, Selection for cities, cargo for transports and carriers, Reports) are on `main` as of v0.7.62.
+**UI (rev 7, December 2026):** The rev 7 interface, built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md), shipped in **v0.8.0**: map-first shell, floating and docked panels, Selection, Reports, Help, targeting previews, Undo rules with a 3-second Undo end turn, and an accessibility pass to WCAG 2.2 AA (see [ACCESSIBILITY.md](ACCESSIBILITY.md) for checks and known gaps).
 
 **Art backlog (separate from rev 7 steps):**
 

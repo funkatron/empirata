@@ -84,8 +84,8 @@ Sizes: S ≤ 1 day, M 2–3 days, L ≈ 1 week.
 | # | PR | Done when | Size |
 | --- | --- | --- | --- |
 | 5.1 | Playwright smoke at 320, 390, 834, 1194, 1440 px: no overflow, no wrap, fixed slots across states | In `smoke/`; lands with 1.1 and grows | M |
-| 5.2 | Accessibility pass: contrast, focus order, `aria-pressed`, reduced motion/transparency, status announcements | Checklist in PR | S |
-| 5.3 | Minor bump to 0.8.0 for the rev 7 theme | Released | S |
+| 5.2 | Accessibility pass: contrast, focus order, `aria-pressed`, reduced motion/transparency, status announcements | Checklist in PR | S — done (#340, #341, #343, #344, #345; plan `agents/rev7-phase5-ooda-plan.md`; checklist `docs/ACCESSIBILITY.md`) |
+| 5.3 | Minor bump to 0.8.0 for the rev 7 theme | Released | S — done (0.8.0) |
 
 ## Act
 
