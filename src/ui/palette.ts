@@ -47,4 +47,6 @@ export const MARK={
   candidate:'#68c4f1',
   /** Attack preview path and marker (matches --warn). */
   attack:'#f0a868',
+  /** Keyboard map cursor brackets, drawn over a MARK.outline stroke. */
+  cursor:'#ffffff',
 } as const;

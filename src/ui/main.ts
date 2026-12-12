@@ -34,6 +34,7 @@ import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,Game,Ma
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
+import {cursorKeyDelta,cursorStart,describeCell,moveCursor} from './map-cursor.js';
 import {lineIcon} from './icons.js';
 import type {LineIconName} from './icons.js';
 
@@ -118,6 +119,8 @@ let hydrated=false;
 type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort'|'attack';
 /** A visible, cancellable order mode: first tap previews, second tap (or Confirm) commits. */
 let orderMode:{kind:OrderModeKind;unitId:string;target:Coord|null}|null=null;
+/** Keyboard map cursor (plan 5.2 step C): the square Enter acts on. Null until Shift+arrow is pressed. */
+let mapCursor:Coord|null=null;
 const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Patrol','go-direction':'Go Direction','escort':'Escort','attack':'Attack'};
 /** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
 const ORDER_PROMPT:Record<OrderModeKind,string>={
@@ -448,7 +451,40 @@ function buildRenderParams():RenderParams{
   const displayUnits=[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
   return {view,game,tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,
-    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();}};
+    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
+}
+/** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
+function paintMapCursor():void {
+  if(!mapCursor)return;
+  const x=mapCursor.x*tileSize-cameraX,y=mapCursor.y*tileSize-cameraY,leg=tileSize*.3,s=tileSize;
+  ctx.save();
+  ctx.beginPath();
+  for(const [cx,cy,dx,dy] of [[x,y,1,1],[x+s,y,-1,1],[x,y+s,1,-1],[x+s,y+s,-1,-1]] as const){
+    ctx.moveTo(cx+dx*leg,cy);ctx.lineTo(cx,cy);ctx.lineTo(cx,cy+dy*leg);
+  }
+  ctx.lineCap='square';
+  ctx.strokeStyle=MARK.outline;ctx.lineWidth=4;ctx.stroke();
+  ctx.strokeStyle=MARK.cursor;ctx.lineWidth=2;ctx.stroke();
+  ctx.restore();
+}
+function moveMapCursor(delta:Coord):void {
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const start=mapCursor??cursorStart({
+    target:orderMode?.target??null,
+    unit:view.ownUnits.find(u=>u.id===selectedUnit)?.position??null,
+    city:view.ownCities.find(c=>c.id===selectedCity)?.position??null,
+    center:{x:Math.floor((cameraX+w/2)/tileSize),y:Math.floor((cameraY+h/2)/tileSize)},
+  });
+  mapCursor=moveCursor(start,delta,view.width,view.height);
+  const sx=mapCursor.x*tileSize-cameraX,sy=mapCursor.y*tileSize-cameraY;
+  if(sx<0||sy<0||sx+tileSize>w||sy+tileSize>h)focus(mapCursor);else schedulePaint();
+  el('mapCursorText').textContent=describeCell(view,mapCursor,unitName);
+}
+function clearMapCursor():void {
+  if(!mapCursor)return;
+  mapCursor=null;
+  el('mapCursorText').textContent='';
+  schedulePaint();
 }
 function invalidateMapLayer():void{renderer.invalidateMapLayer();}
 function paint():void{renderer.paint(buildRenderParams());}
@@ -742,7 +778,7 @@ async function loadSlot(id:string):Promise<void>{
   closeGameMenu();
   rememberReplacedGame();
   setCurrentSlot(id);
-  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;
+  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
   game=loaded;selectedUnit=null;selectedCity=null;
   if(loaded.campaignMap)syncMenuFromCampaign(loaded.campaignMap);
   invalidateMapLayer();refresh();
@@ -1330,6 +1366,7 @@ function refreshSeat(seat:LiveStatus):void {
   if(note)uiMessage(note);
 }
 function refresh():void {
+  if(mapCursor&&(mapCursor.x>=view.width||mapCursor.y>=view.height))clearMapCursor();
   if(liveMatch&&seated()){
     document.body.classList.add('live-match');
     const seat=liveMatch.status();
@@ -1455,6 +1492,7 @@ function beginPinch():void {
 }
 canvas.addEventListener('pointerdown',ev=>{
   if(ev.pointerType==='mouse'&&ev.button!==0)return;
+  clearMapCursor();
   canvas.setPointerCapture(ev.pointerId);
   touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(shouldBeginPinch(touches.size)){beginPinch();return;}
@@ -1524,12 +1562,18 @@ document.addEventListener('keydown',ev=>{
     if(target===canvas&&!ev.shiftKey&&game.scenario!=='ai-vs-ai'&&awaitingItems().length){ev.preventDefault();nextAwaiting();}
     return;
   }
+  if(target===canvas){
+    const delta=cursorKeyDelta(ev.key,ev.shiftKey);
+    if(delta){ev.preventDefault();moveMapCursor(delta);return;}
+    if((ev.key==='Enter'||ev.key===' ')&&mapCursor){ev.preventDefault();tapTile(mapCursor);return;}
+  }
   if(target.matches('button')&&ev.key!=='Escape')return;
   if(ev.key==='n'){nextAwaiting();return;}
   const moves:Record<string,Coord>={ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
     q:{x:-1,y:-1},e:{x:1,y:-1},z:{x:-1,y:1},c:{x:1,y:1}};
   if(ev.key==='Escape'){
     if(!helpCard.hidden&&helpCard.contains(target)){setHelpOpen(false);el('helpButton').focus();return;}
+    clearMapCursor();
     if(orderMode){cancelOrderMode();return;}
     selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;refresh();return;
   }
@@ -1746,7 +1790,7 @@ function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-
   closeGameMenu();
   if(seated()){askToLeave(()=>startScenario(kind));return;}
   rememberReplacedGame();
-  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;game=kind==='ai-skirmish'?makeAiVsAiSkirmishLab():kind==='ai-vs-ai'?makeAiVsAiLab():kind==='ai-invasion'?makeAiInvasionLab():kind==='close-quarters'?makeCloseQuartersLab():makeRulesLab();
+  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();game=kind==='ai-skirmish'?makeAiVsAiSkirmishLab():kind==='ai-vs-ai'?makeAiVsAiLab():kind==='ai-invasion'?makeAiInvasionLab():kind==='close-quarters'?makeCloseQuartersLab():makeRulesLab();
   selectedUnit=kind==='ai-invasion'||kind==='ai-vs-ai'||kind==='ai-skirmish'?null:'u1';selectedCity=null;invalidateMapLayer();refresh();focus(kind==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; export JSON.'));
   syncUndoButton();
@@ -1801,7 +1845,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   syncCampaignSeedControls();
   const policy=aiPolicy??readCampaignAiPolicy();
   applyAiPolicyToMenu(policy);
-  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;
+  pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
   game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,aiPolicy:policy});
   selectedUnit=null;selectedCity=null;invalidateMapLayer();refresh();
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
