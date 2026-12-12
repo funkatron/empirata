@@ -2,6 +2,7 @@ import type {Game,PlayerView} from '../engine/index.js';
 import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
+import {drawOwnerMark} from './owner-mark.js';
 
 export interface RenderParams {
   view: PlayerView;
@@ -182,6 +183,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
         const size=p.tileSize*(stack?.44:.74);
         const offset=p.tileSize*(stack?.04:.13);
         drawCity(ctx,coastal,px+offset,py+offset,size,ownerColor(c.city.owner));
+        drawOwnerMark(ctx,c.city.owner,px,py,p.tileSize);
         if(c.city.id===p.selectedCity||c.city.id===p.spectatorCity){
           ctx.strokeStyle=MARK.selectedCity;ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,Math.max(1,p.tileSize-4),Math.max(1,p.tileSize-4));
         }
@@ -192,6 +194,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       const scale=c.city?.66:1;
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
       drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,ownerColor(u.owner),!u.stale&&loadedShips.has(u.id));
+      drawOwnerMark(ctx,u.owner,px,py,p.tileSize);
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;
       if(count>1&&p.tileSize>=20){
