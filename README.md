@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.77 — End turn grace period is three seconds
+
+- After End turn you have three seconds to undo it, like undoing a sent email. After that the turn is final; there is no later undo.
+
 ## Version 0.7.76 — Rev 7 Undo end turn against the computer
 
 - After End turn the computer waits 2.5 seconds before it moves. The status line reads "Turn ended. Red has not moved yet." with an **Undo end turn** button; Undo and Ctrl/⌘+Z do the same.

@@ -42,11 +42,11 @@ The Empirata-specific rules above take precedence wherever they are more specifi
 ### Project specifics
 
 - **Purpose:** A browser-based, classic-rules strategy wargame based on the gameplay of *Empire: Wargame of the Century* (Interstel DOS version 2.05). *(found: `README.md`)*
-- **Users:** [who plays, and what they are trying to do]
+- **Users:** Edward and a few friends who know the original Empire; they want a faithful game playable on an iPad. *(assumed default, Edward 2026-12-12)*
 - **Stack and runtime targets:** TypeScript compiled with `tsc`, no UI framework, Node 24 (`>=24 <25`) for build, tests, and the local servers; runs in the browser. ESLint for linting, Node's built-in test runner for `tests/*.test.mjs`, Playwright for browser smoke checks. *(found: `package.json`, `.nvmrc`)*
-- **Test environments:** GitHub Actions CI (`.github/workflows/verify.yml`) *(found)*. Manual targets: [machines, browsers, and devices Edward tests on]
+- **Test environments:** GitHub Actions CI (`.github/workflows/verify.yml`) *(found)*. Manual targets: iPad Safari (primary) and desktop Chrome. *(assumed default, Edward 2026-12-12)*
 - **Commands:** install `npm ci`; run `npm run dev`; multiplayer `MATCH_DEV=1 npm run match`; test `npm test` (builds first; engine coverage must stay at or above 85% lines and 80% branches); lint `npm run lint`; build `npm run build`. *(found: `package.json`, `README.md`)*
-- **Supported locales:** [list, or "English only for now"]. No localization mechanism exists in `src/` or `public/` yet. *(found)*
+- **Supported locales:** English only for now; other languages are expected later, so follow the Localization rules below for new strings. No localization mechanism exists in `src/` or `public/` yet. *(found; Edward 2026-12-12)*
 - **Branch and merge policy:** Never push to `main`. Feature branch, then a PR with `gh pr create`; check GitHub CI and Copilot reviews; merge only when Edward asks. *(found: rules above)*
 
 ### Project intake (run once per project)
