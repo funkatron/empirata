@@ -292,8 +292,8 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .strip-key{display:inline-flex;align-items:center;gap:5px}
 .strip-key i{display:inline-block;width:10px;height:10px;border:1px solid #6d8494}
 .key-land{background:var(--land)}.key-sea{background:var(--sea)}.key-fog{background:var(--bg)}
-/* Red's corner mark (owner-mark.ts), shown in the key from 480 px; narrower strips have no room. */
-.strip-key .key-red{border:0;background:var(--player-red);clip-path:polygon(0 0,100% 0,0 100%)}
+/* The opponent's corner mark (owner-mark.ts), shown in the key from 480 px; narrower strips have no room. */
+.strip-key .key-opponent{border:0;background:var(--ink);clip-path:polygon(0 0,100% 0,0 100%)}
 @media(max-width:479px){.strip-owner{display:none}}
 .strip-side{margin-left:auto;color:var(--ink)}
 .strip-round::before{content:'Round '}
