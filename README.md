@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.80 — Focus ring, contrast and menu targets
+
+- Every control shows a clear two-pixel focus ring. The map's ring is a light line beside a dark one, so it shows against land, sand and sea.
+- Floating panels are 90% opaque with no blur, so player names keep their contrast over bright terrain. With Increase Contrast on, panels, the status line and the target card are solid.
+- Field borders in the Game menu and panels are brighter, and every Game menu control is at least 44 px tall.
+
 ## Version 0.7.79 — Accessible names and landmarks
 
 - Every control's accessible name now starts with its visible text (Next, Undo, Observe), so speech input and screen readers agree with the screen.
