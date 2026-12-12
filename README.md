@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.79 — Accessible names and landmarks
+
+- Every control's accessible name now starts with its visible text (Next, Undo, Observe), so speech input and screen readers agree with the screen.
+- The page has a main heading, the status strip is a labelled region, and the map states its keyboard controls to assistive technology.
+- Opening Help moves focus to the Help panel.
+- An automated accessibility check (axe-core) runs with the browser smokes.
+
 ## Version 0.7.78 — Undo end turn in live matches
 
 - Live matches get the same three-second grace period after End turn. End turn is sent to the match server only when it runs out, so undoing it sends nothing and the opponent never sees it.

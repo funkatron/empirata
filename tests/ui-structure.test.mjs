@@ -123,7 +123,7 @@ test('one status line over the map holds waits, order targeting and messages',()
 });
 
 test('the status strip carries the map key, round and turn above the bottom bar',()=>{
-  const strip=html.match(/<div class="strip"[\s\S]*?<\/div>/);
+  const strip=html.match(/<section class="strip" aria-label="Map key and turn">[\s\S]*?<\/section>/);
   assert.ok(strip,'status strip');
   for(const word of ['Land','Sea','Unexplored'])assert.ok(strip[0].includes(word));
   assert.match(strip[0],/id="round"/);
@@ -140,4 +140,12 @@ test('the page ships its own icon, so nothing requests /favicon.ico',()=>{
   assert.deepEqual([...bytes.subarray(0,8)],[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a],'a real PNG');
   assert.ok(bytes.length<2048,'small enough to inline');
   assert.ok(page.indexOf('rel="icon"')<page.indexOf('</head>'));
+});
+
+test('the page has one main heading and the map names its keyboard controls',()=>{
+  const beforeDialogs=html.slice(0,html.indexOf('<dialog'));
+  assert.equal((beforeDialogs.match(/<h1[\s>]/g)??[]).length,1,'one h1 in the page outside dialogs');
+  assert.match(beforeDialogs,/<h1 class="brand-name"><strong>EMPIRATA<\/strong><\/h1>/);
+  assert.match(html,/<canvas id="map" tabindex="0" role="application" aria-label="Game map" aria-describedby="mapHint"><\/canvas><p id="mapHint" class="visually-hidden">/);
+  assert.match(html,/<label for="spectatorSide">Observe<\/label><select id="spectatorSide">/);
 });

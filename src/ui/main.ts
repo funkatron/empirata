@@ -178,7 +178,8 @@ function syncNextButton(units:number,cities:number,enabled:boolean):void {
   const total=enabled?units+cities:0;
   button.disabled=!total;
   el('nextCount').textContent=total?String(total):'';
-  const label=total?`Next unit or city awaiting orders: ${units} ${units===1?'unit':'units'}, ${cities} ${cities===1?'city':'cities'}`:'Nothing awaiting orders';
+  // The accessible name starts with the visible text ("Next 3"), so speech input can find the button.
+  const label=total?`Next ${total} awaiting orders: ${units} ${units===1?'unit':'units'}, ${cities} ${cities===1?'city':'cities'}`:'Next: nothing awaiting orders';
   button.setAttribute('aria-label',label);
   button.title=`${label} (Tab or N)`;
 }
@@ -592,8 +593,8 @@ function syncUndoButton():void {
   }
   const next=undoStack.at(-1)??replacedGame;
   button.disabled=!next||gameOutcome(game).state==='finished'&&!replacedGame;
-  const why=undoCleared==='reveal'?': the last action showed something new':undoCleared==='combat'?': combat is final':'';
-  const label=next?(undoStack.length?`Undo ${next.label}`:'Undo: restore the previous game'):`Nothing to undo${why}`;
+  const why=undoCleared==='reveal'?': the last action showed something new':undoCleared==='combat'?': combat is final':': nothing to undo';
+  const label=next?(undoStack.length?`Undo ${next.label}`:'Undo: restore the previous game'):`Undo unavailable${why}`;
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
@@ -1540,6 +1541,8 @@ function setHelpOpen(open:boolean):void {
   if(open)renderHelp();
   helpCard.hidden=!open;
   el('helpButton').setAttribute('aria-expanded',String(open));
+  // The panel is not next to its button in the page, so focus goes to its title.
+  if(open)el('helpCardTitle').focus({preventScroll:true});
 }
 function followFocus(ev:Event):void {
   const panel=(ev.target as HTMLElement).closest<HTMLElement>('.panels .panel');
