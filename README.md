@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.83 — Owner marks on the map
+
+- Red's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Blue and neutral are unmarked. The strip's map key shows the mark from 480 px wide.
+
 ## Version 0.7.82 — Keyboard map cursor
 
 - With the map focused, Shift plus an arrow key (or Shift plus Q, E, Z, C) moves a cursor square; Enter acts on it like a tap. Select any unit or city, set a Move To, Patrol or Escort target and confirm it, all from the keyboard.
