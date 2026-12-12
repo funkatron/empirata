@@ -26,7 +26,7 @@ import {attackTargets,cityHeading,unitHeading,knownUnitName,ownerName,selectedUn
 import {SAVED_GAMES_CAP,newSlotId,parseSavedAction,removeSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  knowledgeRevealed,listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
@@ -56,7 +56,7 @@ const resignOffer=resignModal(
       return;
     }
     if(!dispatch(()=>respondClassicResign(game,accept),false,null))return;
-    undoStack=[];syncUndoButton();
+    undoStack=[];undoCleared=null;syncUndoButton();
     uiMessage(accept?'Resignation accepted. Cities transferred.':'Resignation declined.');
   },
 );
@@ -132,6 +132,8 @@ let lastInspectorKey='';
 /** `discarded`: what a production switch threw away, shown in Selection with an Undo button. */
 type UndoEntry={game:Game;label:string;selectedUnit:string|null;selectedCity:string|null;discarded?:DiscardedProduction&{cityId:string}};
 let undoStack:UndoEntry[]=[];
+/** Why the last action emptied Undo, for the button's label; null once something can be undone again. */
+let undoCleared:'combat'|'reveal'|null=null;
 /** The game a New game / scenario start replaced, restorable with Undo until the next action. */
 let replacedGame:UndoEntry|null=null;
 /** Saved games index (newest first) and the slot the current game came from, if any. */
@@ -563,8 +565,11 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     game=operation();
     if(snapshot){
       replacedGame=null;
-      if(game.rng.draws!==draws)undoStack=[];
-      else{undoStack.push({game:snapshot,label:undoLabel!,selectedUnit,selectedCity});if(undoStack.length>30)undoStack.shift();}
+      // Combat (an RNG draw) and scouting are final: what they showed cannot be taken back (plan 4.1).
+      const mover=snapshot.active;
+      if(game.rng.draws!==draws){undoStack=[];undoCleared='combat';}
+      else if(knowledgeRevealed(snapshot.knowledge[mover],game.knowledge[mover],mover)){undoStack=[];undoCleared='reveal';}
+      else{undoStack.push({game:snapshot,label:undoLabel!,selectedUnit,selectedCity});if(undoStack.length>30)undoStack.shift();undoCleared=null;}
       syncUndoButton();
     }
     if(deferObserverRefresh){observerRefreshPending=true;return true;}
@@ -582,13 +587,15 @@ function syncUndoButton():void {
   const button=el('undoButton') as HTMLButtonElement;
   const next=undoStack.at(-1)??replacedGame;
   button.disabled=!next||gameOutcome(game).state==='finished'&&!replacedGame;
-  const label=next?(undoStack.length?`Undo ${next.label}`:'Undo: restore the previous game'):'Nothing to undo';
+  const why=undoCleared==='reveal'?': the last action showed something new':undoCleared==='combat'?': combat is final':'';
+  const label=next?(undoStack.length?`Undo ${next.label}`:'Undo: restore the previous game'):`Nothing to undo${why}`;
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
   if(seated())return;
   const entry=undoStack.pop()??replacedGame;
   if(!entry){uiMessage('Nothing to undo.');return;}
+  undoCleared=null;
   const restoringGame=entry===replacedGame;
   replacedGame=null;
   pausePlayback();
@@ -604,7 +611,7 @@ function rememberReplacedGame():void {
   replacedSlot=keepCurrentGame();
   setCurrentSlot(null);
   replacedGame={game,label:'new game',selectedUnit,selectedCity};
-  undoStack=[];
+  undoStack=[];undoCleared=null;
   combatMarkersSince=Number.MAX_SAFE_INTEGER;
 }
 function setCurrentSlot(id:string|null):void{
@@ -1490,7 +1497,7 @@ el('nextRound').addEventListener('click',()=>{
       const since=game.nextEventId;
       const ok=dispatch(()=>advanceLabRound(game),false,null);
       setMapActivity(null);
-      if(ok){undoStack=[];combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
+      if(ok){undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
       if(ok)uiMessage(`Round ${game.round}. Red has completed its response turn.`);
     },0);
   });
@@ -1835,7 +1842,7 @@ function syncSeatMode():void{
   wasSeated=now;
   pausePlayback();
   selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;orderMode=null;
-  undoStack=[];replacedGame=null;
+  undoStack=[];undoCleared=null;replacedGame=null;
   focusedSeat=false;startedTurn='';
   lastInspectorKey='';lastEventsKey='';
   revealSpectatorTerrain=!now;

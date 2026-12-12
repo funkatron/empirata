@@ -89,6 +89,33 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
 }
 
 /**
+ * True when `after` tells `faction` something `before` did not. The UI uses it to drop Undo after an action
+ * that scouted (rev 7 plan 4.1), so a move cannot be taken back once it has shown what is there.
+ *
+ * Counts as new: terrain charted for the first time; a city it does not own that is new to it or whose owner or
+ * known production changed; an enemy unit sighted for the first time, seen again after going stale, or seen in
+ * a new place; and an old sighting cleared because the square is now seen to be empty.
+ * Does not count: losing sight of a square, and anything about the faction's own cities.
+ */
+export function knowledgeRevealed(before:Knowledge,after:Knowledge,faction:FactionId):boolean {
+  for(let i=0;i<after.terrain.length;i++)if(after.terrain[i]!==null&&(before.terrain[i]??null)===null)return true;
+  for(const [id,intel] of Object.entries(after.cities)){
+    if(intel.owner===faction)continue;
+    const known=before.cities[id];
+    if(!known||known.owner!==intel.owner||known.production!==intel.production||known.productionKnown!==intel.productionKnown)return true;
+  }
+  const earlier=new Map(before.sightings.map(s=>[s.id,s]));
+  const wasFresh=new Set(before.freshEnemies);
+  for(const sight of after.sightings){
+    const old=earlier.get(sight.id);
+    if(!old||old.position.x!==sight.position.x||old.position.y!==sight.position.y||old.kind!==sight.kind)return true;
+    earlier.delete(sight.id);
+  }
+  if(earlier.size)return true;
+  return after.freshEnemies.some(id=>!wasFresh.has(id));
+}
+
+/**
  * `0x1E901` [D]: when this player charts a city it does not own and the tally word is 0,
  * own transports on DOS order 3 or 0xD within Chebyshev 10 (`0x1EDB7`) drop that order.
  * Order 3 may be a wander (order kind None) or a Move To. The word then becomes 1

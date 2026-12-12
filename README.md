@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.74 — Rev 7 Undo rule: scouting is final
+
+- Undo is cleared by any action that shows you something new: uncharted map, a city you had not seen or that changed hands, or an enemy unit sighted, found again or found gone. That action and the ones before it can no longer be undone.
+- Moves over charted ground with nothing new in sight, orders and production changes can still be undone. Combat stays final, as before.
+- The Undo button says why it is empty ("the last action showed something new" or "combat is final").
+
 ## Version 0.7.73 — Rev 7 observer controls in the status line
 
 - Computer vs computer: *Play* / *Pause* and *+N* moved from Overview to the status line, beside the round progress. Overview keeps the rounds-per-advance choice that sets N.
