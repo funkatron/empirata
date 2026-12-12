@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.0 — Rev 7 interface
+
+The rev 7 interface is complete: map-first layout with floating and docked panels, Selection with orders and production, Reports with links, Help that follows focus, targeting previews with Confirm, Attack odds, Undo that respects what you have seen, and a 3-second Undo end turn. The accessibility pass (0.7.79–0.7.84) brings it to WCAG 2.2 AA where a canvas wargame can; [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) lists the checks, the known gaps and a manual iPad check.
+
 ## Version 0.7.84 — Opponent marks on the map
 
 - Your opponent's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Your own side and neutral cities are unmarked. In a live match seated as Red, Blue is the opponent. Observers see the mark on the side they are not viewing (Red when viewing both).
