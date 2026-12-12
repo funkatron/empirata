@@ -131,3 +131,13 @@ test('the status strip carries the map key, round and turn above the bottom bar'
   assert.ok(html.indexOf('class="strip"')<html.indexOf('class="bottombar"'),'strip sits above the bottom bar');
   assert.match(html,/id="labOrderGoals"/,'Show order paths moved into Overview');
 });
+
+test('the page ships its own icon, so nothing requests /favicon.ico',()=>{
+  const page=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+  const icon=page.match(/<link rel="icon" type="image\/png" sizes="64x64" href="data:image\/png;base64,([A-Za-z0-9+/=]+)"\/>/);
+  assert.ok(icon,'an inline PNG icon in <head>');
+  const bytes=Buffer.from(icon[1],'base64');
+  assert.deepEqual([...bytes.subarray(0,8)],[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a],'a real PNG');
+  assert.ok(bytes.length<2048,'small enough to inline');
+  assert.ok(page.indexOf('rel="icon"')<page.indexOf('</head>'));
+});

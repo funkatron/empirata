@@ -1,4 +1,4 @@
-// Optional WebKit regression: inspect real production panels after city capture.
+// Optional browser regression (WebKit by default; EMPIRATA_SMOKE_ENGINE=chromium to change): inspect real production panels after city capture.
 // No gameplay code or production test hooks are introduced into the application.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -6,7 +6,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
+import {launchSmokeBrowser,smokeEngine} from './browser.mjs';
 const profiles={
   desktop:{width:1024,height:768,deviceScaleFactor:1},
   'ipad-portrait':{width:834,height:1194,deviceScaleFactor:2},
@@ -148,7 +148,7 @@ async function testHuman(page,profile){
 
 let browser;
 try{
-  browser=await webkit.launch({headless:true});
+  browser=await launchSmokeBrowser('webkit');
   for(const profileName of selected){
     const profile=profiles[profileName];
     if(!profile)throw Error('Unknown browser profile: '+profileName);
@@ -170,10 +170,10 @@ try{
   await writeFile(resolve(output,'manifest.json'),JSON.stringify({
     purpose:'Captures and real inspector assertions after deterministic city conquest',
     commit:process.env.GITHUB_SHA??null,
-    browser:'Playwright WebKit',
+    browser:`Playwright ${smokeEngine('webkit')}`,
     profiles:selected,observations
   },null,2)+'\n');
-  console.log('Verified '+observations.length+' captured-city inspector checkpoints in WebKit');
+  console.log('Verified '+observations.length+' captured-city inspector checkpoints in '+smokeEngine('webkit'));
 }finally{
   if(browser)await browser.close();
   await new Promise(done=>server.close(done));

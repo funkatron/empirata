@@ -102,12 +102,13 @@ Source: external Codex project-review handoff (2026-11-09). These are **review f
 
 8. **Closed (2026-11-16):** Audit [`agents/p4-priority1-audit.md`](../agents/p4-priority1-audit.md); G2/G5/G1 shipped; fit/menu pass browser screenshots.
 9. **Closed (policy):** Default verify includes `smoke/ui-load.mjs`; Playwright remains opt-in (G6 / 9A). No default Playwright until budget proves acceptable.
-10. **Open (2026-12-11): Make a favicon.** The page has none, so every load requests `/favicon.ico` and gets a 404. That 404 fails `smoke/capture-production.mjs` under Chromium, which counts any console error. Done when: `public/` ships an icon, `public/index.html` links it, the single-file build still passes `smoke/bundle.mjs` (inline the icon or use a data URL), and `capture-production` passes under Chromium.
-11. **Open (2026-12-11): Decide whether to drop WebKit from testing.** Weigh this before changing anything:
-    - *For dropping:* one browser to install in CI (faster `browser-smoke`, map-paint-timing, map-screenshots and capture-production jobs); the cloud agent sessions have Chromium only, so WebKit smokes cannot run before merge and failures show up on `main`, where they skip `deploy`; one WebKit timing flake already cost a re-run (observer smoke, 2026-12-11).
-    - *Against dropping:* Edward plays on iPad Safari, which is WebKit, so WebKit is the engine that matters most for touch, layout and canvas behaviour; Playwright's WebKit is the only automated stand-in for it, and the manual iPad check of 0.7.60 onward is still outstanding.
-    - *Middle options:* keep WebKit for one layout-and-load smoke and move the rest to Chromium; or run every smoke on Chromium for PRs and keep WebKit as a non-blocking job on `main`; or make `browser-smoke` run on PRs so failures show before merge.
-    - Done when: the decision is recorded here and the workflows and `smoke/` defaults match it.
+10. **Closed (2026-12-11, 0.7.75): Favicon.** `public/index.html` links a 64 px PNG as a data URL (a small map with the gold target marker), so no page load requests `/favicon.ico` and the single-file build needs no extra file. `smoke/capture-production.mjs` passes under Chromium.
+11. **Closed (2026-12-11): WebKit in testing — decided, middle option.** Edward plays on iPad Safari, so WebKit is not dropped, but it no longer gates anything:
+    - **Chromium gates pull requests and `main`.** `browser-smoke` in `verify.yml` runs `smoke/observer.mjs`, `smoke/live-local.mjs` and `smoke/layout.mjs` on Chromium for every PR and push. `deploy` needs it. The cloud agent sessions have the same engine, so a failure can be reproduced before merge.
+    - **WebKit runs on `main` only and does not block `deploy`.** `webkit-smoke` runs `smoke/layout.mjs` (layout and load at 8 widths) on WebKit.
+    - `smoke/browser.mjs` picks the engine: `EMPIRATA_SMOKE_ENGINE=chromium|webkit` overrides a smoke's default; `smoke/layout.mjs` keeps `EMPIRATA_LAYOUT_ENGINES`.
+    - Unchanged: the opt-in WebKit workflows (`capture-production-browser.yml`, `map-screenshots.yml`, `map-paint-timing.yml`).
+    - Still needed: the manual iPad Safari check of 0.7.60 onward.
 
 ### Fast tactical verification policy
 
