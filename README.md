@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.78 — Undo end turn in live matches
+
+- Live matches get the same three-second grace period after End turn. End turn is sent to the match server only when it runs out, so undoing it sends nothing and the opponent never sees it.
+- If the turn stops being yours during the grace period (the match ends, or the opponent resigns), the pending End turn is dropped.
+
 ## Version 0.7.77 — End turn grace period is three seconds
 
 - After End turn you have three seconds to undo it, like undoing a sent email. After that the turn is final; there is no later undo.

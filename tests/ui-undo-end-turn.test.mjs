@@ -12,17 +12,28 @@ test('Undo end turn sits in the status line beside the turn-ended message',()=>{
   assert.match(css,/#undoEndTurn\[hidden\]\{display:none\}/);
 });
 
-test('End turn starts a grace period and the computer moves only when it runs out',()=>{
+test('End turn starts a grace period and the turn ends only when it runs out',()=>{
   assert.match(main,/const END_TURN_GRACE_MS=3000;/);
   const begin=body('beginEndTurnGrace');
+  assert.match(begin,/endTurnGraceResolve=resolve;endTurnGraceOpponent=opponent;/);
   assert.match(begin,/endTurnGrace=window\.setTimeout\(resolveEndTurn,endTurnGraceMs\(\)\)/);
-  assert.match(begin,/setMapActivity\('Turn ended\.','Red has not moved yet\.'\)/);
-  assert.doesNotMatch(begin,/advanceLabRound/,'the round does not advance when the grace period starts');
+  assert.doesNotMatch(begin,/advanceLabRound|liveMatch/,'nothing moves and nothing is sent when the grace period starts');
   const resolve=body('resolveEndTurn');
-  assert.match(resolve,/if\(endTurnGrace===null\)return;/,'a cancelled grace period never moves the computer');
-  assert.match(resolve,/dispatch\(\(\)=>advanceLabRound\(game\),false,null\)/);
-  assert.match(resolve,/undoStack=\[\]/,'once the computer has moved, earlier actions are final');
-  assert.match(main,/startRoundPlayback\(false\);\n    return;\n  \}\n  beginEndTurnGrace\(\);/,'only games against the computer use the grace period');
+  assert.match(resolve,/if\(endTurnGrace===null\|\|!resolve\)return;/,'a cancelled grace period never ends the turn');
+  assert.match(body('computerTakesTurn'),/dispatch\(\(\)=>advanceLabRound\(game\),false,null\)/);
+  assert.match(body('computerTakesTurn'),/undoStack=\[\]/,'once the computer has moved, earlier actions are final');
+  assert.match(main,/beginEndTurnGrace\(computerTakesTurn,'red'\);/);
+});
+
+test('live matches use the same grace period and send End turn only after it (plan 4.3)',()=>{
+  assert.match(main,/beginEndTurnGrace\(sendLiveEndTurn,seat\.you==='red'\?'blue':'red'\);/);
+  assert.match(body('sendLiveEndTurn'),/void liveMatch\.command\(\{op:'endTurn'\}\)/);
+  assert.equal((main.match(/op:'endTurn'/g)||[]).length,1,'no other path sends End turn');
+  const dispatch=body('dispatch');
+  assert.ok(dispatch.indexOf('endTurnGrace!==null')<dispatch.indexOf('liveMatch.command(command)'),'orders are refused during the grace period, live or not');
+  const undo=body('undo');
+  assert.ok(undo.indexOf('endTurnGrace!==null')<undo.indexOf('if(seated())return;'),'a live seat can undo End turn');
+  assert.match(body('refreshSeat'),/if\(endTurnGrace!==null&&\(!seat\.yourTurn\|\|showStatus\)\)cancelEndTurnGrace\(\);/,'a turn that is no longer ours drops the grace period');
 });
 
 test('undoing returns the turn without touching the game',()=>{

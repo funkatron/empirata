@@ -129,6 +129,24 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     }
     await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
     assert.equal(await noticePage.getAttribute('#inspector [data-produce="army"]', 'aria-pressed'), 'true');
+
+    // Plan 4.3: End turn in a live match waits out the grace period; undoing it sends nothing to the server.
+    const sent = [];
+    noticePage.on('request', request => { if (request.url().endsWith('/match/commands')) sent.push(request.postData() ?? ''); });
+    await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await noticePage.click('#nextRound');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'visible' });
+    assert.match(await noticePage.locator('#mapBusy').innerText(), /Turn ended\.\s*Red has not moved yet\./);
+    await noticePage.click('#undoEndTurn');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'hidden' });
+    assert.ok(await noticePage.locator('#nextRound').isEnabled(), 'End turn is back after Undo end turn');
+    assert.deepEqual(sent.filter(body => body.includes('endTurn')), [], 'an undone End turn is never sent');
+    // When the grace period runs out, End turn is sent once.
+    await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 50; });
+    await noticePage.click('#nextRound');
+    await noticePage.waitForFunction(() => document.getElementById('undoEndTurn').hidden);
+    await noticePage.waitForFunction(() => !document.body.classList.contains('your-turn'));
+    assert.equal(sent.filter(body => body.includes('endTurn')).length, 1, 'End turn is sent after the grace period');
   } finally {
     await browser?.close();
     server.closeAllConnections?.();
