@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.76 — Rev 7 Undo end turn against the computer
+
+- After End turn the computer waits 2.5 seconds before it moves. The status line reads "Turn ended. Red has not moved yet." with an **Undo end turn** button; Undo and Ctrl/⌘+Z do the same.
+- Undoing gives the turn back with nothing changed. While the turn is ended you can look around but not give orders.
+- Once the computer has moved the turn is final, as before. Live matches and computer-versus-computer games are unchanged.
+
 ## Version 0.7.75 — Favicon; browser checks on every pull request
 
 - The page has an icon: a small map with the gold target marker.

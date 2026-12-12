@@ -34,7 +34,7 @@ test('the keyboard table matches the keys the game handles today',()=>{
     assert.ok(main.includes(handled),`main.ts handles ${handled}`);
   assert.ok(!main.includes("ev.key==='u'"),'U is retired; Undo is Ctrl/⌘+Z (plan 3.4)');
   assert.match(body,/Shift\+Tab leaves/);
-  assert.doesNotMatch(body,/Undo end turn/,'not until it ships');
+  assert.match(body,/<h3>Undo end turn<\/h3>/,'shipped in 4.2');
 });
 
 test('observers get Help without orders, Undo or order keys',()=>{

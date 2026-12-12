@@ -557,6 +557,7 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     return false;
   }
   if(gameOutcome(game).state==='finished'){uiMessage('Game over. Inspect the map, export the save, or start a new game.');return false;}
+  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return false;}
   try {
     const before=game.nextEventId;
     const recordUndo=undoLabel!==null&&!deferObserverRefresh&&game.scenario!=='ai-vs-ai';
@@ -585,6 +586,10 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
 }
 function syncUndoButton():void {
   const button=el('undoButton') as HTMLButtonElement;
+  if(endTurnGrace!==null){
+    button.disabled=false;button.title='Undo end turn';button.setAttribute('aria-label','Undo end turn');
+    return;
+  }
   const next=undoStack.at(-1)??replacedGame;
   button.disabled=!next||gameOutcome(game).state==='finished'&&!replacedGame;
   const why=undoCleared==='reveal'?': the last action showed something new':undoCleared==='combat'?': combat is final':'';
@@ -593,6 +598,7 @@ function syncUndoButton():void {
 }
 function undo():void {
   if(seated())return;
+  if(endTurnGrace!==null){undoEndTurn();return;}
   const entry=undoStack.pop()??replacedGame;
   if(!entry){uiMessage('Nothing to undo.');return;}
   undoCleared=null;
@@ -606,9 +612,63 @@ function undo():void {
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
   uiMessage(restoringGame?'Previous game restored.':`Undid ${entry.label}.`);
 }
+/**
+ * Undo end turn against the computer (rev 7 EndTurnUndo, plan 4.2). End turn starts a short grace period:
+ * the computer has not moved, nothing in the game has changed, and Undo end turn (or Undo, or Ctrl/⌘+Z)
+ * simply returns the turn. When the period ends the computer moves and the turn is final.
+ */
+const END_TURN_GRACE_MS=2500;
+let endTurnGrace:number|null=null;
+function endTurnGraceMs():number {
+  // Browser smokes shorten or lengthen the wait; players always get the default.
+  const override=(window as unknown as {empirataEndTurnGraceMs?:unknown}).empirataEndTurnGraceMs;
+  return typeof override==='number'&&override>=0?override:END_TURN_GRACE_MS;
+}
+function syncEndTurnGrace():void {
+  const pending=endTurnGrace!==null;
+  document.body.classList.toggle('turn-ended',pending);
+  el('undoEndTurn').hidden=!pending;
+  if(pending)showTurnSlot(playerTurnHtml('red'),'Red’s turn');
+  else if(!seated()&&game.scenario!=='ai-vs-ai')clearTurnSlot();
+  applyEndTurn();syncUndoButton();
+}
+function beginEndTurnGrace():void {
+  if(endTurnGrace!==null)return;
+  cancelOrderMode();
+  endTurnGrace=window.setTimeout(resolveEndTurn,endTurnGraceMs());
+  setMapActivity('Turn ended.','Red has not moved yet.');
+  syncEndTurnGrace();
+}
+/** Drop the grace period without moving the computer. Returns whether one was running. */
+function cancelEndTurnGrace():boolean {
+  if(endTurnGrace===null)return false;
+  window.clearTimeout(endTurnGrace);endTurnGrace=null;
+  setMapActivity(null);
+  syncEndTurnGrace();
+  return true;
+}
+function undoEndTurn():void {
+  if(cancelEndTurnGrace())uiMessage('End turn undone. It is still your turn.');
+}
+function resolveEndTurn():void {
+  if(endTurnGrace===null)return;
+  endTurnGrace=null;
+  syncEndTurnGrace();
+  setMapActivity('Computer turn','Resolving round…');
+  requestAnimationFrame(()=>{
+    window.setTimeout(()=>{
+      const since=game.nextEventId;
+      const ok=dispatch(()=>advanceLabRound(game),false,null);
+      setMapActivity(null);
+      if(ok){undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
+      if(ok)uiMessage(`Round ${game.round}. Red has completed its response turn.`);
+    },0);
+  });
+}
 /** Keep the outgoing game so a New game / scenario start can be undone (replaces confirm dialogs). */
 function rememberReplacedGame():void {
   replacedSlot=keepCurrentGame();
+  cancelEndTurnGrace();
   setCurrentSlot(null);
   replacedGame={game,label:'new game',selectedUnit,selectedCity};
   undoStack=[];undoCleared=null;
@@ -795,7 +855,7 @@ function syncOrderModeUi():void {
 /** End turn is off while an order is being targeted (rev 7 Main), on top of whatever the game state says. */
 let endTurnBlocked=false;
 function applyEndTurn():void {
-  (el('nextRound') as HTMLButtonElement).disabled=endTurnBlocked||!!orderMode;
+  (el('nextRound') as HTMLButtonElement).disabled=endTurnBlocked||!!orderMode||endTurnGrace!==null;
 }
 function setEndTurnBlocked(blocked:boolean):void {
   endTurnBlocked=blocked;applyEndTurn();
@@ -928,6 +988,7 @@ function revealForRing(unit:Unit):void {
   clamp();paint();
 }
 function startOrderMode(kind:OrderModeKind,unitId:string,target:Coord|null=null):void {
+  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return;}
   if(!target&&orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
   orderMode={kind,unitId,target:target?{...target}:null};
   syncOrderModeUi();
@@ -1491,17 +1552,9 @@ el('nextRound').addEventListener('click',()=>{
     startRoundPlayback(false);
     return;
   }
-  setMapActivity('Computer turn','Resolving round…');
-  requestAnimationFrame(()=>{
-    window.setTimeout(()=>{
-      const since=game.nextEventId;
-      const ok=dispatch(()=>advanceLabRound(game),false,null);
-      setMapActivity(null);
-      if(ok){undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
-      if(ok)uiMessage(`Round ${game.round}. Red has completed its response turn.`);
-    },0);
-  });
+  beginEndTurnGrace();
 });
+el('undoEndTurn').addEventListener('click',()=>{undoEndTurn();canvas.focus({preventScroll:true});});
 el('zoomIn').addEventListener('click',()=>{beginZoomGesture();zoom(4);});
 el('zoomOut').addEventListener('click',()=>{beginZoomGesture();zoom(-4);});
 // Selection: a coordinate chip centres the map; Attack does exactly what tapping the target square does.
@@ -1840,6 +1893,7 @@ function syncSeatMode():void{
   const now=seated();
   if(now===wasSeated)return;
   wasSeated=now;
+  cancelEndTurnGrace();
   pausePlayback();
   selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;orderMode=null;
   undoStack=[];undoCleared=null;replacedGame=null;
