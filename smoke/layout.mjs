@@ -398,7 +398,7 @@ for(const engine of engines){
             }
           }
 
-          // Observing fills the same slots: End turn shows Observing, Undo and Next dim in place.
+          // Observing fills the same slots: End turn gives way to Play and +N, Undo and Next dim in place.
           await startObserving(page);
           await setPanel(page,'toggleOverview',true);
           const observing=await settled(page);
@@ -408,18 +408,28 @@ for(const engine of engines){
           assert.ok(await page.locator('#nextUnit').isVisible(),`${label}: Next keeps its slot while observing`);
           assert.match(await page.locator('#stripSide').textContent(),/Observing$/,`${label}: strip says Observing`);
 
-          // Processing shows a spinner, words and a progress bar in the same place.
+          // Play and +N fill the End turn slot, full-size, and the header keeps its places.
+          for(const id of ['autoPlay','advanceRounds']){
+            const box=await page.locator(`#${id}`).boundingBox();
+            const slot=await page.locator('.turn-slot').boundingBox();
+            assert.ok(box.width>=TAP&&box.height>=TAP,`${label}: ${id} ${box.width}×${box.height}`);
+            assert.ok(box.x>=slot.x-1&&box.x+box.width<=slot.x+slot.width+1,`${label}: ${id} sits in the End turn slot`);
+          }
+
+          // Playback progress shows in the strip with a spinner; the status line stays off the map.
           await page.locator('#roundSpeed').selectOption('100');
           await page.locator('#advanceRounds').click();
-          await page.waitForFunction(()=>!document.querySelector('#mapBusy').hidden);
+          await page.waitForFunction(()=>!document.querySelector('#stripBusy').hidden);
           const busy=await measure(page);
-          const meterShown=await page.locator('#mapBusyMeter').isVisible();
+          const spinnerShown=await page.locator('#stripBusy .spin').isVisible();
+          const statusShown=await page.locator('#statusLine').isVisible();
           await page.locator('#autoPlay').click();
-          assert.ok(meterShown,`${label}: a known amount of work shows a progress bar`);
-          assert.deepEqual(busy.statusShows,['mapBusy'],`${label}: processing shows in the status line`);
-          assert.deepEqual(busy.statusEdge,playing.statusEdge,`${label}: status line moved while processing`);
+          assert.ok(spinnerShown,`${label}: the strip shows a spinner while rounds run`);
+          assert.ok(!statusShown,`${label}: the status line is hidden while rounds run`);
+          assert.deepEqual(busy.statusShows,[],`${label}: nothing shows in the status line while rounds run`);
+          assert.ok(!busy.strip.overflow&&busy.strip.height===32,`${label}: the strip holds the progress on one line`);
           assertSame(playing.slots,busy.slots,`${label} processing`);
-          await page.waitForFunction(()=>document.querySelector('#mapBusy').hidden);
+          await page.waitForFunction(()=>document.querySelector('#stripBusy').hidden);
 
           if(process.env.EMPIRATA_SCREENSHOT_DIR)await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`layout-${engine}-${width}.png`)});
           assert.deepEqual(errors,[],`${label}: page errors`);

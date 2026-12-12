@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.7.81 — Observer controls in the header
+
+- When observing, Play and +N sit in the header where End turn is, so the status line no longer covers the foot of the map.
+- Playback progress shows in the strip with a spinner: the phase, the count and the round.
+- A message in the status line clears when you next touch the map, and when playback starts.
+
 ## Version 0.7.80 — Focus ring, contrast and menu targets
 
 - Every control shows a clear two-pixel focus ring. The map's ring is a light line beside a dark one, so it shows against land, sand and sea.

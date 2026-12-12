@@ -221,6 +221,13 @@ function setMapActivity(title:string|null,detail='',progress:{done:number,total:
   activity=title?{title,detail,progress}:null;
   syncStatusLine();
 }
+/** Observer playback progress shows in the strip, so the status line stays off the map while rounds run.
+ * Like the status line, this uses only `hidden` and `textContent`. */
+function setObserverProgress(title:string|null,detail=''):void {
+  el('stripBusy').hidden=!title;
+  el('stripBusyText').textContent=title??'';
+  el('stripBusyDetail').textContent=title?detail:'';
+}
 /** A wait on someone else, such as the opponent in a live match. Activity takes precedence. */
 function setWaiting(title:string|null,detail=''):void {
   waiting=title?{title,detail}:null;
@@ -499,6 +506,7 @@ function pausePlayback():void {
   (el('advanceRounds') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
   (el('nextRound') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
   setMapActivity(null);
+  setObserverProgress(null);
   flushObserverBatch();
 }
 /** Yield between AI phases and rounds so painting, Pause and scenario changes
@@ -509,10 +517,12 @@ function startRoundPlayback(repeat:boolean):void {
   const generation=playbackGeneration;
   let target=roundsPerAdvance,completed=0;
   setPlayButton(true);
+  // The last message has been read by now; clear it so nothing covers the map while rounds run.
+  uiMessage('');
   (el('advanceRounds') as HTMLButtonElement).disabled=true;
   (el('nextRound') as HTMLButtonElement).disabled=true;
   const progress=()=>{
-    setMapActivity('Advancing rounds',`${completed+1} of ${target}`,{done:completed,total:target});
+    setObserverProgress('Advancing rounds',`${completed+1} of ${target}`);
   };
   progress();
   const tick=()=>{
@@ -530,7 +540,7 @@ function startRoundPlayback(repeat:boolean):void {
       if(!openRoundPhases.length){pausePlayback();return;}
     }
     const phase=openRoundPhases[openRoundPhaseIndex]!;
-    setMapActivity(spectatorPhaseMessage(openRoundPhaseIndex),`${completed+1} of ${target} · round ${game.round}`,{done:completed,total:target});
+    setObserverProgress(spectatorPhaseMessage(openRoundPhaseIndex),`${completed+1} of ${target} · round ${game.round}`);
     if(!dispatch(()=>phase(game),true)){
       uiMessage('Playback paused: a computer turn step failed.');
       pausePlayback();
@@ -1359,8 +1369,8 @@ function refresh():void {
   }
   setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
-  el('observerActions').hidden=game.scenario!=='ai-vs-ai';syncStatusLine();
-  if(game.scenario==='ai-vs-ai')showTurnSlot('Observing','Observing the computer players','observing');else clearTurnSlot();
+  el('observerActions').hidden=game.scenario!=='ai-vs-ai';
+  clearTurnSlot();
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=game.scenario==='ai-vs-ai'?'—':String(awaiting.length);
@@ -1451,6 +1461,8 @@ canvas.addEventListener('pointerdown',ev=>{
   if(shouldSuppressMultiTouch(touches.size)){suppressTap=true;down=null;return;}
   if(suppressTap)return;
   down={id:ev.pointerId,x:ev.clientX,y:ev.clientY,cameraX,cameraY,moved:false};
+  // A message stays until the player turns back to the map, then gives the map its room back.
+  if(mapMessage)uiMessage('');
   canvas.focus({preventScroll:true});
 });
 canvas.addEventListener('pointermove',ev=>{
