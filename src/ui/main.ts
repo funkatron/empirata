@@ -617,7 +617,7 @@ function undo():void {
  * the computer has not moved, nothing in the game has changed, and Undo end turn (or Undo, or Ctrl/⌘+Z)
  * simply returns the turn. When the period ends the computer moves and the turn is final.
  */
-const END_TURN_GRACE_MS=2500;
+const END_TURN_GRACE_MS=3000;
 let endTurnGrace:number|null=null;
 function endTurnGraceMs():number {
   // Browser smokes shorten or lengthen the wait; players always get the default.

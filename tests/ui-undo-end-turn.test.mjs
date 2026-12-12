@@ -13,7 +13,7 @@ test('Undo end turn sits in the status line beside the turn-ended message',()=>{
 });
 
 test('End turn starts a grace period and the computer moves only when it runs out',()=>{
-  assert.match(main,/const END_TURN_GRACE_MS=2500;/);
+  assert.match(main,/const END_TURN_GRACE_MS=3000;/);
   const begin=body('beginEndTurnGrace');
   assert.match(begin,/endTurnGrace=window\.setTimeout\(resolveEndTurn,endTurnGraceMs\(\)\)/);
   assert.match(begin,/setMapActivity\('Turn ended\.','Red has not moved yet\.'\)/);
