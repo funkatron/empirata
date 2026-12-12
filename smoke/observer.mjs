@@ -6,9 +6,9 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
+import {launchSmokeBrowser} from './browser.mjs';
 
-test('Observer speed, progress and cancellation in WebKit',async t=>{
+test('Observer speed, progress and cancellation in the browser',async t=>{
   const root=fileURLToPath(new URL('../dist/',import.meta.url));
   const server=createServer(async(req,res)=>{
     try{
@@ -22,7 +22,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   let browser;
   try{
-    browser=await webkit.launch({headless:true});
+    browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
@@ -150,7 +150,7 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   let browser;
   try{
-    browser=await webkit.launch({headless:true});
+    browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
