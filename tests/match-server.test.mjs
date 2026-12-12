@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readdir, readFile, rmdir, utimes } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
+import { createHmac } from 'node:crypto';
 import { createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
 
 function campaign(overrides = {}) {
@@ -436,4 +437,85 @@ test('Resend is used only with a key, a sender, and a public address', async () 
   assert.match(body.subject, /round 3/);
   assert.match(body.text, /https:\/\/x\.com\/#seat=t/);
   assert.equal(validAddress('a@x.com,b@x.com'), false);
+});
+
+const SECRET_BYTES = Buffer.from('empirata-inbound-test-secret');
+const inboundSettings = (forward) => ({
+  apiKey: 're_test', secret: `whsec_${SECRET_BYTES.toString('base64')}`,
+  to: 'owner@example.com', from: 'Empirata <forward@example.com>', forward,
+});
+
+async function postInbound(base, event, { id = 'msg_1', secret = SECRET_BYTES, timestamp = Math.floor(Date.now() / 1000) } = {}) {
+  const body = JSON.stringify(event);
+  const signature = createHmac('sha256', secret).update(`${id}.${timestamp}.${body}`).digest('base64');
+  const response = await fetch(`${base}/mail/inbound`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'svix-id': id, 'svix-timestamp': String(timestamp), 'svix-signature': `v1,${signature}` },
+    body,
+  });
+  return response.status;
+}
+
+const received = (emailId) => ({ type: 'email.received', data: { email_id: emailId } });
+
+test('inbound mail is forwarded once, even when Resend retries', async (t) => {
+  const forwarded = [];
+  const { base } = await start(t, { inbound: inboundSettings(async (id) => { forwarded.push(id); }) });
+  assert.equal(await postInbound(base, received('e1')), 200);
+  assert.equal(await postInbound(base, received('e1'), { id: 'msg_2' }), 200);
+  assert.equal(await postInbound(base, { type: 'email.sent', data: { email_id: 'e2' } }, { id: 'msg_3' }), 200);
+  assert.deepEqual(forwarded, ['e1']);
+});
+
+test('inbound mail with a wrong or stale signature is refused and not forwarded', async (t) => {
+  const forwarded = [];
+  const { base } = await start(t, { inbound: inboundSettings(async (id) => { forwarded.push(id); }) });
+  assert.equal(await postInbound(base, received('e1'), { secret: Buffer.from('other') }), 401);
+  assert.equal(await postInbound(base, received('e1'), { timestamp: 1000 }), 401);
+  const response = await fetch(`${base}/mail/inbound`, { method: 'POST', body: JSON.stringify(received('e1')) });
+  assert.equal(response.status, 401);
+  assert.deepEqual(forwarded, []);
+});
+
+test('a failed forward answers 502 so Resend retries, and the retry forwards', async (t) => {
+  let fail = true;
+  const forwarded = [];
+  const { base } = await start(t, { inbound: inboundSettings(async (id) => {
+    if (fail) throw new Error('down');
+    forwarded.push(id);
+  }) });
+  assert.equal(await postInbound(base, received('e1')), 502);
+  fail = false;
+  assert.equal(await postInbound(base, received('e1')), 200);
+  assert.deepEqual(forwarded, ['e1']);
+});
+
+test('failed forwards do not use up the daily cap', async (t) => {
+  let fail = true;
+  const forwarded = [];
+  const { base } = await start(t, {
+    inbound: inboundSettings(async (id) => {
+      if (fail) throw new Error('down');
+      forwarded.push(id);
+    }),
+    forwardLimits: { total: 1 },
+  });
+  assert.equal(await postInbound(base, received('e1')), 502);
+  assert.equal(await postInbound(base, received('e1')), 502);
+  fail = false;
+  assert.equal(await postInbound(base, received('e1')), 200);
+  assert.deepEqual(forwarded, ['e1']);
+});
+
+test('inbound mail stops at the daily forward cap, and the route is closed when unset', async (t) => {
+  const forwarded = [];
+  const capped = await start(t, {
+    inbound: inboundSettings(async (id) => { forwarded.push(id); }),
+    forwardLimits: { total: 1 },
+  });
+  assert.equal(await postInbound(capped.base, received('e1')), 200);
+  assert.equal(await postInbound(capped.base, received('e2')), 200);
+  assert.deepEqual(forwarded, ['e1']);
+  const closed = await start(t, {});
+  assert.equal(await postInbound(closed.base, received('e1')), 404);
 });

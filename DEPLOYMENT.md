@@ -54,3 +54,19 @@ read -rsp 'Resend key: ' K; echo; printf 'RESEND_API_KEY=%s\nMAIL_FROM="Empirata
 ```
 
 Limits per 24 hours: 90 emails in total, 40 to one address, and 5 of those may be seat links. The counts reset when the server restarts. Results appear in the server log as `seat mail ...` and `turn mail ...`.
+
+### Receiving mail (Resend)
+
+Mail sent to any address at `empirata.com` is forwarded to one inbox. Resend receives it and calls `https://empirata.com/mail/inbound`. The server checks the webhook signature and forwards the message with its attachments. Forwards count toward the same Resend plan as turn emails, so they are capped at 40 per 24 hours. Only forwards that go through count, and the count resets on restart.
+
+1. In Resend, add the domain `empirata.com` itself, turn on **Enable receiving**, and add the records it shows, including the MX record on the main domain.
+2. In Resend, go to **Webhooks → Add Webhook**. Use `https://empirata.com/mail/inbound` and the event `email.received`. Copy the signing secret.
+3. Run `sudo bash deploy/setup.sh` again if it has not been run since the email step, then save the secret and the inbox. Paste this line, then paste the secret at the prompt (it is not shown):
+
+```
+read -rsp 'Webhook secret: ' W; echo; printf 'RESEND_WEBHOOK_SECRET=%s\nMAIL_FORWARD_TO=coj@funkatron.com\nMAIL_FORWARD_FROM="Empirata <forward@empirata.com>"\n' "$W" | sudo tee -a /etc/empirata/mail.env >/dev/null; unset W; sudo systemctl restart empirata
+```
+
+4. Send a test message to `hello@empirata.com`. Check the log with `sudo journalctl -u empirata --since "10 minutes ago" --no-pager | grep inbound`.
+
+If a forward fails, the server answers with an error and Resend retries. Anyone can email the domain, so a flood stops at the daily cap instead of using up turn emails.

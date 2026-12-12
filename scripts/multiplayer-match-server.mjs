@@ -12,6 +12,7 @@ import {
   storedFromSession,
   viewSession,
 } from '../dist/multiplayer/multiplayer-match-session.js';
+import { createForwardCap, createInbound, createSeen } from './match-inbound.mjs';
 import { createMailLimiter, createSender, validAddress } from './match-mail.mjs';
 
 const root = resolve('dist');
@@ -49,6 +50,24 @@ function tokenFrom(req) {
   const token = header.slice(prefix.length);
   if (!token || token.includes(' ')) return null;
   return token;
+}
+
+function readRaw(req) {
+  return new Promise((resolveBody, reject) => {
+    const chunks = [];
+    let size = 0;
+    req.on('data', (chunk) => {
+      size += chunk.length;
+      if (size > 1_000_000) {
+        reject(new Error('too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => { resolveBody(Buffer.concat(chunks).toString('utf8')); });
+    req.on('error', reject);
+  });
 }
 
 function readBody(req) {
@@ -101,6 +120,16 @@ export async function listen(options = {}) {
     mailUrl,
   });
   const allowMail = createMailLimiter(options.mailLimits);
+  // Forwarded mail is outgoing mail on the same Resend plan, so it has its own daily cap.
+  const forwardCap = createForwardCap(options.forwardLimits?.total ?? 40);
+  const inbound = createInbound({
+    apiKey: process.env.RESEND_API_KEY,
+    secret: process.env.RESEND_WEBHOOK_SECRET,
+    to: process.env.MAIL_FORWARD_TO,
+    from: process.env.MAIL_FORWARD_FROM ?? process.env.MAIL_FROM,
+    ...options.inbound,
+  });
+  const forwarded = createSeen();
   const log = options.log ?? ((line) => { console.log(line); });
   const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
   const histories = new Map();
@@ -285,6 +314,50 @@ export async function listen(options = {}) {
     }
   }
 
+  /** Resend calls this when mail arrives. A refusal makes Resend retry; a success is never repeated. */
+  async function receiveMail(req, res) {
+    if (!inbound) {
+      sendJson(res, 404, { reason: 'not-found' });
+      return;
+    }
+    let raw;
+    try {
+      raw = await readRaw(req);
+    } catch {
+      sendJson(res, 400, { reason: 'bad-request' });
+      return;
+    }
+    let event;
+    try {
+      event = await inbound.verify(raw, req.headers);
+    } catch {
+      log(`diag ${new Date().toISOString()} inbound refused: bad signature`);
+      sendJson(res, 401, { reason: 'unauthorized' });
+      return;
+    }
+    const id = event?.type === 'email.received' ? event.data?.email_id : null;
+    if (typeof id !== 'string' || id.length === 0 || forwarded.has(id)) {
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+    if (!forwardCap.open()) {
+      log(`diag ${new Date().toISOString()} inbound dropped: daily limit`);
+      sendJson(res, 200, { ok: true });
+      return;
+    }
+    try {
+      await inbound.forward(id);
+    } catch {
+      log(`diag ${new Date().toISOString()} inbound forward failed`);
+      sendJson(res, 502, { reason: 'forward-failed' });
+      return;
+    }
+    forwarded.add(id);
+    forwardCap.record();
+    log(`diag ${new Date().toISOString()} inbound forwarded`);
+    sendJson(res, 200, { ok: true });
+  }
+
   async function createMatch(req, res) {
     let body;
     try {
@@ -466,6 +539,10 @@ export async function listen(options = {}) {
       const pathname = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
       if (pathname === '/match/health' && req.method === 'GET') {
         sendJson(res, 200, { ok: true });
+        return;
+      }
+      if (pathname === '/mail/inbound' && req.method === 'POST') {
+        await receiveMail(req, res);
         return;
       }
       if (pathname === '/match' && req.method === 'POST') {
