@@ -1,7 +1,7 @@
 // Accessibility smoke (rev 7 plan step 5.2): axe-core finds no WCAG 2.2 A or AA violations in the
 // main states of the page, and focus lands where a keyboard or screen-reader user needs it.
 // Run after `npm run build`. Colour contrast over the translucent panels is checked by tests/ui-contrast.test.mjs,
-// because axe cannot judge text over a blurred map.
+// because axe cannot judge text over the map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -12,6 +12,7 @@ import {launchSmokeBrowser} from './browser.mjs';
 
 const VIEWPORTS=[[390,844],[1194,834]];
 const NARROW=700;
+const TAP=44;
 const AXE_OPTIONS={
   runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},
   rules:{'page-has-heading-one':{enabled:true},region:{enabled:true}},
@@ -85,6 +86,42 @@ test('accessible names start with the visible text of their controls',async()=>{
       return [id,{name:button.getAttribute('aria-label'),shown:button.innerText.replace(/\s+/g,' ').trim()}];
     })));
     for(const [id,{name,shown}] of Object.entries(names))assert.ok(name.startsWith(shown),`#${id}: name "${name}" starts with the visible "${shown}"`);
+  }finally{
+    await browser.close();
+    server.close();
+  }
+});
+
+test('keyboard focus shows a solid ring, and Game menu controls are full-size targets',async()=>{
+  const server=await serve();
+  const browser=await launchSmokeBrowser('chromium');
+  try{
+    const page=await browser.newPage({viewport:{width:1194,height:834}});
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
+    const focused=()=>page.evaluate(()=>{
+      const style=getComputedStyle(document.activeElement);
+      return {id:document.activeElement.id,style:style.outlineStyle,width:style.outlineWidth};
+    });
+    let ring=await focused();
+    for(let presses=0;presses<10&&ring.id!=='gameMenu';presses++){await page.keyboard.press('Tab');ring=await focused();}
+    assert.deepEqual(ring,{id:'gameMenu',style:'solid',width:'2px'},'the Game button shows a 2 px solid focus ring');
+
+    await page.locator('#map').focus();
+    const mapRing=await page.evaluate(()=>{
+      const style=getComputedStyle(document.querySelector('.canvas-holder'),'::after');
+      return {content:style.content,border:style.borderTopWidth,shadow:style.boxShadow!=='none'};
+    });
+    assert.deepEqual(mapRing,{content:'""',border:'2px',shadow:true},'the focused map shows a two-tone ring');
+
+    await page.locator('#gameMenu').click();
+    await page.locator('#gameMenuDialog').waitFor({state:'visible'});
+    await page.evaluate(()=>{for(const details of document.querySelectorAll('#gameMenuDialog details'))details.open=true;});
+    const small=await page.evaluate(tap=>[...document.querySelectorAll('#gameMenuDialog :is(button,select,input:not([type=file]),summary)')]
+      .filter(control=>control.getClientRects().length>0)
+      .map(control=>({name:control.id||control.textContent.trim(),height:Math.round(control.getBoundingClientRect().height)}))
+      .filter(control=>control.height<tap),TAP);
+    assert.deepEqual(small,[],'every Game menu control is at least 44 px tall');
   }finally{
     await browser.close();
     server.close();
