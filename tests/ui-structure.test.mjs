@@ -83,6 +83,7 @@ test('floating panels sit over the map, each with a gold title and a Close butto
   assert.match(holder[0],/id="reportsCard"[\s\S]*id="labMessages"[\s\S]*id="events"/);
   assert.match(css,/@media\(max-width:699px\)\{\s*\.panels\{/,'narrow breakpoint for one panel at a time');
   assert.match(css,/prefers-reduced-transparency:reduce\)\{\.panel\{background:var\(--panel\)/);
+  assert.match(css,/prefers-contrast:more\)\{\.panel,\.status-line,\.target-card\{background:var\(--panel\)/);
   assert.match(panelsSource,/NARROW_QUERY='\(max-width: 699px\)'/,'panels.ts and the stylesheet share the breakpoint');
 });
 
