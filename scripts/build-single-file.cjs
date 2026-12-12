@@ -27,6 +27,13 @@ for(const faction of ['blue','red']){
   const asset=fs.readFileSync(path.join(root,`dist/unit-portraits-${faction}.webp`));
   css=css.replace(`./unit-portraits-${faction}.webp`,'data:image/webp;base64,'+asset.toString('base64'));
 }
+for(const name of ['Iosevka-Regular','Iosevka-Bold','IosevkaEtoile-Regular','IosevkaEtoile-Bold']){
+  const ref=`./fonts/${name}.woff2`;
+  if(!css.includes(ref))throw new Error('Font reference not found: '+ref);
+  css=css.replace(ref,'data:font/woff2;base64,'+fs.readFileSync(path.join(root,'dist/fonts',name+'.woff2')).toString('base64'));
+}
+// The OFL requires the notice to travel with the embedded fonts.
+css='/*\n'+fs.readFileSync(path.join(root,'dist/fonts/OFL.txt'),'utf8')+'\n*/\n'+css;
 html=html.replace('<link rel="stylesheet" href="./styles.css"/>',`<style>\n${css}\n</style>`);
 html=html.replace('<script type="module" src="./ui/main.js"></script>',()=>`<script>\n${loader.replaceAll('</script','<\\/script')}\n</script>`);
 if (html.includes('src="./ui/main.js"') || html.includes('href="./styles.css"'))throw new Error('Some imports were not embedded');

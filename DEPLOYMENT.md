@@ -57,7 +57,7 @@ Limits per 24 hours: 90 emails in total, 40 to one address, and 5 of those may b
 
 ### Receiving mail (Resend)
 
-Mail sent to any address at `empirata.com` is forwarded to one inbox. Resend receives it and calls `https://empirata.com/mail/inbound`. The server checks the webhook signature and forwards the message with its attachments. Forwards count toward the same Resend plan as turn emails, so they are capped at 40 per 24 hours (the count resets on restart).
+Mail sent to any address at `empirata.com` is forwarded to one inbox. Resend receives it and calls `https://empirata.com/mail/inbound`. The server checks the webhook signature and forwards the message with its attachments. Forwards count toward the same Resend plan as turn emails, so they are capped at 40 per 24 hours. Only forwards that go through count, and the count resets on restart.
 
 1. In Resend, add the domain `empirata.com` itself, turn on **Enable receiving**, and add the records it shows, including the MX record on the main domain.
 2. In Resend, go to **Webhooks → Add Webhook**. Use `https://empirata.com/mail/inbound` and the event `email.received`. Copy the signing secret.

@@ -465,7 +465,7 @@ function executeStandingOrders(game:Game):Game {
         // Standing orders would spend the whole move allowance first.
         if(classicComputerTurn(g))break;
         const target=g.units.find(other=>other.id===order.targetId&&other.owner===unit.owner&&!other.aboard);
-        if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement',`${id}: escort target unavailable.`);break;}
+        if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement',`${unitLabel(unit)}: escort target unavailable.`);break;}
         const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));
         if(distance<=1)break; // stay beside the escorted unit; do not stack
         const candidates=directions.map(d=>({x:target.position.x+d.x,y:target.position.y+d.y}))
@@ -484,7 +484,7 @@ function executeStandingOrders(game:Game):Game {
       }
       if(!step||!playable(g,step)){
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${id}: no safe route; standing order cleared.`);
+        log(g,unit.owner,'movement',`${unitLabel(unit)}: no safe route; standing order cleared.`);
         break;
       }
       // Inspection of actual next-step occupancy is a movement collision check,
@@ -493,7 +493,7 @@ function executeStandingOrders(game:Game):Game {
       const city=cityAt(g,step);
       if(hostile||(city&&city.owner!==unit.owner)){
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${id}: contact requires manual orders.`);
+        log(g,unit.owner,'movement',`${unitLabel(unit)}: contact requires manual orders.`);
         break;
       }
       try{
@@ -507,7 +507,7 @@ function executeStandingOrders(game:Game):Game {
         g=moved;
       }catch{
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${id}: route interrupted; standing order cleared.`);
+        log(g,unit.owner,'movement',`${unitLabel(unit)}: route interrupted; standing order cleared.`);
         break;
       }
     }

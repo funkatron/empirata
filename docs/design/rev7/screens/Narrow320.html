@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=320">
+<title>Selection scrolls at 320 px · Empirata rev 7</title>
+<link rel="stylesheet" href="assets/empirata.css">
+<style>
+body{margin:0}
+a{color:#a9c3d6}a:hover{color:#e6eef3}
+.p-army{background-image:url(assets/img/portrait-army.jpg)}
+.p-city{background-image:url(assets/img/portrait-city.jpg)}
+.hdr.sm .btn{gap:4px}
+.report p a{font-size:inherit;color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.xy,.meta a{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.xy{align-self:flex-start;font-size:12px;font-weight:700;color:var(--link);background:#1f3747;padding:4px 8px;border-radius:4px;text-decoration:none}
+.xy svg,.nm svg{width:14px;height:14px}
+.nm{white-space:nowrap}
+.nm svg{margin-right:4px;vertical-align:-2px}
+.tok{display:inline-block;width:16px;height:16px;margin-right:4px;vertical-align:-3px;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+.tok-army{background-image:url(assets/img/army-token.png)}
+.tok-port{background-image:url(assets/img/port-token.png)}
+
+</style>
+</head>
+<body style="margin: 0">
+<div class="e-app" style="width: 320px; height: 640px">
+<header class="hdr sm">
+<div class="brand"><span class="diamond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10z"/></svg></span><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">EMPIRATA</span></div>
+<button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Game</button>
+<button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</button>
+<button class="btn primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4c4-2 8 2 12 0v10c-4 2-8-2-12 0"/></svg>End turn <span class="count" aria-label="3 awaiting orders">3</span></button>
+</header>
+<div class="map map-390" role="img" aria-label="Campaign map"><aside class="panel" aria-label="Selection" style="left: 8px; right: 8px; top: 8px; bottom: 8px; --id: var(--sel)">
+<div class="ph" style="--id: var(--sel)"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Selection</h2><button class="icon-btn" type="button" aria-label="Close Selection"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+<div style="overflow: hidden; flex: 1 1 auto; position: relative">
+<div class="portrait p-army" role="img" aria-label="Blue army"><h3>Blue 1st Infantry Division</h3></div>
+<div class="pb">
+<div class="meta"><b class="pl pl-blue">Blue</b> · Army · Awaiting orders<a class="" href="#" aria-label="Center on 37, 38"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>37, 38</a></div>
+<p class="grp">ORDERS</p>
+<div class="row"><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Move To</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>Sentry</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 10 8-10 8z"/><path d="M19 5v14"/></svg>Skip move</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Go Home</button></div>
+<p class="grp">OTHER ORDERS</p>
+<div class="row"><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/></svg>Direction</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3"/></svg>Patrol</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M3 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M16 3.1a4 4 0 0 1 0 7.8M21 21v-2a4 4 0 0 0-3-3.9"/></svg>Escort</button><button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 21-4-4 10-10 8 8-6 6zM22 21H7M5 11l9 9"/></svg>Clear</button></div>
+
+</div>
+<div class="fade" aria-hidden="true"></div>
+</div>
+</aside></div>
+<div class="strip"><span><i class="sw" style="background: #547354"></i>Land</span><span><i class="sw" style="background: #24465d"></i>Sea</span><span class="side">R18 <b class="pl pl-blue">Blue</b></span></div>
+<nav class="bar" aria-label="Map and turn controls" style="flex-direction: column; align-items: stretch">
+<div style="display: flex; gap: 8px; width: 100%">
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></svg>Fit</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>Zoom −</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>Zoom +</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Center</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 10 8-10 8z"/><path d="M19 5v14"/></svg>Next 3</button>
+</div>
+<div style="display: flex; gap: 8px; width: 100%"><button class="btn tog on vb" type="button" aria-pressed="true" style="--id: var(--sel); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Selection</button><button class="btn tog vb" type="button" aria-pressed="false" style="--id: var(--rep); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/></svg>Reports</button><button class="btn tog vb" type="button" aria-pressed="false" style="--id: var(--ovr); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></svg>Overview</button></div>
+</nav>
+</div>
+</body>
+</html>

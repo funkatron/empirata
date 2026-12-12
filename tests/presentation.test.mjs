@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cityName,gameOutcome,readableReport,reportParts,makeRulesLab,exportSave,importSave,advanceLabRound,unitLabel} from '../dist/engine/index.js';
+import {cityName,gameOutcome,readableReport,reportParts,makeRulesLab,exportSave,importSave,advanceLabRound,unitLabel,runMoveToOrders,setOrder} from '../dist/engine/index.js';
 test('Cities retain names through capture and reload without numeric suffixes',()=>{
  const g=makeRulesLab(),names=g.cities.map(c=>cityName(c.id));
  g.cities[0].owner='red';
@@ -76,4 +76,24 @@ test('Displayed reports never contain raw unit ids for a full lab round',()=>{
   assert.ok(!/(^|[^\w-])u\d+([^\w-]|$)/.test(shown),shown);
   assert.ok(!/ALG-/.test(shown),shown);
  }
+});
+
+test('Standing-order movement reports name the unit, never its internal id',()=>{
+ const g=makeRulesLab();
+ const result=runMoveToOrders(setOrder(g,'u1',{kind:'move-to',destination:{x:6,y:24}}));
+ const report=result.events.find(e=>/no safe route/.test(e.message));
+ assert.ok(report,'an unreachable destination clears the order with a report');
+ assert.equal(report.message,'u1 (Blue 1st Infantry Division): no safe route; standing order cleared.');
+ assert.equal(readableReport(report.message,result.units,result.cities),'Blue 1st Infantry Division: no safe route; standing order cleared.');
+});
+
+test('Older saved movement reports that start with a bare id show the unit name',()=>{
+ const army={id:'u104',owner:'blue',kind:'army'};
+ assert.deepEqual(reportParts('u104: no safe route; standing order cleared.',[army],[]),[
+  {unit:'u104',name:'Blue 104th Infantry Division'},
+  {text:': no safe route; standing order cleared.'},
+ ]);
+ // A unit this faction no longer knows is not named, and its id is never shown.
+ assert.equal(readableReport('u84: route interrupted; standing order cleared.',[],[]),'A unit: route interrupted; standing order cleared.');
+ assert.equal(readableReport('u84: route interrupted; standing order cleared.',[{id:'u84'}],[]),'A unit: route interrupted; standing order cleared.');
 });

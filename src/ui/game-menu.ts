@@ -52,3 +52,18 @@ export function currentMenuRecipe():MapRecipe{
   if(seed===null)throw new Error('Enter a positive integer seed between 1 and 4294967295.');
   return mapRecipeFromCampaign({layout:layoutRaw,seed,algorithm:algorithmRaw,density:densityRaw});
 }
+
+/** Where the game in progress is kept when a new campaign starts. */
+export type CurrentGameKeep='server'|'device'|'saved'|'undo';
+
+/**
+ * The sentence after "Current game:" in the Game menu. It says what is true today:
+ * a live match stays on the server, a match started beside a local game leaves that game on the device,
+ * a local game past round 1 moves to Saved games, and a round-1 game is only held by Undo until the first order.
+ */
+export function currentGameNote(round:number,keep:CurrentGameKeep):string{
+  if(keep==='server')return `Round ${round} of this match stays on the server. Starting a new campaign does not delete it. Leave match shows the link that returns to it.`;
+  if(keep==='device')return `Round ${round} stays on this device. Starting a new campaign does not delete it. Leave match returns to it.`;
+  if(keep==='saved')return `Round ${round} stays in Saved games. Starting a new campaign does not delete it.`;
+  return `Round ${round} is not kept in Saved games. Undo restores it until you give your first order.`;
+}

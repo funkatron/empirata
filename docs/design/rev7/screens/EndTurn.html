@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>End turn shows what is left, phone · Empirata rev 7</title>
+<link rel="stylesheet" href="assets/empirata.css">
+<style>
+body{margin:0}
+a{color:#a9c3d6}a:hover{color:#e6eef3}
+.p-army{background-image:url(assets/img/portrait-army.jpg)}
+.p-city{background-image:url(assets/img/portrait-city.jpg)}
+.hdr.sm .btn{gap:4px}
+.report p a{font-size:inherit;color:var(--link);text-decoration:underline;text-underline-offset:2px}
+.xy,.meta a{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.xy{align-self:flex-start;font-size:12px;font-weight:700;color:var(--link);background:#1f3747;padding:4px 8px;border-radius:4px;text-decoration:none}
+.xy svg,.nm svg{width:14px;height:14px}
+.nm{white-space:nowrap}
+.nm svg{margin-right:4px;vertical-align:-2px}
+.tok{display:inline-block;width:16px;height:16px;margin-right:4px;vertical-align:-3px;background-size:contain;background-repeat:no-repeat;image-rendering:pixelated}
+.tok-army{background-image:url(assets/img/army-token.png)}
+.tok-port{background-image:url(assets/img/port-token.png)}
+
+</style>
+</head>
+<body style="margin: 0">
+<div class="e-app" style="width: 390px; height: 844px">
+<header class="hdr sm">
+<div class="brand"><span class="diamond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10z"/></svg></span>EMPIRATA</div>
+<button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Game</button>
+<button class="btn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>Help</button>
+<button class="btn primary" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 22V4c4-2 8 2 12 0v10c-4 2-8-2-12 0"/></svg>End turn <span class="count" aria-label="3 awaiting orders">3</span></button>
+</header>
+<div class="map map-390" role="img" aria-label="Campaign map"><span class="city" style="left: 160px; top: 335px; border-color: var(--p-blue)"><svg class="gsp" viewBox="0 0 24 24" aria-hidden="true" style="width: 20px; height: 20px; color: var(--p-blue)"><path d="M1 20H3L6 12H4V7H7L10 3H23V5L21 5.8V11H19V9H20V6L11.5 9.1V12H10L13.5 20H17V22.5H1Z M6 20H10.8L8.1 13.2Z" fill="currentColor" stroke="#0b1b25" stroke-width="1.5" stroke-linejoin="round" fill-rule="evenodd"/><path d="M5.5 8.1H8.3V10H5.5Z M10.4 4.8H17.3L10 7Z" fill="#203543" stroke="none"/></svg></span><span class="unit" style="left: 144px; top: 411px; border-color: var(--p-blue)"><svg class="gsp" viewBox="0 0 24 24" aria-hidden="true" style="width: 22px; height: 22px; color: var(--p-blue)"><path d="M1 12.5H5.5V11H4V7.2H6.2V6H9.2V7H11.7L13.6 8.3L23 7.9V9.5L13.6 10L12.5 11.8H16.5L21 13.6V16.7L19 19H3.4L1 17Z" fill="currentColor" stroke="#0b1b25" stroke-width="1.65" stroke-linejoin="round"/><path d="M2.4 14H19.6V15H2.4Z M2.8 16H19.6L18.1 18H4.3Z M6 8H10.7L11.7 8.8H6Z" fill="#203543" stroke="none"/></svg></span><span class="chip" style="top: 12px; bottom: auto">Continents · 100 × 60</span></div>
+<div class="strip"><span><i class="sw" style="background: #547354"></i>Land</span><span><i class="sw" style="background: #24465d"></i>Sea</span><span><i class="sw" style="background: #0d1923"></i>Unexplored</span><span class="side">Round 18 <b class="pl pl-blue">Blue</b> turn</span></div>
+<nav class="bar" aria-label="Map and turn controls" style="flex-direction: column; align-items: stretch">
+<div style="display: flex; gap: 8px; width: 100%">
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></svg>Fit</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M8 11h6"/></svg>Zoom −</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>Zoom +</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Center</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+<button class="btn vb" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 4 10 8-10 8z"/><path d="M19 5v14"/></svg>Next 3</button>
+</div>
+<div style="display: flex; gap: 8px; width: 100%"><button class="btn tog" type="button" aria-pressed="false" style="--id: var(--sel); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>Selection</button><button class="btn tog" type="button" aria-pressed="false" style="--id: var(--rep); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/></svg>Reports</button><button class="btn tog" type="button" aria-pressed="false" style="--id: var(--ovr); flex: 1 1 0; font-size: 12px; padding: 0 8px"><i class="dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M8 17v-5M13 17V8M18 17v-9"/></svg>Overview</button></div>
+</nav>
+</div>
+</body>
+</html>

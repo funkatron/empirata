@@ -45,7 +45,7 @@ jobs:
         if: steps.scope.outputs.scope == 'focused'
         run: |
           npm run build
-          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs
+          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs
       - name: Build standalone browser application
         run: node scripts/build-single-file.cjs
       - name: Smoke test the generated browser bundle
@@ -65,8 +65,30 @@ jobs:
         with:
           path: _site
 
-  # Runs on main push only until browser-smoke proves stable (target: promote to PR gate after 10 clean runs).
+  # Chromium smokes gate both pull requests and main, so a UI regression shows before merge
+  # (decision recorded in docs/ROADMAP.md, P4 item 11, 2026-12-11).
   browser-smoke:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium --with-deps
+      - name: Build
+        run: npm run build
+      - name: Browser smoke on Chromium (observer, live match, layout, accessibility)
+        timeout-minutes: 6
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs
+
+  # WebKit stands in for iPad Safari. It runs on main only and does not block deploy:
+  # a failure here is a signal to look at, not a reason to hold a release.
+  webkit-smoke:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: verify
     runs-on: ubuntu-24.04
@@ -78,12 +100,13 @@ jobs:
           node-version: '24'
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
-      - name: Install Playwright and WebKit
+      - name: Install Playwright WebKit
         run: npx playwright install webkit --with-deps
       - name: Build
         run: npm run build
-      - name: Browser smoke (observer)
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright node --test smoke/observer.mjs smoke/live-local.mjs
+      - name: Layout and load smoke on WebKit
+        timeout-minutes: 6
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_LAYOUT_ENGINES=webkit node --test smoke/layout.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

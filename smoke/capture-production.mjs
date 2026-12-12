@@ -1,4 +1,4 @@
-// Optional WebKit regression: inspect real production panels after city capture.
+// Optional browser regression (WebKit by default; EMPIRATA_SMOKE_ENGINE=chromium to change): inspect real production panels after city capture.
 // No gameplay code or production test hooks are introduced into the application.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -6,7 +6,7 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
+import {launchSmokeBrowser,smokeEngine} from './browser.mjs';
 const profiles={
   desktop:{width:1024,height:768,deviceScaleFactor:1},
   'ipad-portrait':{width:834,height:1194,deviceScaleFactor:2},
@@ -34,7 +34,7 @@ async function inspectCity(page,position){
   await page.locator('#fitWorld').click();
   await page.evaluate(p=>window.empirataMapPaintProbe.selectMapCell(p),position);
   if(await page.locator('#stackDialog').isVisible()){
-    await page.locator('#stackChoices button').filter({hasText:'Inspect '}).first().click();
+    await page.locator('#stackChoices button[data-pick^="city:"]').click();
   }
   return await page.locator('#inspector').innerText();
 }
@@ -75,10 +75,9 @@ async function testComputer(page,profile,side){
   assert.match(await page.locator('#spectatorNow').innerText(),new RegExp('Currently viewing '+side.toUpperCase()));
   async function checkpoint(name,progress,phase,hasProduct){
     const inspector=await inspectCity(page,setup.position);
-    assert.match(inspector,/Production\s+army/i,'Captured factory must show its assigned unit');
-    assert.match(inspector,new RegExp('Progress\\s+'+progress+'\\s*/\\s*'+(phase==='Setup'?6:5)),'Inspector must reflect real city progress');
-    assert.match(inspector,/Spectator inspection only/);
-    assert.equal(await page.locator('#productionSelect').count(),0,'Spectator must never receive factory orders');
+    assert.match(inspector,/Producing\s+Army/i,'Captured factory must show its assigned unit');
+    assert.match(inspector,new RegExp(progress+' of '+(phase==='Setup'?6:5)+'\\s+turns'),'Inspector must reflect real city progress');
+    assert.equal(await page.locator('#inspector [data-produce]').count(),0,'Spectator must never receive factory orders');
     const snapshot=await page.evaluate(async target=>{
       const e=await import('/engine/index.js');
       const g=await e.loadLocal();
@@ -126,29 +125,30 @@ async function testHuman(page,profile){
   // This seeded fixture is not an ordinary generated campaign map, so the
   // scenario title is intentionally not a reliable readiness assertion.
   await page.waitForFunction(()=>document.querySelector('#spectatorCard')?.hidden===true &&
-    document.querySelector('#round')?.textContent==='ROUND 1');
+    document.querySelector('#round')?.textContent==='1');
   let inspector=await inspectCity(page,fixture.position);
-  assert.match(inspector,/Factory progress\s+0\s*\/\s*—/i);
-  assert.equal(await page.locator('#productionSelect').inputValue(),'','New human capture needs a production choice');
+  assert.match(inspector,/Producing\s+Nothing yet/i);
+  assert.equal(await page.locator('#inspector [data-produce][aria-pressed="true"]').count(),0,'New human capture needs a production choice');
   await shot(page,profile,'human-needs-orders',{city:fixture.cityId,progress:0,production:null});
-  await page.locator('#productionSelect').selectOption('army');
-  assert.equal(await page.locator('#productionSelect').inputValue(),'army');
+  await page.locator('#inspector [data-produce="army"]').click();
+  assert.equal(await page.locator('#inspector [data-produce="army"]').getAttribute('aria-pressed'),'true');
   inspector=await page.locator('#inspector').innerText();
-  assert.match(inspector,/Factory progress\s+0\s*\/\s*6/);
+  assert.match(inspector,/0 of 6\s+turns/);
   await page.waitForFunction(async target=>{
     const e=await import('/engine/index.js');const g=await e.loadLocal();
     return g?.cities.find(c=>c.id===target)?.production==='army';
   },fixture.cityId);
   await page.locator('#nextRound').click();
-  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='ROUND 2');
-  inspector=await page.locator('#inspector').innerText();
-  assert.match(inspector,/Factory progress\s+1\s*\/\s*6/,'Human factory must visibly advance');
+  await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='2');
+  // A new round selects the first unit awaiting orders, so go back to the city.
+  inspector=await inspectCity(page,fixture.position);
+  assert.match(inspector,/1 of 6\s+turns/,'Human factory must visibly advance');
   await shot(page,profile,'human-production-progress',{city:fixture.cityId,progress:1,production:'army'});
 }
 
 let browser;
 try{
-  browser=await webkit.launch({headless:true});
+  browser=await launchSmokeBrowser('webkit');
   for(const profileName of selected){
     const profile=profiles[profileName];
     if(!profile)throw Error('Unknown browser profile: '+profileName);
@@ -156,7 +156,8 @@ try{
       deviceScaleFactor:profile.deviceScaleFactor,reducedMotion:'reduce'});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
+    // The static server has no match server, so the app's /match/health probe 404s by design.
+    page.on('console',message=>{if(message.type()==='error'&&!message.location().url.endsWith('/match/health'))errors.push(message.text());});
     page.on('requestfailed',request=>errors.push(request.url()+' '+request.failure()?.errorText));
     page.on('dialog',dialog=>dialog.accept());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
@@ -169,10 +170,10 @@ try{
   await writeFile(resolve(output,'manifest.json'),JSON.stringify({
     purpose:'Captures and real inspector assertions after deterministic city conquest',
     commit:process.env.GITHUB_SHA??null,
-    browser:'Playwright WebKit',
+    browser:`Playwright ${smokeEngine('webkit')}`,
     profiles:selected,observations
   },null,2)+'\n');
-  console.log('Verified '+observations.length+' captured-city inspector checkpoints in WebKit');
+  console.log('Verified '+observations.length+' captured-city inspector checkpoints in '+smokeEngine('webkit'));
 }finally{
   if(browser)await browser.close();
   await new Promise(done=>server.close(done));

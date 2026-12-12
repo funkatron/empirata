@@ -14,9 +14,215 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
-## Version 0.7.51 — Forward mail sent to the domain
+## Version 0.8.1 — Forward mail sent to the domain
 
 - The match server can forward mail that Resend receives for `empirata.com` to one inbox. Setup is in `DEPLOYMENT.md`.
+
+## Version 0.8.0 — Rev 7 interface
+
+The rev 7 interface is complete: map-first layout with floating and docked panels, Selection with orders and production, Reports with links, Help that follows focus, targeting previews with Confirm, Attack odds, Undo that respects what you have seen, and a 3-second Undo end turn. The accessibility pass (0.7.79–0.7.84) brings it to WCAG 2.2 AA where a canvas wargame can; [docs/ACCESSIBILITY.md](docs/ACCESSIBILITY.md) lists the checks, the known gaps and a manual iPad check.
+
+## Version 0.7.84 — Opponent marks on the map
+
+- Your opponent's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Your own side and neutral cities are unmarked. In a live match seated as Red, Blue is the opponent. Observers see the mark on the side they are not viewing (Red when viewing both).
+- The strip's map key shows the mark as Opponent from 480 px wide.
+
+## Version 0.7.83 — Owner marks on the map
+
+- Red's units and cities carry a small triangle in the top-left corner of their square, so a side never rests on colour alone. Blue and neutral are unmarked. The strip's map key shows the mark from 480 px wide.
+
+## Version 0.7.82 — Keyboard map cursor
+
+- With the map focused, Shift plus an arrow key (or Shift plus Q, E, Z, C) moves a cursor square; Enter acts on it like a tap. Select any unit or city, set a Move To, Patrol or Escort target and confirm it, all from the keyboard.
+- Screen readers hear what is under the cursor: position, terrain, city and units.
+- Help lists the new keys for players and observers.
+
+## Version 0.7.81 — Observer controls in the header
+
+- When observing, Play and +N sit in the header where End turn is, so the status line no longer covers the foot of the map.
+- Playback progress shows in the strip with a spinner: the phase, the count and the round.
+- A message in the status line clears when you next touch the map, and when playback starts.
+
+## Version 0.7.80 — Focus ring, contrast and menu targets
+
+- Every control shows a clear two-pixel focus ring. The map's ring is a light line beside a dark one, so it shows against land, sand and sea.
+- Floating panels are 90% opaque with no blur, so player names keep their contrast over bright terrain. With Increase Contrast on, panels, the status line and the target card are solid.
+- Field borders in the Game menu and panels are brighter, and every Game menu control is at least 44 px tall.
+
+## Version 0.7.79 — Accessible names and landmarks
+
+- Every control's accessible name now starts with its visible text (Next, Undo, Observe), so speech input and screen readers agree with the screen.
+- The page has a main heading, the status strip is a labelled region, and the map states its keyboard controls to assistive technology.
+- Opening Help moves focus to the Help panel.
+- An automated accessibility check (axe-core) runs with the browser smokes.
+
+## Version 0.7.78 — Undo end turn in live matches
+
+- Live matches get the same three-second grace period after End turn. End turn is sent to the match server only when it runs out, so undoing it sends nothing and the opponent never sees it.
+- If the turn stops being yours during the grace period (the match ends, or the opponent resigns), the pending End turn is dropped.
+
+## Version 0.7.77 — End turn grace period is three seconds
+
+- After End turn you have three seconds to undo it, like undoing a sent email. After that the turn is final; there is no later undo.
+
+## Version 0.7.76 — Rev 7 Undo end turn against the computer
+
+- After End turn the computer waits 2.5 seconds before it moves. The status line reads "Turn ended. Red has not moved yet." with an **Undo end turn** button; Undo and Ctrl/⌘+Z do the same.
+- Undoing gives the turn back with nothing changed. While the turn is ended you can look around but not give orders.
+- Once the computer has moved the turn is final, as before. Live matches and computer-versus-computer games are unchanged.
+
+## Version 0.7.75 — Favicon; browser checks on every pull request
+
+- The page has an icon: a small map with the gold target marker.
+- Browser smoke tests now run on Chromium for every pull request, not only after merge. A smaller WebKit check still runs on `main` as a stand-in for iPad Safari.
+
+## Version 0.7.74 — Rev 7 Undo rule: scouting is final
+
+- Undo is cleared by any action that shows you something new: uncharted map, a city you had not seen or that changed hands, or an enemy unit sighted, found again or found gone. That action and the ones before it can no longer be undone.
+- Moves over charted ground with nothing new in sight, orders and production changes can still be undone. Combat stays final, as before.
+- The Undo button says why it is empty ("the last action showed something new" or "combat is final").
+
+## Version 0.7.73 — Rev 7 observer controls in the status line
+
+- Computer vs computer: *Play* / *Pause* and *+N* moved from Overview to the status line, beside the round progress. Overview keeps the rounds-per-advance choice that sets N.
+- Live matches already show the wait in the status line ("Waiting for …"), with no dialog. The observer controls stay hidden there.
+
+## Version 0.7.72 — Rev 7 Attack preview with odds
+
+- Attack no longer fights on the first tap. Choosing Attack in Selection, or tapping an enemy beside the selected unit, opens a card with the odds (*Likely*, *Even* or *Unlikely*), each side's strength and hit damage, and the rule that combat is final.
+- The orange *Attack* on the card, or a second tap on the target, fights. Cancel, Esc or another command drops it.
+- Odds come from the same rules as combat: per-hit chances from the combat efficiencies and each unit's hit points and hit damage. Enemy damage is not visible, so their strength reads "up to" and the odds assume they are undamaged. Army attacks on cities show the capture roll's odds.
+
+## Version 0.7.71 — Rev 7 Game menu: Saved games
+
+- The Game menu has a *Saved games* list. Starting a new campaign or lab scenario, loading a saved game, or importing JSON keeps the game in progress there instead of replacing it. Round-1 games are not kept; Undo still restores them until your first order.
+- Each saved game shows its map or scenario, round and the time it was kept, with *Load* and *Delete* (press Delete twice). The game in progress is listed first as *Current*.
+- The device keeps the 12 most recent games. *Export JSON* and *Import JSON* moved into the Saved games section.
+
+## Version 0.7.70 — Rev 7 order pickers: direction ring, patrol ends, escort candidates
+
+- Go Direction shows eight buttons around the unit. Tap one to preview that bearing; tap it again, or Confirm, to give the order. The map pans a little if the unit is too near an edge for the ring to fit.
+- Patrol marks the near end at the unit and shows both ends on the preview card.
+- Escort puts a halo on every unit that can be escorted and names the chosen unit on the card.
+- Each order's card explains what the order does. The status line reads "Choose a direction", "Choose the far end" or "Choose a unit to escort".
+
+## Version 0.7.69 — Rev 7 order preview at the target
+
+- Move To, Patrol, Go Direction and Escort now preview in a card beside the target marker: the order, the target square, the unit it is for, turns to arrive when a route is known, and Confirm / Cancel. Tapping the marker again still confirms; tapping elsewhere moves the target.
+- End turn is off while an order is being targeted. The status line says that other commands cancel the preview, and keeps a Cancel button.
+- The card is an overlay: it never covers the marker and moves no other control.
+
+## Version 0.7.68 — Rev 7 keyboard: Tab is Next, Undo is Ctrl/⌘+Z
+
+- While the map has focus, Tab selects the next unit or city awaiting orders. Shift+Tab leaves the map, and Tab moves on as usual when nothing awaits orders. N still does the same from anywhere.
+- Undo is Ctrl+Z (⌘Z on Apple keyboards). The U key no longer undoes.
+- Help's keyboard table lists the new keys.
+
+## Version 0.7.67 — Rev 7 Game menu: what happens to the current game
+
+- The Game menu says what happens to the game in progress, next to the button that starts a new one. A local game is replaced and Undo restores it until your first order; a live match stays on the server; a local game stays on the device when you open a server match.
+- *Start campaign* is now *Start new campaign*, with the flag icon and at its own width instead of the full row.
+
+## Version 0.7.66 — Rev 7 Help panel
+
+- Help opens as a panel instead of a dialog, and its topic follows the panel you last used: Selection, Reports (also for Overview), or Turns and Undo (from the map or the bottom bar). Each topic links to the other two.
+- The keyboard table lists the keys the game handles today. Observers get Help without orders or Undo.
+- The status line no longer starts with the "Two fingers to pan and zoom" hint; that text is in Help under Map controls.
+
+## Version 0.7.65 — New high-detail unit and city portraits
+
+- New painted portraits for every unit and for cities and ports, for Blue, Red, Green and neutral. The army portrait now shows an infantry squad instead of a tank.
+- Each portrait is 1152 × 384 pixels (768 × 512 for Green), about three times what the Selection panel shows on an iPad, so portraits stay sharp on high-DPI screens at every width.
+
+## Version 0.7.64 — Rev 7 stack picker
+
+- Tapping a city square with units on it opens a picker titled with the city and its coordinates. It lists the city, then your units, then visible enemy units, each with its portrait and a line such as *Blue army · awaiting orders*.
+- The picker is for inspecting only: it no longer offers Attack. Attack stays in Selection's Combat group, which already lists adjacent enemy cities. Cancel closes the picker.
+
+## Version 0.7.63 — Rev 7 Overview readouts
+
+- Overview counts (cities, units, visible enemies, awaiting orders) are plain label-and-value rows with hairlines between them, matching Selection.
+- *Show order paths* is a checkbox line under the counts, with the box before its label.
+
+## Version 0.7.62 — Rev 7 Reports
+
+- Each report shows its round and kind (*ROUND 18 · COMBAT*), then the text, then a coordinate chip for the first place it names that is still on your map; tapping the chip centres the map there.
+- Unit and city names that are still on your map are links with the unit's or city's icon in its owner's colour; tapping one selects it.
+- Units that are gone are plain text. Player names (*Blue*, *Red*, *Green*) are bold in their colour.
+
+## Version 0.7.61 — Rev 7 cargo for transports and carriers
+
+- A selected transport or carrier shows **Cargo · 3 of 4**, then one space for each unit its hold takes when undamaged (6 for a transport, 8 for a carrier): filled spaces show the unit aboard, empty spaces are dashed, and spaces closed by damage are striped.
+- A line under the spaces says how many it holds, how damage closes spaces, and that it repairs one hit per turn docked in a friendly port.
+- The units aboard are listed by name with their icons; tapping a name selects that unit.
+- **Load** and **Unload** are order buttons with icons, with a line saying what each does. The Cargo readout row is gone, as the group label now gives the count.
+
+## Version 0.7.60 — Rev 7 Selection for cities
+
+- A selected city shows its picture and name across the top, then its owner, whether it is a port or inland, and a coordinate chip.
+- **Producing** shows the unit being built with its icon and *3 of 5 turns*, and a progress bar.
+- **Change production** is a grid of eight tiles, each with the unit's icon, name and turns to build; the current one shows the turns left. Inland cities show ships as unavailable, marked *Coastal only*.
+- After a switch that throws away progress, the panel says so (*Army progress discarded (3 of 5 turns).*) next to an Undo button, which brings the old unit and its progress back.
+- The production drop-down is gone.
+
+## Version 0.7.59 — Rev 7 Selection for units
+
+- A selected unit now shows its portrait across the top of the Selection panel with its name over it, then one line with its owner, kind and order, and a coordinate chip that centres the map on it.
+- Moves left, damage, fuel and cargo read as plain rows of label and value instead of boxes.
+- Orders sit in two rows of four, each with its icon over its label: Move To, Sentry, Skip move, Go Home; then Direction, Patrol, Escort, Clear.
+- When an enemy unit, or for an army a city it does not own, is next to the unit, a **Combat** group appears apart from the orders, with one Attack button per target (for example *Attack Red army · 10, 25*). Attack does what tapping that square does; combat is final.
+- The panel no longer repeats instructions that belong in Help.
+
+## Version 0.7.58 — Unit names in movement reports
+
+- Reports about standing orders now name the unit, for example *Blue 104th Infantry Division: no safe route; standing order cleared.* They used to show an internal id such as *u104*. The name is a link that selects the unit and centres the map on it.
+- Older saves keep their old report text; those lines now show the unit's name too, or *A unit* when the unit is gone.
+
+## Version 0.7.57 — Rev 7 dock
+
+- On screens 1024 px wide and up, Overview and Reports dock in a solid column at the left of the map, Overview above Reports. The map narrows beside the dock instead of sitting under the panels. Narrower screens keep floating panels.
+- The dock follows one rule: it shows while Overview or Reports is open. **Hide dock** at the top of the dock closes both; the Overview or Reports button brings the dock back.
+- Selection still floats at the top right of the map, in the same place whether the dock shows or not.
+- When the map changes width (the dock appears or goes, the screen rotates, the window resizes), the map keeps the same place at its centre and the same zoom.
+
+## Version 0.7.56 — Rev 7 floating panels
+
+- Selection, Reports and Overview now float over the map instead of sitting in a sidebar, so the map always uses the full width of the screen.
+- Wide screens can show all three at once, each in its own corner: Reports at the top left, Overview at the bottom left, Selection at the top right. Opening or closing one never moves another.
+- Phones show one panel at a time, filling the map; opening a panel closes the one that was open. The first visit on a phone starts with the map and every panel closed. Open panels are remembered.
+- Each panel has a gold title with a Close button. Long content scrolls inside the panel, with a fade on the edge where more is hidden.
+- Panels are 80% opaque with a blur behind them, and solid when the system asks for reduced transparency. They step aside while an order is being targeted, so the map stays in view, and come back after Confirm or Cancel.
+- Overview now holds the computer-vs-computer controls and the game result. "Include lab messages" moved into Reports.
+
+## Version 0.7.55 — Rev 7 status line and strip
+
+- One status line at the foot of the map now carries messages, order targeting (with Confirm and Cancel), computer turns and waits. It replaces the order banner at the top of the map, the busy box in the corner and the message row under the map.
+- Every wait shows that something is happening: a spinner when the length is unknown (the opponent's turn, the computer's reply), and a progress bar with the count when it is known (advancing rounds).
+- A thin strip above the bottom bar shows the map key and the round with whose turn it is, for example *Round 18 Red turn · waiting*. Narrow phones show *R18 Red*.
+- The round and side left the header; the map toolbar and the "Needs orders" chip are gone (End turn and Next carry the counts). Show order paths is now a row in Overview, and the current game's name is at the top of the Game menu.
+
+## Version 0.7.54 — Rev 7 bottom bar
+
+- Fit, Zoom, Center, Undo and Next now sit in a bar along the bottom of the screen, with icons and words. Next shows how many units and cities await orders.
+- Selection, Reports and Overview buttons open and close those panels. A closed panel keeps its place, so nothing else moves.
+- Wide screens show the bar in one row. Phones show two rows: map and turn controls with the icon over the word, then the three panel buttons.
+- Undo and Next stay in place when they do not apply, such as while observing; they are dimmed instead of hidden.
+
+## Version 0.7.53 — Rev 7 header
+
+- The header keeps four fixed slots: wordmark, Game, Help and End turn. Next round is now End turn, with a count of units and cities awaiting orders.
+- When End turn does not apply, its slot shows the state instead: whose turn it is in a live match, or Observing for computer vs computer.
+- Help opens a list of map and keyboard controls.
+- Every header control is at least 44 px tall on phones.
+
+## Version 0.7.52 — Rev 7 fonts
+
+- Controls and values use Iosevka; sentences use Iosevka Etoile. Both ship with the game under the SIL Open Font License.
+
+## Version 0.7.51 — Rev 7 palette
+
+- Colours now follow the rev 7 design tokens. End turn and other primary buttons are gold outlines; pressed toggles share one style.
+- Layout is unchanged.
 
 ## Version 0.7.50 — Seat links and turn notices by email
 
@@ -50,7 +256,7 @@ When the connection that announces turns drops or goes quiet, the page opens it 
 
 ## Version 0.7.44 — A live match ends the turn in place
 
-When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. End turn uses the Next round button. While you wait, that button stays in the same slot and the top bar says who is moving. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
+When this page is talking to a match server, Undo stays in the toolbar and cannot be clicked. While you wait, the End turn slot shows whose turn it is. Import, export, and the lab list leave the Game menu. Zoom stays where it was. A page with no match server is the solo lab, as before.
 
 ## Version 0.7.43 — The Game menu offers Classic DOS only
 
@@ -400,7 +606,7 @@ Campaign games can opt into **organic-v1** seed-deterministic worlds (noise coas
 - **Conquest:** select a blue army, then tap a nearby neutral city. At normal combat efficiency, the capture attempt has a 50% chance of success. A victorious army becomes the city garrison and is removed from active units; a defeated army is also removed.
 - **More armies:** two additional blue armies are positioned within assault range of the frontier city, allowing retry/testing without immediately rebuilding or restarting the world.
 - **Naval combat:** a blue destroyer is adjacent to a red submarine. Destroyers detect submarines; submarines inflict 3 damage per hit.
-- **Opponent response:** after you select **Next round**, a preliminary red computer opponent makes legal moves and may attack/capture. It sees only its own faction's visible or remembered information; its *strategy* is not a claim of original AI parity.
+- **Opponent response:** after you select **End turn**, a preliminary red computer opponent makes legal moves and may attack/capture. It sees only its own faction's visible or remembered information; its *strategy* is not a claim of original AI parity.
 - **Production and saves:** city unit production, fog of war, local saves, JSON import/export, map pan/zoom, keyboard and iPad touch control remain available.
 
 ### Try it on an iPad
@@ -409,7 +615,7 @@ Campaign games can opt into **organic-v1** seed-deterministic worlds (noise coas
 2. Press **New skirmish** to replace an older saved scenario (export your save first if needed).
 3. The blue army is selected. Tap the adjacent red **A** to fight, or select one of the other blue armies and tap the nearby gold city to attempt capture.
 4. Select the blue **D**, then the adjacent red **S**, for naval combat.
-5. Press **Next round** to give the computer opponent a turn and reset your own units' movement.
+5. Press **End turn** to give the computer opponent a turn and reset your own units' movement.
 
 **There are no scripted win/loss buttons.** The combat results are random but **reproducible from saved game state**, which is valuable for diagnosing bugs.
 
@@ -481,7 +687,7 @@ and exact original DOS start placement is not verified.
 for tactical regression checks. Both modes use the same provisional strategy
 and ordinary movement, combat, production and fog-of-war rules. Choose **1, 10,
 50, or 100 rounds per advance**, then use **Advance** for one step or **Play /
-Pause** for repeated advances. **Next round** always advances a single round.
+Pause** for repeated advances. **End turn** always advances a single round.
 A spinner and completed-round count appear while a step runs. Pause remains
 available between individual rounds, including during a 100-round step.
 Changing speed applies to the next advance.
@@ -493,11 +699,13 @@ knowledge or reveals the entire world. Changing the viewpoint does not change
 the game state. Playback pauses when
 the tab is hidden. Save/export and import work between rounds.
 
-Optional real-browser observer checks run with `npm run test:observer` after
-installing Playwright and WebKit (`npm install --no-save --package-lock=false
-playwright`, then `npx playwright install --with-deps webkit`). They exercise
+Real-browser observer checks run with `npm run test:observer` after
+installing Playwright and a browser (`npm install --no-save --package-lock=false
+playwright`, then `npx playwright install --with-deps chromium`, and set
+`EMPIRATA_SMOKE_ENGINE=chromium`; the default engine is WebKit). They exercise
 exact step counts, progress visibility, pause, speed changes and scenario
-cancellation. Browser downloads are not part of normal CI.
+cancellation. CI runs them on Chromium for every pull request and on `main`;
+a smaller WebKit layout check runs on `main` only.
 
 These are deterministic **experimental AI modes**, not reconstructions of the
 original DOS opponent. The staged fixture intentionally places forces near combat;

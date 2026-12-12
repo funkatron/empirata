@@ -14,8 +14,10 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
   const server = running.server ?? running;
   const base = `http://127.0.0.1:${server.address().port}/`;
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  let browser;
   try {
+    // Launch inside try: a failed launch must still close the server, or Node never exits.
+    browser = await chromium.launch(executablePath ? { executablePath } : {});
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -71,7 +73,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#leaveConfirm');
     assert.equal(await page.locator('body.live-match').count(), 0);
     assert.equal(await text('round'), localRound);
-    assert.match(await text('nextRound'), /Next round/);
+    assert.match(await text('nextRound'), /End turn/);
     await advanceOne();
     await page.reload();
     await page.waitForSelector('body.match-server');
@@ -91,15 +93,62 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
 
     // A bad link shows an error and can be left.
     await page.goto(`${base}#seat=not-a-seat`);
-    await until(() => document.getElementById('turnStatus').textContent === 'Match not loaded');
+    await until(() => document.getElementById('turnStatus').title === 'Match not loaded');
     await page.click('#gameMenu');
     await page.click('#leaveMatch');
     await page.click('#leaveConfirm');
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     await advanceOne();
     assert.deepEqual(errors, []);
+
+    const noticePage = await browser.newPage();
+    await noticePage.goto(base);
+    await noticePage.waitForSelector('body.match-server');
+    await noticePage.click('#gameMenu');
+    await noticePage.selectOption('#campaignOpponent', 'human');
+    await noticePage.click('#startCampaign');
+    await noticePage.waitForSelector('#inspector [data-produce="army"]');
+    await noticePage.waitForFunction(() => document.getElementById('toast').textContent.includes('Send this link'));
+    // A blocked click shows a notice only while the original order is in flight.
+    const previousMessage = await noticePage.locator('#toast').textContent();
+    const blockedMessage = 'The last command is still being sent.';
+    const commandGate = Promise.withResolvers();
+    const commandStarted = Promise.withResolvers();
+    await noticePage.route('**/match/commands', async route => {
+      commandStarted.resolve();
+      await commandGate.promise;
+      await route.continue();
+    }, { times: 1 });
+    try {
+      await noticePage.click('#inspector [data-produce="army"]');
+      await commandStarted.promise;
+      await noticePage.click('#nextRound');
+      await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, blockedMessage);
+    } finally {
+      commandGate.resolve();
+    }
+    await noticePage.waitForFunction(message => document.getElementById('toast').textContent === message, previousMessage);
+    assert.equal(await noticePage.getAttribute('#inspector [data-produce="army"]', 'aria-pressed'), 'true');
+
+    // Plan 4.3: End turn in a live match waits out the grace period; undoing it sends nothing to the server.
+    const sent = [];
+    noticePage.on('request', request => { if (request.url().endsWith('/match/commands')) sent.push(request.postData() ?? ''); });
+    await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await noticePage.click('#nextRound');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'visible' });
+    assert.match(await noticePage.locator('#mapBusy').innerText(), /Turn ended\.\s*Red has not moved yet\./);
+    await noticePage.click('#undoEndTurn');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'hidden' });
+    assert.ok(await noticePage.locator('#nextRound').isEnabled(), 'End turn is back after Undo end turn');
+    assert.deepEqual(sent.filter(body => body.includes('endTurn')), [], 'an undone End turn is never sent');
+    // When the grace period runs out, End turn is sent once.
+    await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 50; });
+    await noticePage.click('#nextRound');
+    await noticePage.waitForFunction(() => document.getElementById('undoEndTurn').hidden);
+    await noticePage.waitForFunction(() => !document.body.classList.contains('your-turn'));
+    assert.equal(sent.filter(body => body.includes('endTurn')).length, 1, 'End turn is sent after the grace period');
   } finally {
-    await browser.close();
+    await browser?.close();
     server.closeAllConnections?.();
     server.close();
     await rm(directory, { recursive: true, force: true });

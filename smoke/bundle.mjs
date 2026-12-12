@@ -33,6 +33,11 @@ test('Standalone browser build contains the map, styles and controls',()=>{
   assert.match(html,/loadShipButton/);
   assert.match(html,/unloadShipButton/);
 });
+test('Standalone browser build embeds the fonts and their licence',()=>{
+  assert.equal(html.match(/data:font\/woff2;base64,/g)?.length,4);
+  assert.doesNotMatch(html,/\.\/fonts\//);
+  assert.match(html,/SIL Open Font License/);
+});
 test('Bundled application JavaScript is syntactically valid and self-contained',()=>{
   const match=html.match(/<script>\s*([\s\S]*?)<\/script>/);
   assert.ok(match,'Expected embedded bundle script');
@@ -52,7 +57,8 @@ test('AI spectator controls support dual intelligence and scorecards',()=>{
   assert.match(html,/id="advanceRounds"/);
   assert.match(html,/id="roundSpeed"/);
   for(const speed of [1,10,50,100])assert.match(html,new RegExp(`<option value="${speed}">${speed} rounds?<\\/option>`));
-  assert.match(html,/id="mapBusy"[^>]*role="status"[^>]*hidden/);
+  assert.match(html,/id="statusLine"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.match(html,/id="mapBusy"[^>]*hidden/);
   const mainSource=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
   assert.match(mainSource,/mergeSpectatorPlayerViews/);
   assert.match(mainSource,/spectatorMode\s*===\s*['"]both['"]/);

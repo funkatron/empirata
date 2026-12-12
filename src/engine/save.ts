@@ -278,3 +278,43 @@ export async function loadLocal():Promise<Game|null>{
     req.onerror=()=>reject(req.error);
   });}finally{db.close();}
 }
+/** What the Saved games list shows for one kept game, without loading the game itself. */
+export interface SavedGameMeta {
+  id: string;
+  title: string;
+  round: number;
+  savedAt: number;
+}
+const SAVED_INDEX='saved-games-index';
+const slotKey=(id:string)=>`saved-game:${id}`;
+function validMeta(m:unknown):m is SavedGameMeta{
+  const v=m as SavedGameMeta;
+  return !!v&&typeof v.id==='string'&&!!v.id&&typeof v.title==='string'&&Number.isInteger(v.round)&&Number.isFinite(v.savedAt);
+}
+async function storeRequest<T>(mode:IDBTransactionMode,work:(store:IDBObjectStore)=>IDBRequest<T>|void):Promise<T|undefined>{
+  const db=await openDB();
+  try{return await new Promise<T|undefined>((resolve,reject)=>{
+    const tx=db.transaction(STORE,mode);const req=work(tx.objectStore(STORE));let result:T|undefined;
+    if(req)req.onsuccess=()=>{result=req.result;};
+    tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });}finally{db.close();}
+}
+/** The Saved games index, newest first. Entries that fail validation are dropped. */
+export async function listSavedGames():Promise<SavedGameMeta[]>{
+  const raw=await storeRequest<unknown>('readonly',s=>s.get(SAVED_INDEX));
+  return Array.isArray(raw)?raw.filter(validMeta):[];
+}
+/** Writes the game under its slot, then the index; removes slots that are no longer in the index. */
+/** `put.json` is the game serialized at the moment it was kept (see exportAutosave). */
+export async function writeSavedGames(index:SavedGameMeta[],put:{id:string;json:string}|null,removed:string[]):Promise<void>{
+  await storeRequest('readwrite',s=>{
+    if(put)s.put(put.json,slotKey(put.id));
+    for(const id of removed)s.delete(slotKey(id));
+    s.put(index.map(m=>({...m})),SAVED_INDEX);
+  });
+}
+export async function loadSavedGame(id:string):Promise<Game>{
+  const raw=await storeRequest<unknown>('readonly',s=>s.get(slotKey(id)));
+  if(typeof raw!=='string')throw new Error('That saved game is missing from this device.');
+  return importSave(raw);
+}

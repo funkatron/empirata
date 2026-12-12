@@ -1,17 +1,12 @@
 import type {Terrain,UnitType} from '../engine/index.js';
 
 import {paintUnitSprite} from './unit-sprites.js';
+import {MAP,MARK} from './palette.js';
+import {CITY_PATHS,OUTLINE} from './sprite-paths.js';
 
-const cityIcon = {
-  small: new Path2D('M1 21V12H7V8H9V4H15V8H17V12H23V21Z'),
-  large: new Path2D('M1 21V12H5V10H8V8H9V4H10V3H14V4H15V8H16V10H19V12H23V21Z'),
-  detail: new Path2D('M10.8 5.3H13.2V7.7H10.8Z M4 14H6V19H4Z M9 13H11V19H9Z M13 13H15V19H13Z M18 14H20V19H18Z'),
-};
-const portIcon = {
-  small: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V6L12 9V12H10L13 20H16V23H1Z M6 20H10L8 14Z'),
-  large: new Path2D('M1 20H3L6 12H4V7H7L10 3H23V5L21 5.8V11H19V9H20V6L11.5 9.1V12H10L13.5 20H17V22.5H1Z M6 20H10.8L8.1 13.2Z'),
-  detail: new Path2D('M5.5 8.1H8.3V10H5.5Z M10.4 4.8H17.3L10 7Z'),
-};
+const cityPaths=(kind:'city'|'port')=>({small:new Path2D(CITY_PATHS[kind].small),large:new Path2D(CITY_PATHS[kind].large),detail:new Path2D(CITY_PATHS[kind].detail)});
+const cityIcon = cityPaths('city');
+const portIcon = cityPaths('port');
 
 // Authored pixel-art sprite atlas: 8 land sprites on row 0, 8 sea on row 1.
 // Decorative variants never change Empire's land/sea movement or combat rules.
@@ -45,10 +40,10 @@ function tileVariant(column:number,row:number):number {
 
 export function drawTerrain(ctx:CanvasRenderingContext2D,terrain:Terrain|null,x:number,y:number,size:number,column:number,row:number):void {
   if(!terrain){
-    ctx.fillStyle='#080e15';ctx.fillRect(x,y,size+.25,size+.25);return;
+    ctx.fillStyle=MAP.voidTile;ctx.fillRect(x,y,size+.25,size+.25);return;
   }
   if(!atlasReady){
-    ctx.fillStyle=terrain==='land'?'#6f9746':'#134c78';
+    ctx.fillStyle=terrain==='land'?MAP.land:MAP.sea;
     ctx.fillRect(x,y,size+.25,size+.25);return;
   }
   // Toggle only the smoothing flag; a full save/restore per tile is costly.
@@ -71,7 +66,7 @@ function shoreSprite(mask:number):HTMLCanvasElement {
   const c=canvas.getContext('2d')!;
   const n=!!(mask&1),e=!!(mask&2),s=!!(mask&4),w=!!(mask&8);
   const ne=!!(mask&16),se=!!(mask&32),sw=!!(mask&64),nw=!!(mask&128);
-  const shallows='#40a5b4',sand='#c9b57a',highlight='#e3d49c';
+  const shallows=MAP.shallows,sand=MAP.sand,highlight=MAP.coastHighlight;
   const depth=[5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4];
   // A single mask describes water, including diagonal-only coves.
   const water=document.createElement('canvas');
@@ -102,7 +97,7 @@ function shoreSprite(mask:number):HTMLCanvasElement {
     wc.globalCompositeOperation='source-over';
   }else{
     wc.globalCompositeOperation='source-in';
-    wc.fillStyle='#134c78';wc.fillRect(0,0,32,32);
+    wc.fillStyle=MAP.sea;wc.fillRect(0,0,32,32);
     wc.globalCompositeOperation='source-over';
   }
   c.drawImage(water,0,0);
@@ -160,9 +155,9 @@ function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number
   ctx.scale(size/24,size/24);
   paintUnitSprite(ctx,kind,ink,size);
   if(loaded){
-    ctx.fillStyle='#0b1b25';
+    ctx.fillStyle=MARK.outline;
     ctx.fillRect(1,1,7,6);
-    ctx.fillStyle='#ffe49a';
+    ctx.fillStyle=MARK.cargo;
     ctx.fillRect(2,2,2,4);
     ctx.fillRect(5,2,2,4);
   }
@@ -207,13 +202,13 @@ export function drawCity(ctx:CanvasRenderingContext2D,coastal:boolean,x:number,y
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
   ctx.lineJoin='round';
-  ctx.strokeStyle='#0b1b25';
-  ctx.lineWidth=small ? 2 : 1.5;
+  ctx.strokeStyle=MARK.outline;
+  ctx.lineWidth=small ? OUTLINE.small : OUTLINE.city;
   ctx.stroke(profile);
   ctx.fillStyle=ink;
   ctx.fill(profile,'evenodd');
   if(!small){
-    ctx.fillStyle='#203543';
+    ctx.fillStyle=MARK.detail;
     ctx.fill(icon.detail);
   }
   ctx.restore();

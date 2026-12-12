@@ -39,3 +39,15 @@ export function createSeen(keep = KEEP) {
     },
   };
 }
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Daily cap that counts only forwards that went through, so a Resend outage cannot use it up. */
+export function createForwardCap(total = 40, now = Date.now) {
+  let times = [];
+  const prune = () => { const t = now(); times = times.filter((time) => t - time < DAY_MS); };
+  return {
+    open() { prune(); return times.length < total; },
+    record() { times.push(now()); },
+  };
+}

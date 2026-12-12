@@ -1,4 +1,5 @@
-import type { Game, FactionId } from './types.js';
+import type { Game, FactionId, UnitType } from './types.js';
+import { unitName } from './unit-names.js';
 
 const ROOTS=['Ash','Brook','Cedar','Dun','Elm','Fair','Glen','Hart','Kings','Lake','Marsh','North','Oak','Pine','Queens','River'];
 const ENDS=['bridge','bury','dale','field','ford','haven','hurst','mere','mont','mouth','port','stead','stone','ton','vale','wick'];
@@ -31,7 +32,7 @@ export type ReportPart =
  * Engine messages carry `id (Name)` unit labels and raw city ids; players only
  * ever see names. Internal algorithm tags such as `(ALG-AI-003)` are dropped.
  */
-export function reportParts(message:string,units:ReadonlyArray<{id:string}>,cities:ReadonlyArray<{id:string}>):ReportPart[] {
+export function reportParts(message:string,units:ReadonlyArray<{id:string;owner?:FactionId;kind?:UnitType}>,cities:ReadonlyArray<{id:string}>):ReportPart[] {
   const ids=new Set(units.map(u=>u.id));
   // Unwrap legacy production first so its type does not consume the unit label.
   let text=message.replace(/(completed (?:Army|Fighter|Destroyer|Transport|Submarine|Cruiser|Carrier|Battleship)) \((.+)\)\.$/,'$1: $2.');
@@ -44,6 +45,14 @@ export function reportParts(message:string,units:ReadonlyArray<{id:string}>,citi
     if(!(ids.has(id!)||/^u\d+$/.test(id!)))continue;
     const start=m.index!+prefix!.length;
     hits.push({start,end:m.index!+m[0].length,part:{unit:id!,name:name!}});
+  }
+  // Older saves start some movement reports with a bare id (`u104: no safe route; …`). Name the unit
+  // when this faction still knows it; otherwise say "A unit" rather than show an internal id.
+  const bare=/^(u\d+):/.exec(text);
+  if(bare&&!hits.some(h=>h.start===0)){
+    const unit=units.find(u=>u.id===bare[1]);
+    if(unit?.owner&&unit.kind)hits.push({start:0,end:bare[1]!.length,part:{unit:unit.id,name:unitName({id:unit.id,owner:unit.owner,kind:unit.kind})}});
+    else text='A unit'+text.slice(bare[1]!.length);
   }
   const covered=(i:number)=>hits.some(h=>i>=h.start&&i<h.end);
   for(const city of [...cities].sort((a,b)=>b.id.length-a.id.length)){

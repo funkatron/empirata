@@ -31,6 +31,13 @@ Use this section for **what to work on now**. Older dated sections below are his
 
 **UI (Priority 1):** Game menu, map toolbar, fit-world, and pinch-zoom are in source. iPad pan, pinch, and menu gestures were checked in use on 2026-11-29 and work. Finish the rest of the Priority 1 checklist only where a behavior still fails.
 
+**UI (rev 7, December 2026):** The rev 7 interface, built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md), shipped in **v0.8.0**: map-first shell, floating and docked panels, Selection, Reports, Help, targeting previews, Undo rules with a 3-second Undo end turn, and an accessibility pass to WCAG 2.2 AA (see [ACCESSIBILITY.md](ACCESSIBILITY.md) for checks and known gaps).
+
+**Art backlog (separate from rev 7 steps):**
+
+- **Coastline corner tiles — redesign.** The land/sea edge at corners is drawn as square steps and reads as jagged when zoomed in. Redesign the corner pieces so the coast looks right at high zoom. Art: `public/terrain-atlas.svg` / `public/terrain-atlas.png` ([TERRAIN_ART.md](TERRAIN_ART.md)); drawing: `src/ui/map-art.ts`. Done when corners read as smooth coast at maximum zoom in the map screenshots (`smoke/map-screenshots.mjs`), with tile size and map rules unchanged.
+- **Infantry portrait art.** The only army portrait (`public/unit-portraits*.webp`) shows a modern tank, while armies are named "… Infantry Division". Create or commission infantry art; keep the names.
+
 **Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap, [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
 
 This is the working roadmap for the browser-based Empire rules laboratory. Items are proposals until marked implemented and verified. Historical rule fidelity, reproducibility, and accessibility remain core constraints.
@@ -95,6 +102,13 @@ Source: external Codex project-review handoff (2026-11-09). These are **review f
 
 8. **Closed (2026-11-16):** Audit [`agents/p4-priority1-audit.md`](../agents/p4-priority1-audit.md); G2/G5/G1 shipped; fit/menu pass browser screenshots.
 9. **Closed (policy):** Default verify includes `smoke/ui-load.mjs`; Playwright remains opt-in (G6 / 9A). No default Playwright until budget proves acceptable.
+10. **Closed (2026-12-11, 0.7.75): Favicon.** `public/index.html` links a 64 px PNG as a data URL (a small map with the gold target marker), so no page load requests `/favicon.ico` and the single-file build needs no extra file. `smoke/capture-production.mjs` passes under Chromium.
+11. **Closed (2026-12-11): WebKit in testing — decided, middle option.** Edward plays on iPad Safari, so WebKit is not dropped, but it no longer gates anything:
+    - **Chromium gates pull requests and `main`.** `browser-smoke` in `verify.yml` runs `smoke/observer.mjs`, `smoke/live-local.mjs` and `smoke/layout.mjs` on Chromium for every PR and push. `deploy` needs it. The cloud agent sessions have the same engine, so a failure can be reproduced before merge.
+    - **WebKit runs on `main` only and does not block `deploy`.** `webkit-smoke` runs `smoke/layout.mjs` (layout and load at 8 widths) on WebKit.
+    - `smoke/browser.mjs` picks the engine: `EMPIRATA_SMOKE_ENGINE=chromium|webkit` overrides a smoke's default; `smoke/layout.mjs` keeps `EMPIRATA_LAYOUT_ENGINES`.
+    - Unchanged: the opt-in WebKit workflows (`capture-production-browser.yml`, `map-screenshots.yml`, `map-paint-timing.yml`).
+    - Still needed: the manual iPad Safari check of 0.7.60 onward.
 
 ### Fast tactical verification policy
 

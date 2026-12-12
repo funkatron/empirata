@@ -1,0 +1,27 @@
+<!-- @dsCard height=288 -->
+<style>
+html,body{margin:0;background:var(--bg,#0d1923)}
+.cv{position:relative;width:960px;height:288px;background:var(--bg,#0d1923);overflow:hidden}
+.cv svg{position:absolute;left:0;top:0}
+.k-gold{fill:var(--player-blue,#68c4f1)}.k-sel{fill:var(--player-red,#f47c73)}.k-rep{fill:var(--player-green,#a4dc8b)}.k-panel{fill:var(--neutral,#e2c37c)}.k-land{fill:var(--land,#547354)}.k-sea{fill:var(--sea,#24465d)}
+.dot{fill:var(--line,#3b5263)}
+.cv h1{position:absolute;left:40px;bottom:72px;margin:0;font-family:Georgia,serif;font-weight:700;font-size:96px;line-height:.92;color:var(--brand,#ebcb82);letter-spacing:.02em}
+.cv p{position:absolute;left:42px;bottom:40px;margin:0;font-family:Iosevka,ui-monospace,monospace;font-size:13px;color:var(--muted,#aac1cf);width:420px}
+</style>
+<div class="cv">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: sea 192x288, land 192x192, player-blue 96x96, player-red 96x48, player-green 48x48, neutral 128x80; all edges on 16px steps, corners radius-1/radius-2 -->
+<!-- arrangement: a map-like modular grid bleeding off the top and right edges, land meeting sea -->
+<!-- pattern: dot grid at space-4 (16px) — Iosevka mono on a 4px grid reads as precise and technical, like the map's tiles -->
+<!-- steps: space-4 pitch, space-6 gutters; radius-1 4px, radius-2 8px -->
+<rect class="k-sea" x="768" y="0" width="192" height="288"/>
+<rect class="k-land" x="608" y="0" width="192" height="192" rx="4"/>
+<rect class="k-gold" x="512" y="64" width="96" height="96" rx="8"/>
+<rect class="k-sel" x="816" y="208" width="96" height="48" rx="8"/>
+<rect class="k-rep" x="864" y="32" width="48" height="48" rx="8"/>
+<rect class="k-panel" x="640" y="208" width="128" height="80" rx="8"/>
+<circle class="dot" cx="496" cy="192" r="1.5"/><circle class="dot" cx="496" cy="208" r="1.5"/><circle class="dot" cx="496" cy="224" r="1.5"/><circle class="dot" cx="496" cy="240" r="1.5"/><circle class="dot" cx="496" cy="256" r="1.5"/><circle class="dot" cx="496" cy="272" r="1.5"/><circle class="dot" cx="512" cy="192" r="1.5"/><circle class="dot" cx="512" cy="208" r="1.5"/><circle class="dot" cx="512" cy="224" r="1.5"/><circle class="dot" cx="512" cy="240" r="1.5"/><circle class="dot" cx="512" cy="256" r="1.5"/><circle class="dot" cx="512" cy="272" r="1.5"/><circle class="dot" cx="528" cy="192" r="1.5"/><circle class="dot" cx="528" cy="208" r="1.5"/><circle class="dot" cx="528" cy="224" r="1.5"/><circle class="dot" cx="528" cy="240" r="1.5"/><circle class="dot" cx="528" cy="256" r="1.5"/><circle class="dot" cx="528" cy="272" r="1.5"/><circle class="dot" cx="544" cy="192" r="1.5"/><circle class="dot" cx="544" cy="208" r="1.5"/><circle class="dot" cx="544" cy="224" r="1.5"/><circle class="dot" cx="544" cy="240" r="1.5"/><circle class="dot" cx="544" cy="256" r="1.5"/><circle class="dot" cx="544" cy="272" r="1.5"/><circle class="dot" cx="560" cy="192" r="1.5"/><circle class="dot" cx="560" cy="208" r="1.5"/><circle class="dot" cx="560" cy="224" r="1.5"/><circle class="dot" cx="560" cy="240" r="1.5"/><circle class="dot" cx="560" cy="256" r="1.5"/><circle class="dot" cx="560" cy="272" r="1.5"/><circle class="dot" cx="576" cy="192" r="1.5"/><circle class="dot" cx="576" cy="208" r="1.5"/><circle class="dot" cx="576" cy="224" r="1.5"/><circle class="dot" cx="576" cy="240" r="1.5"/><circle class="dot" cx="576" cy="256" r="1.5"/><circle class="dot" cx="576" cy="272" r="1.5"/><circle class="dot" cx="592" cy="192" r="1.5"/><circle class="dot" cx="592" cy="208" r="1.5"/><circle class="dot" cx="592" cy="224" r="1.5"/><circle class="dot" cx="592" cy="240" r="1.5"/><circle class="dot" cx="592" cy="256" r="1.5"/><circle class="dot" cx="592" cy="272" r="1.5"/>
+</svg>
+<h1>Empirata</h1>
+<p>Map first. Controls stay put. Undo instead of “Are you sure?”</p>
+</div>

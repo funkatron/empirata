@@ -12,7 +12,7 @@ import {
   storedFromSession,
   viewSession,
 } from '../dist/multiplayer/multiplayer-match-session.js';
-import { createInbound, createSeen } from './match-inbound.mjs';
+import { createForwardCap, createInbound, createSeen } from './match-inbound.mjs';
 import { createMailLimiter, createSender, validAddress } from './match-mail.mjs';
 
 const root = resolve('dist');
@@ -22,6 +22,7 @@ const mime = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
 };
 
 function sendJson(res, status, body) {
@@ -120,7 +121,7 @@ export async function listen(options = {}) {
   });
   const allowMail = createMailLimiter(options.mailLimits);
   // Forwarded mail is outgoing mail on the same Resend plan, so it has its own daily cap.
-  const allowForward = createMailLimiter(options.forwardLimits ?? { total: 40, perAddress: 40, seatPerAddress: 0 });
+  const forwardCap = createForwardCap(options.forwardLimits?.total ?? 40);
   const inbound = createInbound({
     apiKey: process.env.RESEND_API_KEY,
     secret: process.env.RESEND_WEBHOOK_SECRET,
@@ -339,7 +340,7 @@ export async function listen(options = {}) {
       sendJson(res, 200, { ok: true });
       return;
     }
-    if (!allowForward(inbound.to, 'forward')) {
+    if (!forwardCap.open()) {
       log(`diag ${new Date().toISOString()} inbound dropped: daily limit`);
       sendJson(res, 200, { ok: true });
       return;
@@ -352,6 +353,7 @@ export async function listen(options = {}) {
       return;
     }
     forwarded.add(id);
+    forwardCap.record();
     log(`diag ${new Date().toISOString()} inbound forwarded`);
     sendJson(res, 200, { ok: true });
   }

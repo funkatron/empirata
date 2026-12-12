@@ -490,11 +490,28 @@ test('a failed forward answers 502 so Resend retries, and the retry forwards', a
   assert.deepEqual(forwarded, ['e1']);
 });
 
+test('failed forwards do not use up the daily cap', async (t) => {
+  let fail = true;
+  const forwarded = [];
+  const { base } = await start(t, {
+    inbound: inboundSettings(async (id) => {
+      if (fail) throw new Error('down');
+      forwarded.push(id);
+    }),
+    forwardLimits: { total: 1 },
+  });
+  assert.equal(await postInbound(base, received('e1')), 502);
+  assert.equal(await postInbound(base, received('e1')), 502);
+  fail = false;
+  assert.equal(await postInbound(base, received('e1')), 200);
+  assert.deepEqual(forwarded, ['e1']);
+});
+
 test('inbound mail stops at the daily forward cap, and the route is closed when unset', async (t) => {
   const forwarded = [];
   const capped = await start(t, {
     inbound: inboundSettings(async (id) => { forwarded.push(id); }),
-    forwardLimits: { total: 1, perAddress: 1, seatPerAddress: 0 },
+    forwardLimits: { total: 1 },
   });
   assert.equal(await postInbound(capped.base, received('e1')), 200);
   assert.equal(await postInbound(capped.base, received('e2')), 200);

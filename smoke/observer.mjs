@@ -6,9 +6,9 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
+import {launchSmokeBrowser} from './browser.mjs';
 
-test('Observer speed, progress and cancellation in WebKit',async t=>{
+test('Observer speed, progress and cancellation in the browser',async t=>{
   const root=fileURLToPath(new URL('../dist/',import.meta.url));
   const server=createServer(async(req,res)=>{
     try{
@@ -22,7 +22,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   let browser;
   try{
-    browser=await webkit.launch({headless:true});
+    browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
@@ -38,9 +38,9 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       const fixture=page.locator('#aiVsAiGame');
       await fixture.scrollIntoViewIfNeeded();
       await fixture.click();
-      await page.waitForFunction(()=>document.querySelector('#round').textContent==='ROUND 1');
+      await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
     };
-    const round=async()=>Number((await page.locator('#round').textContent()).replace('ROUND ',''));
+    const round=async()=>Number((await page.locator('#round').textContent()));
     await start();
     await t.test('All four options advance exactly the selected count and clear progress',async()=>{
       assert.equal(await page.locator('#roundSpeed').inputValue(),'1');
@@ -51,14 +51,16 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
         await page.locator('#roundSpeed').selectOption(String(count));
         await page.locator('#advanceRounds').click();
         if(count===100){
-          assert.equal(await page.locator('#mapBusy').isVisible(),true);
+          assert.equal(await page.locator('#stripBusy').isVisible(),true);
           assert.equal(await page.locator('#nextRound').isDisabled(),true);
           if(process.env.EMPIRATA_SCREENSHOT_DIR){
             await mkdir(process.env.EMPIRATA_SCREENSHOT_DIR,{recursive:true});
             await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,'observer-progress-portrait.png')});
           }
         }
-        await page.waitForFunction(expected=>document.querySelector('#round').textContent===`ROUND ${expected}`&&document.querySelector('#mapBusy').hidden,before+count);
+        // The last batch (rounds 62–162) takes 17–30 s in WebKit depending on the CI runner, so wait
+        // longer than Playwright's 30 s default; a real hang still fails within the step's time limit.
+        await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#stripBusy').hidden,before+count,{timeout:120000});
         assert.equal(await page.evaluate(()=>window.observerPaints),1,'One map redraw per completed batch');
         assert.equal(await page.locator('#advanceRounds').isEnabled(),true);
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
@@ -69,26 +71,26 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
         return (await engine.loadLocal())?.round===expected;
       },finalRound);
       await page.reload();
-      await page.waitForFunction(expected=>document.querySelector('#round').textContent===`ROUND ${expected}`,finalRound);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected),finalRound);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     await t.test('A 100-round manual advance can be paused between rounds',async()=>{
       await page.locator('#roundSpeed').selectOption('100');
       const before=await round();
       const paused=await page.evaluate(min=>new Promise(done=>{
-        const node=document.querySelector('#mapBusyDetail');
+        const node=document.querySelector('#stripBusyDetail');
         const observer=new MutationObserver(()=>{
           // #round stays on the pre-batch value until Pause flushes. The detail
           // numerator is the 1-based round being worked. Between rounds it
           // already names the next round, before that round has started.
-          const label=Number(document.querySelector('#round').textContent.replace('ROUND ',''));
+          const label=Number(document.querySelector('#round').textContent);
           const detail=node.textContent;
-          const numer=Number(detail.split(' / ')[0]);
+          const numer=Number(detail.split(' of ')[0]);
           const inPhase=detail.includes('·');
           let current=label+numer;
           if(!inPhase)current=label+numer-1;
           if(current>=min){
-            const visible=!document.querySelector('#mapBusy').hidden;
+            const visible=!document.querySelector('#stripBusy').hidden;
             document.querySelector('#autoPlay').click();observer.disconnect();done({current,visible});
           }
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
@@ -97,7 +99,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       assert.ok(paused.current>before);
       assert.ok(paused.current<before+100);
       await page.waitForTimeout(200);assert.equal(await round(),paused.current);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     await t.test('Playback uses a changed speed on its next advance and stops cleanly',async()=>{
       const before=await round();
@@ -105,7 +107,7 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
       const paused=await page.evaluate(base=>new Promise(done=>{
         const node=document.querySelector('#round');let changed=false;
         const observer=new MutationObserver(()=>{
-          const current=Number(node.textContent.replace('ROUND ',''));
+          const current=Number(node.textContent);
           if(current===base+1&&!changed){
             changed=true;const select=document.querySelector('#roundSpeed');select.value='10';select.dispatchEvent(new Event('change'));
           }
@@ -118,14 +120,14 @@ test('Observer speed, progress and cancellation in WebKit',async t=>{
     await t.test('Starting another scenario cancels pending round work',async()=>{
       await page.locator('#roundSpeed').selectOption('100');const before=await round();
       await page.evaluate(min=>new Promise(done=>{
-        const node=document.querySelector('#mapBusyDetail');
+        const node=document.querySelector('#stripBusyDetail');
         const observer=new MutationObserver(()=>{
-          if(Number(document.querySelector('#round').textContent.replace('ROUND ',''))+Number(node.textContent.split(' / ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
+          if(Number(document.querySelector('#round').textContent)+Number(node.textContent.split(' of ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
       }),before+3);
       await page.waitForTimeout(850);assert.equal(await round(),1);
       assert.equal(await page.locator('#spectatorCard').isHidden(),true);
-      assert.equal(await page.locator('#mapBusy').isHidden(),true);
+      assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     assert.deepEqual(errors,[]);
   }finally{
@@ -148,7 +150,7 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
   await new Promise(done=>server.listen(0,'127.0.0.1',done));
   let browser;
   try{
-    browser=await webkit.launch({headless:true});
+    browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}`);
@@ -173,10 +175,15 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
     await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:7,y:25}));
     assert.equal(await page.locator('#inspector .portrait-destroyer').count(),1);
     const reports=await page.locator('#events').innerText();
+    // Plan 3.3: the first tap on an enemy beside the unit previews the attack; the second tap fights.
+    await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
+    await page.locator('#targetCard').waitFor({state:'visible'});
+    assert.match(await page.locator('#targetCardOdds').innerText(),/^Odds: (Likely|Even|Unlikely)$/);
+    assert.equal(await page.locator('#events').innerText(),reports);
     await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:6,y:25}));
     const combatReports=await page.locator('#events').innerText();
     assert.notEqual(combatReports,reports);
-    assert.match(combatReports,/ROUND 1 \/ COMBAT/i);
+    assert.match(combatReports,/ROUND 1 · COMBAT/i);
 
     assert.deepEqual(errors,[]);
   }finally{

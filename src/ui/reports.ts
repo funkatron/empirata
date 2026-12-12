@@ -1,6 +1,7 @@
 import type {Coord,Game,PlayerView} from '../engine/index.js';
-import {reportParts} from '../engine/index.js';
-import {text} from './inspector-panel.js';
+import {isCoastal,reportParts} from '../engine/index.js';
+import {coordinateChip,text} from './inspector-panel.js';
+import {gameIcon} from './icons.js';
 
 type ReportEvent=PlayerView['events'][number];
 
@@ -33,22 +34,44 @@ export function isLabMessage(event:{kind:string;message:string}):boolean {
   return event.kind==='system'&&LAB_MESSAGE.test(event.message);
 }
 
-/** Reports as HTML. Live, visible units and known cities become tappable names. */
+/** Player names in report prose, shown bold in the player's colour. */
+const PLAYER_WORD=/\b(Blue|Red|Green)\b/g;
+function prose(value:string):string {
+  return text(value).replace(PLAYER_WORD,(word)=>`<b class="pl pl-${word.toLowerCase()}">${word}</b>`);
+}
+
+/** The sprite for a named unit or city, in its owner's colour, when this faction knows it. */
+function referenceIcon(view:PlayerView,game:Game,ref:{unit?:string;city?:string},at:Coord):string {
+  if(ref.unit){
+    const unit=view.ownUnits.find(u=>u.id===ref.unit)??view.enemies.find(u=>u.id===ref.unit);
+    return unit?gameIcon(unit.kind,unit.owner,{size:16}):'';
+  }
+  const cell=view.cells[at.y*view.width+at.x];
+  return gameIcon(isCoastal(game,at)?'port':'city',cell?.city?.owner??null,{size:16});
+}
+
+/**
+ * Reports as HTML (rev 7): newest first, each with its round and kind, prose with player names in
+ * colour, live units and known cities as name links with their sprites, and a coordinate chip for
+ * the first place the report names that is still on this faction's map. Gone units are plain text.
+ */
 export function reportsHtml(view:PlayerView,game:Game,showLab=false,limit=40):string {
   const events=showLab?view.events:view.events.filter(e=>!isLabMessage(e));
   if(!events.length)return '<p>No reports.</p>';
   const units=[...view.ownUnits,...view.enemies];
   const cities=game.cities;
   return [...events].reverse().slice(0,limit).map(event=>{
+    let place:Coord|null=null;
     const body=reportParts(event.message,units,cities).map(part=>{
-      if('text' in part)return text(part.text);
+      if('text' in part)return prose(part.text);
       const attr='unit' in part?`data-unit="${text(part.unit)}"`:`data-city="${text(part.city)}"`;
       const ref='unit' in part?{unit:part.unit}:{city:part.city};
-      return referenceTarget(view,ref)
-        ?`<button type="button" class="report-link" ${attr}>${text(part.name)}</button>`
-        :`<span class="report-gone">${text(part.name)}</span>`;
+      const at=referenceTarget(view,ref);
+      if(!at)return `<span class="report-gone">${prose(part.name)}</span>`;
+      place??=at;
+      return `<button type="button" class="report-link nm" ${attr}>${referenceIcon(view,game,ref,at)}<span>${text(part.name)}</span></button>`;
     }).join('');
-    return `<div class="report"><span>ROUND ${event.round} / ${event.kind.toUpperCase()}</span>${body}</div>`;
+    return `<article class="report"><time>ROUND ${event.round} · ${text(event.kind.toUpperCase())}</time><p>${body}</p>${place?coordinateChip(place):''}</article>`;
   }).join('');
 }
 
