@@ -82,9 +82,9 @@ jobs:
         run: npx playwright install chromium --with-deps
       - name: Build
         run: npm run build
-      - name: Browser smoke on Chromium (observer, live match, layout)
+      - name: Browser smoke on Chromium (observer, live match, layout, accessibility)
         timeout-minutes: 6
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs
 
   # WebKit stands in for iPad Safari. It runs on main only and does not block deploy:
   # a failure here is a signal to look at, not a reason to hold a release.

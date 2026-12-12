@@ -66,6 +66,6 @@ test('in a real game, a move onto uncharted map reveals and a move inside charte
 test('dispatch drops Undo after a reveal and says why on the button',()=>{
   assert.match(main,/else if\(knowledgeRevealed\(snapshot\.knowledge\[mover\],game\.knowledge\[mover\],mover\)\)\{undoStack=\[\];undoCleared='reveal';\}/);
   assert.match(main,/const mover=snapshot\.active;/);
-  assert.match(main,/Nothing to undo\$\{why\}/);
+  assert.match(main,/Undo unavailable\$\{why\}/);
   assert.match(main,/': the last action showed something new'/);
 });

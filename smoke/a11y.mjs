@@ -1,0 +1,92 @@
+// Accessibility smoke (rev 7 plan step 5.2): axe-core finds no WCAG 2.2 A or AA violations in the
+// main states of the page, and focus lands where a keyboard or screen-reader user needs it.
+// Run after `npm run build`. Colour contrast over the translucent panels is checked by tests/ui-contrast.test.mjs,
+// because axe cannot judge text over a blurred map.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {launchSmokeBrowser} from './browser.mjs';
+
+const VIEWPORTS=[[390,844],[1194,834]];
+const NARROW=700;
+const AXE_OPTIONS={
+  runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},
+  rules:{'page-has-heading-one':{enabled:true},region:{enabled:true}},
+};
+const axeSource=await readFile(fileURLToPath(new URL('../node_modules/axe-core/axe.min.js',import.meta.url)),'utf8');
+
+function serve(){
+  const root=fileURLToPath(new URL('../dist/',import.meta.url));
+  const server=createServer(async(req,res)=>{
+    try{
+      const route=new URL(req.url??'/','http://localhost').pathname;
+      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
+      if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
+      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html'})[extname(path)]??'application/octet-stream');
+      res.end(await readFile(path));
+    }catch{res.writeHead(404);res.end();}
+  });
+  return new Promise(done=>server.listen(0,'127.0.0.1',()=>done(server)));
+}
+
+/** Fail with each violated rule, what it means and the first element it was found on. */
+async function assertNoViolations(page,label){
+  if(!await page.evaluate(()=>'axe' in window))await page.evaluate(axeSource);
+  const violations=await page.evaluate(options=>window.axe.run(document,options).then(result=>result.violations.map(v=>({id:v.id,help:v.help,target:v.nodes[0]?.target.join(' ')}))),AXE_OPTIONS);
+  assert.deepEqual(violations,[],`${label}: ${violations.map(v=>`${v.id} (${v.help}) at ${v.target}`).join('; ')}`);
+}
+
+for(const [width,height] of VIEWPORTS){
+  test(`no WCAG A or AA violations at ${width} px`,async()=>{
+    const server=await serve();
+    const browser=await launchSmokeBrowser('chromium');
+    try{
+      const page=await browser.newPage({viewport:{width,height}});
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
+      await assertNoViolations(page,`${width} default`);
+
+      if(width<NARROW){
+        await page.getByRole('button',{name:'Reports',exact:true}).click();
+        await page.locator('#reportsCard').waitFor({state:'visible'});
+        await assertNoViolations(page,`${width} Reports open`);
+      }
+
+      await page.getByRole('button',{name:'Help',exact:true}).click();
+      await page.locator('#helpCard').waitFor({state:'visible'});
+      assert.equal(await page.evaluate(()=>document.activeElement?.id),'helpCardTitle',`${width}: opening Help moves focus to its title`);
+      await assertNoViolations(page,`${width} Help open`);
+      await page.getByRole('button',{name:'Close Help'}).click();
+      assert.equal(await page.evaluate(()=>document.activeElement?.id),'helpButton',`${width}: closing Help returns focus to the Help button`);
+
+      await page.locator('#gameMenu').click();
+      await page.locator('#gameMenuDialog').waitFor({state:'visible'});
+      await page.evaluate(()=>{for(const details of document.querySelectorAll('#gameMenuDialog details'))details.open=true;});
+      await assertNoViolations(page,`${width} Game menu open`);
+    }finally{
+      await browser.close();
+      server.close();
+    }
+  });
+}
+
+test('accessible names start with the visible text of their controls',async()=>{
+  const server=await serve();
+  const browser=await launchSmokeBrowser('chromium');
+  try{
+    const page=await browser.newPage({viewport:{width:1194,height:834}});
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
+    const names=await page.evaluate(()=>Object.fromEntries(['nextUnit','undoButton'].map(id=>{
+      const button=document.getElementById(id);
+      return [id,{name:button.getAttribute('aria-label'),shown:button.innerText.replace(/\s+/g,' ').trim()}];
+    })));
+    for(const [id,{name,shown}] of Object.entries(names))assert.ok(name.startsWith(shown),`#${id}: name "${name}" starts with the visible "${shown}"`);
+  }finally{
+    await browser.close();
+    server.close();
+  }
+});
