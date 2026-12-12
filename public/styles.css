@@ -183,6 +183,10 @@ body:not(.live-match) #leaveMatch{display:none}
 .turn-slot>*{grid-area:1/1}
 #turnStatus{visibility:hidden;pointer-events:none;overflow:hidden;text-overflow:ellipsis;background:var(--chrome);color:var(--muted);border:1px dashed var(--line);cursor:default}
 body.cvc #turnStatus,body.live-match:not(.your-turn) #turnStatus{visibility:visible;pointer-events:auto}
+/* Undo end turn (plan 4.2): during the grace period the End turn slot shows whose turn it is. The slot is a shared grid cell, so nothing moves. */
+body.turn-ended #nextRound{visibility:hidden;pointer-events:none}
+body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
+#undoEndTurn[hidden]{display:none}
 .pl{font-weight:700}.pl-blue{color:var(--player-blue)}.pl-red{color:var(--player-red)}.pl-green{color:var(--player-green)}
 .help-keys{border-collapse:collapse;font-size:12.5px}
 .help-keys th,.help-keys td{padding:var(--space-2) 0;border-bottom:1px solid var(--line-soft);text-align:left;vertical-align:top}

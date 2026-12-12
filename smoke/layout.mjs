@@ -230,6 +230,35 @@ for(const engine of engines){
           assert.equal(ring.pressed,'Northeast');
           await page.locator('#targetCancel').click();
           assert.ok(await page.locator('#directionRing .dirb').first().isHidden(),`${label}: Cancel removes the ring`);
+          // Plan 4.2: End turn opens a grace period. Nothing moves; Undo end turn returns the turn.
+          await page.evaluate(()=>{window.empirataEndTurnGraceMs=600000;});
+          const roundBefore=await page.locator('#round').textContent();
+          await page.locator('#nextRound').click();
+          await page.locator('#undoEndTurn').waitFor({state:'visible'});
+          const ended=await settled(page);
+          assertSame(playing.slots,ended.slots,`${label} turn ended`);
+          assert.deepEqual(ended.statusEdge,playing.statusEdge,`${label}: status line moved after End turn`);
+          const grace=await page.evaluate(()=>({
+            status:document.querySelector('#mapBusy').innerText.replace(/\s+/g,' ').trim(),
+            slot:document.querySelector('#turnStatus').innerText.replace(/\s+/g,' ').trim(),
+            slotShown:getComputedStyle(document.querySelector('#turnStatus')).visibility,
+            endTurnShown:getComputedStyle(document.querySelector('#nextRound')).visibility,
+            tap:Math.round(document.querySelector('#undoEndTurn').getBoundingClientRect().height),
+            undo:document.querySelector('#undoButton').getAttribute('aria-label'),
+            undoOff:document.querySelector('#undoButton').disabled,
+          }));
+          assert.match(grace.status,/^Turn ended\. Red has not moved yet\. Undo end turn$/,`${label}: the status line offers Undo end turn`);
+          assert.match(grace.slot,/^Red’s turn$/,`${label}: the End turn slot shows whose turn it is`);
+          assert.ok(grace.slotShown==='visible'&&grace.endTurnShown==='hidden',`${label}: End turn gives way to the turn state`);
+          assert.ok(grace.tap>=TAP,`${label}: Undo end turn is a ${TAP} px target`);
+          assert.ok(!grace.undoOff&&grace.undo==='Undo end turn',`${label}: Undo also undoes End turn`);
+          assert.equal(await page.locator('#round').textContent(),roundBefore,`${label}: the computer has not moved`);
+          await page.locator('#undoEndTurn').click();
+          assert.ok(await page.locator('#undoEndTurn').isHidden(),`${label}: Undo end turn ends the grace period`);
+          assert.ok(await page.locator('#nextRound').isEnabled(),`${label}: End turn is back`);
+          assert.equal(await page.locator('#round').textContent(),roundBefore,`${label}: still the same round`);
+          assertSame(playing.slots,(await settled(page)).slots,`${label} after Undo end turn`);
+          await page.evaluate(()=>{delete window.empirataEndTurnGraceMs;});
 
           // A panel opens and closes by itself. Wide: no other panel moves. Narrow: one panel at a time.
           const open=await settled(page);
