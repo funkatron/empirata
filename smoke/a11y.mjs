@@ -127,3 +127,40 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
     server.close();
   }
 });
+
+test('a keyboard-only player can give a Move To order with the map cursor',async()=>{
+  const server=await serve();
+  const browser=await launchSmokeBrowser('chromium');
+  try{
+    const page=await browser.newPage({viewport:{width:1194,height:834}});
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
+    const readout=page.locator('#mapCursorText');
+    await page.locator('#map').focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await page.keyboard.press('Shift+ArrowRight');
+    const start=(await readout.textContent()).match(/^(\d+), (\d+)\./);
+    assert.ok(start,'the readout starts with the cursor position');
+    await page.keyboard.press('Enter');
+    await page.getByRole('button',{name:/^Move To/}).click();
+    await page.locator('#map').focus();
+    // Close Quarters: step north until the cursor rests on empty land.
+    for(let steps=0;steps<6&&!/^\d+, \d+\. Land\.$/.test(await readout.textContent());steps++)await page.keyboard.press('Shift+ArrowUp');
+    const target=await readout.textContent();
+    assert.match(target,/^\d+, \d+\. Land\.$/,'the target is empty land');
+    await page.keyboard.press('Enter');
+    await page.locator('#targetCard').waitFor({state:'visible'});
+    await page.keyboard.press('Enter');
+    await page.locator('#targetCard').waitFor({state:'hidden'});
+    // A one-square Move To runs at once: the unit stands on the target, or is on its way there.
+    const [,tx,ty]=target.match(/^(\d+), (\d+)\./);
+    const arrived=await page.locator('#inspector').getByRole('button',{name:`Center on ${tx}, ${ty}`}).count();
+    const moving=/Moving to /.test(await page.locator('#inspector').innerText());
+    assert.ok(arrived>0||moving,`the unit moved to ${tx}, ${ty} or has a Move To order`);
+    await page.keyboard.press('Escape');
+    assert.equal(await readout.textContent(),'','Escape clears the cursor');
+  }finally{
+    await browser.close();
+    server.close();
+  }
+});

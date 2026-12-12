@@ -25,11 +25,17 @@ function section(title:string,body:string):string {
 function keys(rows:[string,string][]):string {
   return `<h3>Keyboard</h3><table class="help-keys"><tbody>${rows.map(([k,v])=>`<tr><th scope="row">${k}</th><td>${tight(v)}</td></tr>`).join('')}</tbody></table>`;
 }
+/** The map cursor works for players and observers alike. */
+const CURSOR_KEYS:[string,string][]=[
+  ['Shift+Arrows','Move the map cursor; Shift+Q E Z C move it diagonally'],
+  ['Enter','Act on the cursor square like a tap: select, set a target, or confirm it'],
+];
 const PLAY_KEYS:[string,string][]=[
   ['Tab, N','Next unit or city awaiting orders. Tab works while the map has focus; Shift+Tab leaves the map'],
   ['Ctrl+Z','Undo, when available (⌘Z on Apple keyboards)'],
   ['Arrows','Move the selected unit; Q E Z C move diagonally'],
   ['Esc','Cancel an order or clear the selection'],
+  ...CURSOR_KEYS,
 ];
 const sampleChip=`<span class="xy help-xy" aria-hidden="true">${lineIcon('center',{size:16})}37, 38</span>`;
 
@@ -60,7 +66,7 @@ export function helpHtml(topic:HelpTopic,options:{observing:boolean}):{title:str
         +section('Undo','Undo reverses your moves, orders and production changes this turn. Combat is final and clears Undo. So does any move that shows you something new, such as uncharted map or an enemy unit.')
         +section('Undo end turn','After End turn you have three seconds to change your mind, like undoing a sent email. In a live match, your opponent is told only when the three seconds are up. Until then, Undo end turn in the status line (or Undo) gives the turn back with nothing changed. After that the turn is final and cannot be undone.'))
       +section('Map controls','Fit shows the whole map. Zoom changes scale; Center returns to the selected unit. Use two fingers to pan and pinch, or drag and scroll with a mouse.')
-      +keys(observing?[['+ / −','Zoom in and out']]:[...PLAY_KEYS,['+ / −','Zoom in and out']]);
+      +keys(observing?[...CURSOR_KEYS,['+ / −','Zoom in and out']]:[...PLAY_KEYS,['+ / −','Zoom in and out']]);
   }
   return {title:`Help · ${HELP_TOPICS[topic]}`,body:body+others(topic)};
 }
