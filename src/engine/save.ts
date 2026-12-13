@@ -226,6 +226,13 @@ export function importSave(json:string):Game {
       !k.terrain.every(t=>t===null||t==='land'||t==='sea')||
       !Array.isArray(k.visible)||!Array.isArray(k.sightings)||!Array.isArray(k.freshEnemies)||
       !k.cities||typeof k.cities!=='object')throw new Error('Invalid faction knowledge.');
+    if(k.seenDamage!==undefined){
+      const seen=k.seenDamage;
+      if(!seen||typeof seen!=='object'||Array.isArray(seen))throw new Error('Invalid seen damage.');
+      for(const entry of Object.values(seen)){
+        if(!entry||!Number.isInteger(entry.damage)||entry.damage<0||!Number.isInteger(entry.round)||entry.round<1)throw new Error('Invalid seen damage.');
+      }
+    }
     if(k.classicCityTally!==undefined){
       const tally=k.classicCityTally;
       if(!tally||typeof tally!=='object'||Array.isArray(tally))throw new Error('Invalid classic city tally.');

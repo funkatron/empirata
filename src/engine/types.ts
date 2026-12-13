@@ -89,6 +89,12 @@ export type Knowledge = {
   freshEnemies: string[];
   cities: Record<string, CityIntel>;
   /**
+   * Hits this faction saw an enemy unit take in fights with its own units, by unit id: the least damage that
+   * unit had at `round`. Ships may repair one point a turn in port afterwards; nothing else repairs.
+   * Optional so saves from before 0.8.4 load unchanged.
+   */
+  seenDamage?: Record<string, { damage: number; round: number }>;
+  /**
    * DOS `51A`. Absent on a save from before v0.7.16. A missing key is 0.
    * An explicit 0 is a city this player captured.
    */
@@ -131,6 +137,6 @@ export type PlayerCell = { terrain: Terrain | null; visible: boolean; city: City
 export type PlayerView = {
   width: number; height: number; active: FactionId; round: number;
   cells: PlayerCell[];
-  ownCities: City[]; ownUnits: Unit[]; enemies: Array<Sight & { stale: boolean }>;
+  ownCities: City[]; ownUnits: Unit[]; enemies: Array<Sight & { stale: boolean; damageAtLeast?: number }>;
   events: GameEvent[];
 };

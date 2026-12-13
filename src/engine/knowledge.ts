@@ -6,6 +6,17 @@ import { unitLabel } from './unit-names.js';
 import { clonePlain } from './clone.js';
 import type { City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
+import { STATS } from './units.js';
+
+/**
+ * The least damage a faction can count on for an enemy unit now: what it saw at `entry.round`, less one point
+ * per round since for a ship (one dock repair a turn, `dockShip`). Armies and fighters never repair.
+ */
+export function knownDamageNow(entry:{damage:number;round:number}|undefined,kind:Unit['kind'],round:number):number {
+  if(!entry)return 0;
+  const repairs=STATS[kind].domain==='sea'?Math.max(0,round-entry.round):0;
+  return Math.max(0,entry.damage-repairs);
+}
 
 /** ALG-012: recovered DOS 8x8 observer/target detection matrix. */
 export function canDetect(observer:Unit['kind']|'city', target:Unit['kind']):boolean {
@@ -85,6 +96,11 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
   k.visible=Array.from(visible).sort((a,b)=>a-b);
   k.freshEnemies=Array.from(freshEnemies);
   k.sightings=Array.from(previousSightings.values()).sort((a,b)=>a.id.localeCompare(b.id));
+  if(k.seenDamage){
+    // Forget units that no longer exist, so the record stays bounded.
+    const alive=new Set(game.units.map(u=>u.id));
+    for(const id of Object.keys(k.seenDamage))if(!alive.has(id))delete k.seenDamage[id];
+  }
   for(const cityPos of firstForeignCities) classicChartResetSailingOrders(game, faction, cityPos);
 }
 
@@ -310,6 +326,9 @@ function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
   return {width:game.width,height:game.height,active:game.active,round:game.round,cells,
     ownCities:game.cities.filter(c=>c.owner===faction).map(c=>clonePlain(c)),
     ownUnits:game.units.filter(u=>u.owner===faction).map(u=>clonePlain(u)),
-    enemies:k.sightings.map(s=>({...clonePlain(s),stale:!fresh.has(s.id)})),
+    enemies:k.sightings.map(s=>{
+      const damage=knownDamageNow(k.seenDamage?.[s.id],s.kind,game.round);
+      return damage>0?{...clonePlain(s),stale:!fresh.has(s.id),damageAtLeast:damage}:{...clonePlain(s),stale:!fresh.has(s.id)};
+    }),
     events:game.events.filter(e=>e.recipient===null||e.recipient===faction).slice(-30).map(e=>({...e}))};
 }

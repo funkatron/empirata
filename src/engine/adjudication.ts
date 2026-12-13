@@ -11,7 +11,7 @@ import type { Coord, FactionId, Game, Unit } from './types.js';
 import {STATS, movementAllowance} from './units.js';
 import {resolveCargoOverload} from './cargo-overload.js';
 import {playable, terrainAt, cityAt, equal, isCoastal} from './world.js';
-import {updateAllKnowledge} from './knowledge.js';
+import {knownDamageNow, updateAllKnowledge} from './knowledge.js';
 import {classicClearCityTally} from './ai/classic-tally.js';
 import {isClassicDosPolicy, resolveAiPolicy} from './ai/policy.js';
 
@@ -66,6 +66,16 @@ function legalAttack(g:Game,attacker:Unit,defender:Unit):{advances:boolean} {
   if(!playable(g,defender.position))throw new Error('The border is impassable.');
   return {advances:true};
 }
+/**
+ * The losing side saw the hits its unit landed on the winner. Adds them to what it already knew of that unit
+ * (after any repair it could have made since), so the figure never exceeds the winner's real damage.
+ */
+function recordSeenDamage(g:Game,viewer:FactionId,unit:Unit,hits:number):void{
+  const k=g.knowledge[viewer];
+  if(!k||hits<=0)return;
+  const seen=k.seenDamage??={};
+  seen[unit.id]={damage:Math.min(unit.damage,knownDamageNow(seen[unit.id],unit.kind,g.round)+hits),round:g.round};
+}
 /** Replays a supplied FINISHED hit sequence; does not make chance decisions. */
 export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):Game {
   if(!record.hits.length||record.hits.length>1000)throw new Error('Supply a bounded, nonempty hit sequence.');
@@ -74,6 +84,7 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   if(!defender)throw new Error('Target does not exist.');
   const {advances}=legalAttack(g,attacker,defender);
   let defeated:Unit|null=null;
+  const damageBefore=new Map([[attacker.id,attacker.damage],[defender.id,defender.damage]]);
   for(let i=0;i<record.hits.length;i++){
     const by=record.hits[i];
     if(by!=='attacker'&&by!=='defender')throw new Error('Invalid hit source.');
@@ -89,6 +100,7 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   if(!defeated)throw new Error('A battle must end with exactly one destroyed combatant.');
   const winner=defeated===attacker?defender:attacker;
   const lostOwner=defeated.owner,winningOwner=winner.owner;
+  recordSeenDamage(g,lostOwner,winner,winner.damage-(damageBefore.get(winner.id)??winner.damage));
   removeUnitAndCargo(g,defeated.id);
   // ALG-011: damaged transport/carrier retains highest-slot cargo first.
   for(const id of resolveCargoOverload(g,winner)){
