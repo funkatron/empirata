@@ -159,6 +159,7 @@ B6. **Delete the replaced assertions**: `tests/ui-undo-end-turn.test.mjs` main/b
 ### PR C: no source-text tests (`test/no-main-source-tests`)
 
 C1. **MP3 → `tests/ui-module-boundary.test.mjs`**: walk the compiled import graph from `dist/ui/main.js` (parse `import … from '…'` and `import('…')` specifiers, resolve relative paths, recurse); assert no reached module path ends in `multiplayer-match-session.js` or `multiplayer-match-client.js`, and that `multiplayer/multiplayer-match-page.js` (home of `attachLiveMatch`, `src/multiplayer/multiplayer-match-page.ts:293`) is reached. This tests the module boundary, which is the behaviour, so a rename inside a file breaks nothing.
+- *(Done in PR C, 12-13.)* The page module itself imports `multiplayer-match-client.js`, so "the client is never reached" would be false. The old regexes checked `main.ts`'s own imports, so the test states two facts: `main.js`'s direct imports from `multiplayer/` are only `multiplayer-match-page.js`, and `multiplayer-match-session.js` (server side) is not reachable from the page.
 C2. Delete `tests/match-page.test.mjs:42-46` and its `main` constant.
 C3. **Guard** in the same file: no `tests/*.mjs` except `ci-scope.test.mjs` and itself reads `src/ui/main.ts`. Message: "Test behaviour, not main.ts text; see AGENTS.md Brittle tests."
 - **Done when**: `grep -l "src/ui/main.ts" tests/*.mjs` lists only `ci-scope.test.mjs` and `ui-module-boundary.test.mjs`; `npm test` passes; CI green.

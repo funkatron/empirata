@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const css = readFileSync(new URL('../public/styles.css', import.meta.url), 'utf8');
-const main = readFileSync(new URL('../src/ui/main.ts', import.meta.url), 'utf8');
 
 test('the menu reserves an opponent row, an email row, and a turn-status slot', () => {
   assert.match(html, /id="campaignOpponent"/);
@@ -36,10 +35,4 @@ test('a live match removes import, export, and the lab list from the menu', () =
   assert.match(rule[0], /display:\s*none/);
   assert.doesNotMatch(rule[0], /#undoButton/);
   assert.doesNotMatch(rule[0], /#copyMapSeed/);
-});
-
-test('the page boots through attachLiveMatch and does not import the session', () => {
-  assert.match(main, /attachLiveMatch/);
-  assert.doesNotMatch(main, /multiplayer-match-session/);
-  assert.doesNotMatch(main, /multiplayer-match-client/);
 });
