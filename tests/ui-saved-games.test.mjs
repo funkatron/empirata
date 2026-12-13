@@ -38,7 +38,7 @@ test('Upsert puts the entry first, replaces its own id, and drops the oldest pas
 test('The list shows the current game first without Load, and hides its own slot',()=>{
   const index=[meta('a'),meta('b')];
   const out=savedGamesHtml(index,'a',{title:'Campaign · Islands · seed 83',round:18},null,()=>'Dec 11');
-  assert.match(out,/^<li class="saved-game saved-game--current">.*Round 18 · playing now.*Current<\/span><\/li>/);
+  assert.match(out,/^<li class="saved-game saved-game--current">.*Round 18 · playing now<\/span><\/span>.*Keep copy<\/button><\/span><\/li>/);
   assert.ok(!out.includes('data-saved="load:a"'),'the current slot is not listed twice');
   assert.match(out,/data-saved="load:b"/);
   assert.equal(savedGamesCount(index,'a',{title:'x',round:1}),2);
@@ -67,4 +67,47 @@ test('New starts, loads and imports all keep the outgoing game',()=>{
   assert.match(main,/function rememberReplacedGame\(\):void \{\n  replacedSlot=keepCurrentGame\(\);/);
   assert.match(main,/async function loadSlot[\s\S]*?rememberReplacedGame\(\);\n  setCurrentSlot\(id\);/);
   assert.match(main,/el\('saveFile'\)[\s\S]*?rememberReplacedGame\(\);/);
+});
+
+test('A player name shows in place of the title and survives a later save of the same slot',async()=>{
+  const {displayTitle,renameSavedGame}=await import('../dist/ui/saved-games.js');
+  let index=[meta('a'),meta('b')];
+  index=renameSavedGame(index,'b','  Big   push  ');
+  assert.equal(index[1].name,'Big push');
+  assert.equal(displayTitle(index[1]),'Big push');
+  assert.deepEqual(index.map(m=>m.id),['a','b'],'renaming does not reorder');
+  const out=savedGamesHtml(index,null,null,null,()=>'Dec 11');
+  assert.match(out,/<b>Big push<\/b>/);
+  assert.match(out,/aria-label="Rename Big push, round 5">Rename<\/button>/);
+  assert.equal(renameSavedGame(index,'b','   ')[1].name,undefined,'an empty name clears it');
+  assert.equal(displayTitle(renameSavedGame(index,'b','')[1]),'Game b');
+  assert.equal(renameSavedGame(index,'b','x'.repeat(80))[1].name.length,60);
+});
+
+test('The rename row shows a name field with Save and Cancel, for kept games and the current game',async()=>{
+  const {CURRENT_ROW}=await import('../dist/ui/saved-games.js');
+  const index=[{...meta('a'),name:'Mine'},meta('b')];
+  const kept=savedGamesHtml(index,null,null,null,()=>'',' b'.trim());
+  assert.match(kept,/<form class="saved-game-rename" data-rename="b"><input name="name" type="text" maxlength="60" value=""/);
+  assert.match(kept,/<button type="submit">Save<\/button><button type="button" data-saved="cancel:b">Cancel<\/button>/);
+  assert.ok(!kept.includes('data-saved="load:b"'),'the row being renamed hides Load and Delete');
+  const current=savedGamesHtml(index,'a',{title:'Mine',round:4},null,()=>'',CURRENT_ROW);
+  assert.match(current,/data-rename="current"><input[^>]*value="Mine"/);
+  assert.deepEqual(parseSavedAction('rename:current'),{kind:'rename',id:'current'});
+  assert.deepEqual(parseSavedAction('cancel:b'),{kind:'cancel',id:'b'});
+});
+
+test('The current game row offers Rename and Keep copy, and no Load or Delete',()=>{
+  const out=savedGamesHtml([],null,{title:'Campaign · Islands · seed 83',round:18},null,()=>'');
+  assert.match(out,/data-saved="rename:current" aria-label="Rename the current game, Campaign · Islands · seed 83, round 18">Rename<\/button>/);
+  assert.match(out,/data-saved="copy:current" aria-label="Keep a copy of the current game, Campaign · Islands · seed 83, round 18">Keep copy<\/button>/);
+  assert.ok(!/data-saved="(load|delete):/.test(out));
+  assert.deepEqual(parseSavedAction('copy:current'),{kind:'copy',id:'current'});
+});
+
+test('Names in the list and the field are escaped',async()=>{
+  const {renameSavedGame}=await import('../dist/ui/saved-games.js');
+  const index=renameSavedGame([meta('a')],'a','<img src=x>"');
+  assert.ok(!savedGamesHtml(index,null,null,null,()=>'').includes('<img'));
+  assert.ok(!savedGamesHtml(index,null,null,null,()=>'','a').includes('<img'));
 });

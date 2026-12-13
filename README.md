@@ -20,6 +20,12 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - A ship may repair one point a turn in port, so what you saw on a ship counts one less each round. Armies and fighters never repair.
 - Damage the enemy took out of your sight is never shown. Works the same in live matches.
 
+## Version 0.8.3 — Rename saved games and keep a copy
+
+- Saved games: **Rename** on every row, including the current game. Enter saves, Escape cancels, and an empty name goes back to the automatic title. Naming the current game keeps it in Saved games.
+- **Keep copy** saves the current game as it is now, as a new entry; play continues in the current game.
+- Rows wrap their buttons onto a second line when the name needs the room.
+
 ## Version 0.8.2 — No health probe on static hosting
 
 - The page checks for a match server only when it has a seat link or the match server served it. GitHub Pages no longer logs a `/match/health` 404 in the console.
