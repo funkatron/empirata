@@ -16,6 +16,7 @@ import { createForwardCap, createInbound, createSeen } from './match-inbound.mjs
 import { createMailLimiter, createSender, validAddress } from './match-mail.mjs';
 
 const root = resolve('dist');
+const MATCH_MARK = '<meta name="empirata-match-server" content="1"/>';
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -307,7 +308,11 @@ export async function listen(options = {}) {
       if (!(await stat(filePath)).isFile()) throw new Error('Not a file');
       const type = mime[extname(filePath)] ?? 'application/octet-stream';
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-      res.end(await readFile(filePath));
+      const body = await readFile(filePath);
+      // The page probes /match/health only when this mark is present, so static hosting logs no 404.
+      res.end(extname(filePath) === '.html' && filePath === resolve(root, 'index.html')
+        ? body.toString('utf8').replace('<head>', `<head>${MATCH_MARK}`)
+        : body);
     } catch {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not found');

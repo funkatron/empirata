@@ -94,8 +94,7 @@ try{
       reducedMotion:'reduce',
     });
     const errors=[];
-    // The static server has no match server, so the app's /match/health probe 404s by design.
-    page.on('console',message=>{if(message.type()==='error'&&!message.location().url.endsWith('/match/health'))errors.push('console: '+message.text());});
+    page.on('console',message=>{if(message.type()==='error')errors.push('console: '+message.text());});
     page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
     page.on('pageerror',error=>errors.push(error.message));
     page.on('dialog',dialog=>dialog.accept());

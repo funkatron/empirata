@@ -357,3 +357,40 @@ serial('a silent event stream is dropped and opened again', async (t) => {
     globalThis.fetch = real;
   }
 });
+
+serial('without a seat link or the server mark, the page makes no health probe', async () => {
+  const real = globalThis.fetch;
+  const urls = [];
+  globalThis.location = { origin: 'http://static.test', hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  globalThis.document = { querySelector: () => null };
+  globalThis.fetch = async (input) => { urls.push(String(input)); return jsonResponse({ ok: true }); };
+  try {
+    assert.equal(await attachLiveMatch(() => undefined), null);
+    assert.deepEqual(urls, []);
+  } finally {
+    globalThis.fetch = real;
+    delete globalThis.document;
+  }
+});
+
+serial('with the server mark and no seat link, the page probes health and joins the lobby', async () => {
+  const real = globalThis.fetch;
+  const urls = [];
+  globalThis.location = { origin: 'http://match.test', hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  globalThis.document = { querySelector: (selector) => (selector.includes('empirata-match-server') ? {} : null) };
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    urls.push(url);
+    if (url.endsWith('/match/health')) return jsonResponse({ ok: true });
+    throw new Error(url);
+  };
+  try {
+    assert.ok(await attachLiveMatch(() => undefined));
+    assert.ok(urls.some((url) => url.endsWith('/match/health')));
+  } finally {
+    globalThis.fetch = real;
+    delete globalThis.document;
+  }
+});

@@ -279,12 +279,20 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
   return { api, ready };
 }
 
+/** True when the match server served this page; it adds this meta tag. */
+function servedByMatchServer(): boolean {
+  const doc = (globalThis as { document?: { querySelector?: (selector: string) => unknown } }).document;
+  return Boolean(doc?.querySelector?.('meta[name="empirata-match-server"]'));
+}
+
 /**
  * A handle when this page has a seat link or a match server answers.
  * GitHub Pages and a solo lab get null, and the local game boots as before.
+ * Static hosting has no mark, so it skips the health probe and logs no 404.
  */
 export async function attachLiveMatch(onChange: () => void): Promise<LiveMatch | null> {
   const token = readSeatToken();
+  if (!token && !servedByMatchServer()) return null;
   let reachable = false;
   try {
     const response = await fetch(matchUrl('/match/health'));

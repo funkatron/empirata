@@ -156,8 +156,7 @@ try{
       deviceScaleFactor:profile.deviceScaleFactor,reducedMotion:'reduce'});
     const errors=[];
     page.on('pageerror',err=>errors.push(err.message));
-    // The static server has no match server, so the app's /match/health probe 404s by design.
-    page.on('console',message=>{if(message.type()==='error'&&!message.location().url.endsWith('/match/health'))errors.push(message.text());});
+    page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
     page.on('requestfailed',request=>errors.push(request.url()+' '+request.failure()?.errorText));
     page.on('dialog',dialog=>dialog.accept());
     await page.goto('http://127.0.0.1:'+server.address().port+'/');
