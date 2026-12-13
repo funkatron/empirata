@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'smoke/capture-production.mjs'
+      - 'smoke/serve.mjs'
       - '.github/workflows/capture-production-browser.yml'
   workflow_dispatch:
     inputs:

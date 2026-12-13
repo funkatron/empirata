@@ -7,6 +7,7 @@ on:
       - 'src/ui/observer-map.ts'
       - 'src/ui/map-art.ts'
       - 'smoke/map-paint-timing.mjs'
+      - 'smoke/serve.mjs'
       - '.github/workflows/map-paint-timing.yml'
   workflow_dispatch:
 

@@ -4,6 +4,10 @@ import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+/** Content types for every file kind in dist/. An SVG sent as anything else will not load in an <img>. */
+const TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml',
+  '.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
+
 export function serve(){
   const root=fileURLToPath(new URL('../dist/',import.meta.url));
   const server=createServer(async(req,res)=>{
@@ -11,7 +15,7 @@ export function serve(){
       const route=new URL(req.url??'/','http://localhost').pathname;
       const path=resolve(root,`.${route==='/'?'/index.html':route}`);
       if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
-      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html'})[extname(path)]??'application/octet-stream');
+      res.setHeader('Content-Type',TYPES[extname(path)]??'application/octet-stream');
       res.end(await readFile(path));
     }catch{res.writeHead(404);res.end();}
   });

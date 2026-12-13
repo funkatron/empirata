@@ -1,10 +1,9 @@
 // Optional browser regression (WebKit by default; EMPIRATA_SMOKE_ENGINE=chromium to change): inspect real production panels after city capture.
 // No gameplay code or production test hooks are introduced into the application.
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {serve} from './serve.mjs';
 
 import {launchSmokeBrowser,smokeEngine} from './browser.mjs';
 const profiles={
@@ -15,20 +14,7 @@ const selected=(process.env.EMPIRATA_CAPTURE_PROFILES??'desktop,ipad-portrait')
   .split(',').map(s=>s.trim()).filter(Boolean);
 const output=resolve(process.env.EMPIRATA_CAPTURE_DIR??'artifacts/capture-production');
 await mkdir(output,{recursive:true});
-const root=fileURLToPath(new URL('../dist/',import.meta.url));
-const server=createServer(async(req,res)=>{
-  try{
-    const route=new URL(req.url??'/','http://localhost').pathname;
-    const path=resolve(root,'.'+(route==='/'?'/index.html':route));
-    if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw Error('Invalid path');
-    res.setHeader('Content-Type',({
-      '.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'
-    })[extname(path)]??'application/octet-stream');
-    res.end(await readFile(path));
-  }catch{res.writeHead(404);res.end();}
-});
-await new Promise(done=>server.listen(0,'127.0.0.1',done));
-
+const server=await serve();
 const observations=[];
 async function inspectCity(page,position){
   await page.locator('#fitWorld').click();

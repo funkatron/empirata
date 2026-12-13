@@ -2,10 +2,9 @@
 // Run on GitHub Actions only — this workstation does not host Playwright.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {mkdir,readFile,writeFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {serve} from './serve.mjs';
 
 const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const outDir=process.env.EMPIRATA_MAP_PAINT_DIR
@@ -13,17 +12,7 @@ const outDir=process.env.EMPIRATA_MAP_PAINT_DIR
   :null;
 
 test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
-  const root=fileURLToPath(new URL('../dist/',import.meta.url));
-  const server=createServer(async(req,res)=>{
-    try{
-      const route=new URL(req.url??'/','http://localhost').pathname;
-      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
-      if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
-      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml'})[extname(path)]??'application/octet-stream');
-      res.end(await readFile(path));
-    }catch{res.writeHead(404);res.end();}
-  });
-  await new Promise(done=>server.listen(0,'127.0.0.1',done));
+  const server=await serve();
   let browser;
   try{
     browser=await webkit.launch({headless:true});
