@@ -55,8 +55,6 @@ test('only real-data checks read the page or stylesheet source',()=>{
   assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*public\/(index\.html|styles\.css)['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
 });
 
-test('no new test reads TypeScript source as text',()=>{
-  // Map drawing: PR G of agents/test-follow-ups-ooda-plan.md.
-  const allowed=['coastline-diagonal.test.mjs','coastline-mask.test.mjs'];
-  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/[^'"]+\.ts['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
+test('no test reads TypeScript source as text',()=>{
+  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/[^'"]+\.ts['"]/),[],BRITTLE);
 });

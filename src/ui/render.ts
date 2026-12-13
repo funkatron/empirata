@@ -1,5 +1,6 @@
 import type {FactionId,Game,PlayerView} from '../engine/index.js';
 import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
+import {coastMaskAt} from './coast-shape.js';
 import {unitAlpha} from './pick-dim.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
@@ -77,11 +78,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     const px=x*LAYER_TILE,py=y*LAYER_TILE;
     layer.fillStyle=MAP.void;layer.fillRect(px,py,LAYER_TILE,LAYER_TILE);
     drawTerrain(layer,terrain,px,py,LAYER_TILE,x,y);
-    if(terrain==='land'){
-      const seaAt=(dx:number,dy:number)=>code(x+dx,y+dy)===2;
-      drawCoast(layer,px,py,LAYER_TILE,seaAt(0,-1),seaAt(1,0),seaAt(0,1),seaAt(-1,0),
-        seaAt(1,-1),seaAt(1,1),seaAt(-1,1),seaAt(-1,-1));
-    }
+    if(terrain==='land')drawCoast(layer,px,py,LAYER_TILE,coastMaskAt(codes,width,height,x,y));
   }
 
   function ensureTerrainLayer(p:RenderParams):HTMLCanvasElement {

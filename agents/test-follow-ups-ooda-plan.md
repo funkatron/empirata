@@ -131,3 +131,17 @@ Risks, and what to check first:
    - mutation `xx+yy>4` → `xx+yy>5` fails `coast-shape`;
    - mutation `ne&&!n&&!e` → `ne` fails `coast-shape`;
    - removing `shoreCache.clear()` fails the page-structure test.
+
+## Done notes
+
+- **E (#358).** All seven copies moved; 37/37 Chromium smokes. The three path-filtered WebKit workflows ran on the PR and passed.
+- **F.** UE8 runs in `smoke/live-local.mjs`, one seat in two tabs. The two Playwright pages need an explicit `browser.newContext()`: a `browser.newPage()` context refuses a second page. Both mutations caught.
+- **G (Edward: a, 12-13).**
+  - The browser check went into a new `smoke/map-art.mjs` instead of `page-structure.mjs`, because coast drawing is not page structure. It runs in the Chromium and WebKit steps of `verify.yml`.
+  - 512 sprites compared (256 masks, before and after the atlas loads): byte-equal before and after the refactor.
+  - Mutations caught:
+    - `xx+yy>4` → `>5` fails 2 coast-shape tests;
+    - an unguarded NE cove fails 1;
+    - flat-sea fill fails map-art;
+    - no `shoreCache.clear()` fails map-art.
+  - **Finding:** Playwright's `waitForFunction` does not await an async predicate. The returned promise counts as truthy, so the wait ends at once (checked: `waitForFunction(async()=>false)` resolves in ~70 ms). `smoke/map-art.mjs` polls instead. The same pattern means two existing waits do not wait: `smoke/observer.mjs:73` (the save holds the final round) and `smoke/capture-production.mjs:123` (the save holds army production). Edward chose (b) to fix them in G: `waitForAsync(page,check,arg,{timeout,what})` in `smoke/browser.mjs` polls the check, and all three smokes use it. When the observer wait expects a round the game never reaches, it now times out after 30 s; before, it passed at once.

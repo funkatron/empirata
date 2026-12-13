@@ -17,3 +17,15 @@ export async function launchSmokeBrowser(fallback,options={headless:true}) {
   const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
   return playwright[engine].launch(executablePath?{...options,executablePath}:options);
 }
+
+/**
+ * Wait until `check(arg)`, run in the page, resolves truthy. Use this for an async check: `page.waitForFunction`
+ * takes the promise an async function returns as truthy and stops waiting at once.
+ */
+export async function waitForAsync(page,check,arg,{timeout=30_000,interval=50,what='the page'}={}) {
+  const end=Date.now()+timeout;
+  while(!(await page.evaluate(check,arg))){
+    if(Date.now()>end)throw new Error(`timed out after ${timeout} ms waiting for ${what}`);
+    await page.waitForTimeout(interval);
+  }
+}

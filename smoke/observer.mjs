@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
 
-import {launchSmokeBrowser} from './browser.mjs';
+import {launchSmokeBrowser,waitForAsync} from './browser.mjs';
 
 test('Observer speed, progress and cancellation in the browser',async t=>{
   const server=await serve();
@@ -70,10 +70,10 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
       }
       const finalRound=await round();
-      await page.waitForFunction(async expected=>{
+      await waitForAsync(page,async expected=>{
         const engine=await import('/engine/index.js');
         return (await engine.loadLocal())?.round===expected;
-      },finalRound);
+      },finalRound,{what:'the saved game to reach the final round'});
       await page.reload();
       await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected),finalRound);
       assert.equal(await page.locator('#stripBusy').isHidden(),true);
