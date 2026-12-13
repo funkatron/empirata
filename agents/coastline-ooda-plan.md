@@ -51,3 +51,9 @@ Done when corners read as smooth coast at maximum zoom in the map screenshots (`
 - `npm test`, `npm run lint`, Chromium smokes (map-art, layout, page-structure); CI WebKit.
 - Mutations: square convex corner (R=0) must fail "convex corner is round"; break the edge-depth period must fail "joins"; drop the shallows pass must fail the rim test.
 - Visual: scratchpad island render + max-zoom screenshots, shown to Edward before merge (he decides whether the look is right; CI cannot).
+
+## Done (12-13)
+
+- Shapes as planned (corner radius 16, cove radius 5.5, wave 3–5 px); the rim stays 1×1 `ShoreRect`s, so `map-art.ts` is unchanged.
+- 10 coast tests, 872/872 in all. Mutations caught: no corner rounding, the old zigzag depth, no shallows, no cove.
+- Before/after in-game crops were reviewed by Edward: "Ship it".
