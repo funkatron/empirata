@@ -185,6 +185,39 @@ test('starting, loading or importing a game cancels a pending End turn and keeps
   assert.deepEqual([...errors,...imported.errors],[]);
 });
 
+/** Close Quarters with the Red submarine beside the Blue destroyer damaged once; `seen` says whether Blue saw that hit. */
+function damagedSubmarineSave(seen){
+  const game=makeCloseQuartersLab();
+  const destroyer=game.units.find(u=>u.owner==='blue'&&u.kind==='destroyer');
+  const submarine=game.units.find(u=>u.owner==='red'&&u.kind==='submarine'&&
+    Math.max(Math.abs(u.position.x-destroyer.position.x),Math.abs(u.position.y-destroyer.position.y))===1);
+  submarine.damage=1;
+  if(seen)game.knowledge.blue.seenDamage={[submarine.id]:{damage:1,round:game.round}};
+  return {save:exportSave(game),destroyer:destroyer.position,submarine:submarine.position};
+}
+/** Import the save, select the destroyer, and open the Attack preview on the submarine. */
+async function previewAttack(page,{save,destroyer,submarine}){
+  await page.locator('#saveFile').setInputFiles({name:'damaged-submarine.json',mimeType:'application/json',buffer:Buffer.from(save)});
+  await page.waitForFunction(()=>/imported|loaded/i.test(document.querySelector('#toast').textContent));
+  await selectCell(page,destroyer.x,destroyer.y);
+  await selectCell(page,submarine.x,submarine.y);
+  await page.clock.runFor(100); // the paused clock holds the frame that opens the card
+  await page.locator('#targetCard').waitFor({state:'visible'});
+  return {note:await page.locator('#targetCardNote').innerText(),sides:await page.locator('#targetCardSides').innerText()};
+}
+
+test('the Attack preview counts the hits you saw, and no more',async()=>{
+  const {page,errors}=await openGame();
+  const seen=await previewAttack(page,damagedSubmarineSave(true));
+  assert.match(seen.note,/\b1 hit\b/,'the note names the hit Blue saw');
+  assert.match(seen.sides,/Strength 1 of 2/,'the submarine counts the hit Blue saw');
+  // The same damage, unseen: the card does not know about it.
+  const unseen=await previewAttack(page,damagedSubmarineSave(false));
+  assert.doesNotMatch(unseen.note,/\bhits?\b/,'the note claims no hits Blue did not see');
+  assert.match(unseen.sides,/Strength up to 2 of 2/,'unseen damage stays hidden');
+  assert.deepEqual(errors,[]);
+});
+
 test('every key in the Help keyboard table does what it says',async()=>{
   const {page,errors}=await openGame();
   await page.locator('#helpButton').click();
