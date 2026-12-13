@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
+import { waitForAsync } from './browser.mjs';
 
 const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -47,8 +48,9 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await until(() => document.getElementById('diagnosticsText').value.includes('No match joined.'));
     await page.keyboard.press('Escape');
 
-    // The local game survives a reload.
-    await page.waitForTimeout(500);
+    // The local game survives a reload, once it is saved.
+    await waitForAsync(page, async round => (await (await import('/engine/index.js')).loadLocal())?.round === round,
+      Number(localRound), { what: 'the local game to be saved' });
     await page.reload();
     await page.waitForSelector('body.match-server');
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
@@ -94,7 +96,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await advanceOne();
     await page.reload();
     await page.waitForSelector('body.match-server');
-    await page.waitForTimeout(500);
+    // A kept seat would mark the page live-match at start-up, before the local game shows.
+    await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     assert.equal(await page.locator('body.live-match').count(), 0);
 
     // The seat link pasted into the open page rejoins.

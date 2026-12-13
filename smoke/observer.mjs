@@ -78,6 +78,9 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
       await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected),finalRound);
       assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
+    // From here a fake clock that keeps running: the checks that nothing more happens advance it with runFor,
+    // not a sleep. It comes after the redraw count above, which needs real animation frames.
+    await page.clock.install();
     await t.test('A 100-round manual advance can be paused between rounds',async()=>{
       await page.locator('#roundSpeed').selectOption('100');
       const before=await round();
@@ -102,7 +105,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
       assert.equal(paused.visible,true);
       assert.ok(paused.current>before);
       assert.ok(paused.current<before+100);
-      await page.waitForTimeout(200);assert.equal(await round(),paused.current);
+      await page.clock.runFor(1000);assert.equal(await round(),paused.current);
       assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });
     await t.test('Playback uses a changed speed on its next advance and stops cleanly',async()=>{
@@ -119,7 +122,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#autoPlay').click();
       }),before);
       assert.equal(paused,before+11);
-      await page.waitForTimeout(850);assert.equal(await round(),paused);
+      await page.clock.runFor(1000);assert.equal(await round(),paused);
     });
     await t.test('Starting another scenario cancels pending round work',async()=>{
       await page.locator('#roundSpeed').selectOption('100');const before=await round();
@@ -129,7 +132,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
           if(Number(document.querySelector('#round').textContent)+Number(node.textContent.split(' of ')[0])>=min){observer.disconnect();document.querySelector('#classicGame').click();done();}
         });observer.observe(node,{childList:true,subtree:true});document.querySelector('#advanceRounds').click();
       }),before+3);
-      await page.waitForTimeout(850);assert.equal(await round(),1);
+      await page.clock.runFor(1000);assert.equal(await round(),1);
       assert.equal(await page.locator('#spectatorCard').isHidden(),true);
       assert.equal(await page.locator('#stripBusy').isHidden(),true);
     });

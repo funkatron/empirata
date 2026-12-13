@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
+import {waitForAsync} from './browser.mjs';
 
 const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const outDir=process.env.EMPIRATA_MAP_PAINT_DIR
@@ -28,9 +29,9 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
     await page.locator('#aiVsAiGame').click({force:true});
     await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
     await page.waitForFunction(()=>window.empirataMapPaintProbe&&document.querySelector('#spectatorTerrain'));
-    // Atlas load rebuilds the layer once; wait so cold/warm samples are stable.
+    // Atlas load rebuilds the layer once, in the same task that marks it ready; wait for it so cold/warm samples are stable.
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0,{timeout:15_000});
-    await page.waitForTimeout(250);
+    await waitForAsync(page,async()=>(await import('./ui/map-art.js')).isTerrainAtlasReady(),undefined,{timeout:15_000,what:'the terrain atlas'});
 
     const sample=async(label,action)=>{
       await page.evaluate(async name=>{
