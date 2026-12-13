@@ -690,6 +690,8 @@ function syncEndTurnGrace():void {
   const opponent=endTurnGraceOpponent==='red'?'Red':'Blue';
   if(pending)showTurnSlot(playerTurnHtml(endTurnGraceOpponent),`${opponent}’s turn`);
   else if(!seated()&&game.scenario!=='ai-vs-ai')clearTurnSlot();
+  if(!seated()&&game.scenario!=='ai-vs-ai')setStripTurn(game.round,graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
+  else if(pending&&seated())setStripTurn(view.round,graceStrip()!);
   applyEndTurn();syncUndoButton();
   // A live seat redraws its own header and buttons from the latest status.
   if(!pending&&seated()){const seat=seatedNow();if(seat)refreshSeat(seat);}
@@ -1351,6 +1353,10 @@ function setStripTurn(round:number,html:string):void {
 function stripPlayer(faction:'blue'|'red',suffix=''):string {
   return `<b class="pl pl-${faction}">${faction==='red'?'Red':'Blue'}</b><span class="strip-long"> turn${suffix}</span>`;
 }
+/** During the End turn grace period the strip names the side that moves next, as the header does. */
+function graceStrip():string|null {
+  return endTurnGrace!==null?stripPlayer(endTurnGraceOpponent):null;
+}
 function refreshSeat(seat:LiveStatus):void {
   view=seat.view;
   revealSpectatorTerrain=false;
@@ -1371,7 +1377,7 @@ function refreshSeat(seat:LiveStatus):void {
   el('aiSpectator').hidden=true;
   el('spectatorCard').hidden=true;
   const other=seat.you==='red'?'blue':'red';
-  setStripTurn(view.round,showStatus?stripPlayer(other,' · waiting'):stripPlayer(seat.you==='red'?'red':'blue'));
+  setStripTurn(view.round,graceStrip()??(showStatus?stripPlayer(other,' · waiting'):stripPlayer(seat.you==='red'?'red':'blue')));
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=String(awaiting.length);
@@ -1464,7 +1470,7 @@ function refresh():void {
     el('spectatorBlue').textContent=`${blue.cities} cities · ${blue.units} units`;
     el('spectatorRed').textContent=`${red.cities} cities · ${red.units} units`;
   }
-  setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':stripPlayer(game.active==='red'?'red':'blue'));
+  setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
   el('observerActions').hidden=game.scenario!=='ai-vs-ai';
   clearTurnSlot();

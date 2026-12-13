@@ -241,6 +241,7 @@ for(const engine of engines){
           const grace=await page.evaluate(()=>({
             status:document.querySelector('#mapBusy').innerText.replace(/\s+/g,' ').trim(),
             slot:document.querySelector('#turnStatus').innerText.replace(/\s+/g,' ').trim(),
+            strip:document.querySelector('#stripTurn b').textContent,
             slotShown:getComputedStyle(document.querySelector('#turnStatus')).visibility,
             endTurnShown:getComputedStyle(document.querySelector('#nextRound')).visibility,
             tap:Math.round(document.querySelector('#undoEndTurn').getBoundingClientRect().height),
@@ -249,6 +250,7 @@ for(const engine of engines){
           }));
           assert.match(grace.status,/^Turn ended\. Red has not moved yet\. Undo end turn$/,`${label}: the status line offers Undo end turn`);
           assert.match(grace.slot,/^Red’s turn$/,`${label}: the End turn slot shows whose turn it is`);
+          assert.equal(grace.strip,'Red',`${label}: the status strip agrees with the header during the grace period`);
           assert.ok(grace.slotShown==='visible'&&grace.endTurnShown==='hidden',`${label}: End turn gives way to the turn state`);
           assert.ok(grace.tap>=TAP,`${label}: Undo end turn is a ${TAP} px target`);
           assert.ok(!grace.undoOff&&grace.undo==='Undo end turn',`${label}: Undo also undoes End turn`);
@@ -257,6 +259,7 @@ for(const engine of engines){
           assert.ok(await page.locator('#undoEndTurn').isHidden(),`${label}: Undo end turn ends the grace period`);
           assert.ok(await page.locator('#nextRound').isEnabled(),`${label}: End turn is back`);
           assert.equal(await page.locator('#round').textContent(),roundBefore,`${label}: still the same round`);
+          assert.equal(await page.locator('#stripTurn b').textContent(),'Blue',`${label}: the strip returns to Blue after Undo end turn`);
           assertSame(playing.slots,(await settled(page)).slots,`${label} after Undo end turn`);
           await page.evaluate(()=>{delete window.empirataEndTurnGraceMs;});
 
