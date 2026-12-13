@@ -974,6 +974,7 @@ function syncOrderModeUi():void {
   }
   if(!targeting||!orderMode?.target)hideTargetCard();
   if(!targeting||orderMode?.kind!=='go-direction')hideDirectionRing();
+  if(!targeting||orderMode?.kind!=='patrol'||!orderMode.target)hidePatrolPin();
   applyEndTurn();
   syncStatusLine();
   const pressed:Record<string,OrderModeKind>={moveToButton:'move-to',directionButton:'go-direction',patrolButton:'patrol',escortButton:'escort'};
@@ -1088,6 +1089,19 @@ function escortCandidates(unit:Unit):Unit[] {
 }
 /** Go Direction ring: eight 44 px buttons around the unit (rev 7 OrderDirection). An overlay, like the card. */
 let directionRingKey='';
+/** Patrol: the far end is a pin over the map (rev 7 OrderPatrol), so it reads as a place, not a step. */
+function hidePatrolPin():void {
+  const pin=el('patrolPin');
+  if(!pin.hidden)pin.hidden=true;
+}
+function showPatrolPin(t:Coord):void {
+  const pin=el('patrolPin');
+  pin.hidden=false;
+  const left=`${Math.round(canvas.offsetLeft+t.x*tileSize-cameraX+tileSize/2)}px`,top=`${Math.round(t.y*tileSize-cameraY+tileSize/2)}px`;
+  if(pin.style.left!==left)pin.style.left=left;
+  if(pin.style.top!==top)pin.style.top=top;
+  pin.dataset.at=`${t.x},${t.y}`;
+}
 function hideDirectionRing():void {
   const ring=el('directionRing');
   if(!ring.hidden)ring.hidden=true;
@@ -1202,7 +1216,8 @@ function paintOrderPreview():void {
   }
   if(path)drawPathOverlay(path,MARK.order);
   // The ring shows the chosen bearing, so Go Direction needs no marker on the next square.
-  if(order.kind!=='go-direction')drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
+  if(order.kind==='patrol')showPatrolPin(t);
+  else if(order.kind!=='go-direction')drawGoalMarker(t.x*tileSize-cameraX,t.y*tileSize-cameraY,MARK.order);
   showTargetCard(unit,t,steps);
 }
 /** One step onto an adjacent square: a move, or (after the Attack preview) combat or a city assault. */

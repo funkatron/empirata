@@ -273,7 +273,7 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .tc-to{color:var(--muted);font-weight:400}
 /* Go Direction ring: eight 44 px buttons around the unit (rev 7 OrderDirection). main.ts sets left/top to the unit's centre. */
 .direction-ring{position:absolute;left:0;top:0;z-index:6;width:0;height:0}
-.direction-ring[hidden]{display:none}
+.direction-ring[hidden]{display:none}.patrol-pin{position:absolute;left:0;top:0;z-index:6;width:36px;height:36px;margin:-18px 0 0 -18px;box-sizing:border-box;display:grid;place-items:center;border:2px dashed var(--ink);border-radius:50%;background:rgba(10,18,24,.62);color:var(--ink);pointer-events:none}.patrol-pin[hidden]{display:none}.patrol-pin svg{width:16px;height:16px}
 .dirb{position:absolute;width:var(--tap);height:var(--tap);margin:calc(var(--tap) / -2) 0 0 calc(var(--tap) / -2);display:grid;place-items:center;padding:0;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--ink);box-shadow:0 2px 8px color-mix(in srgb,var(--shadow) 35%,transparent)}
 .dirb span{display:grid}
 .dirb.on{background:var(--action);border-color:var(--action);color:var(--bg)}
