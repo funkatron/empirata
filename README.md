@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.8 — Ctrl+Z undoes End turn in a live match
+
+- In a live match, Ctrl/⌘+Z during the 3 s grace period now undoes End turn, as the Undo end turn button already did. Outside the grace period a seat still cannot undo.
+- Tests: behaviour around End turn, Undo, the keyboard table and game changes is now checked in a browser (`smoke/ui-behavior.mjs`) instead of by matching `main.ts` text.
+
 ## Version 0.8.7 — Patrol far-end pin
 
 - Patrol marks the far end with a pin over the map (a place icon in a dashed circle), as in the rev 7 design, instead of a small diamond. Taps pass through it to the map, so tapping elsewhere still moves the far end.

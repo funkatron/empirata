@@ -29,10 +29,6 @@ test('the keyboard table matches the keys the game handles today',()=>{
   const body=helpHtml('turns',{observing:false}).body;
   const rows=[...body.matchAll(/<th scope="row">([^<]+)<\/th>/g)].map(m=>m[1]);
   assert.deepEqual(rows,['Tab, N','Ctrl+Z','Arrows','Esc','Shift+Arrows','Enter','+ / −']);
-  const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
-  for(const handled of ["ev.key==='Tab'","target===canvas&&!ev.shiftKey","ev.key==='n'","ev.key.toLowerCase()==='z'","ev.key==='Escape'","q:{x:-1,y:-1}","ev.key==='+'","ev.key==='-'","cursorKeyDelta(ev.key,ev.shiftKey)","ev.key==='Enter'"])
-    assert.ok(main.includes(handled),`main.ts handles ${handled}`);
-  assert.ok(!main.includes("ev.key==='u'"),'U is retired; Undo is Ctrl/⌘+Z (plan 3.4)');
   assert.match(body,/Shift\+Tab leaves/);
   assert.match(body,/<h3>Undo end turn<\/h3>/,'shipped in 4.2');
 });

@@ -1,0 +1,272 @@
+// Behaviour smoke: what the player can and cannot do around End turn, Undo, the keyboard and game changes.
+// It replaces regexes on src/ui/main.ts (agents/brittle-ui-tests-ooda-plan.md, PR B). One viewport: none of
+// this depends on width. Time is a fake clock, paused after load and moved only with clock.runFor.
+// Run after `npm run build`. EMPIRATA_SMOKE_ENGINE=chromium|webkit (default chromium).
+import test,{after,before} from 'node:test';
+import assert from 'node:assert/strict';
+import {launchSmokeBrowser} from './browser.mjs';
+import {serve} from './serve.mjs';
+import {advanceLabRound,exportSave,makeCloseQuartersLab} from '../dist/engine/index.js';
+
+const GRACE_MS=3000;
+let server,browser;
+before(async()=>{server=await serve();browser=await launchSmokeBrowser('chromium');});
+after(async()=>{await browser?.close();server?.close();});
+
+/** A fresh page on Close Quarters with the clock paused. Returns the page and the errors it throws. */
+async function openGame(){
+  const page=await browser.newPage({viewport:{width:1194,height:834}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.clock.install();
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  await page.clock.pauseAt(Date.now()+60_000);
+  return {page,errors};
+}
+const round=page=>page.locator('#round').textContent();
+const unitSquare=page=>page.locator('#inspector [data-center]').first().getAttribute('data-center');
+const selectionTitle=page=>page.locator('#inspector .selection-title').innerText();
+const undoLabel=page=>page.locator('#undoButton').getAttribute('aria-label');
+async function endTurn(page){
+  await page.locator('#nextRound').click();
+  await page.locator('#undoEndTurn').waitFor({state:'visible'});
+}
+/** Let the grace period run out and the computer move: the round changes. */
+async function finishTurn(page){
+  const before=await round(page);
+  await page.clock.runFor(GRACE_MS);
+  for(let tick=0;tick<100&&await round(page)===before;tick++)await page.clock.runFor(16);
+  assert.notEqual(await round(page),before,'the computer moved after the grace period');
+}
+async function openMenu(page){
+  await page.locator('#gameMenu').click();
+  await page.locator('#gameMenuDialog').waitFor({state:'visible'});
+}
+/** Game menu → Saved games, open. */
+async function openSavedGames(page){
+  await openMenu(page);
+  if(!(await page.locator('#savedGamesMenu').evaluate(el=>el.open)))await page.locator('#savedGamesSummary').click();
+}
+async function closeMenu(page){
+  if(await page.locator('#gameMenuDialog').evaluate(d=>d.open))await page.evaluate(()=>document.querySelector('#gameMenuDialog').close());
+}
+/** Start a lab fixture from Game menu → Lab, as a player does. */
+async function startLab(page,id){
+  await openMenu(page);
+  const menu=page.locator('#testScenariosMenu');
+  if(!(await menu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+  const fixture=page.locator(`#${id}`);
+  await fixture.scrollIntoViewIfNeeded();
+  await fixture.click();
+  await closeMenu(page);
+}
+/** Press a key with the map focused, as a keyboard player does. */
+async function pressOnMap(page,key){
+  await page.locator('#map').focus();
+  await page.keyboard.press(key);
+}
+const selectCell=(page,x,y)=>page.evaluate(pos=>window.empirataMapPaintProbe.selectMapCell(pos),{x,y});
+
+test('End turn becomes final after 3 s, and then Undo has nothing to undo',async()=>{
+  const {page,errors}=await openGame();
+  await endTurn(page);
+  await page.clock.runFor(GRACE_MS-1);
+  assert.equal(await round(page),'1','nothing moves during the grace period');
+  assert.ok(await page.locator('#undoEndTurn').isVisible(),'Undo end turn is still offered at 2999 ms');
+  await page.clock.runFor(1);
+  assert.ok(await page.locator('#undoEndTurn').isHidden(),'the grace period ends at 3 s');
+  for(let tick=0;tick<100&&await round(page)==='1';tick++)await page.clock.runFor(16);
+  assert.equal(await round(page),'2','Red moved');
+  assert.ok(await page.locator('#undoButton').isDisabled(),'earlier actions are final once Red has moved');
+  assert.match(await undoLabel(page),/^Undo unavailable/);
+  assert.deepEqual(errors,[]);
+});
+
+test('an undone End turn never fires',async()=>{
+  const {page,errors}=await openGame();
+  await endTurn(page);
+  await page.locator('#undoEndTurn').click();
+  await page.clock.runFor(10_000);
+  assert.equal(await round(page),'1');
+  assert.ok(await page.locator('#nextRound').isEnabled(),'End turn is back');
+  assert.deepEqual(errors,[]);
+});
+
+test('Ctrl+Z undoes End turn',async()=>{
+  const {page,errors}=await openGame();
+  await endTurn(page);
+  await page.locator('#map').focus();
+  await page.keyboard.press('Control+z');
+  assert.ok(await page.locator('#undoEndTurn').isHidden(),'Undo end turn ends the grace period');
+  assert.ok(await page.locator('#nextRound').isEnabled());
+  await page.clock.runFor(10_000);
+  assert.equal(await round(page),'1','Red never moves');
+  assert.deepEqual(errors,[]);
+});
+
+test('the turn is closed during the grace period: no moves, no order previews',async()=>{
+  const {page,errors}=await openGame();
+  // Close Quarters: north of the army at 9,25 is empty, charted land, so outside the grace period ArrowUp moves it.
+  assert.equal(await unitSquare(page),'9,25');
+  await endTurn(page);
+  await pressOnMap(page,'ArrowUp');
+  assert.equal(await unitSquare(page),'9,25','ArrowUp does not move the unit');
+  // Move To, then a target: outside the grace period this opens the preview card at the marker.
+  await page.locator('#moveToButton').click();
+  assert.ok(await page.locator('#orderBanner').isHidden(),'Move To does not start targeting');
+  // 11,24 is charted land two squares away, the target smoke/layout.mjs previews. The card opens on the next frame.
+  await selectCell(page,11,24);
+  await page.clock.runFor(100);
+  assert.ok(await page.locator('#targetCard').isHidden(),'no order preview opens');
+  assert.deepEqual(errors,[]);
+});
+
+test('moving onto uncharted ground clears Undo and the button says why',async()=>{
+  const {page,errors}=await openGame();
+  const nothing=await undoLabel(page);
+  // Close Quarters: the army at 11,23 stands at the edge of what Blue has seen.
+  await selectCell(page,11,23);
+  await pressOnMap(page,'ArrowUp');
+  assert.equal(await unitSquare(page),'11,22','the army stepped north');
+  assert.ok(await page.locator('#undoButton').isDisabled(),'what the step showed cannot be taken back');
+  const label=await undoLabel(page);
+  assert.match(label,/^Undo unavailable: /);
+  assert.notEqual(label,nothing,'the reason differs from "nothing to undo"');
+  assert.deepEqual(errors,[]);
+});
+
+test('starting, loading or importing a game cancels a pending End turn and keeps the outgoing game',async()=>{
+  const {page,errors}=await openGame();
+  await endTurn(page);
+  await finishTurn(page);
+  assert.equal(await round(page),'2','a game past round 1 is worth keeping');
+  const listed=async()=>{await openMenu(page);const rows=await page.locator('#savedGamesList li').allTextContents();await closeMenu(page);return rows;};
+  const keptRows=rows=>rows.filter(r=>!/playing now/.test(r));
+
+  // New game: the pending End turn goes with the old game, which is kept in Saved games.
+  await endTurn(page);
+  await startLab(page,'newGame');
+  assert.ok(await page.locator('#undoEndTurn').isHidden(),'starting a game drops the pending End turn');
+  await page.clock.runFor(10_000);
+  assert.equal(await round(page),'1','Red did not move in the new game');
+  assert.equal(keptRows(await listed()).filter(r=>/Round 2/.test(r)).length,1,'the round-2 game is kept');
+  assert.equal(await undoLabel(page),'Undo: restore the previous game');
+
+  // Load: the kept game comes back; the round-1 game it replaces has no slot, so it is not kept.
+  await endTurn(page);
+  await openSavedGames(page);
+  await page.locator('#savedGamesList').getByRole('button',{name:/^Load /}).first().click();
+  await closeMenu(page);
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='2');
+  assert.ok(await page.locator('#undoEndTurn').isHidden(),'loading drops the pending End turn');
+  await page.clock.runFor(10_000);
+  assert.equal(await round(page),'2','Red did not move in the loaded game');
+  assert.equal(keptRows(await listed()).filter(r=>/Round 1/.test(r)).length,0,'a round-1 game without a slot is not kept');
+  await page.locator('#undoButton').click();
+  assert.equal(await round(page),'1','Undo restores the game that was replaced');
+
+  // Import: the same as a new start. A fresh page, so the outgoing game is a round-2 game again.
+  const imported=await openGame();
+  await endTurn(imported.page);
+  await finishTurn(imported.page);
+  await endTurn(imported.page);
+  const save=exportSave(advanceLabRound(advanceLabRound(makeCloseQuartersLab())));
+  await imported.page.locator('#saveFile').setInputFiles({name:'round-3.json',mimeType:'application/json',buffer:Buffer.from(save)});
+  await imported.page.waitForFunction(()=>document.querySelector('#round').textContent==='3');
+  assert.ok(await imported.page.locator('#undoEndTurn').isHidden(),'importing drops the pending End turn');
+  await imported.page.clock.runFor(10_000);
+  assert.equal(await round(imported.page),'3','Red did not move in the imported game');
+  await openMenu(imported.page);
+  const rows=await imported.page.locator('#savedGamesList li').allTextContents();
+  await closeMenu(imported.page);
+  assert.equal(keptRows(rows).filter(r=>/Round 2/.test(r)).length,1,'the outgoing round-2 game is kept');
+  await imported.page.locator('#undoButton').click();
+  assert.equal(await round(imported.page),'2','Undo restores the game that was replaced');
+  assert.deepEqual([...errors,...imported.errors],[]);
+});
+
+test('every key in the Help keyboard table does what it says',async()=>{
+  const {page,errors}=await openGame();
+  await page.locator('#helpButton').click();
+  const rows=await page.locator('#helpBody th[scope="row"]').allTextContents();
+  await page.locator('#helpButton').click();
+  const map=page.locator('#map');
+  const checks={
+    'Tab, N':async()=>{
+      await map.focus();
+      const first=await selectionTitle(page);
+      await page.keyboard.press('Tab');
+      const second=await selectionTitle(page);
+      assert.notEqual(second,first,'Tab on the map selects the next unit');
+      await map.focus();
+      await page.keyboard.press('n');
+      assert.notEqual(await selectionTitle(page),second,'N selects the next unit');
+    },
+    'Ctrl+Z':async()=>{
+      const nothing=await undoLabel(page);
+      await page.locator('#sentryButton').click();
+      assert.notEqual(await undoLabel(page),nothing,'Sentry can be undone');
+      await map.focus();
+      await page.keyboard.press('Control+z');
+      assert.equal(await undoLabel(page),nothing,'Ctrl+Z undid it');
+    },
+    'Arrows':async()=>{
+      await pressOnMap(page,'ArrowUp');
+      assert.equal(await unitSquare(page),'9,24','ArrowUp moves the selected army north');
+      await pressOnMap(page,'Control+z');
+    },
+    'Esc':async()=>{
+      await map.focus();
+      await page.keyboard.press('Escape');
+      assert.equal(await page.locator('#inspector [data-center]').count(),0,'Escape clears the selection');
+    },
+    'Shift+Arrows':async()=>{
+      await map.focus();
+      await page.keyboard.press('Shift+ArrowUp');
+      assert.match(await page.locator('#mapCursorText').textContent(),/^\d+, \d+\./,'the map cursor shows where it is');
+    },
+    'Enter':async()=>{
+      // Close Quarters: two squares north of the army at 9,25 stands another army. Escape drops any earlier cursor.
+      await pressOnMap(page,'Escape');
+      await selectCell(page,9,25);
+      await map.focus();
+      await page.keyboard.press('Shift+ArrowUp');
+      await page.keyboard.press('Shift+ArrowUp');
+      await page.keyboard.press('Enter');
+      assert.equal(await unitSquare(page),'9,23','Enter selects what is under the cursor');
+    },
+    '+ / −':async()=>{
+      const size=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera().tileSize);
+      await map.focus();
+      const start=await size();
+      await page.keyboard.press('+');
+      const bigger=await size();
+      assert.ok(bigger>start,'+ zooms in');
+      await page.keyboard.press('-');
+      assert.ok(await size()<bigger,'− zooms out');
+    },
+  };
+  for(const row of rows){
+    assert.ok(checks[row],`no check for Help keyboard row "${row}"`);
+    await selectCell(page,9,25);
+    await checks[row]();
+  }
+  // U is retired: Undo is Ctrl/⌘+Z (rev 7 plan 3.4).
+  await selectCell(page,11,23);
+  const before={at:await unitSquare(page),undo:await undoLabel(page)};
+  await map.focus();
+  await page.keyboard.press('u');
+  assert.deepEqual({at:await unitSquare(page),undo:await undoLabel(page)},before,'U does nothing');
+  assert.deepEqual(errors,[]);
+});
+
+test('observer controls show only while observing',async()=>{
+  const {page,errors}=await openGame();
+  assert.ok(await page.locator('#observerActions').isHidden(),'a player game has no Play or +N');
+  await startLab(page,'aiVsAiGame');
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
+  assert.ok(await page.locator('#observerActions').isVisible(),'observing shows Play and +N');
+  await startLab(page,'newGame');
+  assert.ok(await page.locator('#observerActions').isHidden(),'back in a player game they go');
+  assert.deepEqual(errors,[]);
+});

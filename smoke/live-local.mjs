@@ -58,6 +58,10 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await campaign('user-vs-computer', 'computer');
     await page.waitForSelector('body.live-match.your-turn');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
+    // A seat keeps Undo in its place but cannot use it, and has no observer controls.
+    assert.ok(await page.locator('#undoButton').isVisible(), 'Undo keeps its slot in a live match');
+    assert.ok(await page.locator('#undoButton').isDisabled(), 'Undo is off in a live match');
+    assert.ok(await page.locator('#observerActions').isHidden(), 'a seat has no Play or +N');
 
     // A local start asks first; cancelling stays in the match.
     await campaign('ai-vs-ai');
@@ -67,11 +71,17 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#leaveCancel');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
 
-    // Leave: the local game returns, stays after a reload, and plays.
+    // Leave: the local game returns, stays after a reload, and plays. Leaving during the End turn grace
+    // period drops it: the local game is not left with a pending End turn.
+    await page.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await page.click('#nextRound');
+    await page.waitForSelector('#undoEndTurn', { state: 'visible' });
     await page.click('#gameMenu');
     await page.click('#leaveMatch');
     await page.click('#leaveConfirm');
     assert.equal(await page.locator('body.live-match').count(), 0);
+    assert.ok(await page.locator('#undoEndTurn').isHidden(), 'leaving drops the pending End turn');
+    assert.ok(await page.locator('#nextRound').isEnabled(), 'End turn is ready in the local game');
     assert.equal(await text('round'), localRound);
     assert.match(await text('nextRound'), /End turn/);
     await advanceOne();
@@ -137,9 +147,20 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.click('#nextRound');
     await noticePage.waitForSelector('#undoEndTurn', { state: 'visible' });
     assert.match(await noticePage.locator('#mapBusy').innerText(), /Turn ended\.\s*Red has not moved yet\./);
+    // The turn is closed: an order during the grace period is not sent.
+    const sentBefore = sent.length;
+    await noticePage.click('#inspector [data-produce="fighter"]');
+    assert.equal(sent.length, sentBefore, 'no command is sent during the grace period');
+    assert.equal(await noticePage.getAttribute('#inspector [data-produce="army"]', 'aria-pressed'), 'true', 'production is unchanged');
     await noticePage.click('#undoEndTurn');
     await noticePage.waitForSelector('#undoEndTurn', { state: 'hidden' });
     assert.ok(await noticePage.locator('#nextRound').isEnabled(), 'End turn is back after Undo end turn');
+    // A seat can also undo End turn with Ctrl+Z, though Undo is otherwise off in a live match.
+    await noticePage.click('#nextRound');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'visible' });
+    await noticePage.locator('#map').focus();
+    await noticePage.keyboard.press('Control+z');
+    await noticePage.waitForSelector('#undoEndTurn', { state: 'hidden' });
     assert.deepEqual(sent.filter(body => body.includes('endTurn')), [], 'an undone End turn is never sent');
     // When the grace period runs out, End turn is sent once.
     await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 50; });
