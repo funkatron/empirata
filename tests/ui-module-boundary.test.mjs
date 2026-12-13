@@ -56,7 +56,7 @@ test('only real-data checks read the page or stylesheet source',()=>{
 });
 
 test('no new test reads TypeScript source as text',()=>{
-  // Map drawing and the match client: a separate plan (follow-ups in agents/brittle-ui-tests-ooda-plan.md).
-  const allowed=['coastline-diagonal.test.mjs','coastline-mask.test.mjs','match-client.test.mjs'];
+  // Map drawing: PR G of agents/test-follow-ups-ooda-plan.md.
+  const allowed=['coastline-diagonal.test.mjs','coastline-mask.test.mjs'];
   assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/[^'"]+\.ts['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
 });

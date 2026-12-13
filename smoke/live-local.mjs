@@ -184,6 +184,39 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     assert.ok(waiting.width > 0, 'End turn keeps its slot while waiting');
     assert.ok(await noticePage.locator('#turnStatus').isVisible(), 'the turn state shows in the slot');
     assert.ok(await noticePage.locator('#undoButton').isVisible() && await noticePage.locator('#undoButton').isDisabled(), 'Undo is dimmed in place');
+
+    // One seat open in two tabs: ending the turn in one drops the other's pending End turn.
+    const tabs = await browser.newContext();
+    const first = await tabs.newPage();
+    await first.goto(base);
+    await first.waitForSelector('body.match-server');
+    await first.click('#gameMenu');
+    await first.selectOption('#campaignOpponent', 'human');
+    await first.click('#startCampaign');
+    await first.waitForSelector('body.live-match.your-turn');
+    await first.click('#gameMenu');
+    await first.selectOption('#campaignMode', 'ai-vs-ai');
+    await first.click('#startCampaign');
+    await first.waitForSelector('#leaveDialog[open]');
+    const seatLink = await first.inputValue('#leaveLink');
+    await first.click('#leaveCancel');
+    const second = await tabs.newPage();
+    await second.goto(seatLink);
+    await second.waitForSelector('body.live-match.your-turn');
+    const firstSent = [];
+    first.on('request', request => { if (request.url().endsWith('/match/commands')) firstSent.push(request.postData() ?? ''); });
+    await first.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await first.click('#nextRound');
+    await first.waitForSelector('#undoEndTurn', { state: 'visible' });
+    await second.evaluate(() => { window.empirataEndTurnGraceMs = 0; });
+    await second.click('#nextRound');
+    await second.waitForFunction(() => !document.body.classList.contains('your-turn'), null, { timeout: 30_000 });
+    await first.waitForFunction(() => !document.body.classList.contains('your-turn'), null, { timeout: 30_000 });
+    assert.ok(await first.locator('#undoEndTurn').isHidden(), 'a turn ended in another tab drops the pending End turn');
+    assert.ok(await first.locator('#undoButton').isDisabled(), 'Undo is off once the turn has passed');
+    assert.doesNotMatch(await first.locator('#undoButton').getAttribute('aria-label') ?? '', /^Undo end turn/);
+    assert.deepEqual(firstSent.filter(body => body.includes('endTurn')), [], 'the dropped End turn is never sent');
+    await tabs.close();
   } finally {
     await browser?.close();
     server.closeAllConnections?.();
