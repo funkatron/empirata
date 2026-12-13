@@ -4,7 +4,6 @@ import {readFileSync} from 'node:fs';
 import {DIRECTIONS,directionName,directionRingHtml,placeTargetCard,ringOffsets,ringRadius,targetCardHtml,turnsToReach} from '../dist/ui/target-card.js';
 
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
 const area={width:834,height:900,left:0,bottom:68};
 const card={width:300,height:170};
 const overlaps=(at,marker,tile)=>at.left<marker.x+tile/2&&at.left+card.width>marker.x-tile/2&&at.top<marker.y+tile/2&&at.top+card.height>marker.y-tile/2;
@@ -64,12 +63,6 @@ test('short maps put the card beside the marker; the dock and status line stay c
   assert.ok(inside(off),'stays in view when the marker is off screen');
 });
 
-test('targeting holds End turn and the status line says other commands cancel',()=>{
-  assert.match(main,/disabled=endTurnBlocked\|\|!!orderMode/);
-  assert.match(main,/el\('nextRound'\)\.addEventListener\('click',\(\)=>\{\n  if\(orderMode\)return;/);
-  assert.match(main,/Other commands cancel the\\u00a0preview\./);
-});
-
 test('the Go Direction ring is eight separate 44 px buttons, clockwise from north',()=>{
   assert.deepEqual(DIRECTIONS.map(d=>d.name),['North','Northeast','East','Southeast','South','Southwest','West','Northwest']);
   assert.equal(directionName(3,-2),'Northeast');
@@ -108,13 +101,6 @@ test('Go Direction, Patrol and Escort each get their own card',()=>{
   assert.equal(escort.confirmLabel,'Confirm Escort of Blue <Transport> 2');
   assert.match(escort.hint,/Highlighted units can be escorted\./);
   assert.match(targetCardHtml({label:'Move To',target:{x:1,y:1},unit,turns:2}).hint,/^Tap the marker again to confirm\./);
-});
-
-test('the map wires the ring, the escort halo and the patrol near end',()=>{
-  assert.match(main,/el\('directionRing'\)\.addEventListener\('click'/);
-  assert.match(main,/'go-direction':'Choose a direction\. Other commands\\u00a0cancel\.'/);
-  assert.match(main,/'patrol':'Choose the far end\. Other commands\\u00a0cancel\.'/);
-  assert.match(main,/'escort':'Choose a unit to escort\. Other commands\\u00a0cancel\.'/);
 });
 
 test('Attack odds bands agree with simulated win rates from resolveCombat',async()=>{
@@ -165,5 +151,4 @@ test('Attack card: target, odds, both sides, final; unknown enemy damage reads "
   assert.equal(city.sides,'');
   assert.match(city.note,/If the roll fails, the army is lost/);
   assert.match(html,/<button id="attackConfirm" type="button" class="attack" data-icon="attack" hidden>Attack<\/button>/);
-  assert.match(main,/an enemy beside the unit opens the Attack preview first\.\n      if\(attackTargets\(view,unit\)\.some\(t=>t\.at\.x===pos\.x&&t\.at\.y===pos\.y\)\)\{startOrderMode\('attack',unit\.id,pos\);return;\}/);
 });

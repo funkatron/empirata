@@ -148,6 +148,8 @@ B3. **`smoke/observer.mjs`** [OB1, OB2]: after the first Play click, `#autoPlay`
 
 B4. **`smoke/live-local.mjs`** [MP1, OB4, UE6 live, UE7, UE14 live]: after join, `#undoButton` visible and disabled; `#observerActions` hidden. In the grace-period block (`:133-149`): during the grace period click a production tile and assert no new `/match/commands` request (`sent` unchanged); press `Control+z` and assert `#undoEndTurn` hidden; End turn again, click `#leaveMatch` (confirm if asked), assert `#undoEndTurn` hidden and no `endTurn` sent.
 
+- *(Found while doing B4, 12-13.)* The new live Ctrl+Z check failed: the `keydown` handler in `main.ts` returned for seated players before calling `undo()`, so Ctrl/⌘+Z could not undo End turn in a live match (the button could). The old regex (UE7) read only `undo()`'s body and missed it. Edward: fix in PR B with a 0.8.8 bump. The handler now calls `undo()`, which still returns for seats outside the grace period.
+
 B5. **CI**: append `smoke/ui-behavior.mjs` to the Chromium step in `.github/workflows/verify.yml:87`; add it to the WebKit step (`:109`) with `EMPIRATA_SMOKE_ENGINE=webkit`.
 
 B6. **Delete the replaced assertions**: `tests/ui-undo-end-turn.test.mjs` main/body checks (UE2–UE14, keep the `html`/`css` ones at `:9-13,51-52`); `tests/ui-observer-status.test.mjs:23-28`; `tests/ui-saved-games.test.mjs:66-70`; `tests/ui-target-card.test.mjs:67-71,113-120,170` (keep the `html` line `:169`); `tests/ui-help.test.mjs:32-35` (keep the table and `Shift+Tab` checks on `helpHtml`); `tests/match-page.test.mjs:19`. Remove each file's `main`/`body` constants once unused.

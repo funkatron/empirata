@@ -1633,7 +1633,7 @@ document.addEventListener('keydown',ev=>{
   if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
-  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();if(seated())return;undo();return;}
+  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();undo();return;}
   if(ev.ctrlKey||ev.metaKey)return;
   // Tab is Next only while the map has focus and something awaits orders; otherwise it moves focus as usual,
   // and Shift+Tab always leaves the map (rev 7 plan 3.4).

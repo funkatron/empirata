@@ -5,7 +5,6 @@ import {makeCampaignMap,makeCloseQuartersLab} from '../dist/engine/index.js';
 import {SAVED_GAMES_CAP,parseSavedAction,removeSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from '../dist/ui/saved-games.js';
 
 const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
 const meta=(id,round=5,savedAt=1)=>({id,title:`Game ${id}`,round,savedAt});
 
 test('Titles name the map or the lab fixture',()=>{
@@ -61,12 +60,6 @@ test('Titles are escaped',()=>{
 test('Game menu holds a Saved games disclosure with the list and the JSON files',()=>{
   assert.match(html,/<details class="game-submenu saved-games" id="savedGamesMenu"><summary id="savedGamesSummary">Saved games · <span id="savedGamesCount">/);
   assert.match(html,/<ul class="saved-games-list" id="savedGamesList"><\/ul>.*<button id="exportSave" type="button">Export JSON<\/button><button id="importSave" type="button">Import JSON<\/button>/s);
-});
-
-test('New starts, loads and imports all keep the outgoing game',()=>{
-  assert.match(main,/function rememberReplacedGame\(\):void \{\n  replacedSlot=keepCurrentGame\(\);/);
-  assert.match(main,/async function loadSlot[\s\S]*?rememberReplacedGame\(\);\n  setCurrentSlot\(id\);/);
-  assert.match(main,/el\('saveFile'\)[\s\S]*?rememberReplacedGame\(\);/);
 });
 
 test('A player name shows in place of the title and survives a later save of the same slot',async()=>{

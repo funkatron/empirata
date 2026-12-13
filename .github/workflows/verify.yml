@@ -82,9 +82,9 @@ jobs:
         run: npx playwright install chromium --with-deps
       - name: Build
         run: npm run build
-      - name: Browser smoke on Chromium (observer, live match, layout, accessibility)
+      - name: Browser smoke on Chromium (observer, live match, layout, accessibility, behaviour)
         timeout-minutes: 6
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs smoke/ui-behavior.mjs
 
   # WebKit stands in for iPad Safari. It runs on main only and does not block deploy:
   # a failure here is a signal to look at, not a reason to hold a release.
@@ -107,6 +107,9 @@ jobs:
       - name: Layout and load smoke on WebKit
         timeout-minutes: 6
         run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_LAYOUT_ENGINES=webkit node --test smoke/layout.mjs
+      - name: Behaviour smoke on WebKit
+        timeout-minutes: 4
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=webkit node --test smoke/ui-behavior.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

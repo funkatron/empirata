@@ -42,6 +42,21 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
     };
     const round=async()=>Number((await page.locator('#round').textContent()));
     await start();
+    await t.test('Play reads Pause while it runs; +N follows the speed choice',async()=>{
+      const play=page.locator('#autoPlay');
+      assert.deepEqual([await play.getAttribute('aria-pressed'),await play.getAttribute('aria-label')],['false','Play']);
+      await play.click();
+      assert.deepEqual([await play.getAttribute('aria-pressed'),await play.getAttribute('aria-label')],['true','Pause']);
+      await play.click();
+      assert.deepEqual([await play.getAttribute('aria-pressed'),await play.getAttribute('aria-label')],['false','Play']);
+      await page.locator('#roundSpeed').selectOption('10');
+      assert.equal(await page.locator('#advanceRoundsLabel').textContent(),'+10');
+      assert.equal(await page.locator('#advanceRounds').getAttribute('aria-label'),'Advance 10 rounds');
+      await page.locator('#roundSpeed').selectOption('1');
+      assert.equal(await page.locator('#advanceRoundsLabel').textContent(),'+1');
+      assert.equal(await page.locator('#advanceRounds').getAttribute('aria-label'),'Advance 1 round');
+      await start();
+    });
     await t.test('All four options advance exactly the selected count and clear progress',async()=>{
       assert.equal(await page.locator('#roundSpeed').inputValue(),'1');
       assert.deepEqual(await page.locator('#roundSpeed option').evaluateAll(nodes=>nodes.map(n=>n.value)),['1','10','50','100']);
