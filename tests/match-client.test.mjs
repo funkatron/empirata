@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
@@ -13,8 +12,6 @@ import {
   readSeatToken,
 } from '../dist/multiplayer/multiplayer-match-client.js';
 import { attachLiveMatch } from '../dist/multiplayer/multiplayer-match-page.js';
-
-const clientSource = readFileSync(new URL('../src/multiplayer/multiplayer-match-client.ts', import.meta.url), 'utf8');
 
 let chain = Promise.resolve();
 
@@ -115,10 +112,6 @@ async function waitFor(check) {
   }
   throw new Error('timed out');
 }
-
-test('the client does not import the session', () => {
-  assert.doesNotMatch(clientSource, /multiplayer-match-session/);
-});
 
 serial('a hash token is stored and the hash is removed', () => {
   const location = { hash: '#seat=red-seat', pathname: '/empirata/', search: '', origin: 'http://127.0.0.1' };

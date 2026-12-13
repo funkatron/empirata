@@ -258,4 +258,4 @@ D5. **CI**: add `smoke/page-structure.mjs` to the Chromium step (`verify.yml:87`
 
 - Source-text tests outside the UI shell: `tests/coastline-diagonal.test.mjs`, `tests/coastline-mask.test.mjs` (map art and render), `tests/match-client.test.mjs:17`. A separate plan; the PR D guard allowlists them by name until then.
 - Move `serve()` from `smoke/layout.mjs` and `smoke/a11y.mjs` to `smoke/serve.mjs`.
-- UE8 (`refreshSeat` drops the grace period on a server-side turn change) stays untested; needs a fault-injecting match server.
+- UE8 (`refreshSeat` drops the grace period on a server-side turn change): covered later without a fault-injecting server. One seat open in two tabs, End turn in the second tab during the first tab's grace period (`smoke/live-local.mjs`; PR F of [`test-follow-ups-ooda-plan.md`](test-follow-ups-ooda-plan.md)).
