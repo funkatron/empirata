@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.4 — Attack odds count the damage you saw
+
+- When an enemy unit beats one of yours, you keep the hits your unit landed on it. The Attack card's odds and "Strength up to" use that figure, and the note says how many hits it counts.
+- A ship may repair one point a turn in port, so what you saw on a ship counts one less each round. Armies and fighters never repair.
+- Damage the enemy took out of your sight is never shown. Works the same in live matches.
+
 ## Version 0.8.2 — No health probe on static hosting
 
 - The page checks for a match server only when it has a seat link or the match server served it. GitHub Pages no longer logs a `/match/health` 404 in the console.
@@ -95,7 +101,7 @@ The rev 7 interface is complete: map-first layout with floating and docked panel
 
 - Attack no longer fights on the first tap. Choosing Attack in Selection, or tapping an enemy beside the selected unit, opens a card with the odds (*Likely*, *Even* or *Unlikely*), each side's strength and hit damage, and the rule that combat is final.
 - The orange *Attack* on the card, or a second tap on the target, fights. Cancel, Esc or another command drops it.
-- Odds come from the same rules as combat: per-hit chances from the combat efficiencies and each unit's hit points and hit damage. Enemy damage is not visible, so their strength reads "up to" and the odds assume they are undamaged. Army attacks on cities show the capture roll's odds.
+- Odds come from the same rules as combat: per-hit chances from the combat efficiencies and each unit's hit points and hit damage. Enemy damage is hidden except for hits you saw it take in fights with your units (less one a round for a ship, which may repair in port), so their strength reads "up to" and the odds count only what you saw. Army attacks on cities show the capture roll's odds.
 
 ## Version 0.7.71 — Rev 7 Game menu: Saved games
 

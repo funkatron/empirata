@@ -156,6 +156,13 @@ test('Attack card: target, odds, both sides, final; unknown enemy damage reads "
   assert.match(card.sides,/Yours<\/span><span>Strength 2 of 2<\/span><span class="tc-muted">Hits for 3/);
   assert.match(card.sides,/Red destroyer<\/span><span>Strength up to 3 of 3<\/span>/);
   assert.equal(card.note,'Combat is final once you confirm. The loser is destroyed. The odds assume the enemy is undamaged.');
+  const seen=attackCardHtml({target:{x:38,y:38},targetHtml:'Red cruiser',band:'Even',seenHits:2,
+    yours:{label:'Yours',kind:'destroyer',owner:'blue',strength:3,of:3,hitsFor:1,known:true},
+    theirs:{label:'Red cruiser',kind:'cruiser',owner:'red',strength:6,of:8,hitsFor:1,known:false}});
+  assert.match(seen.sides,/Red cruiser<\/span><span>Strength up to 6 of 8<\/span>/);
+  assert.equal(seen.note,'Combat is final once you confirm. The loser is destroyed. The odds count the 2 hits you saw it take; it may have more.');
+  assert.match(attackCardHtml({target:{x:1,y:1},targetHtml:'x',band:'Even',seenHits:1,yours:seen&&{label:'Yours',kind:'army',owner:'blue',strength:1,of:1,hitsFor:1,known:true},
+    theirs:{label:'Red cruiser',kind:'cruiser',owner:'red',strength:7,of:8,hitsFor:1,known:false}}).note,/the 1 hit you saw it take;/);
   const city=attackCardHtml({target:{x:1,y:2},targetHtml:'Neutral city',band:'Even',city:true});
   assert.equal(city.sides,'');
   assert.match(city.note,/If the roll fails, the army is lost/);

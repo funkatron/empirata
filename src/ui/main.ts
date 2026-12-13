@@ -959,8 +959,10 @@ function attackCardContent(unit:Unit,target:Coord):ReturnType<typeof attackCardH
   }
   const enemy=view.enemies.find(e=>!e.stale&&e.position.x===target.x&&e.position.y===target.y);
   if(!enemy)return null;
-  const odds=unitOdds({kind:unit.kind,damage:unit.damage,efficiency:efficiency(unit.owner)},{kind:enemy.kind,damage:0,efficiency:efficiency(enemy.owner)});
-  return attackCardHtml({target,targetHtml:at.html,band:odds.band,
+  // Only damage this player saw in its own fights (engine `seenDamage`); the enemy may have more.
+  const seen=enemy.damageAtLeast??0;
+  const odds=unitOdds({kind:unit.kind,damage:unit.damage,efficiency:efficiency(unit.owner)},{kind:enemy.kind,damage:seen,efficiency:efficiency(enemy.owner)});
+  return attackCardHtml({target,targetHtml:at.html,band:odds.band,seenHits:seen,
     yours:{label:'Yours',kind:unit.kind,owner:unit.owner,...odds.yours,known:true},
     theirs:{label:`${ownerName(enemy.owner).replace(/<[^>]*>/g,'')} ${STATS[enemy.kind].name.toLowerCase()}`,kind:enemy.kind,owner:enemy.owner,...odds.theirs,known:false}});
 }
