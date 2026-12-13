@@ -6,3 +6,8 @@ export function unitAlpha(unit:{id:string;stale:boolean},selectedUnit:string|nul
   if(!pickable||unit.id===selectedUnit||pickable.has(unit.id))return base;
   return base*PICK_DIM_ALPHA;
 }
+
+/** Units another unit may escort: the engine's rule in `setOrder` is any other friendly unit that is not aboard. */
+export function escortCandidates<U extends {id:string;aboard?:string|null}>(ownUnits:readonly U[],unitId:string):U[] {
+  return ownUnits.filter(u=>u.id!==unitId&&!u.aboard);
+}

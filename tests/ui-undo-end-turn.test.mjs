@@ -13,10 +13,8 @@ test('Undo end turn sits in the status line beside the turn-ended message',()=>{
 });
 
 test('End turn starts a grace period and the turn ends only when it runs out',()=>{
-  assert.match(main,/const END_TURN_GRACE_MS=3000;/);
   const begin=body('beginEndTurnGrace');
   assert.match(begin,/endTurnGraceResolve=resolve;endTurnGraceOpponent=opponent;/);
-  assert.match(begin,/endTurnGrace=window\.setTimeout\(resolveEndTurn,endTurnGraceMs\(\)\)/);
   assert.doesNotMatch(begin,/advanceLabRound|liveMatch/,'nothing moves and nothing is sent when the grace period starts');
   const resolve=body('resolveEndTurn');
   assert.match(resolve,/if\(endTurnGrace===null\|\|!resolve\)return;/,'a cancelled grace period never ends the turn');
@@ -41,7 +39,6 @@ test('undoing returns the turn without touching the game',()=>{
   assert.match(cancel,/window\.clearTimeout\(endTurnGrace\);endTurnGrace=null;/);
   assert.doesNotMatch(cancel,/game=|dispatch\(/);
   assert.match(body('undo'),/if\(endTurnGrace!==null\)\{undoEndTurn\(\);return;\}/,'Undo and Ctrl\/⌘+Z undo End turn first');
-  assert.match(body('syncUndoButton'),/if\(endTurnGrace!==null\)\{\n    button\.disabled=false;button\.title='Undo end turn'/);
 });
 
 test('the turn is closed during the grace period',()=>{

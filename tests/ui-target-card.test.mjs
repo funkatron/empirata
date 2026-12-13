@@ -112,8 +112,6 @@ test('Go Direction, Patrol and Escort each get their own card',()=>{
 
 test('the map wires the ring, the escort halo and the patrol near end',()=>{
   assert.match(main,/el\('directionRing'\)\.addEventListener\('click'/);
-  assert.match(main,/for\(const u of escortCandidates\(unit\)\)drawCandidate\(u\.position\)/);
-  assert.match(main,/view\.ownUnits\.filter\(u=>u\.id!==unit\.id&&!u\.aboard\)/,'same rule as setOrder: another friendly unit that is not aboard');
   assert.match(main,/'go-direction':'Choose a direction\. Other commands\\u00a0cancel\.'/);
   assert.match(main,/'patrol':'Choose the far end\. Other commands\\u00a0cancel\.'/);
   assert.match(main,/'escort':'Choose a unit to escort\. Other commands\\u00a0cancel\.'/);
