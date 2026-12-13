@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.6 — Escort dims units you cannot pick
+
+- While choosing a unit to escort, every unit that cannot be chosen (enemy units and stale sightings) is drawn at 45% opacity, as in the rev 7 design. Candidates keep their halo; the unit giving the order stays bright.
+
 ## Version 0.8.5 — Status strip during Undo end turn
 
 - During the 3-second Undo end turn period, the status strip names the side that moves next, as the header does, and returns to your side if you undo.

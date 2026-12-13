@@ -458,7 +458,7 @@ function paintPlayerMarkers():void {
 function buildRenderParams():RenderParams{
   const displayUnits=[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
-  return {view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,
+  return {view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),
     postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
@@ -1075,6 +1075,12 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const left=`${Math.round(at.left)}px`,top=`${Math.round(at.top)}px`;
   if(card.style.left!==left)card.style.left=left;
   if(card.style.top!==top)card.style.top=top;
+}
+/** In Escort mode, the units that can be chosen; the map dims every other unit. Null outside a picking mode. */
+function pickableUnits():ReadonlySet<string>|null {
+  if(orderMode?.kind!=='escort')return null;
+  const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
+  return unit?new Set(escortCandidates(unit).map(u=>u.id)):null;
 }
 /** Units the selected unit may escort: the engine takes any other friendly unit that is not aboard. */
 function escortCandidates(unit:Unit):Unit[] {
