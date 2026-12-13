@@ -207,6 +207,24 @@ for(const engine of engines){
           await page.locator('#moveToButton').click();
           await page.locator('#orderCancel').click();
           assert.ok(await page.locator('#orderBanner').isHidden(),`${label}: Cancel leaves targeting`);
+          // Plan 3.2: Patrol marks the far end with a pin over the map, centred on the chosen square.
+          await page.locator('#patrolButton').click();
+          assert.ok(await page.locator('#patrolPin').isHidden(),`${label}: no Patrol pin before a far end`);
+          const far=await page.evaluate(()=>{
+            const [x,y]=document.querySelector('#inspector [data-center]').dataset.center.split(',').map(Number);
+            window.empirataMapPaintProbe.selectMapCell({x:x+2,y:y-1});
+            return `${x+2},${y-1}`;
+          });
+          await page.locator('#patrolPin').waitFor({state:'visible'});
+          const pin=await page.evaluate(()=>{
+            const p=document.querySelector('#patrolPin'),r=p.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect();
+            return {at:p.dataset.at,inside:r.left>=m.left&&r.right<=m.right&&r.top>=m.top&&r.bottom<=m.bottom,taps:getComputedStyle(p).pointerEvents,hidden:p.getAttribute('aria-hidden'),icon:!!p.querySelector('svg')};
+          });
+          assert.equal(pin.at,far,`${label}: the pin sits on the far end`);
+          assert.ok(pin.inside&&pin.icon,`${label}: the pin is on the map and shows the place icon`);
+          assert.ok(pin.taps==='none'&&pin.hidden==='true',`${label}: the pin does not take taps or speak; the card names the place`);
+          await page.locator('#targetCancel').click();
+          assert.ok(await page.locator('#patrolPin').isHidden(),`${label}: Cancel removes the pin`);
           // Plan 3.2: Go Direction shows eight tap targets around the unit, all on the map and clear of each other and the card.
           await page.locator('#directionButton').click();
           await page.locator('#directionRing [aria-label="North"]').waitFor({state:'visible'});

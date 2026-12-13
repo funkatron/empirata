@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.7 — Patrol far-end pin
+
+- Patrol marks the far end with a pin over the map (a place icon in a dashed circle), as in the rev 7 design, instead of a small diamond. Taps pass through it to the map, so tapping elsewhere still moves the far end.
+
 ## Version 0.8.6 — Escort dims units you cannot pick
 
 - While choosing a unit to escort, every unit that cannot be chosen (enemy units and stale sightings) is drawn at 45% opacity, as in the rev 7 design. Candidates keep their halo; the unit giving the order stays bright.
