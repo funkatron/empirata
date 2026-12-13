@@ -6,6 +6,7 @@ This is a **rendering-only** feature. Empirata's engine recognizes land and sea.
 - `public/terrain-atlas.svg`: a pixel-exact 256 × 64 SVG atlas containing sixteen 32 × 32 sprites: eight grassland variants and eight ocean variants. It renders with crisp pixel boundaries and nearest-neighbor scaling.
 - Each variant uses identical pixels on its outer perimeter, with opposite edges matched. This allows arbitrary adjacent variants to join without seams. Interior colors and small features vary to reduce repetition.
 - `src/ui/map-art.ts`: deterministic atlas selection; beach/shore overlay is independent.
+- `src/ui/coast-shape.ts`: shore geometry, from the eight neighbours of a land cell. A sea side is a strip of water one gentle wave deep (5 px at the tile ends, 3 px mid-edge), so straight shores join from tile to tile. Two sea sides meeting round the land corner in a wide arc (radius 16 px). Sea touching only a corner cuts a round cove as deep as the shore. The rim follows the water outline: shallows on the water's edge, two pixels of sand on the land, and a few highlight pixels. Tested in `tests/coast-shape.test.mjs`.
 - `public/terrain-showcase.html`: a fully revealed example map and four explicit 3 × 3 tile matrices: identical grass, identical ocean, mixed grass, and mixed ocean.
 - `smoke/map-screenshots.mjs`: screenshots of the real game and showcase. Full device matrix remains optional.
 

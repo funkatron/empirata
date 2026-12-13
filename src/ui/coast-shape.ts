@@ -23,33 +23,50 @@ export function coastMaskAt(codes:Uint8Array,width:number,height:number,x:number
 
 /** Shore overlays are drawn on a 32-pixel grid to keep hard pixel edges at every zoom. */
 export const SHORE_SIZE=32;
-/** How far the water reaches in from each edge, per pixel along it. */
-const DEPTH=[5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4] as const;
-/** A diagonal sea contact counts only when both cardinal neighbours beside it are land. */
-function coves(mask:number):readonly {right:boolean,bottom:boolean}[] {
-  const n=!!(mask&COAST.N),e=!!(mask&COAST.E),s=!!(mask&COAST.S),w=!!(mask&COAST.W);
-  return [
-    {active:!!(mask&COAST.NE)&&!n&&!e,right:true,bottom:false},
-    {active:!!(mask&COAST.SE)&&!s&&!e,right:true,bottom:true},
-    {active:!!(mask&COAST.SW)&&!s&&!w,right:false,bottom:true},
-    {active:!!(mask&COAST.NW)&&!n&&!w,right:false,bottom:false},
-  ].filter(c=>c.active);
+const S=SHORE_SIZE;
+/**
+ * How far the water reaches in from a sea side, per pixel along it: one gentle wave per tile,
+ * 5 px at the tile ends and 3 px mid-edge. Both ends are equal, so neighbouring tiles join,
+ * and it reads the same from either end, so mirrored coasts are mirrored pixels.
+ */
+const DEPTH:readonly number[]=Array.from({length:S},(_,t)=>Math.round(4+Math.cos(2*Math.PI*(t+.5)/S)));
+const SHALLOWEST=Math.min(...DEPTH);
+/** Radius of a rounded land corner (two sea sides meeting): the arc spans half the tile. */
+export const CORNER_RADIUS=16;
+/** Radius of a cove, where sea touches only a corner: the shore depth at the tile ends, so it meets both shores. */
+const COVE_RADIUS=DEPTH[0]!+.5;
+
+type Corner={right:boolean,bottom:boolean};
+const CORNERS:readonly (Corner&{diagonal:number,v:number,h:number})[]=[
+  {right:true,bottom:false,diagonal:COAST.NE,v:COAST.N,h:COAST.E},
+  {right:true,bottom:true,diagonal:COAST.SE,v:COAST.S,h:COAST.E},
+  {right:false,bottom:true,diagonal:COAST.SW,v:COAST.S,h:COAST.W},
+  {right:false,bottom:false,diagonal:COAST.NW,v:COAST.N,h:COAST.W},
+];
+/** Distance from a pixel centre to the given tile corner point, in the corner's own frame. */
+function cornerFrame(x:number,y:number,{right,bottom}:Corner):[number,number] {
+  return [right?S-x-.5:x+.5,bottom?S-y-.5:y+.5];
 }
 
 /** Water pixels of the shore overlay, row by row: 1 is water. */
 export function shoreWaterPixels(mask:number):Uint8Array {
-  const water=new Uint8Array(SHORE_SIZE*SHORE_SIZE);
+  const water=new Uint8Array(S*S);
+  if(!mask)return water;
   const n=!!(mask&COAST.N),e=!!(mask&COAST.E),s=!!(mask&COAST.S),w=!!(mask&COAST.W);
-  for(let y=0;y<SHORE_SIZE;y++)for(let x=0;x<SHORE_SIZE;x++){
-    if((n&&y<DEPTH[x]!)||(s&&y>=SHORE_SIZE-DEPTH[x]!)||
-       (w&&x<DEPTH[y]!)||(e&&x>=SHORE_SIZE-DEPTH[y]!))water[y*SHORE_SIZE+x]=1;
-  }
-  // A cove is a small corner triangle, never an edge spur.
-  for(const {right,bottom} of coves(mask)){
-    for(let yy=0;yy<5;yy++)for(let xx=0;xx<5;xx++){
-      if(xx+yy>4)continue;
-      water[(bottom?31-yy:yy)*SHORE_SIZE+(right?31-xx:xx)]=1;
+  // A land corner between two sea sides is rounded; a sea diagonal between two land sides is a cove.
+  const rounded=CORNERS.filter(c=>(mask&c.v)&&(mask&c.h));
+  const coves=CORNERS.filter(c=>(mask&c.diagonal)&&!(mask&c.v)&&!(mask&c.h));
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    let wet=false;
+    const round=rounded.find(c=>(c.right?x>=S-CORNER_RADIUS:x<CORNER_RADIUS)&&(c.bottom?y>=S-CORNER_RADIUS:y<CORNER_RADIUS));
+    if(round){
+      const [cx,cy]=cornerFrame(x,y,round);
+      wet=Math.hypot(CORNER_RADIUS-cx,CORNER_RADIUS-cy)>CORNER_RADIUS-SHALLOWEST;
+    }else{
+      wet=(n&&y<DEPTH[x]!)||(s&&y>=S-DEPTH[x]!)||(w&&x<DEPTH[y]!)||(e&&x>=S-DEPTH[y]!);
     }
+    if(!wet)wet=coves.some(c=>Math.hypot(...cornerFrame(x,y,c))<COVE_RADIUS);
+    if(wet)water[y*S+x]=1;
   }
   return water;
 }
@@ -57,35 +74,29 @@ export function shoreWaterPixels(mask:number):Uint8Array {
 export type ShoreInk='shallows'|'sand'|'highlight';
 export interface ShoreRect {x:number;y:number;w:number;h:number;ink:ShoreInk}
 
-/** The beach and shallow-water edging painted over the water, in paint order. */
+/** Sand reaches this many 4-neighbour steps into the land from the water. */
+const SAND_WIDTH=2;
+
+/**
+ * The beach and shallow-water edging painted over the water, one pixel per rect.
+ * It follows the water outline, so it stays continuous round every curve: shallows on the
+ * water's edge pixels, sand on the land within two steps of water, and a sparse highlight
+ * on the sand next to the water. Off-tile pixels count as their nearest on-tile pixel, so a
+ * straight shore carries on into the next tile.
+ */
 export function shoreRimPixels(mask:number):ShoreRect[] {
-  const rects:ShoreRect[]=[];
-  const edge=(horizontal:boolean,reverse:boolean)=>{
-    for(let i=0;i<SHORE_SIZE;i++){
-      const d=DEPTH[i]!;
-      if(horizontal){
-        const y=reverse?SHORE_SIZE-d:0;
-        rects.push({x:i,y:reverse?y-1:d,w:1,h:1,ink:'shallows'});
-        rects.push({x:i,y:reverse?y-3:d+1,w:1,h:2,ink:'sand'});
-        if(i%9===0)rects.push({x:i,y:reverse?y-3:d+1,w:1,h:1,ink:'highlight'});
-      }else{
-        const x=reverse?SHORE_SIZE-d:0;
-        rects.push({x:reverse?x-1:d,y:i,w:1,h:1,ink:'shallows'});
-        rects.push({x:reverse?x-3:d+1,y:i,w:2,h:1,ink:'sand'});
-        if(i%9===0)rects.push({x:reverse?x-3:d+1,y:i,w:1,h:1,ink:'highlight'});
-      }
-    }
+  const water=shoreWaterPixels(mask),rects:ShoreRect[]=[];
+  const at=(x:number,y:number)=>water[Math.min(S-1,Math.max(0,y))*S+Math.min(S-1,Math.max(0,x))];
+  const within=(x:number,y:number,wet:number,steps:number)=>{
+    for(let dy=-steps;dy<=steps;dy++)for(let dx=-steps;dx<=steps;dx++)
+      if(Math.abs(dx)+Math.abs(dy)<=steps&&at(x+dx,y+dy)===wet)return true;
+    return false;
   };
-  if(mask&COAST.N)edge(true,false);
-  if(mask&COAST.S)edge(true,true);
-  if(mask&COAST.W)edge(false,false);
-  if(mask&COAST.E)edge(false,true);
-  // The cove's rim follows its diagonal edge.
-  for(const {right,bottom} of coves(mask)){
-    for(let yy=0;yy<5;yy++)for(let xx=0;xx<5;xx++){
-      if(xx+yy!==5)continue;
-      rects.push({x:right?31-xx:xx,y:bottom?31-yy:yy,w:1,h:1,ink:'sand'});
-    }
+  for(let y=0;y<S;y++)for(let x=0;x<S;x++){
+    let ink:ShoreInk|undefined;
+    if(water[y*S+x]){if(within(x,y,0,1))ink='shallows';}
+    else if(within(x,y,1,SAND_WIDTH))ink=within(x,y,1,1)&&(x*7+y*3)%9===0?'highlight':'sand';
+    if(ink)rects.push({x,y,w:1,h:1,ink});
   }
   return rects;
 }
