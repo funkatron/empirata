@@ -145,3 +145,57 @@ Risks, and what to check first:
     - flat-sea fill fails map-art;
     - no `shoreCache.clear()` fails map-art.
   - **Finding:** Playwright's `waitForFunction` does not await an async predicate. The returned promise counts as truthy, so the wait ends at once (checked: `waitForFunction(async()=>false)` resolves in ~70 ms). `smoke/map-art.mjs` polls instead. The same pattern means two existing waits do not wait: `smoke/observer.mjs:73` (the save holds the final round) and `smoke/capture-production.mjs:123` (the save holds army production). Edward chose (b) to fix them in G: `waitForAsync(page,check,arg,{timeout,what})` in `smoke/browser.mjs` polls the check, and all three smokes use it. When the observer wait expects a round the game never reaches, it now times out after 30 s; before, it passed at once.
+
+## Round 2 (12-13, Edward: "Continue work")
+
+The handoff's Next list is now Edward's (iPad check, mail deploy, branch deletion: the API refused it), or waits for a decision (localization). Two test gaps remain in the same family.
+
+### Observe
+
+- **Fixed sleeps.** "Never wait on the wall clock" (AGENTS.md, Brittle tests). Six sleeps in the smokes wait on time, not a condition:
+  - `smoke/live-local.mjs:51` — `waitForTimeout(500)` before a reload, so the local save is written first;
+  - `smoke/live-local.mjs:97` — 500 ms after a reload, then asserts the page did not rejoin the match;
+  - `smoke/map-paint-timing.mjs:33` — 250 ms for the atlas rebuild;
+  - `smoke/observer.mjs:105`, `:122`, `:132` — 200 or 850 ms, then assert the round did not move. The checks are: Pause stops play; playback stops cleanly after a speed change; starting another scenario cancels pending work.
+- **Not a sleep:** `smoke/layout.mjs:64` `settled()` re-measures every 150 ms until two measurements agree. That is a poll for a condition, so it stays.
+- **Playback timers.** `startRoundPlayback` schedules ticks with `setTimeout` (`0` within a round, `750` between repeats; `src/ui/main.ts:597-609`). The atlas `onload` sets `atlasReady` and dispatches `empirata-terrain-ready` in one task. Its listener (`main.ts:907`) invalidates and repaints synchronously.
+- **Local saves.** `loadLocal()` in `dist/engine/index.js` reads the stored local game; `observer.mjs` and `capture-production.mjs` already poll it.
+- **Seen damage.** The engine is unit-tested (`tests/seen-damage.test.mjs`), and so is the card text (`attackCardHtml` with `seenHits`). The page glue is not tested: `main.ts:1010` passes `enemy.damageAtLeast` as the defender's damage and as `seenHits`. In Close Quarters a Red submarine sits beside the Blue destroyer (`smoke/layout.mjs:338`). `ui-behavior.mjs` already imports a crafted save through `#saveFile`.
+
+### Decide
+
+| PR | Content | Success criteria |
+|----|---------|------------------|
+| **H** | the six sleeps become conditions, or the fake clock | no `waitForTimeout` left in the smokes, except the `settled()` poll and the `waitForAsync` interval; observer, live-local and map-paint-timing pass; a broken Pause is still caught |
+| **I** | Attack-card check with seen damage, in `smoke/ui-behavior.mjs` | passes; replacing `enemy.damageAtLeast??0` with `0` in `dist/ui/main.js` fails it |
+
+Risk (H): the fake clock also fakes `Date` and `performance`, which `observer.mjs`'s timing checks read. Check first: install the clock with time flowing (no `pauseAt`), so the other subtests run as before, and use `runFor` only where a check needs "nothing more happens".
+
+### Act
+
+**H**
+
+1. `smoke/observer.mjs`, test 'Observer speed, progress and cancellation':
+   - `await page.clock.install()` before `page.goto`;
+   - replace `waitForTimeout(200|850)` with `await page.clock.runFor(1000)`, which fires every timer due within one second of page time, including a 750 ms repeat;
+   - done when the test passes, and a mutated Pause (`autoPlay` click no longer clears `playback` in `dist/ui/main.js`) fails it.
+2. `smoke/live-local.mjs:51`: replace the sleep with `waitForAsync(page, async round => (await (await import('/engine/index.js')).loadLocal())?.round === round, Number(localRound), {what: 'the local game to be saved'})`.
+3. `smoke/live-local.mjs:97`: replace the sleep with `until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'))`, then assert. A stored seat token adds `live-match` synchronously at start-up (`connect` sets `activeToken` before its fetch), so "the local game is showing" is the moment to check.
+4. `smoke/map-paint-timing.mjs:33`: replace the sleep with `waitForAsync` on `isTerrainAtlasReady()` from `./ui/map-art.js`. WebKit only; its path-filtered workflow runs on the PR.
+
+**I**
+
+5. `smoke/ui-behavior.mjs`, new test 'the Attack card counts the hits you saw, and no more':
+   - build `makeCloseQuartersLab()`;
+   - find the Red submarine beside the Blue destroyer;
+   - set its `damage` to 1 and `knowledge.blue.seenDamage[id]={damage:1,round:game.round}`;
+   - import it with `exportSave`, then open the attack through Selection's `[data-attack]`;
+   - assert `#targetCardNote` contains "the 1 hit you saw it take", and the Red side reads "Strength 1 of 2".
+   - Second case: the same save with the submarine's real damage 1 but no `seenDamage`. The note then says the odds assume it is undamaged, and the Red side reads "up to 2 of 2".
+
+### Done notes (round 2)
+
+- **H.**
+  - The clock is installed after the 'All four options' subtest, not before `goto`. Before `goto` it broke that subtest's "one map redraw per completed batch" check, because the fake clock also drives `requestAnimationFrame`.
+  - Mutation: Pause that only flips its flag (no `clearTimeout`, no generation bump) fails the `runFor` checks at `observer.mjs:108` and `:125`. The old sleeps catch it too.
+  - Removing `pausePlayback()` from `startScenario` is caught by neither the old test nor the new one: another path still cancels the work.
