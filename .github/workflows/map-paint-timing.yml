@@ -6,6 +6,7 @@ on:
       - 'src/ui/main.ts'
       - 'src/ui/observer-map.ts'
       - 'src/ui/map-art.ts'
+      - 'src/ui/coast-shape.ts'
       - 'smoke/map-paint-timing.mjs'
       - 'smoke/serve.mjs'
       - '.github/workflows/map-paint-timing.yml'
