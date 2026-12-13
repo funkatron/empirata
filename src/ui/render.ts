@@ -1,5 +1,6 @@
 import type {FactionId,Game,PlayerView} from '../engine/index.js';
 import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
+import {unitAlpha} from './pick-dim.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
 import {drawOwnerMark} from './owner-mark.js';
@@ -17,6 +18,8 @@ export interface RenderParams {
   selectedCity: string|null;
   spectatorContact: string|null;
   spectatorCity: string|null;
+  /** While an order is picking a unit (Escort), the ids it can take; every other unit is drawn dimmed. */
+  pickable?: ReadonlySet<string>|null;
   postPaint: (() => void)|null;
 }
 
@@ -192,7 +195,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       }
       if(!stack)continue;
       const u=stack.find(unit=>unit.id===p.selectedUnit||unit.id===p.spectatorContact)??stack.filter(unit=>!unit.stale).at(-1)??stack[stack.length-1]!;
-      ctx.globalAlpha=u.stale?.48:1;
+      ctx.globalAlpha=unitAlpha(u,p.selectedUnit,p.pickable);
       const scale=c.city?.66:1;
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
       drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,ownerColor(u.owner),!u.stale&&loadedShips.has(u.id));
