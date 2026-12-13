@@ -246,6 +246,8 @@ D5. **CI**: add `smoke/page-structure.mjs` to the Chromium step (`verify.yml:87`
 
 - **Done when**: `node --test smoke/page-structure.mjs smoke/live-local.mjs` passes on Chromium; `npm test` passes; CI green. Mutation checks, once each, reverted: swap two attributes on `#helpButton` → nothing fails; remove `aria-label="Zoom in"` → test 2 fails; change `NARROW_QUERY` to `(max-width: 599px)` → test 4 fails; delete the `prefers-contrast:more` rule → test 5 fails.
 
+*(Done in PR D, 12-13.)* Mutation checks: Modern AI offered, `NARROW_QUERY` at 599 px, the contrast-more rule removed, and Zoom in with neither `aria-label` nor `title` each fail a test; reordering `#helpButton`'s attributes, or removing only its `aria-label` from Zoom in (the `title` still names it), fails none, as intended. Emptied files deleted: `match-page`, `ui-observer-status`, `ui-undo-end-turn`; `ui-structure` keeps the favicon test. The guard in `tests/ui-module-boundary.test.mjs` covers `main.ts`, the page and stylesheet sources, and any `src/**/*.ts` text, with the allowlists above.
+
 ### Risks
 
 - `getByRole` names depend on icon spans being `aria-hidden`; if a name comes out as `close Close Selection`, fix the markup only if axe agrees it is wrong, else match the name the browser computes and note it.

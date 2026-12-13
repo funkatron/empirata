@@ -62,6 +62,13 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     assert.ok(await page.locator('#undoButton').isVisible(), 'Undo keeps its slot in a live match');
     assert.ok(await page.locator('#undoButton').isDisabled(), 'Undo is off in a live match');
     assert.ok(await page.locator('#observerActions').isHidden(), 'a seat has no Play or +N');
+    // A match has no local files or lab: import, export and the lab list leave the menu; the seed stays.
+    await page.click('#gameMenu');
+    await page.waitForSelector('#gameMenuDialog[open]');
+    for (const id of ['importSave', 'exportSave', 'importMapRecipe', 'testScenariosMenu', 'labSection', 'resultExport', 'endgameExport'])
+      assert.ok(await page.locator(`#${id}`).isHidden(), `${id} is not offered in a live match`);
+    assert.ok(await page.locator('#copyMapSeed').isVisible(), 'the map seed can still be copied');
+    await page.keyboard.press('Escape');
 
     // A local start asks first; cancelling stays in the match.
     await campaign('ai-vs-ai');
@@ -168,6 +175,15 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.waitForFunction(() => document.getElementById('undoEndTurn').hidden);
     await noticePage.waitForFunction(() => !document.body.classList.contains('your-turn'));
     assert.equal(sent.filter(body => body.includes('endTurn')).length, 1, 'End turn is sent after the grace period');
+    // Waiting for the other side: the turn state takes End turn's slot, which keeps its size; Undo stays, off.
+    const waiting = await noticePage.evaluate(() => {
+      const end = document.getElementById('nextRound');
+      return { visibility: getComputedStyle(end).visibility, width: end.getBoundingClientRect().width };
+    });
+    assert.equal(waiting.visibility, 'hidden', 'End turn gives way while waiting');
+    assert.ok(waiting.width > 0, 'End turn keeps its slot while waiting');
+    assert.ok(await noticePage.locator('#turnStatus').isVisible(), 'the turn state shows in the slot');
+    assert.ok(await noticePage.locator('#undoButton').isVisible() && await noticePage.locator('#undoButton').isDisabled(), 'Undo is dimmed in place');
   } finally {
     await browser?.close();
     server.closeAllConnections?.();

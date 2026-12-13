@@ -36,10 +36,27 @@ test('the server-side match session never reaches the page',()=>{
   assert.ok(!modules.includes('multiplayer/multiplayer-match-session.js'));
 });
 
-test('no test reads main.ts as text; test behaviour instead (AGENTS.md, Brittle tests)',()=>{
+/** Test files that read the given source, by name. */
+function testsReading(pattern){
   const dir=fileURLToPath(new URL('./',import.meta.url));
   const self=fileURLToPath(import.meta.url).split('/').pop();
-  const readers=readdirSync(dir).filter(name=>name.endsWith('.mjs')&&name!==self)
-    .filter(name=>/new URL\(\s*['"][^'"]*src\/ui\/main\.ts['"]/.test(readFileSync(resolve(dir,name),'utf8')));
-  assert.deepEqual(readers,[],'Test behaviour, not main.ts text; see AGENTS.md "Brittle tests".');
+  return readdirSync(dir).filter(name=>name.endsWith('.mjs')&&name!==self)
+    .filter(name=>pattern.test(readFileSync(resolve(dir,name),'utf8')));
+}
+const BRITTLE='Test behaviour, not source text; see AGENTS.md "Brittle tests" and agents/brittle-ui-tests-ooda-plan.md.';
+
+test('no test reads main.ts as text',()=>{
+  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/ui\/main\.ts['"]/),[],BRITTLE);
+});
+
+test('only real-data checks read the page or stylesheet source',()=>{
+  // Favicon bytes, contrast token values, and the page the match server sends.
+  const allowed=['match-server.test.mjs','ui-contrast.test.mjs','ui-structure.test.mjs'];
+  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*public\/(index\.html|styles\.css)['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
+});
+
+test('no new test reads TypeScript source as text',()=>{
+  // Map drawing and the match client: a separate plan (follow-ups in agents/brittle-ui-tests-ooda-plan.md).
+  const allowed=['coastline-diagonal.test.mjs','coastline-mask.test.mjs','match-client.test.mjs'];
+  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/[^'"]+\.ts['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
 });

@@ -1,20 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {DIRECTIONS,directionName,directionRingHtml,placeTargetCard,ringOffsets,ringRadius,targetCardHtml,turnsToReach} from '../dist/ui/target-card.js';
 
-const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const area={width:834,height:900,left:0,bottom:68};
 const card={width:300,height:170};
 const overlaps=(at,marker,tile)=>at.left<marker.x+tile/2&&at.left+card.width>marker.x-tile/2&&at.top<marker.y+tile/2&&at.top+card.height>marker.y-tile/2;
 const inside=(at,a=area)=>at.left>=a.left+8&&at.left+card.width<=a.width-8&&at.top>=8&&at.top+card.height<=a.height-a.bottom-8;
-
-test('the preview card is an overlay in the map holder with Confirm and Cancel',()=>{
-  assert.match(html,/<div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden>/);
-  assert.match(html,/id="targetCard"[\s\S]*?<button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled>Confirm<\/button><button id="attackConfirm"[^>]*>Attack<\/button><button id="targetCancel" type="button" data-icon="close">Cancel<\/button>/);
-  assert.match(html,/<p class="tc-hint prose" id="targetCardHint">Tap the marker again to confirm\. Tap elsewhere to move the target\.<\/p>/);
-  assert.match(html,/<div id="directionRing" class="direction-ring" role="group" aria-label="Direction" hidden><\/div>/);
-});
 
 test('the card names the order, target, unit and turns',()=>{
   const out=targetCardHtml({label:'Move To',target:{x:42,y:27},unit:{name:'Blue 1st <Infantry>',kind:'army',owner:'blue',position:{x:37,y:38}},turns:1});
@@ -150,5 +141,4 @@ test('Attack card: target, odds, both sides, final; unknown enemy damage reads "
   const city=attackCardHtml({target:{x:1,y:2},targetHtml:'Neutral city',band:'Even',city:true});
   assert.equal(city.sides,'');
   assert.match(city.note,/If the roll fails, the army is lost/);
-  assert.match(html,/<button id="attackConfirm" type="button" class="attack" data-icon="attack" hidden>Attack<\/button>/);
 });
