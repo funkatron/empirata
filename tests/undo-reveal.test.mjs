@@ -1,9 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {makeRulesLab,knowledgeRevealed,updateAllKnowledge,moveUnit,selectProduction,setOrder} from '../dist/engine/index.js';
 
-const main=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
 const blank=()=>({terrain:[null,'land','sea',null],visible:[1,2],sightings:[],freshEnemies:[],cities:{}});
 const sight=(id,x,y,kind='army')=>({id,kind,owner:'red',position:{x,y},observedRound:1});
 
@@ -61,11 +59,4 @@ test('in a real game, a move onto uncharted map reveals and a move inside charte
   assert.ok(moved,'the army can step somewhere without fighting');
   assert.equal(knowledgeRevealed(from.knowledge.blue,moved.knowledge.blue,'blue'),true,'the step charted a hidden square');
   assert.ok(k().terrain.length>0);
-});
-
-test('dispatch drops Undo after a reveal and says why on the button',()=>{
-  assert.match(main,/else if\(knowledgeRevealed\(snapshot\.knowledge\[mover\],game\.knowledge\[mover\],mover\)\)\{undoStack=\[\];undoCleared='reveal';\}/);
-  assert.match(main,/const mover=snapshot\.active;/);
-  assert.match(main,/Undo unavailable\$\{why\}/);
-  assert.match(main,/': the last action showed something new'/);
 });

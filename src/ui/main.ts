@@ -26,7 +26,7 @@ import {attackTargets,cityHeading,unitHeading,knownUnitName,ownerName,selectedUn
 import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  knowledgeRevealed,listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
@@ -36,6 +36,9 @@ import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer
 import {MARK,ownerColor} from './palette.js';
 import {cursorKeyDelta,cursorStart,describeCell,moveCursor} from './map-cursor.js';
 import {lineIcon} from './icons.js';
+import {undoButtonLabel,undoClearedBy,type UndoCleared} from './undo-state.js';
+import {endTurnGraceMs} from './end-turn-grace.js';
+import {escortCandidates as escortCandidatesOf} from './pick-dim.js';
 import type {LineIconName} from './icons.js';
 
 const el=(id:string)=>document.getElementById(id)!;
@@ -142,7 +145,7 @@ let lastInspectorKey='';
 type UndoEntry={game:Game;label:string;selectedUnit:string|null;selectedCity:string|null;discarded?:DiscardedProduction&{cityId:string}};
 let undoStack:UndoEntry[]=[];
 /** Why the last action emptied Undo, for the button's label; null once something can be undone again. */
-let undoCleared:'combat'|'reveal'|null=null;
+let undoCleared:UndoCleared=null;
 /** The game a New game / scenario start replaced, restorable with Undo until the next action. */
 let replacedGame:UndoEntry|null=null;
 /** Saved games index (newest first) and the slot the current game came from, if any. */
@@ -622,9 +625,8 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     if(snapshot){
       replacedGame=null;
       // Combat (an RNG draw) and scouting are final: what they showed cannot be taken back (plan 4.1).
-      const mover=snapshot.active;
-      if(game.rng.draws!==draws){undoStack=[];undoCleared='combat';}
-      else if(knowledgeRevealed(snapshot.knowledge[mover],game.knowledge[mover],mover)){undoStack=[];undoCleared='reveal';}
+      const cleared=undoClearedBy(snapshot,game,draws);
+      if(cleared){undoStack=[];undoCleared=cleared;}
       else{undoStack.push({game:snapshot,label:undoLabel!,selectedUnit,selectedCity});if(undoStack.length>30)undoStack.shift();undoCleared=null;}
       syncUndoButton();
     }
@@ -641,14 +643,10 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
 }
 function syncUndoButton():void {
   const button=el('undoButton') as HTMLButtonElement;
-  if(endTurnGrace!==null){
-    button.disabled=false;button.title='Undo end turn';button.setAttribute('aria-label','Undo end turn');
-    return;
-  }
+  const graceActive=endTurnGrace!==null;
   const next=undoStack.at(-1)??replacedGame;
-  button.disabled=!next||gameOutcome(game).state==='finished'&&!replacedGame;
-  const why=undoCleared==='reveal'?': the last action showed something new':undoCleared==='combat'?': combat is final':': nothing to undo';
-  const label=next?(undoStack.length?`Undo ${next.label}`:'Undo: restore the previous game'):`Undo unavailable${why}`;
+  button.disabled=!graceActive&&(!next||gameOutcome(game).state==='finished'&&!replacedGame);
+  const label=undoButtonLabel({graceActive,nextLabel:next?.label??null,stackDepth:undoStack.length,cleared:undoCleared});
   button.title=label;button.setAttribute('aria-label',label);
 }
 function undo():void {
@@ -672,17 +670,11 @@ function undo():void {
  * the computer has not moved, nothing in the game has changed, and Undo end turn (or Undo, or Ctrl/⌘+Z)
  * simply returns the turn. When the period ends the computer moves and the turn is final.
  */
-const END_TURN_GRACE_MS=3000;
 let endTurnGrace:number|null=null;
 /** What happens when the grace period runs out: the computer moves, or a live match is sent End turn. */
 let endTurnGraceResolve:(()=>void)|null=null;
 /** The side that moves next, for the status line and the header during the grace period. */
 let endTurnGraceOpponent:'blue'|'red'='red';
-function endTurnGraceMs():number {
-  // Browser smokes shorten or lengthen the wait; players always get the default.
-  const override=(window as unknown as {empirataEndTurnGraceMs?:unknown}).empirataEndTurnGraceMs;
-  return typeof override==='number'&&override>=0?override:END_TURN_GRACE_MS;
-}
 function syncEndTurnGrace():void {
   const pending=endTurnGrace!==null;
   document.body.classList.toggle('turn-ended',pending);
@@ -704,7 +696,7 @@ function beginEndTurnGrace(resolve:()=>void,opponent:'blue'|'red'):void {
   if(endTurnGrace!==null)return;
   cancelOrderMode();
   endTurnGraceResolve=resolve;endTurnGraceOpponent=opponent;
-  endTurnGrace=window.setTimeout(resolveEndTurn,endTurnGraceMs());
+  endTurnGrace=window.setTimeout(resolveEndTurn,endTurnGraceMs((window as unknown as {empirataEndTurnGraceMs?:unknown}).empirataEndTurnGraceMs));
   setMapActivity('Turn ended.',`${opponent==='red'?'Red':'Blue'} has not moved yet.`);
   syncEndTurnGrace();
 }
@@ -1085,7 +1077,7 @@ function pickableUnits():ReadonlySet<string>|null {
 }
 /** Units the selected unit may escort: the engine takes any other friendly unit that is not aboard. */
 function escortCandidates(unit:Unit):Unit[] {
-  return view.ownUnits.filter(u=>u.id!==unit.id&&!u.aboard);
+  return escortCandidatesOf(view.ownUnits,unit.id);
 }
 /** Go Direction ring: eight 44 px buttons around the unit (rev 7 OrderDirection). An overlay, like the card. */
 let directionRingKey='';
