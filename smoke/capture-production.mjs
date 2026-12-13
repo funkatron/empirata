@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
 
-import {launchSmokeBrowser,smokeEngine} from './browser.mjs';
+import {launchSmokeBrowser,smokeEngine,waitForAsync} from './browser.mjs';
 const profiles={
   desktop:{width:1024,height:768,deviceScaleFactor:1},
   'ipad-portrait':{width:834,height:1194,deviceScaleFactor:2},
@@ -120,10 +120,10 @@ async function testHuman(page,profile){
   assert.equal(await page.locator('#inspector [data-produce="army"]').getAttribute('aria-pressed'),'true');
   inspector=await page.locator('#inspector').innerText();
   assert.match(inspector,/0 of 6\s+turns/);
-  await page.waitForFunction(async target=>{
+  await waitForAsync(page,async target=>{
     const e=await import('/engine/index.js');const g=await e.loadLocal();
     return g?.cities.find(c=>c.id===target)?.production==='army';
-  },fixture.cityId);
+  },fixture.cityId,{what:'the saved game to hold army production'});
   await page.locator('#nextRound').click();
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='2');
   // A new round selects the first unit awaiting orders, so go back to the city.

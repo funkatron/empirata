@@ -2,6 +2,7 @@ import type {Terrain,UnitType} from '../engine/index.js';
 
 import {paintUnitSprite} from './unit-sprites.js';
 import {MAP,MARK} from './palette.js';
+import {SHORE_SIZE,shoreRimPixels,shoreWaterPixels} from './coast-shape.js';
 import {CITY_PATHS,OUTLINE} from './sprite-paths.js';
 
 const cityPaths=(kind:'city'|'port')=>({small:new Path2D(CITY_PATHS[kind].small),large:new Path2D(CITY_PATHS[kind].large),detail:new Path2D(CITY_PATHS[kind].detail)});
@@ -53,8 +54,7 @@ export function drawTerrain(ctx:CanvasRenderingContext2D,terrain:Terrain|null,x:
   ctx.imageSmoothingEnabled=smoothing;
 }
 
-// Shore overlay is assembled from neighboring *known* sea cells.
-// Drawn in a 32-pixel offscreen grid to retain hard pixel edges at every zoom.
+// Shore overlay is assembled from neighboring *known* sea cells (geometry in coast-shape.ts).
 // Coastlines are transparent overlays. Water cutouts are filled with the same
 // atlas artwork as ordinary sea tiles, never a separately painted blue.
 const shoreCache=new Map<number,HTMLCanvasElement>();
@@ -62,33 +62,13 @@ function shoreSprite(mask:number):HTMLCanvasElement {
   const cached=shoreCache.get(mask);
   if(cached)return cached;
   const canvas=document.createElement('canvas');
-  canvas.width=canvas.height=32;
+  canvas.width=canvas.height=SHORE_SIZE;
   const c=canvas.getContext('2d')!;
-  const n=!!(mask&1),e=!!(mask&2),s=!!(mask&4),w=!!(mask&8);
-  const ne=!!(mask&16),se=!!(mask&32),sw=!!(mask&64),nw=!!(mask&128);
-  const shallows=MAP.shallows,sand=MAP.sand,highlight=MAP.coastHighlight;
-  const depth=[5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4,5,5,4,4,3,3,4,4];
-  // A single mask describes water, including diagonal-only coves.
   const water=document.createElement('canvas');
-  water.width=water.height=32;
+  water.width=water.height=SHORE_SIZE;
   const wc=water.getContext('2d')!;
-  const mark=(x:number,y:number)=>wc.fillRect(x,y,1,1);
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
-    if((n&&y<depth[x]!)||(s&&y>=32-depth[x]!)||
-       (w&&x<depth[y]!)||(e&&x>=32-depth[y]!))mark(x,y);
-  }
-  // Diagonal sea contacts carve a small inward cove only when both
-  // cardinal neighbors are land. They do not create full edge spurs.
-  for(const [active,right,bottom] of [
-    [ne&&!n&&!e,true,false],[se&&!s&&!e,true,true],
-    [sw&&!s&&!w,false,true],[nw&&!n&&!w,false,false],
-  ] as const){
-    if(!active)continue;
-    for(let yy=0;yy<5;yy++)for(let xx=0;xx<5;xx++){
-      if(xx+yy>4)continue;
-      mark(right?31-xx:xx,bottom?31-yy:yy);
-    }
-  }
+  const pixels=shoreWaterPixels(mask);
+  for(let i=0;i<pixels.length;i++)if(pixels[i])wc.fillRect(i%SHORE_SIZE,Math.floor(i/SHORE_SIZE),1,1);
   // The masked water pixels come from the exact sea atlas row.
   if(atlasReady){
     wc.globalCompositeOperation='source-in';
@@ -101,47 +81,13 @@ function shoreSprite(mask:number):HTMLCanvasElement {
     wc.globalCompositeOperation='source-over';
   }
   c.drawImage(water,0,0);
-  // Beach and shallow-water edging stay transparent away from the coast.
-  const edge=(horizontal:boolean,reverse:boolean)=>{
-    for(let i=0;i<32;i++){
-      const d=depth[i]!;
-      if(horizontal){
-        const y=reverse?32-d:0;
-        c.fillStyle=shallows;c.fillRect(i,reverse?y-1:d,1,1);
-        c.fillStyle=sand;c.fillRect(i,reverse?y-3:d+1,1,2);
-        if(i%9===0){c.fillStyle=highlight;c.fillRect(i,reverse?y-3:d+1,1,1);}
-      }else{
-        const x=reverse?32-d:0;
-        c.fillStyle=shallows;c.fillRect(reverse?x-1:d,i,1,1);
-        c.fillStyle=sand;c.fillRect(reverse?x-3:d+1,i,2,1);
-        if(i%9===0){c.fillStyle=highlight;c.fillRect(reverse?x-3:d+1,i,1,1);}
-      }
-    }
-  };
-  if(n)edge(true,false);
-  if(s)edge(true,true);
-  if(w)edge(false,false);
-  if(e)edge(false,true);
-  // Shoreline highlights follow the diagonally carved corners as well.
-  for(const [active,right,bottom] of [
-    [ne&&!n&&!e,true,false],[se&&!s&&!e,true,true],
-    [sw&&!s&&!w,false,true],[nw&&!n&&!w,false,false],
-  ] as const){
-    if(!active)continue;
-    for(let yy=0;yy<5;yy++)for(let xx=0;xx<5;xx++){
-      if(xx+yy!==5)continue;
-      c.fillStyle=sand;
-      c.fillRect(right?31-xx:xx,bottom?31-yy:yy,1,1);
-    }
-  }
+  const inks={shallows:MAP.shallows,sand:MAP.sand,highlight:MAP.coastHighlight};
+  for(const {x,y,w,h,ink} of shoreRimPixels(mask)){c.fillStyle=inks[ink];c.fillRect(x,y,w,h);}
   shoreCache.set(mask,canvas);
   return canvas;
 }
-export function drawCoast(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,
-  north:boolean,east:boolean,south:boolean,west:boolean,
-  northEast=false,southEast=false,southWest=false,northWest=false):void {
-  const mask=(north?1:0)|(east?2:0)|(south?4:0)|(west?8:0)|
-    (northEast?16:0)|(southEast?32:0)|(southWest?64:0)|(northWest?128:0);
+/** Draw the shore overlay of a land cell whose known sea neighbours are `mask` (coast-shape.ts COAST bits). */
+export function drawCoast(ctx:CanvasRenderingContext2D,x:number,y:number,size:number,mask:number):void {
   if(!mask)return;
   const smoothing=ctx.imageSmoothingEnabled;
   ctx.imageSmoothingEnabled=false;
