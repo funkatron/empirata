@@ -199,3 +199,7 @@ Risk (H): the fake clock also fakes `Date` and `performance`, which `observer.mj
   - The clock is installed after the 'All four options' subtest, not before `goto`. Before `goto` it broke that subtest's "one map redraw per completed batch" check, because the fake clock also drives `requestAnimationFrame`.
   - Mutation: Pause that only flips its flag (no `clearTimeout`, no generation bump) fails the `runFor` checks at `observer.mjs:108` and `:125`. The old sleeps catch it too.
   - Removing `pausePlayback()` from `startScenario` is caught by neither the old test nor the new one: another path still cancels the work.
+- **I.**
+  - The Attack preview test needs `page.clock.runFor(100)`: `ui-behavior.mjs` pauses the clock, and the card opens on the next frame.
+  - The note checks are loose (the seen case names "1 hit"; the unseen case names no hits) so copy edits don't break them. The strength numbers carry the rest.
+  - Mutation: `const seen = 0` in place of `enemy.damageAtLeast ?? 0` in `dist/ui/main.js` fails it.
