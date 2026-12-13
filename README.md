@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.9 — Army portrait with tanks and APCs
+
+- The army portrait now shows a combined-arms unit: infantry advancing with a tank and an armored personnel carrier behind them, for Blue, Red and Green.
+
 ## Version 0.8.8 — Ctrl+Z undoes End turn in a live match
 
 - In a live match, Ctrl/⌘+Z during the 3 s grace period now undoes End turn, as the Undo end turn button already did. Outside the grace period a seat still cannot undo.
