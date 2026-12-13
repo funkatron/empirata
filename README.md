@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.2 — No health probe on static hosting
+
+- The page checks for a match server only when it has a seat link or the match server served it. GitHub Pages no longer logs a `/match/health` 404 in the console.
+
 ## Version 0.8.1 — Forward mail sent to the domain
 
 - The match server can forward mail that Resend receives for `empirata.com` to one inbox. Setup is in `DEPLOYMENT.md`.

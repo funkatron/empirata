@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readdir, readFile, rmdir, utimes } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -518,4 +519,15 @@ test('inbound mail stops at the daily forward cap, and the route is closed when 
   assert.deepEqual(forwarded, ['e1']);
   const closed = await start(t, {});
   assert.equal(await postInbound(closed.base, received('e1')), 404);
+});
+
+test('the server marks the page it serves, and only the page', async (t) => {
+  const { base } = await start(t);
+  const page = await (await fetch(`${base}/`)).text();
+  assert.match(page, /<head><meta name="empirata-match-server" content="1"\/>/);
+  assert.equal(page.match(/empirata-match-server/g).length, 1);
+  const css = await (await fetch(`${base}/styles.css`)).text();
+  assert.doesNotMatch(css, /empirata-match-server/);
+  const source = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(source, /empirata-match-server/);
 });
