@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - 'smoke/map-screenshots.mjs'
+      - 'smoke/serve.mjs'
       - '.github/workflows/map-screenshots.yml'
 
 permissions:

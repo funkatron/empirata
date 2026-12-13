@@ -4,10 +4,9 @@
 // because axe cannot judge text over the map.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {serve} from './serve.mjs';
 import {launchSmokeBrowser} from './browser.mjs';
 
 const VIEWPORTS=[[390,844],[1194,834]];
@@ -18,20 +17,6 @@ const AXE_OPTIONS={
   rules:{'page-has-heading-one':{enabled:true},region:{enabled:true}},
 };
 const axeSource=await readFile(fileURLToPath(new URL('../node_modules/axe-core/axe.min.js',import.meta.url)),'utf8');
-
-function serve(){
-  const root=fileURLToPath(new URL('../dist/',import.meta.url));
-  const server=createServer(async(req,res)=>{
-    try{
-      const route=new URL(req.url??'/','http://localhost').pathname;
-      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
-      if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
-      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html'})[extname(path)]??'application/octet-stream');
-      res.end(await readFile(path));
-    }catch{res.writeHead(404);res.end();}
-  });
-  return new Promise(done=>server.listen(0,'127.0.0.1',()=>done(server)));
-}
 
 /** Fail with each violated rule, what it means and the first element it was found on. */
 async function assertNoViolations(page,label){

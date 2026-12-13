@@ -5,30 +5,14 @@
 // Run after `npm run build`. Engines: EMPIRATA_LAYOUT_ENGINES=chromium,webkit (default both).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer} from 'node:http';
-import {readFile} from 'node:fs/promises';
-import {resolve,extname,sep} from 'node:path';
-import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+import {serve} from './serve.mjs';
 
 const playwright=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const engines=(process.env.EMPIRATA_LAYOUT_ENGINES??'chromium,webkit').split(',').map(s=>s.trim()).filter(Boolean);
 // Plan widths, plus both sides of the bottom bar's one-row breakpoint (820 px).
 const VIEWPORTS=[[320,640],[390,844],[600,900],[819,1000],[820,1000],[834,1194],[1194,834],[1440,900]];
 const TAP=44;
-
-function serve(){
-  const root=fileURLToPath(new URL('../dist/',import.meta.url));
-  const server=createServer(async(req,res)=>{
-    try{
-      const route=new URL(req.url??'/','http://localhost').pathname;
-      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
-      if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
-      res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html'})[extname(path)]??'application/octet-stream');
-      res.end(await readFile(path));
-    }catch{res.writeHead(404);res.end();}
-  });
-  return new Promise(done=>server.listen(0,'127.0.0.1',()=>done(server)));
-}
 
 /** Boxes and fit facts for every visible control in the header and bottom bar. */
 function measure(page){
