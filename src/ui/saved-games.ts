@@ -37,6 +37,31 @@ export function upsertSavedGame(index:readonly SavedGameMeta[],entry:SavedGameMe
   return {index:next.slice(0,cap),dropped:next.slice(cap).map(m=>m.id)};
 }
 
+/** Longest name a player can give a saved game. */
+export const SAVED_NAME_MAX=60;
+
+/** The name the list shows: the player's own name, else the automatic title. */
+export function displayTitle(m:Pick<SavedGameMeta,'title'|'name'>):string{
+  return m.name?.trim()||m.title;
+}
+
+/** Trims and shortens a typed name; an empty one means "use the automatic title". */
+export function cleanSavedName(name:string):string|undefined{
+  const clean=name.replace(/\s+/g,' ').trim().slice(0,SAVED_NAME_MAX).trim();
+  return clean||undefined;
+}
+
+/** Sets or clears the player's name on one entry. Order and every other field stay as they were. */
+export function renameSavedGame(index:readonly SavedGameMeta[],id:string,name:string):SavedGameMeta[]{
+  const clean=cleanSavedName(name);
+  return index.map(m=>{
+    if(m.id!==id)return m;
+    const next={...m};
+    if(clean)next.name=clean;else delete next.name;
+    return next;
+  });
+}
+
 export function removeSavedGame(index:readonly SavedGameMeta[],id:string):SavedGameMeta[]{
   return index.filter(m=>m.id!==id);
 }
@@ -49,6 +74,9 @@ export function formatSavedAt(ms:number):string{
 
 export interface CurrentRow {title:string;round:number}
 
+/** `renaming` value that means the current game's row is being renamed. */
+export const CURRENT_ROW='current';
+
 /** Rows shown in the list: the current game first, then kept games other than the current one. */
 export function savedGamesRows(index:readonly SavedGameMeta[],currentSlot:string|null):SavedGameMeta[]{
   return index.filter(m=>m.id!==currentSlot);
@@ -58,27 +86,45 @@ export function savedGamesCount(index:readonly SavedGameMeta[],currentSlot:strin
   return savedGamesRows(index,currentSlot).length+(current?1:0);
 }
 
+function renameForm(key:string,value:string,label:string):string{
+  return `<form class="saved-game-rename" data-rename="${escapeHtml(key)}"><input name="name" type="text" maxlength="${SAVED_NAME_MAX}" value="${escapeHtml(value)}" aria-label="Name for ${escapeHtml(label)}" autocomplete="off" spellcheck="false"/>`+
+    `<button type="submit">Save</button><button type="button" data-saved="cancel:${escapeHtml(key)}">Cancel</button></form>`;
+}
+
 /**
- * The list markup. Each kept game has Load and Delete; Delete asks again on the same button
- * (`confirmDelete` names the slot waiting for the second press).
+ * The list markup. Kept games have Load, Rename and Delete; the current game has Rename and Keep copy.
+ * Delete asks again on the same button (`confirmDelete` names the slot waiting for the second press).
+ * `renaming` names the row showing its name field: a slot id, or CURRENT_ROW.
  */
-export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string|null,current:CurrentRow|null,confirmDelete:string|null=null,format=formatSavedAt):string{
+export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string|null,current:CurrentRow|null,confirmDelete:string|null=null,format=formatSavedAt,renaming:string|null=null):string{
   const rows:string[]=[];
   if(current){
-    rows.push(`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>Round ${current.round} · playing now</span></span><span class="saved-game-tag">Current</span></li>`);
+    const label=`${current.title}, round ${current.round}`;
+    const currentName=index.find(m=>m.id===currentSlot)?.name??'';
+    rows.push(renaming===CURRENT_ROW
+      ?`<li class="saved-game saved-game--current saved-game--renaming">${renameForm(CURRENT_ROW,currentName,'the current game')}</li>`
+      :`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>Round ${current.round} · playing now</span></span><span class="saved-game-actions">`+
+        `<button type="button" data-saved="rename:${CURRENT_ROW}" aria-label="Rename the current game, ${escapeHtml(label)}">Rename</button>`+
+        `<button type="button" data-saved="copy:${CURRENT_ROW}" aria-label="Keep a copy of the current game, ${escapeHtml(label)}">Keep copy</button></span></li>`);
   }
   for(const m of savedGamesRows(index,currentSlot)){
+    const title=displayTitle(m),label=`${title}, round ${m.round}`;
+    if(renaming===m.id){
+      rows.push(`<li class="saved-game saved-game--renaming" data-slot="${escapeHtml(m.id)}">${renameForm(m.id,m.name??'',label)}</li>`);
+      continue;
+    }
     const confirming=confirmDelete===m.id;
-    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(m.title)}</b><span>Round ${m.round} · ${escapeHtml(format(m.savedAt))}</span></span>`+
-      `<button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="Load ${escapeHtml(m.title)}, round ${m.round}">Load</button>`+
-      `<button type="button" class="${confirming?'danger':''}" data-saved="delete:${escapeHtml(m.id)}" aria-label="${confirming?'Confirm delete':'Delete'} ${escapeHtml(m.title)}, round ${m.round}">${confirming?'Delete?':'Delete'}</button></li>`);
+    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(title)}</b><span>Round ${m.round} · ${escapeHtml(format(m.savedAt))}</span></span><span class="saved-game-actions">`+
+      `<button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="Load ${escapeHtml(label)}">Load</button>`+
+      `<button type="button" data-saved="rename:${escapeHtml(m.id)}" aria-label="Rename ${escapeHtml(label)}">Rename</button>`+
+      `<button type="button" class="${confirming?'danger':''}" data-saved="delete:${escapeHtml(m.id)}" aria-label="${confirming?'Confirm delete':'Delete'} ${escapeHtml(label)}">${confirming?'Delete?':'Delete'}</button></span></li>`);
   }
   if(!rows.length)rows.push('<li class="saved-game saved-game--empty">No saved games yet.</li>');
   return rows.join('');
 }
 
-export type SavedAction={kind:'load'|'delete';id:string};
+export type SavedAction={kind:'load'|'delete'|'rename'|'cancel'|'copy';id:string};
 export function parseSavedAction(value:string|undefined|null):SavedAction|null{
-  const m=/^(load|delete):(.+)$/.exec(value??'');
-  return m?{kind:m[1] as 'load'|'delete',id:m[2]!}:null;
+  const m=/^(load|delete|rename|cancel|copy):(.+)$/.exec(value??'');
+  return m?{kind:m[1] as SavedAction['kind'],id:m[2]!}:null;
 }

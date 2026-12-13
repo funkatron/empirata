@@ -281,15 +281,18 @@ export async function loadLocal():Promise<Game|null>{
 /** What the Saved games list shows for one kept game, without loading the game itself. */
 export interface SavedGameMeta {
   id: string;
+  /** The automatic title from the map and mode; refreshed each time the game is kept. */
   title: string;
   round: number;
   savedAt: number;
+  /** The player's own name for the game, when they gave one; it outlives later saves. */
+  name?: string;
 }
 const SAVED_INDEX='saved-games-index';
 const slotKey=(id:string)=>`saved-game:${id}`;
 function validMeta(m:unknown):m is SavedGameMeta{
   const v=m as SavedGameMeta;
-  return !!v&&typeof v.id==='string'&&!!v.id&&typeof v.title==='string'&&Number.isInteger(v.round)&&Number.isFinite(v.savedAt);
+  return !!v&&typeof v.id==='string'&&!!v.id&&typeof v.title==='string'&&Number.isInteger(v.round)&&Number.isFinite(v.savedAt)&&(v.name===undefined||typeof v.name==='string');
 }
 async function storeRequest<T>(mode:IDBTransactionMode,work:(store:IDBObjectStore)=>IDBRequest<T>|void):Promise<T|undefined>{
   const db=await openDB();
