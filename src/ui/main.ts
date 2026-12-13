@@ -23,7 +23,7 @@ import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
-import {SAVED_GAMES_CAP,newSlotId,parseSavedAction,removeSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
+import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   knowledgeRevealed,listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
@@ -150,6 +150,8 @@ let savedIndex:SavedGameMeta[]=[];
 let currentSlot:string|null=null;
 let replacedSlot:string|null=null;
 let confirmDeleteSlot:string|null=null;
+/** The Saved games row showing its name field: a slot id, CURRENT_ROW, or null. */
+let renamingSlot:string|null=null;
 let savedWrite:Promise<void>=Promise.resolve();
 const CURRENT_SLOT_KEY='empirata.currentSlot';
 /** Combat reported from this event id onward is marked on the map. */
@@ -761,20 +763,70 @@ function persistSavedGames(put:{id:string;json:string}|null,removed:string[]):vo
 /**
  * Copies the outgoing local game into Saved games (updating its own slot if it came from one).
  * Returns the slot id, or null when the game is not kept (round 1 with no slot).
+ * `force` keeps a round-1 game too (the player asked by naming it).
  */
-function keepCurrentGame():string|null{
-  if(!shouldKeep(game,currentSlot))return null;
+function keepCurrentGame(force=false):string|null{
+  if(!force&&!shouldKeep(game,currentSlot))return null;
   const id=currentSlot??newSlotId(Date.now());
-  const {index,dropped}=upsertSavedGame(savedIndex,{id,title:savedGameTitle(game),round:game.round,savedAt:Date.now()});
+  const name=savedIndex.find(m=>m.id===id)?.name;
+  return storeSlot(id,name);
+}
+/** Writes the current game under `id` with `name`, first in the list; reports a drop past the cap. */
+function storeSlot(id:string,name:string|undefined):string{
+  const entry={id,title:savedGameTitle(game),round:game.round,savedAt:Date.now(),...(name?{name}:{})};
+  const {index,dropped}=upsertSavedGame(savedIndex,entry);
   savedIndex=index;
   persistSavedGames({id,json:exportAutosave(game)},dropped);
   if(dropped.length)uiMessage(`Saved games keeps ${SAVED_GAMES_CAP}; the oldest was removed.`);
   return id;
 }
+/** The current game's name in the list: the player's name for its slot, else the automatic title. */
+function currentGameTitle():string{
+  const meta=currentSlot?savedIndex.find(m=>m.id===currentSlot):undefined;
+  return meta?.name??savedGameTitle(game);
+}
 function renderSavedGames():void{
-  const current=seated()?null:{title:savedGameTitle(game),round:game.round};
-  el('savedGamesList').innerHTML=savedGamesHtml(savedIndex,currentSlot,current,confirmDeleteSlot);
+  const current=seated()?null:{title:currentGameTitle(),round:game.round};
+  if(renamingSlot===CURRENT_ROW&&!current)renamingSlot=null;
+  el('savedGamesList').innerHTML=savedGamesHtml(savedIndex,currentSlot,current,confirmDeleteSlot,undefined,renamingSlot);
   el('savedGamesCount').textContent=String(savedGamesCount(savedIndex,currentSlot,current));
+}
+/** Opens the name field on one row and puts the cursor in it. */
+function startRename(key:string):void{
+  confirmDeleteSlot=null;
+  renamingSlot=key;renderSavedGames();
+  const input=el('savedGamesList').querySelector<HTMLInputElement>(`form[data-rename="${CSS.escape(key)}"] input`);
+  input?.focus();input?.select();
+}
+/** Closes the name field and returns focus to that row's Rename button. */
+function endRename(key:string):void{
+  renamingSlot=null;renderSavedGames();
+  el('savedGamesList').querySelector<HTMLButtonElement>(`[data-saved="rename:${CSS.escape(key)}"]`)?.focus();
+}
+/** Saves a typed name. Naming the current game keeps it in Saved games, even at round 1. */
+function finishRename(key:string,typed:string):void{
+  const name=cleanSavedName(typed);
+  let id=key;
+  if(key===CURRENT_ROW){
+    if(seated()){endRename(key);return;}
+    id=currentSlot??keepCurrentGame(true)!;
+    setCurrentSlot(id);
+  }
+  if(!savedIndex.some(m=>m.id===id)){endRename(key);return;}
+  savedIndex=renameSavedGame(savedIndex,id,typed);
+  persistSavedGames(null,[]);
+  endRename(key);
+  const meta=savedIndex.find(m=>m.id===id)!;
+  uiMessage(name?`Renamed to ${displayTitle(meta)}.`:`Name cleared; showing ${meta.title}.`);
+  syncCurrentGameNote();
+}
+/** Keeps a snapshot of the current game as a new entry; play continues in the current game. */
+function keepCopy():void{
+  if(seated())return;
+  const name=currentSlot?savedIndex.find(m=>m.id===currentSlot)?.name:undefined;
+  storeSlot(newSlotId(Date.now()),name);
+  renderSavedGames();
+  uiMessage(`Kept a copy of ${currentGameTitle()}, round ${game.round}, in Saved games.`);
 }
 async function loadSlot(id:string):Promise<void>{
   if(seated()){closeGameMenu();askToLeave(()=>void loadSlot(id));return;}
@@ -791,7 +843,7 @@ async function loadSlot(id:string):Promise<void>{
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
   selectFirstAwaiting();syncUndoButton();
   void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
-  uiMessage(`${savedGameTitle(game)}, round ${game.round} loaded. Your previous game is in Saved games; Undo also restores it.`);
+  uiMessage(`${currentGameTitle()}, round ${game.round} loaded. Your previous game is in Saved games; Undo also restores it.`);
 }
 let confirmDeleteTimer:ReturnType<typeof setTimeout>|null=null;
 function deleteSlot(id:string):void{
@@ -808,7 +860,7 @@ function deleteSlot(id:string):void{
   persistSavedGames(null,[id]);
   renderSavedGames();
   (el('savedGamesSummary') as HTMLElement).focus();
-  if(meta)uiMessage(`Deleted ${meta.title}, round ${meta.round}.`);
+  if(meta)uiMessage(`Deleted ${displayTitle(meta)}, round ${meta.round}.`);
 }
 function resize():void{
   const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
@@ -1732,7 +1784,24 @@ el('savedGamesList').addEventListener('click',ev=>{
   const action=parseSavedAction(button?.dataset.saved);
   if(!action)return;
   if(action.kind==='load')void loadSlot(action.id);
-  else deleteSlot(action.id);
+  else if(action.kind==='delete')deleteSlot(action.id);
+  else if(action.kind==='rename')startRename(action.id);
+  else if(action.kind==='cancel')endRename(action.id);
+  else if(action.kind==='copy')keepCopy();
+});
+el('savedGamesList').addEventListener('submit',ev=>{
+  const form=(ev.target as HTMLElement).closest('form[data-rename]') as HTMLFormElement|null;
+  if(!form)return;
+  ev.preventDefault();
+  finishRename(form.dataset.rename!,(form.elements.namedItem('name') as HTMLInputElement).value);
+});
+// Escape in the name field cancels the rename and leaves the Game menu open.
+el('savedGamesList').addEventListener('keydown',ev=>{
+  if(ev.key!=='Escape')return;
+  const form=(ev.target as HTMLElement).closest('form[data-rename]') as HTMLFormElement|null;
+  if(!form)return;
+  ev.preventDefault();ev.stopPropagation();
+  endRename(form.dataset.rename!);
 });
 el('importSave').addEventListener('click',()=>(el('saveFile') as HTMLInputElement).click());
 el('saveFile').addEventListener('change',async()=>{
@@ -1777,7 +1846,7 @@ function openGameMenu():void{
   gameMenuReturnFocus=document.activeElement as HTMLElement;
   if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);
   syncCurrentGameNote();
-  confirmDeleteSlot=null;renderSavedGames();
+  confirmDeleteSlot=null;renamingSlot=null;renderSavedGames();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
   el('campaignMode').focus();
 }
