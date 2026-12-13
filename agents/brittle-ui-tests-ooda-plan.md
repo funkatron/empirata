@@ -1,6 +1,6 @@
 # Brittle UI tests → outcome tests (OODA)
 
-Handoff 12-13, item 3. "Brittle tests" in `AGENTS.md`: a refactor that keeps behavior must break no test; a behavior change must break at least one. Today 7 test files read `src/ui/main.ts` as text and match its code with regexes. Renaming a local, reordering two statements, or reformatting a line turns them red, and none of them would notice if the behavior broke in a way the regex still matched.
+Handoff 12-13, item 3; scope widened by Edward 12-13 to the static HTML/CSS regexes (Part 2). "Brittle tests" in `AGENTS.md`: a refactor that keeps behavior must break no test; a behavior change must break at least one. Today 7 test files read `src/ui/main.ts` as text and match its code with regexes. Renaming a local, reordering two statements, or reformatting a line turns them red, and none of them would notice if the behavior broke in a way the regex still matched.
 
 ## Observe
 
@@ -63,7 +63,8 @@ Facts the plan relies on (checked 12-13 with a build):
 - Fidelity: no gameplay change. Every step is test or refactor only; no version bump (no user-visible change).
 - `src/ui/map-art.ts` needs `Path2D` at load, so new pure helpers live in their own modules, not in `render.ts` or `main.ts` (as `pick-dim.ts`, `owner-mark.ts`).
 - Extracting a helper must not change behavior: `main.ts` calls it in place of the inline code, with the same inputs.
-- Out of scope: the regexes on `public/index.html` and `public/styles.css` in the same files. They check static markup and CSS rules, a different brittleness. Recorded as a follow-up, not touched.
+- In scope since 12-13: the regexes on `public/index.html` and `public/styles.css`, and the two other UI source reads (`src/ui/panels.ts` in `ui-structure`, `src/ui/game-menu.ts` in `ui-game-menu`). See Part 2.
+- Out of scope: `tests/coastline-diagonal.test.mjs` and `tests/coastline-mask.test.mjs` (25 assertions on `map-art.ts` / `render.ts` text) and `tests/match-client.test.mjs:17` (1 on the client source). Different area (map drawing, protocol); a separate plan.
 - Out of scope: moving `serve()` out of `smoke/layout.mjs` and `smoke/a11y.mjs` (follow-up; the new smoke gets its own copy via a shared module only it uses at first).
 - Never wait on the wall clock: the new smoke uses `page.clock`, not `empirataEndTurnGraceMs`. Existing smokes that use the override stay as they are.
 
@@ -159,8 +160,96 @@ C2. Delete `tests/match-page.test.mjs:42-46` and its `main` constant.
 C3. **Guard** in the same file: no `tests/*.mjs` except `ci-scope.test.mjs` and itself reads `src/ui/main.ts`. Message: "Test behaviour, not main.ts text; see AGENTS.md Brittle tests."
 - **Done when**: `grep -l "src/ui/main.ts" tests/*.mjs` lists only `ci-scope.test.mjs` and `ui-module-boundary.test.mjs`; `npm test` passes; CI green.
 
+## Part 2: static markup and CSS (added 12-13)
+
+### Observe
+
+Regexes on `public/index.html` / `public/styles.css`, and two other UI source reads, by test. They match the serialized page: attribute order, whitespace, class strings, nested spans. Reordering two attributes or wrapping a line turns them red; a control that renders but cannot be used passes.
+
+| ID | Test (file:line) | What it is about |
+| --- | --- | --- |
+| H1 | `match-page:9` menu reserves opponent, email, turn-status, copy-seed | ids exist; `#campaignOpponent` disabled without a server |
+| H2 | `match-page:17` (css part) live match: Undo dimmed in place, waiting End turn hidden by visibility | CSS rule text |
+| H3 | `match-page:28` live match drops import/export/lab from the menu | CSS rule text |
+| H4 | `ui-help:48` Help is a panel, not a dialog | button `aria-controls`/`aria-expanded`, panel hidden, no `#helpDialog` |
+| H5 | `ui-observer-status:7` Play and +N in the End turn slot, not status line or Overview | markup position, labels |
+| H6 | `ui-observer-status:18` strip spinner | markup |
+| H7 | `ui-saved-games:61` Saved games disclosure with list and JSON buttons | markup |
+| H8 | `ui-target-card:13` preview card overlay, Confirm/Attack/Cancel, hint, direction ring | markup, copy |
+| H9 | `ui-target-card:169` Attack button hidden, orange | markup |
+| H10 | `ui-undo-end-turn:9` Undo end turn in the status line | markup, `[hidden]` CSS |
+| H11 | `ui-undo-end-turn:51-52` `body.turn-ended` visibility rules | CSS rule text |
+| S1 | `ui-structure:9` Game menu controls; no Modern AI; defaults; retired ids gone | ids, option values |
+| S2 | `ui-structure:37` stack dialog; no static Cancel; `::backdrop` rule | ids, CSS |
+| S3 | `ui-structure:45` fog toggle checked by default, label and hint copy | markup, copy |
+| S4 | `ui-structure:51` screen-reader names for menu, regions, zoom | markup |
+| S5 | `ui-structure:62` panel toggles: `aria-controls`, pressed; Next holds its count | markup |
+| S6 | `ui-structure:70` panels in the map holder, titles, Close names, fades; breakpoint in CSS = `panels.ts`; reduced-transparency and contrast-more rules | markup, CSS, `panels.ts` text |
+| S7 | `ui-structure:90` Overview `.kv` rows; Show order paths checkbox; cvc/player rows; tap height | markup, CSS |
+| S8 | `ui-structure:103` dock head, `panels.ts` dock query and list, 288 px, map narrows, Overview above Reports | markup, CSS, `panels.ts` text |
+| S9 | `ui-structure:114` status line contents; Confirm not in it; retired classes gone | markup |
+| S10 | `ui-structure:126` strip: map key, round, turn, above the bottom bar | markup |
+| S11 | `ui-structure:136` inline PNG favicon | real bytes: already an outcome |
+| S12 | `ui-structure:146` one `h1`; map canvas name and description; Observe label | markup |
+| G1 | `ui-game-menu:8` current-game callout beside Start new campaign; old hint gone | markup, copy |
+| G2 | `ui-game-menu:14` four note sentences, read from `game-menu.ts` text | source text |
+
+Not brittle, kept as they are: `ui-contrast` (computes ratios from CSS token values), `match-server:524` (checks what the server sends), S11 (decodes the PNG).
+
+Already covered by smokes: H6 (`layout.mjs:440-451`), H9 and the Attack button (`layout.mjs:359-365`), H11 (`layout.mjs:272`), Play/+N in the End turn slot (`layout.mjs:432-437`), dock width, map width and Hide dock (`layout.mjs:94-95,312-344`), one panel at a time when narrow (`layout.mjs:291`), fades (`layout.mjs:100`), Next count (`layout.mjs:175`).
+
+Facts: `el(id)` in `main.ts:41` is `getElementById(id)!`, so most missing ids already throw at boot and fail every smoke's `pageerror` check, but not all ids are touched at boot. Playwright 1.65 `emulateMedia` supports `contrast:'more'` but not `prefers-reduced-transparency`. `axe-core` is installed and `smoke/a11y.mjs` runs it.
+
+### Orient
+
+Selectors follow "Brittle tests": role and accessible name first (`getByRole`, `getByLabel`); an element id where the id is the only handle (ids here act as test ids). Never class strings, attribute order or display copy, except where the copy *is* the accessible name.
+
+CSS is tested by its effect in the state it is for (computed style, box, visibility) after reaching that state the way a user does, or by `emulateMedia`. Only where the state cannot be emulated (`prefers-reduced-transparency`) read the rule through the CSSOM (`document.styleSheets`), which ignores whitespace and order, and say why in the test.
+
+### Decide
+
+| Fate | IDs |
+| --- | --- |
+| **Keep as is** | S11 |
+| **Drop: covered by a smoke** | H6, H9, H11 |
+| **Drop: copy or visual polish only** (recorded reason) | S3 hint sentence, H8 hint sentence, G1 "old hint gone", S2 `::backdrop` styling (visual; the dialog itself is checked) |
+| **Unit test** | G2 → `currentGameNote` |
+| **New `smoke/page-structure.mjs`** | H1, H4, H5 (positions), H7, H8 (structure), H10, S1–S10, S12, G1 (note shown) |
+| **Extend `smoke/live-local.mjs`** | H2, H3 |
+
+**PR D `test/page-structure-smoke`** (after PR B, which adds `smoke/serve.mjs`).
+
+### Act
+
+D1. **Unit test for G2**, `tests/ui-game-menu.test.mjs`: import `currentGameNote` from `dist/ui/game-menu.js` (check it does not touch the DOM at import; it reads `document` only inside functions, `src/ui/game-menu.ts:5`). For each `CurrentGameKeep` value (`'server'|'device'|'saved'|'undo'`, `src/ui/game-menu.ts:57`): the note contains `Round 7` for `round=7`; the four notes are distinct; `'server'` and `'device'` mention Leave match; `'undo'` mentions Undo. Delete the `source` read and test 2. **Done when** the test fails if two branches return the same string.
+
+D2. **New `smoke/page-structure.mjs`**: `launchSmokeBrowser('chromium')`, `serve()` from `smoke/serve.mjs`, viewport 1194×834 unless a step says otherwise, `pageerror`s collected and asserted empty. One `test()` per row group:
+
+1. *Game menu* [S1, H1, H7, G1, S4 menu part]: `getByRole('button',{name:'Game menu, campaigns and saved games'})` opens the dialog. Inside: `getByRole('region',{name:'Campaign setup, test scenarios, and save files'})`; `getByRole('button',{name:'Start new campaign'})`; `#campaignAiPolicy` option values do not include `modern-experimental`; `#campaignAlgorithm` value `organic-v1`, `#campaignDensity` value `standard`; `#campaignOpponent` disabled (no match server; `live-local` covers enabled); each of `campaignEmail, campaignLayout, campaignSeedSource, campaignSeed, campaignClassicGrade, copyMapSeed, exportMapRecipe, importMapRecipe, testScenariosMenu, savedGamesMenu, savedGamesList, turnStatus, scenarioName, stackDialog, stackChoices, stackTitle` matches exactly one element; `#startSkirmish, #campaignMap, #campaignPreset` match none. Open Lab: `getByRole('button',{name:'Continents · seed 83'})` visible. Saved games: `#savedGamesMenu` is a `<details>` whose summary text starts `Saved games ·`; inside it, buttons named `Export JSON` and `Import JSON` and the `#savedGamesList` list. `#currentGameNote` text is non-empty.
+2. *Map and bottom bar names* [S4, S5, S12]: `getByRole('navigation',{name:'Map and turn controls'})`; inside, `getByRole('group',{name:'Zoom'})` with buttons `Zoom out`, `Zoom in`; button `Center`. For `[toggleSelection,selectionCard],[toggleReports,reportsCard],[toggleOverview,overviewCard]`: `aria-controls` equals the panel id, the panel exists, `aria-pressed` is `true` on a first wide visit. `getByRole('heading',{level:1})` count 1, text `EMPIRATA`. `getByRole('application',{name:'Game map'})`: its `aria-describedby` element has non-empty text. `getByLabel('Observe')` is a `select`.
+3. *Panels* [S6, S7, H5 Overview part]: for Selection, Reports, Overview: the panel's `closest('.canvas-holder')` is non-null; `getByRole('heading',{name})` inside it; a button named `Close <title>` inside it. Overview contains `#spectatorCard, #gameResult, #cityCount, #labOrderGoals, #roundSpeed` and not `#autoPlay`/`#advanceRounds`; Reports contains `#labMessages` before `#events`. No `.sidebar`. Overview rows: for `Controlled cities, Active units, Visible enemies, Awaiting orders` a visible row with a non-empty value; `Current view` row hidden. `getByLabel('Show order paths')` checked; its label box height ≥ 44. Start Computer vs computer (as `layout.mjs:140-151`): `Current view` visible, `Awaiting orders` hidden.
+4. *Breakpoints agree* [S6 `NARROW_QUERY`, S8 `DOCK_QUERY`]: at 699×900 open Selection then Reports: only Reports shows; at 700×900: both show. At 1023×800 with Overview open: `body.docked` false; at 1024×800: true, and Overview's box `y` < Reports' box `y`; `getByRole('group',{name:'Dock'})` holds button `Hide dock`. This replaces the `panels.ts` text reads: if CSS and `panels.ts` disagree, one side of the boundary fails.
+5. *High contrast and reduced transparency* [S6]: `emulateMedia({contrast:'more'})`: `.panel`, `#statusLine`, `#targetCard` computed `background-color` equals that of a probe element styled `background:var(--panel)`. Reduced transparency (not emulatable): walk `document.styleSheets` for a `CSSMediaRule` whose `conditionText` includes `prefers-reduced-transparency` and that holds a rule for `.panel` whose `style.background` (or `backgroundColor`) is `var(--panel)`; comment why the CSSOM is used.
+6. *Status line and strip* [S9, S10, H10, H5 status part, H8 structure]: `#mapBusy, #mapBusyMeter, #orderBanner, #orderCancel, #statusMessage, #toast, #undoEndTurn` are inside `#statusLine`; `#orderConfirm`, `#autoPlay`, `#advanceRounds` are not; `#mapBusyMeter` has role `progressbar`; `#undoEndTurn` hidden at load. None of `#orderStatus, .map-busy, .map-message, .toolbar, .topstate, .map-key` exists. `getByRole('region',{name:'Map key and turn'})` contains the texts `Land`, `Sea`, `Unexplored` and `#round`, `#stripTurn`; its bottom ≤ the navigation's top. `#targetCard` is inside `.canvas-holder`, has role `group` and an `aria-labelledby` that resolves; inside it, buttons named `Confirm` and `Cancel`. `getByRole('group',{name:'Direction',includeHidden:true})` exists.
+7. *Help* [H4]: no `#helpDialog`. `getByRole('button',{name:'Help'})` has `aria-expanded="false"`, its `aria-controls` element is hidden; click: `true`, the panel visible; Escape inside it closes and returns focus to the button (already behaviour in `main.ts:1661`).
+8. *Fog toggle* [S3]: start Computer vs computer; `getByLabel('Show entire map beneath fog (75%)')` is checked.
+
+D3. **`smoke/live-local.mjs`** [H2, H3]: while joined, open the Game menu: `#importSave, #exportSave, #importMapRecipe, #testScenariosMenu, #labSection` hidden, `#copyMapSeed` visible; close it. After End turn has been sent (`:148`, `your-turn` gone): `#nextRound` computed `visibility` is `hidden` and its box width > 0 (slot kept); `#turnStatus` visible; `#undoButton` visible and disabled.
+
+D4. **Delete** the replaced assertions: `match-page.test.mjs:9-40` (whole file goes once PR C has removed `:42-46`); `ui-help.test.mjs:48-54`; `ui-observer-status.test.mjs:7-21` (file goes if empty); `ui-saved-games.test.mjs:61-64` and its `html` read; `ui-target-card.test.mjs:13-18,169` and its `html` read; `ui-undo-end-turn.test.mjs` (file goes); `ui-structure.test.mjs`: everything but the favicon test, and the `css`/`panelsSource` reads; `ui-game-menu.test.mjs:8-12`.
+
+D5. **CI**: add `smoke/page-structure.mjs` to the Chromium step (`verify.yml:87`) and the WebKit step (`:109`, `EMPIRATA_SMOKE_ENGINE=webkit`). Extend the PR C guard: no test reads `public/index.html` or `public/styles.css` except `ui-structure` (favicon), `ui-contrast` (tokens) and `match-server` (served page), and no test reads `src/**` except the follow-up allowlist (`coastline-diagonal`, `coastline-mask`, `match-client`) and `ci-scope` (paths only).
+
+- **Done when**: `node --test smoke/page-structure.mjs smoke/live-local.mjs` passes on Chromium; `npm test` passes; CI green. Mutation checks, once each, reverted: swap two attributes on `#helpButton` → nothing fails; remove `aria-label="Zoom in"` → test 2 fails; change `NARROW_QUERY` to `(max-width: 599px)` → test 4 fails; delete the `prefers-contrast:more` rule → test 5 fails.
+
+### Risks
+
+- `getByRole` names depend on icon spans being `aria-hidden`; if a name comes out as `close Close Selection`, fix the markup only if axe agrees it is wrong, else match the name the browser computes and note it.
+- WebKit `emulateMedia({contrast})` support: if test 5 fails only on WebKit, check that first.
+- Breakpoint test (4) resizes one page; if panel state carries over between sizes, use a fresh page per size.
+
 ## Follow-ups (not in these PRs)
 
-- Static `index.html` / `styles.css` regexes in the same files (e.g. `tests/ui-undo-end-turn.test.mjs:9-13`, `tests/match-page.test.mjs:9-40`, `tests/ui-target-card.test.mjs:13-18`). Most duplicate layout-smoke outcomes; a separate plan.
+- Source-text tests outside the UI shell: `tests/coastline-diagonal.test.mjs`, `tests/coastline-mask.test.mjs` (map art and render), `tests/match-client.test.mjs:17`. A separate plan; the PR D guard allowlists them by name until then.
 - Move `serve()` from `smoke/layout.mjs` and `smoke/a11y.mjs` to `smoke/serve.mjs`.
 - UE8 (`refreshSeat` drops the grace period on a server-side turn change) stays untested; needs a fault-injecting match server.
