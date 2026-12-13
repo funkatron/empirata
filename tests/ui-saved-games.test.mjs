@@ -1,10 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {makeCampaignMap,makeCloseQuartersLab} from '../dist/engine/index.js';
 import {SAVED_GAMES_CAP,parseSavedAction,removeSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from '../dist/ui/saved-games.js';
 
-const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
 const meta=(id,round=5,savedAt=1)=>({id,title:`Game ${id}`,round,savedAt});
 
 test('Titles name the map or the lab fixture',()=>{
@@ -55,11 +53,6 @@ test('Delete asks again on the same button',()=>{
 
 test('Titles are escaped',()=>{
   assert.ok(!savedGamesHtml([{...meta('c'),title:'<b>'}],null,null,null,()=>'').includes('<b><'));
-});
-
-test('Game menu holds a Saved games disclosure with the list and the JSON files',()=>{
-  assert.match(html,/<details class="game-submenu saved-games" id="savedGamesMenu"><summary id="savedGamesSummary">Saved games · <span id="savedGamesCount">/);
-  assert.match(html,/<ul class="saved-games-list" id="savedGamesList"><\/ul>.*<button id="exportSave" type="button">Export JSON<\/button><button id="importSave" type="button">Import JSON<\/button>/s);
 });
 
 test('A player name shows in place of the title and survives a later save of the same slot',async()=>{

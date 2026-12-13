@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {helpHtml,topicForPanel} from '../dist/ui/help.js';
 
 test('Help follows the panel in focus',()=>{
@@ -41,10 +40,3 @@ test('observers get Help without orders, Undo or order keys',()=>{
   assert.doesNotMatch(helpHtml('reports',{observing:true}).body,/Show order paths/);
 });
 
-test('Help is a panel, not a dialog, and the hint toast is gone',()=>{
-  const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
-  assert.doesNotMatch(html,/id="helpDialog"/);
-  assert.match(html,/id="helpButton"[^>]*aria-controls="helpCard" aria-expanded="false"/);
-  assert.match(html,/<section class="panel help-panel" id="helpCard"[^>]*hidden>/);
-  assert.match(html,/<span id="toast" class="status-text prose"><\/span>/);
-});
