@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.5 — Status strip during Undo end turn
+
+- During the 3-second Undo end turn period, the status strip names the side that moves next, as the header does, and returns to your side if you undo.
+
 ## Version 0.8.4 — Attack odds count the damage you saw
 
 - When an enemy unit beats one of yours, you keep the hits your unit landed on it. The Attack card's odds and "Strength up to" use that figure, and the note says how many hits it counts.
