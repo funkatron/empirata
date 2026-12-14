@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
+import {openLab} from './browser.mjs';
 
 const VIEWPORT_PROFILES={
   desktop:{width:1024,height:768,deviceScaleFactor:1,prefix:''},
@@ -28,9 +29,11 @@ async function captureScenario(page,prefix){
   }
   await page.locator('#gameMenu').click();
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-  await page.locator('#campaignMode').selectOption('ai-vs-ai');
-  await page.locator('#testScenariosMenu > summary').click();
-  await page.locator('.studyMapButton[data-layout="continents"][data-seed="83"]').click();
+  await openLab(page);
+  await page.locator('#studyLayout').selectOption('continents');
+  await page.locator('#studySeed').selectOption('83');
+  await page.locator('#studyMode').selectOption('ai-vs-ai');
+  await page.locator('#studyStart').click();
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='1');
   await page.locator('#fitWorld').click();
   await capture('01-fit-world');
@@ -59,9 +62,7 @@ async function captureScenario(page,prefix){
   await capture('04-maximum-zoom');
   await page.locator('#gameMenu').click();
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-  // Invasion lives under the nested Test scenarios submenu.
-  const testMenu=page.locator('#testScenariosMenu');
-  if(!(await testMenu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+  await openLab(page);
   await page.locator('#invasionGame').click();
   await page.locator('#recenter').click();
   await capture('05-invasion');

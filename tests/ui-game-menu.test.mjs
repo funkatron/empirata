@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {currentGameNote} from '../dist/ui/game-menu.js';
+import {currentGameNote,labToolsOn,moreOptionsSummary,storeLabTools} from '../dist/ui/game-menu.js';
 
 const KEEPS=['server','device','saved','undo'];
 
@@ -13,4 +13,45 @@ test('the current-game note names the round and differs for each place the game 
 test('the note says how to get back to the game',()=>{
   for(const keep of ['server','device'])assert.match(currentGameNote(3,keep),/Leave match/,`${keep}: Leave match returns to it`);
   assert.match(currentGameNote(3,'undo'),/Undo/,'a game that is not kept can still be undone');
+});
+
+const OPTIONS={human:false,grade:2,density:'standard',algorithm:'organic-v1',custom:false,seed:'4242'};
+
+test('the More options summary names the seed only when it is a custom one',()=>{
+  assert.ok(moreOptionsSummary({...OPTIONS,custom:true}).includes('4242'),'a custom seed is shown');
+  assert.ok(!moreOptionsSummary(OPTIONS).includes('4242'),'a random seed is not a number yet');
+});
+
+test('the More options summary leaves out the computer grade against another player',()=>{
+  assert.ok(moreOptionsSummary(OPTIONS).includes('2'),'grade 2 is named against the computer');
+  assert.ok(!moreOptionsSummary({...OPTIONS,human:true}).includes('2'),'no grade without a computer opponent');
+});
+
+test('the More options summary changes with each folded setting',()=>{
+  const base=moreOptionsSummary(OPTIONS);
+  for(const change of [{density:'sparse'},{algorithm:'ellipse-v1'},{grade:1}])
+    assert.notEqual(moreOptionsSummary({...OPTIONS,...change}),base,JSON.stringify(change));
+});
+
+/** A storage double: a Map, or one that throws as a browser does when storage is denied. */
+function storage(denied=false){
+  const map=new Map();
+  const guard=fn=>(...args)=>{if(denied)throw new Error('denied');return fn(...args);};
+  return {getItem:guard(key=>map.get(key)??null),setItem:guard((key,value)=>map.set(key,String(value))),removeItem:guard(key=>map.delete(key))};
+}
+
+test('lab tools are off until turned on, and the choice is remembered',()=>{
+  const store=storage();
+  assert.equal(labToolsOn(store),false,'off by default');
+  assert.equal(storeLabTools(true,store),true);
+  assert.equal(labToolsOn(store),true);
+  assert.equal(storeLabTools(false,store),true);
+  assert.equal(labToolsOn(store),false,'turning them off is remembered too');
+});
+
+test('lab tools count as off when storage is missing or denied, and saving reports the failure',()=>{
+  assert.equal(labToolsOn(null),false);
+  assert.equal(labToolsOn(storage(true)),false);
+  assert.equal(storeLabTools(true,storage(true)),false);
+  assert.equal(storeLabTools(true,null),false);
 });

@@ -4,7 +4,7 @@
 // EMPIRATA_SMOKE_ENGINE=chromium|webkit (default chromium).
 import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
-import {launchSmokeBrowser} from './browser.mjs';
+import {launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
 
 let server,browser;
@@ -30,37 +30,58 @@ async function closeMenu(page){
 }
 async function startObserving(page){
   await openMenu(page);
-  if(!(await page.locator('#testScenariosMenu').evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+  await openLab(page);
   await page.locator('#aiVsAiGame').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   if(await page.locator('#gameMenuDialog').evaluate(d=>d.open))await closeMenu(page);
 }
 
-test('Game menu: campaign setup, lab, saved games, and the note on the current game',async()=>{
+test('Game menu: Play, Saved and Settings tabs, and the note on the current game',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);
   const dialog=page.locator('#gameMenuDialog');
-  assert.ok(await dialog.getByRole('region',{name:'Campaign setup, test scenarios, and save files'}).isVisible());
-  assert.ok(await dialog.getByRole('button',{name:'Start new campaign'}).isVisible());
-  const policies=await page.locator('#campaignAiPolicy option').evaluateAll(options=>options.map(o=>o.value));
-  assert.ok(policies.length>0&&!policies.includes('modern-experimental'),'the Game menu does not offer Modern AI');
+  const tabs=dialog.getByRole('tablist',{name:'Game menu sections'});
+  assert.equal(await tabs.getByRole('tab',{selected:true}).getAttribute('id'),'gameTabPlay','the menu opens on Play');
+  assert.ok(await dialog.getByRole('tabpanel').getByRole('button',{name:'Start new campaign'}).isVisible());
+  assert.equal(await dialog.getByRole('tabpanel').count(),1,'one panel shows at a time');
+  assert.deepEqual(await page.locator('#campaignClassicGrade option').evaluateAll(options=>options.map(o=>o.value)),['1','2'],'the menu does not offer Modern AI');
   assert.equal(await page.locator('#campaignAlgorithm').inputValue(),'organic-v1');
   assert.equal(await page.locator('#campaignDensity').inputValue(),'standard');
-  assert.ok(await page.locator('#campaignOpponent').isDisabled(),'no match server: no human opponent');
-  for(const id of ['campaignEmail','campaignLayout','campaignSeedSource','campaignSeed','campaignClassicGrade','copyMapSeed','exportMapRecipe','importMapRecipe','testScenariosMenu','savedGamesMenu','savedGamesList','turnStatus','scenarioName','stackDialog','stackChoices','stackTitle','fitWorld'])
+  assert.ok(await page.locator('#campaignOpponentHuman').isDisabled(),'no match server: no human opponent');
+  assert.ok(await page.locator('#campaignEmail').isHidden(),'no email field against the computer');
+  for(const id of ['campaignEmail','campaignSeedSource','campaignSeed','campaignClassicGrade','copyMapSeed','exportMapRecipe','importMapRecipe','showLabTools','savedGamesList','turnStatus','scenarioName','stackDialog','stackChoices','stackTitle','fitWorld'])
     assert.equal(await count(page,`#${id}`),1,`#${id}`);
-  for(const gone of ['startSkirmish','campaignMap','campaignPreset','helpDialog'])assert.equal(await count(page,`#${gone}`),0,`#${gone} is retired`);
-  await page.locator('#testScenariosMenu > summary').click();
-  assert.ok(await dialog.getByRole('button',{name:'Continents · seed 83'}).isVisible(),'study maps are in the Lab');
-  await page.locator('#testScenariosMenu > summary').click();
-  const saved=page.locator('#savedGamesMenu');
-  assert.equal(await saved.evaluate(el=>el.tagName),'DETAILS');
-  assert.match(await page.locator('#savedGamesSummary').textContent(),/^Saved games ·/);
-  await page.locator('#savedGamesSummary').click();
+  for(const gone of ['startSkirmish','campaignMap','campaignPreset','helpDialog','campaignMode','campaignAiPolicy','testScenariosMenu','savedGamesMenu'])
+    assert.equal(await count(page,`#${gone}`),0,`#${gone} is retired`);
+  assert.notEqual((await page.locator('#currentGameNote').textContent()).trim(),'','the menu says what happens to the current game');
+  await page.locator('#gameTabPlay').focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),'gameTabSaved','arrow keys move between tabs');
+  const saved=page.locator('#gamePanelSaved');
+  assert.ok(await saved.isVisible(),'the arrow key also selects the tab');
   assert.ok(await saved.getByRole('button',{name:'Export JSON'}).isVisible());
   assert.ok(await saved.getByRole('button',{name:'Import JSON'}).isVisible());
   assert.ok(await saved.getByRole('list').isVisible());
-  assert.notEqual((await page.locator('#currentGameNote').textContent()).trim(),'','the menu says what happens to the current game');
+  assert.deepEqual(errors,[]);
+});
+
+test('Game menu: Lab appears only after Show lab tools, without moving the other tabs, and stays after a reload',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  assert.ok(await page.locator('#gameTabLab').isHidden(),'Lab is hidden by default');
+  const boxes=()=>page.locator('.game-tabs [role=tab]').evaluateAll(tabs=>tabs.slice(0,3).map(tab=>{const r=tab.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}));
+  const before=await boxes();
+  await openLab(page);
+  assert.deepEqual(await boxes(),before,'Play, Saved and Settings keep their places');
+  assert.ok(await page.locator('#gamePanelLab').getByRole('button',{name:'Close Quarters'}).isVisible(),'the lab fixtures are in Lab');
+  assert.ok(await page.locator('#studyStart').isVisible(),'study maps are in Lab');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  await openMenu(page);
+  assert.ok(await page.locator('#gameTabLab').isVisible(),'the setting is remembered');
+  await page.locator('#gameTabSettings').click();
+  await page.locator('#showLabTools').uncheck();
+  assert.ok(await page.locator('#gameTabLab').isHidden(),'turning it off hides Lab again');
   assert.deepEqual(errors,[]);
 });
 

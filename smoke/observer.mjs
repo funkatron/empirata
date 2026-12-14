@@ -5,7 +5,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
 
-import {launchSmokeBrowser,waitForAsync} from './browser.mjs';
+import {launchSmokeBrowser,openLab,waitForAsync} from './browser.mjs';
 
 test('Observer speed, progress and cancellation in the browser',async t=>{
   const server=await serve();
@@ -20,10 +20,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
     const start=async()=>{
       await page.locator('#gameMenu').click();
       await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-      // Lab fixtures live in a closed <details>. Playwright will not click a
-      // button whose box is hidden, which is what timed out CI browser-smoke.
-      const testMenu=page.locator('#testScenariosMenu');
-      if(!(await testMenu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+      await openLab(page);
       const fixture=page.locator('#aiVsAiGame');
       await fixture.scrollIntoViewIfNeeded();
       await fixture.click();

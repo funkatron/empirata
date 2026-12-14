@@ -86,7 +86,7 @@ test('The rename row shows a name field with Save and Cancel, for kept games and
 test('The current game row offers Rename and Keep copy, and no Load or Delete',()=>{
   const out=savedGamesHtml([],null,{title:'Campaign · Islands · seed 83',round:18},null,()=>'');
   assert.match(out,/data-saved="rename:current" aria-label="Rename the current game, Campaign · Islands · seed 83, round 18">Rename<\/button>/);
-  assert.match(out,/data-saved="copy:current" aria-label="Keep a copy of the current game, Campaign · Islands · seed 83, round 18">Keep copy<\/button>/);
+  assert.match(out,/data-saved="copy:current" aria-label="Keep copy of the current game, Campaign · Islands · seed 83, round 18">Keep copy<\/button>/);
   assert.ok(!/data-saved="(load|delete):/.test(out));
   assert.deepEqual(parseSavedAction('copy:current'),{kind:'copy',id:'current'});
 });

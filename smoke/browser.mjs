@@ -29,3 +29,16 @@ export async function waitForAsync(page,check,arg,{timeout=30_000,interval=50,wh
     await page.waitForTimeout(interval);
   }
 }
+
+/**
+ * With the Game menu open, show its Lab tab: turns on Show lab tools in Settings first when it is off,
+ * the way a player would.
+ */
+export async function openLab(page) {
+  if(await page.locator('#gameTabLab').isHidden()){
+    await page.locator('#gameTabSettings').click();
+    await page.locator('#showLabTools').check();
+  }
+  await page.locator('#gameTabLab').click();
+  await page.locator('#gamePanelLab').waitFor({state:'visible'});
+}

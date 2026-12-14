@@ -14,6 +14,15 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.10.0 — Game menu tabs
+
+- The Game menu has four tabs: **Play**, **Saved**, **Settings** and **Lab**. The tabs never move, and the arrow keys move between them.
+- **Play** puts Start first. Under it you choose the opponent (*Computer*, or *Another player* when a match server is attached) and the map. Grade, density, coastlines and seed sit under **More options**, which shows a one-line summary while it is closed. The email field for turn mail appears only when you play another person.
+- **Saved** holds the saved games on this device, with Export and Import at the bottom.
+- **Settings** holds Language, this map's seed and recipe, and, in a live match, diagnostics and Leave match.
+- **Lab** is hidden until you turn on **Settings › Advanced › Show lab tools**. The setting is kept on this device. Lab holds the test scenarios, *Computer vs computer* on the Play tab's map, and the study maps, which are now chosen from one layout, seed and mode picker instead of nine buttons.
+- Fix: the *Keep copy* button's spoken name now starts with its visible text, and Export and Import in Saved are full 44 px targets.
+
 ## Version 0.9.0 — German (preview)
 
 - Empirata speaks German. The Game menu has a new **Language** setting: *Automatic* follows the browser, or choose *English* or *Deutsch*. The choice is kept on this device, and changing it reloads the page.

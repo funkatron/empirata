@@ -5,7 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
-import { waitForAsync } from './browser.mjs';
+import { openLab, waitForAsync } from './browser.mjs';
 
 const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -26,10 +26,15 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.waitForSelector('body.match-server');
     const text = id => page.locator(`#${id}`).textContent();
     const until = (expression) => page.waitForFunction(expression, null, { timeout: 30_000 });
+    // Computer vs computer starts from the Lab; a player's campaign from Play, against the chosen opponent.
     const campaign = async (mode, opponent) => {
       await page.click('#gameMenu');
-      await page.selectOption('#campaignMode', mode);
-      if (opponent) await page.selectOption('#campaignOpponent', opponent);
+      if (mode === 'ai-vs-ai') {
+        await openLab(page);
+        await page.click('#campaignCvc');
+        return;
+      }
+      if (opponent) await page.check(`#campaignOpponent${opponent === 'human' ? 'Human' : 'Computer'}`);
       await page.click('#startCampaign');
     };
     const advanceOne = async () => {
@@ -43,6 +48,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await advanceOne();
     const localRound = await text('round');
     await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
     assert.equal(await page.locator('#leaveMatch').isVisible(), false);
     await page.click('#copyDiagnostics');
     await until(() => document.getElementById('diagnosticsText').value.includes('No match joined.'));
@@ -55,6 +61,12 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.waitForSelector('body.match-server');
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     assert.equal(await text('round'), localRound);
+    // Keep a copy, so the Saved tab has a local game to load during the match.
+    await page.click('#gameMenu');
+    await page.click('#gameTabSaved');
+    await page.click('#savedGamesList button[data-saved^="copy:"]');
+    await page.locator('#savedGamesList button[data-saved^="load:"]').first().waitFor();
+    await page.keyboard.press('Escape');
 
     // Join a match.
     await campaign('user-vs-computer', 'computer');
@@ -67,13 +79,24 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     // A match has no local files or lab: import, export and the lab list leave the menu; the seed stays.
     await page.click('#gameMenu');
     await page.waitForSelector('#gameMenuDialog[open]');
-    for (const id of ['importSave', 'exportSave', 'importMapRecipe', 'testScenariosMenu', 'labSection', 'resultExport', 'endgameExport'])
+    assert.ok(await page.locator('#gameTabLab').isHidden(), 'no Lab in a live match');
+    await page.click('#gameTabSaved');
+    for (const id of ['importSave', 'exportSave'])
       assert.ok(await page.locator(`#${id}`).isHidden(), `${id} is not offered in a live match`);
+    await page.click('#gameTabSettings');
+    assert.ok(await page.locator('#importMapRecipe').isHidden(), 'importMapRecipe is not offered in a live match');
     assert.ok(await page.locator('#copyMapSeed').isVisible(), 'the map seed can still be copied');
+    for (const id of ['resultExport', 'endgameExport'])
+      assert.ok(await page.locator(`#${id}`).isHidden(), `${id} is not offered in a live match`);
     await page.keyboard.press('Escape');
 
-    // A local start asks first; cancelling stays in the match.
-    await campaign('ai-vs-ai');
+    // Loading a local game asks first; cancelling stays in the match.
+    const loadLocalGame = async () => {
+      await page.click('#gameMenu');
+      await page.click('#gameTabSaved');
+      await page.locator('#savedGamesList button[data-saved^="load:"]').first().click();
+    };
+    await loadLocalGame();
     await page.waitForSelector('#leaveDialog[open]');
     const link = await page.inputValue('#leaveLink');
     assert.match(link, /\/#seat=./);
@@ -86,6 +109,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#nextRound');
     await page.waitForSelector('#undoEndTurn', { state: 'visible' });
     await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
     await page.click('#leaveMatch');
     await page.click('#leaveConfirm');
     assert.equal(await page.locator('body.live-match').count(), 0);
@@ -105,8 +129,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.waitForSelector('body.live-match');
     await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
 
-    // Asked to leave by a local start: confirming goes on to that game.
-    await campaign('ai-vs-ai');
+    // Asked to leave by loading a local game: confirming goes on to that game.
+    await loadLocalGame();
     await page.click('#leaveConfirm');
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     await advanceOne();
@@ -115,6 +139,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.goto(`${base}#seat=not-a-seat`);
     await until(() => document.getElementById('turnStatus').title === 'Match not loaded');
     await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
     await page.click('#leaveMatch');
     await page.click('#leaveConfirm');
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
@@ -125,7 +150,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.goto(base);
     await noticePage.waitForSelector('body.match-server');
     await noticePage.click('#gameMenu');
-    await noticePage.selectOption('#campaignOpponent', 'human');
+    await noticePage.check('#campaignOpponentHuman');
     await noticePage.click('#startCampaign');
     await noticePage.waitForSelector('#inspector [data-produce="army"]');
     await noticePage.waitForFunction(() => document.getElementById('toast').textContent.includes('Send this link'));
@@ -194,12 +219,12 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await first.goto(base);
     await first.waitForSelector('body.match-server');
     await first.click('#gameMenu');
-    await first.selectOption('#campaignOpponent', 'human');
+    await first.check('#campaignOpponentHuman');
     await first.click('#startCampaign');
     await first.waitForSelector('body.live-match.your-turn');
     await first.click('#gameMenu');
-    await first.selectOption('#campaignMode', 'ai-vs-ai');
-    await first.click('#startCampaign');
+    await first.click('#gameTabSettings');
+    await first.click('#leaveMatch');
     await first.waitForSelector('#leaveDialog[open]');
     const seatLink = await first.inputValue('#leaveLink');
     await first.click('#leaveCancel');
