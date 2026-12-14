@@ -1,5 +1,6 @@
 import type { Coord, FactionId, Game, PlayerView, Unit, UnitType } from '../types.js';
 import type { AiPolicy } from './classic-grades.js';
+import type { ReportArgs, ReportCode } from '../reports.js';
 import {
   chooseClassicCityProduction,
   classicInventoryBlock0x30EB,
@@ -69,7 +70,7 @@ export type ClassicAiGameOps = {
   selectProduction: (game: Game, cityId: string, kind: UnitType, mutable?: boolean) => Game;
   routeStep: (game: Game, unit: Unit, destination: Coord) => Coord | null;
   applyFighterLoiterFuel: (game: Game, unitId: string, keepMovement?: boolean) => void;
-  log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], message: string) => void;
+  log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], code: ReportCode, args?: ReportArgs) => void;
 };
 
 function clone(g: Game): Game {
@@ -832,12 +833,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       }
       }
     }
-    ops.log(
-      g,
-      faction,
-      'system',
-      `Classic DOS AI (grade ${policy.grade}): ALG-AI-002 production + ALG-AI-001 activation pass.`,
-    );
+    ops.log(g, faction, 'system', 'lab.classicPass', {grade: policy.grade});
     return g;
   }
 
@@ -850,9 +846,8 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
     const human = humans[0];
     if (!human) return g;
     g.classicResignPending = { computer, human, round: g.round };
-    const message = 'The computer wishes to resign! Accept or decline when prompted.';
     for (const recipient of humans) {
-      ops.log(g, recipient, 'system', message);
+      ops.log(g, recipient, 'system', 'resign.offered');
     }
     return g;
   }

@@ -1,6 +1,6 @@
 {
   "name": "empirata-rules-lab",
-  "version": "0.8.10",
+  "version": "0.8.11",
   "private": true,
   "type": "module",
   "engines": {
@@ -22,12 +22,14 @@
   },
   "devDependencies": {
     "axe-core": "^4.14.1",
+    "esbuild": "^0.28.2",
     "eslint": "^10.15.0",
     "playwright": "^1.65.1",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.73.0"
   },
   "dependencies": {
+    "intl-messageformat": "^12.2.1",
     "resend": "^6.42.0"
   }
 }

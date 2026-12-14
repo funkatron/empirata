@@ -1,5 +1,5 @@
 import { gameOutcome } from './presentation.js';
-import { unitLabel } from './unit-names.js';
+import { cityRef, report, typeRef, unitRef, type ReportArgs, type ReportCode } from './reports.js';
 import type { City, Coord, FactionId, Game, Unit, UnitOrder, UnitType } from './types.js';
 import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, capacity } from './units.js';
 import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
@@ -13,8 +13,8 @@ export class RuleNotImplemented extends Error {
 function clone(g:Game):Game{return structuredClone(g);}
 /** Public ops clone by default. AI turns pass mutable=true on a private clone. */
 function own(game:Game,mutable=false):Game{return mutable?game:clone(game);}
-function log(g:Game,recipient:FactionId|null,kind:Game['events'][number]['kind'],message:string):void {
-  g.events.push({id:g.nextEventId++,round:g.round,recipient,kind,message});
+function log(g:Game,recipient:FactionId|null,kind:Game['events'][number]['kind'],code:ReportCode,args?:ReportArgs):void {
+  report(g,recipient,kind,code,args);
   if(g.events.length>300) g.events.shift();
 }
 function newUnit(g:Game,owner:FactionId,kind:UnitType,position:Coord):Unit {
@@ -41,7 +41,7 @@ export function makeRulesLab():Game {
   g.units.push(newUnit(g,'red','army',{x:79,y:36}));
   for(const faction of ['blue','red','green'] as const) g.knowledge[faction]=emptyKnowledge(g);
   updateAllKnowledge(g);
-  log(g,'blue','system','Rules laboratory loaded. Manual-based combat and city assaults are active; cargo and autopilot orders are unfinished.');
+  log(g,'blue','system','lab.loaded');
   return g;
 }
 export function selectProduction(game:Game,cityId:string,kind:UnitType,mutable=false):Game {
@@ -52,7 +52,7 @@ export function selectProduction(game:Game,cityId:string,kind:UnitType,mutable=f
   if(STATS[kind].domain==='sea'&&!isCoastal(g,city.position)) throw new Error('Inland cities cannot build ships.');
   if(city.production===kind) return g;
   city.production=kind;city.progress=0;city.firstCycle=true;
-  log(g,city.owner,'production',`Production set to ${STATS[kind].name} at ${city.id}; previous progress discarded.`);
+  log(g,city.owner,'production','production.set',{type:typeRef(kind),city:cityRef(city.id)});
   updateAllKnowledge(g);return g;
 }
 /** Load any available adjacent or co-located friendly troops while respecting capacity. */
@@ -76,7 +76,7 @@ function fillShip(g:Game,ship:Unit,portOnly=false,protectedCargo:ReadonlySet<str
     delete candidate.classicBoardClaim;
     if(candidate.kind==='fighter')candidate.fuel=MAX_FIGHTER_FUEL;
     occupied++;loaded++;
-    log(g,ship.owner,'movement',`${unitLabel(candidate)} loaded aboard ${unitLabel(ship)}.`);
+    log(g,ship.owner,'movement','cargo.loaded',{cargo:unitRef(candidate),ship:unitRef(ship)});
   }
   if(occupied>=capacityNow&&ship.order.kind==='load-ship')ship.order={kind:'none'};
   return loaded;
@@ -101,7 +101,7 @@ export function unloadShip(game:Game,shipId:string):Game {
   const cargo=g.units.filter(u=>u.aboard===ship.id);
   for(const unit of cargo)unit.order={kind:'none'};
   ship.order={kind:'none'};
-  log(g,ship.owner,'movement',`${unitLabel(ship)}: ${cargo.length} embarked units ready for individual landing orders.`);
+  log(g,ship.owner,'movement','cargo.ready',{ship:unitRef(ship),count:cargo.length});
   updateAllKnowledge(g);
   return g;
 }
@@ -164,7 +164,7 @@ export function embarkArmy(game:Game,armyId:string,transportId:string,mutable=fa
   army.aboard=ship.id;army.position={...ship.position};army.spent++;army.order={kind:'none'};
   delete army.classicBoardClaim;
   if(ship.order.kind==='load-ship'&&aboard.length+1>=capacity(ship)!)ship.order={kind:'none'};
-  log(g,army.owner,'movement',`${unitLabel(army)} boarded ${unitLabel(ship)} (${aboard.length+1}/${capacity(ship)}).`);
+  log(g,army.owner,'movement','cargo.boarded',{army:unitRef(army),ship:unitRef(ship),aboard:aboard.length+1,capacity:String(capacity(ship))});
   updateAllKnowledge(g);
   return g;
 }
@@ -184,7 +184,7 @@ export function disembarkArmy(game:Game,armyId:string,to:Coord,mutable=false):Ga
   if(g.units.some(u=>!u.aboard&&equal(u.position,to)&&(!city||u.owner!==army.owner)))
     throw new Error('Landing square occupied.');
   army.aboard=null;army.position={...to};army.spent++;army.order={kind:'none'};
-  log(g,army.owner,'movement',`${unitLabel(army)} landed from ${unitLabel(ship)}.`);
+  log(g,army.owner,'movement','cargo.landed',{army:unitRef(army),ship:unitRef(ship)});
   updateAllKnowledge(g);
   return g;
 }
@@ -203,7 +203,7 @@ export function boardFighter(game:Game,fighterId:string,carrierId:string,mutable
   fighter.position={...ship.position};fighter.aboard=ship.id;fighter.spent++;fighter.fuel=MAX_FIGHTER_FUEL;
   fighter.order={kind:'none'};
   if(ship.order.kind==='load-ship'&&g.units.filter(u=>u.aboard===ship.id).length>=capacity(ship)!)ship.order={kind:'none'};
-  log(g,fighter.owner,'movement',`${unitLabel(fighter)} landed aboard ${unitLabel(ship)} and refueled.`);
+  log(g,fighter.owner,'movement','fighter.landedAboard',{fighter:unitRef(fighter),ship:unitRef(ship)});
   updateAllKnowledge(g);return g;
 }
 /** Launch a fighter from a carrier into an adjacent legal square. */
@@ -232,8 +232,8 @@ export function launchFighter(game:Game,fighterId:string,to:Coord,mutable=false)
   if(arrival?.owner===fighter.owner)fighter.fuel=MAX_FIGHTER_FUEL;
   if(fighter.fuel<=0){
     g.units=g.units.filter(u=>u.id!==fighter.id);
-    log(g,fighter.owner,'fuel',`${unitLabel(fighter)} ran out of fuel after launch.`);
-  }else log(g,fighter.owner,'movement',`${unitLabel(fighter)} launched from ${unitLabel(carrier)}.`);
+    log(g,fighter.owner,'fuel','fighter.noFuelAtLaunch',{fighter:unitRef(fighter)});
+  }else log(g,fighter.owner,'movement','fighter.launched',{fighter:unitRef(fighter),carrier:unitRef(carrier)});
   updateAllKnowledge(g);return g;
 }
 /** ALG-013: docking occurs on a movement-phase stay or arrival, not at turn start. */
@@ -243,14 +243,14 @@ function dockShip(g:Game,unit:Unit):void {
   if(city?.owner!==unit.owner||!isCoastal(g,city.position))return;
   if(unit.damage>0){
     unit.damage--;
-    log(g,unit.owner,'repair',`${unitLabel(unit)} repaired one damage point in port.`);
+    log(g,unit.owner,'repair','repair.done',{unit:unitRef(unit)});
   }
   unit.spent=movementAllowance(unit);
 }
 /** Explicit stay action: consume remaining movement and apply one dock repair tick. */
 function loseFighterOverForeignCity(g:Game, unit:Unit, cityId:string):void {
   g.units=g.units.filter(u=>u.id!==unit.id);
-  log(g,unit.owner,'combat',`${unitLabel(unit)} was lost over ${cityId}.`);
+  log(g,unit.owner,'combat','fighter.lostOverCity',{unit:unitRef(unit),city:cityRef(cityId)});
 }
 export function stayUnit(game:Game,id:string,mutable=false):Game {
   const g=own(game,mutable),unit=g.units.find(u=>u.id===id);
@@ -314,7 +314,7 @@ export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet
     throw new Error('Only friendly city ports may host multiple units on one square; use embarkArmy, boardFighter, or a port.');
   // ALG-011: overload destroys surplus cargo instead of blocking ship movement.
   for(const cargoId of resolveCargoOverload(g,unit))
-    log(g,unit.owner,'movement',`${unitLabel({id:cargoId,owner:unit.owner,kind:unit.kind==='carrier'?'fighter':'army'})} was lost when ${unitLabel(unit)} exceeded capacity.`);
+    log(g,unit.owner,'movement','cargo.lostOverCapacity',{cargo:unitRef({id:cargoId,owner:unit.owner,kind:unit.kind==='carrier'?'fighter':'army'}),ship:unitRef(unit)});
   // Ships leaving a friendly port pick up eligible co-located troops automatically.
   const departurePort=cityAt(g,unit.position);
   if((unit.kind==='transport'||unit.kind==='carrier')&&departurePort?.owner===unit.owner)
@@ -329,7 +329,7 @@ export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet
     for(const cargo of g.units.filter(u=>u.aboard===unit.id)){
       cargo.aboard=null;cargo.position={...to};
       if(cargo.kind==='fighter')cargo.fuel=MAX_FIGHTER_FUEL;
-      log(g,cargo.owner,'movement',`${unitLabel(cargo)} unloaded in friendly port ${city.id}.`);
+      log(g,cargo.owner,'movement','cargo.unloadedInPort',{cargo:unitRef(cargo),city:cityRef(city.id)});
     }
   }
   if(unit.order.kind!=='none'&&unit.order.kind!=='skip')unit.order={kind:'none'};
@@ -338,7 +338,7 @@ export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet
     if(city?.owner===unit.owner) unit.fuel=MAX_FIGHTER_FUEL; // Timing to be verified.
     else if(unit.fuel<=0){
       g.units=g.units.filter(u=>u.id!==unit.id);
-      log(g,unit.owner,'fuel',`${unitLabel(unit)} ran out of fuel and crashed.`);
+      log(g,unit.owner,'fuel','fighter.crashed',{unit:unitRef(unit)});
     }
   }
   updateAllKnowledge(g);
@@ -465,7 +465,7 @@ function executeStandingOrders(game:Game):Game {
         // Standing orders would spend the whole move allowance first.
         if(classicComputerTurn(g))break;
         const target=g.units.find(other=>other.id===order.targetId&&other.owner===unit.owner&&!other.aboard);
-        if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement',`${unitLabel(unit)}: escort target unavailable.`);break;}
+        if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement','order.escortUnavailable',{unit:unitRef(unit)});break;}
         const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));
         if(distance<=1)break; // stay beside the escorted unit; do not stack
         const candidates=directions.map(d=>({x:target.position.x+d.x,y:target.position.y+d.y}))
@@ -484,7 +484,7 @@ function executeStandingOrders(game:Game):Game {
       }
       if(!step||!playable(g,step)){
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${unitLabel(unit)}: no safe route; standing order cleared.`);
+        log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});
         break;
       }
       // Inspection of actual next-step occupancy is a movement collision check,
@@ -493,7 +493,7 @@ function executeStandingOrders(game:Game):Game {
       const city=cityAt(g,step);
       if(hostile||(city&&city.owner!==unit.owner)){
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${unitLabel(unit)}: contact requires manual orders.`);
+        log(g,unit.owner,'movement','order.contact',{unit:unitRef(unit)});
         break;
       }
       try{
@@ -507,7 +507,7 @@ function executeStandingOrders(game:Game):Game {
         g=moved;
       }catch{
         unit.order={kind:'none'};
-        log(g,unit.owner,'movement',`${unitLabel(unit)}: route interrupted; standing order cleared.`);
+        log(g,unit.owner,'movement','order.interrupted',{unit:unitRef(unit)});
         break;
       }
     }
@@ -537,11 +537,11 @@ function beginTurn(g:Game):void {
       city.progress=0; city.firstCycle=false;
       const unit=newUnit(g,g.active,kind,city.position);
       g.units.push(unit);
-      log(g,g.active,'production',`${city.id} completed ${STATS[kind].name}: ${unitLabel(unit)}.`);
+      log(g,g.active,'production','production.completed',{city:cityRef(city.id),type:typeRef(kind),unit:unitRef(unit)});
     }
   }
   if(productionBlockedBySlots)
-    log(g,g.active,'production','The world is overpopulated. Production is temporarily halted.');
+    log(g,g.active,'production','production.overpopulated');
   // A ship on Load Ship continues accepting friendly adjacent units at each turn
   // start. It wakes automatically when full.
   for(const ship of g.units.filter(u=>u.owner===g.active&&u.order.kind==='load-ship'))
@@ -559,7 +559,7 @@ export function applyFighterLoiterFuel(g:Game,unit:Unit,keepMovement=false):void
   if(remaining<=0)return;
   unit.fuel=(unit.fuel??MAX_FIGHTER_FUEL)-remaining;
   if(!keepMovement) unit.spent=movementAllowance(unit);
-  if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);log(g,unit.owner,'fuel',`${unitLabel(unit)} ran out of fuel while airborne and crashed.`);}
+  if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);log(g,unit.owner,'fuel','fighter.crashedAirborne',{unit:unitRef(unit)});}
 }
 /** Settle unused airborne movement before the owner's turn ends (human turns). */
 function settleFighterLoiter(g:Game,unit:Unit):void {

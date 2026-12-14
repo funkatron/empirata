@@ -99,8 +99,12 @@ export const GOLDEN = {
     // route; …`) instead of a bare id. Report text only: the draw counts stay, and
     // turning those messages back into the old form restores the previous hashes
     // (2a1a2b13ecb11d8a, cab476351b6aa99c).
-    continents: { hash: '14514723ab385645', draws: 23168 },
-    islands: { hash: '0ee5199b46785542', draws: 2308 },
+    // v0.8.11: each report also stores its message code and arguments (localization).
+    // Report data only: the draw counts stay, and removing `code`/`args` from the
+    // events restores the previous hashes exactly, so every English message is unchanged
+    // (14514723ab385645, 0ee5199b46785542).
+    continents: { hash: '2d65896d01e8c6f4', draws: 23168 },
+    islands: { hash: '6ef8e9dd02cd0e3b', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -111,8 +115,12 @@ export const GOLDEN = {
     // keep the same hash and draw count.
     // v0.7.37: each unit stores its DOS slot. These seeds keep the same draw count.
     // v0.7.42: a ship that ends the phase in port repairs once. Draw counts stay.
-    continents: { hash: '3e8ac0137bceae76', draws: 90 },
-    islands: { hash: 'd354314fb91da348', draws: 22 },
+    // v0.8.11: each report also stores its message code and arguments (localization).
+    // Report data only: the draw counts stay, and removing `code`/`args` from the
+    // events restores the previous hashes exactly, so every English message is unchanged
+    // (3e8ac0137bceae76, d354314fb91da348).
+    continents: { hash: '37572b191b3b34c5', draws: 90 },
+    islands: { hash: 'ce3bc45c2b2d26ea', draws: 22 },
   },
 };
 
