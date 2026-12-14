@@ -65,6 +65,21 @@ test('Game menu: Play, Saved and Settings tabs, and the note on the current game
   assert.deepEqual(errors,[]);
 });
 
+test('Game menu: Watch computers on Play starts computer vs computer on the chosen map, without lab tools',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  assert.ok(await page.locator('#gameTabLab').isHidden(),'lab tools are off');
+  assert.deepEqual(await page.locator('input[name=campaignOpponent]').evaluateAll(inputs=>inputs.map(i=>i.value)),['computer','human','watch']);
+  await page.locator('#campaignOpponentWatch').check();
+  assert.ok(await page.locator('#campaignEmail').isHidden(),'no email field when no one is invited');
+  await page.locator('#gamePanelPlay input[name=campaignLayout][value=islands]').check();
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
+  assert.ok(await page.locator('#observerActions').isVisible(),'watching shows Play and +N');
+  assert.match(await page.locator('#scenarioName').textContent(),/ISLANDS/);
+  assert.deepEqual(errors,[]);
+});
+
 test('Game menu: Lab appears only after Show lab tools, without moving the other tabs, and stays after a reload',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);
@@ -82,6 +97,10 @@ test('Game menu: Lab appears only after Show lab tools, without moving the other
   await page.locator('#gameTabSettings').click();
   await page.locator('#showLabTools').uncheck();
   assert.ok(await page.locator('#gameTabLab').isHidden(),'turning it off hides Lab again');
+  // Lab keeps its own computer vs computer start.
+  await openLab(page);
+  await page.locator('#campaignCvc').click();
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.deepEqual(errors,[]);
 });
 

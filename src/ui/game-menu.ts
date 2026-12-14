@@ -30,8 +30,10 @@ export function setLayoutChoice(layout:string):void{
 }
 
 /** The Play tab's Opponent choice. */
-export function opponentChoice():'computer'|'human'{
-  return checkedValue('campaignOpponent')==='human'?'human':'computer';
+/** Who plays Red, or `watch` for computer vs computer: both sides are the computer, and you watch. */
+export function opponentChoice():'computer'|'human'|'watch'{
+  const value=checkedValue('campaignOpponent');
+  return value==='human'||value==='watch'?value:'computer';
 }
 
 /** The settings folded under More options, as the arguments of the `menu.moreSummary` message. */

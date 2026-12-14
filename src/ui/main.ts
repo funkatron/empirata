@@ -1960,7 +1960,8 @@ function openGameMenu():void{
 function closeGameMenu():void{if(gameMenuDialog.open)gameMenuDialog.close();}
 /** A seat keeps its match on the server; a server match started from a local game leaves that game on the device. */
 function syncCurrentGameNote():void{
-  const serverStart=liveMatch!==null;
+  // Computer vs computer is always a game on this device, even with a match server.
+  const serverStart=liveMatch!==null&&opponentChoice()!=='watch';
   el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':shouldKeep(game,currentSlot)?'saved':'undo');
 }
 /** Email for your turn matters only against another player, or to change it in a match already joined. */
@@ -1968,7 +1969,7 @@ function syncCampaignEmailField():void{
   el('campaignEmailField').hidden=!(opponentChoice()==='human'||seated());
 }
 document.querySelectorAll<HTMLInputElement>('input[name="campaignOpponent"]')
-  .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();}));
+  .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();syncCurrentGameNote();}));
 for(const id of ['campaignClassicGrade','campaignDensity','campaignAlgorithm','campaignSeedSource','campaignSeed'])
   el(id).addEventListener('change',()=>syncMoreOptionsSummary());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
@@ -1991,7 +1992,7 @@ function aiPolicyLabel(policy:AiPolicy):string {
 }
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
   const source=seedSource();
-  const chosenMode=mode??'user-vs-computer';
+  const chosenMode=mode??(opponentChoice()==='watch'?'ai-vs-ai':'user-vs-computer');
   const chosenAlgorithm=algorithm??(el('campaignAlgorithm') as HTMLSelectElement).value as MapAlgorithm;
   const chosenDensity=density??(el('campaignDensity') as HTMLSelectElement).value as CityDensity;
   const layoutRaw=layout??layoutChoice();
@@ -2010,7 +2011,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
     return;
   }
   if(liveMatch&&chosenMode==='user-vs-computer'){
-    const opponent=opponentChoice();
+    const opponent=opponentChoice()==='human'?'human':'computer';
     const emailRaw=(el('campaignEmail') as HTMLInputElement).value.trim();
     const gradeNumber=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
     const grade=gradeNumber===2?2:1;
