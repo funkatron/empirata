@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
-import { openLab, waitForAsync } from './browser.mjs';
+import { waitForAsync } from './browser.mjs';
 
 const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -30,8 +30,11 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     const campaign = async (mode, opponent) => {
       await page.click('#gameMenu');
       if (mode === 'ai-vs-ai') {
-        await openLab(page);
-        await page.click('#campaignCvc');
+        // Watch computers is a game on this device, even with a match server.
+        await page.check('#campaignOpponentWatch');
+        await page.click('#startCampaign');
+        await page.waitForSelector('body.cvc');
+        assert.equal(await page.locator('body.live-match').count(), 0);
         return;
       }
       if (opponent) await page.check(`#campaignOpponent${opponent === 'human' ? 'Human' : 'Computer'}`);

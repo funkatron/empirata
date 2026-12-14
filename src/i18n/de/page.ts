@@ -121,6 +121,7 @@ export const PAGE_DE={
   'gameMenuDialog.opponent':'Gegner',
   'campaignOpponent.computer':'Computer',
   'campaignOpponent.anotherPlayer':'Andere Person',
+  'campaignOpponent.watchComputers':'Computern zusehen',
   'gameMenuDialog.emailForYourTurn':'E-Mail, wenn du am Zug bist (optional)',
   'page.seedSource':'Startwert',
   'campaignSeedSource.randomOnStart':'Zufällig',
