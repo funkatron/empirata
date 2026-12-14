@@ -129,7 +129,7 @@ export const PAGE_DE={
   'campaignSeedHint.randomPicksANew':'Zufällig wählt bei jedem Start einen neuen Startwert.',
   'currentGameCallout.currentGame':'Aktuelles Spiel',
   'startCampaign.startNewCampaign':'Neue Kampagne starten',
-  'savedGamesHint.thisDeviceKeepsThe':'Dieses Gerät behält die 12 neuesten Spiele. Laden behält auch das aktuelle Spiel hier; Kopie behalten speichert es im jetzigen Stand.',
+  'savedGamesHint.thisDeviceKeepsThe':'Dieses Gerät behält die 12 neuesten Spiele. Laden behält auch das aktuelle Spiel hier. Das Menü ⋯ enthält Umbenennen, Kopie behalten und Löschen.',
   'exportSave.exportJson':'JSON exportieren',
   'importSave.importJson':'JSON importieren',
   'copyMapSeed.copyMapSeed':'Startwert kopieren',

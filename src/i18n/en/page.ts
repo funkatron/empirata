@@ -124,7 +124,7 @@ export const PAGE_EN={
   'campaignSeedHint.randomPicksANew':'Random picks a new seed each time you start.',
   'currentGameCallout.currentGame':'Current game',
   'startCampaign.startNewCampaign':'Start new campaign',
-  'savedGamesHint.thisDeviceKeepsThe':'This device keeps the 12 most recent games. Load keeps the current game here too; Keep copy saves it as it is now.',
+  'savedGamesHint.thisDeviceKeepsThe':'This device keeps the 12 most recent games. Load keeps the current game here too. The ⋯ menu has Rename, Keep copy and Delete.',
   'exportSave.exportJson':'Export JSON',
   'importSave.importJson':'Import JSON',
   'copyMapSeed.copyMapSeed':'Copy map seed',

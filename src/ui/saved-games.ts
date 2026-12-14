@@ -1,5 +1,6 @@
 import type {Game,SavedGameMeta} from '../engine/index.js';
 import {uiLocale} from './locale.js';
+import {lineIcon} from './icons.js';
 import {selectKey,t} from './text.js';
 
 /** How many kept games the device holds; the oldest drops when a new one would pass this. */
@@ -88,21 +89,44 @@ function renameForm(key:string,value:string,label:string):string{
     `<button type="submit">${t('saved.save')}</button><button type="button" data-saved="cancel:${escapeHtml(key)}">${t('saved.cancel')}</button></form>`;
 }
 
+/** The id of a row's ⋯ menu; the ⋯ button controls it and names it. */
+export const savedMenuId=(key:string)=>`savedMenu-${key}`;
+
+/** The ⋯ button and, while it is open, its menu. Items are plain words: the menu takes its name from the button. */
+function moreMenu(key:string,label:string,items:readonly string[],open:boolean):string{
+  const k=escapeHtml(key),id=escapeHtml(savedMenuId(key));
+  const button=`<button type="button" class="saved-game-more" id="${id}-button" data-saved="menu:${k}" aria-haspopup="menu" aria-expanded="${open}"${open?` aria-controls="${id}"`:''} aria-label="${escapeHtml(t('saved.more',{game:label}))}">${lineIcon('more')}</button>`;
+  return open?`${button}<div class="saved-game-menu" role="menu" id="${id}" aria-labelledby="${id}-button">${items.join('')}</div>`:button;
+}
+const menuItem=(action:string,text:string,className='')=>
+  `<button type="button" role="menuitem" tabindex="-1"${className?` class="${className}"`:''} data-saved="${escapeHtml(action)}">${text}</button>`;
+
+export interface SavedListState {
+  /** The slot whose Delete is waiting for a second press. */
+  confirmDelete?:string|null;
+  /** The row showing its name field: a slot id, or CURRENT_ROW. */
+  renaming?:string|null;
+  /** The row whose ⋯ menu is open: a slot id, or CURRENT_ROW. */
+  menu?:string|null;
+  format?:(ms:number)=>string;
+}
+
 /**
- * The list markup. Kept games have Load, Rename and Delete; the current game has Rename and Keep copy.
- * Delete asks again on the same button (`confirmDelete` names the slot waiting for the second press).
- * `renaming` names the row showing its name field: a slot id, or CURRENT_ROW.
+ * The list markup. Each row has its name, a fixed Load column, and a ⋯ menu. Kept games load and have
+ * Rename and Delete in the menu; the current game shows "Open now" and has Rename and Keep copy.
+ * Delete asks again on the same menu item.
  */
-export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string|null,current:CurrentRow|null,confirmDelete:string|null=null,format=formatSavedAt,renaming:string|null=null):string{
+export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string|null,current:CurrentRow|null,state:SavedListState={}):string{
+  const {confirmDelete=null,renaming=null,menu=null,format=formatSavedAt}=state;
   const rows:string[]=[];
   if(current){
     const label=t('saved.label',{title:current.title,round:current.round});
     const currentName=index.find(m=>m.id===currentSlot)?.name??'';
     rows.push(renaming===CURRENT_ROW
       ?`<li class="saved-game saved-game--current saved-game--renaming">${renameForm(CURRENT_ROW,currentName,t('saved.currentGame'))}</li>`
-      :`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>${t('saved.playingNow',{round:current.round})}</span></span><span class="saved-game-actions">`+
-        `<button type="button" data-saved="rename:${CURRENT_ROW}" aria-label="${escapeHtml(t('saved.renameCurrent',{game:label}))}">${t('saved.rename')}</button>`+
-        `<button type="button" data-saved="copy:${CURRENT_ROW}" aria-label="${escapeHtml(t('saved.keepCopyLabel',{game:label}))}">${t('saved.keepCopy')}</button></span></li>`);
+      :`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>${t('saved.playingNow',{round:current.round})}</span></span>`+
+        `<span class="saved-game-load"><span class="saved-game-open">${t('saved.openNow')}</span></span>`+
+        moreMenu(CURRENT_ROW,label,[menuItem(`rename:${CURRENT_ROW}`,t('saved.rename')),menuItem(`copy:${CURRENT_ROW}`,t('saved.keepCopy'))],menu===CURRENT_ROW)+`</li>`);
   }
   for(const m of savedGamesRows(index,currentSlot)){
     const title=displayTitle(m),label=t('saved.label',{title,round:m.round});
@@ -111,17 +135,17 @@ export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string
       continue;
     }
     const confirming=confirmDelete===m.id;
-    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(t('saved.when',{round:m.round,when:format(m.savedAt)}))}</span></span><span class="saved-game-actions">`+
-      `<button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="${escapeHtml(t('saved.loadLabel',{game:label}))}">${t('saved.load')}</button>`+
-      `<button type="button" data-saved="rename:${escapeHtml(m.id)}" aria-label="${escapeHtml(t('saved.renameLabel',{game:label}))}">${t('saved.rename')}</button>`+
-      `<button type="button" class="${confirming?'danger':''}" data-saved="delete:${escapeHtml(m.id)}" aria-label="${escapeHtml(t(confirming?'saved.confirmDeleteLabel':'saved.deleteLabel',{game:label}))}">${t(confirming?'saved.confirmDelete':'saved.delete')}</button></span></li>`);
+    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(t('saved.when',{round:m.round,when:format(m.savedAt)}))}</span></span>`+
+      `<span class="saved-game-load"><button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="${escapeHtml(t('saved.loadLabel',{game:label}))}">${lineIcon('load')}${t('saved.load')}</button></span>`+
+      moreMenu(m.id,label,[menuItem(`rename:${m.id}`,t('saved.rename')),
+        menuItem(`delete:${m.id}`,t(confirming?'saved.confirmDelete':'saved.delete'),confirming?'danger':'')],menu===m.id)+`</li>`);
   }
   if(!rows.length)rows.push(`<li class="saved-game saved-game--empty">${t('saved.empty')}</li>`);
   return rows.join('');
 }
 
-export type SavedAction={kind:'load'|'delete'|'rename'|'cancel'|'copy';id:string};
+export type SavedAction={kind:'load'|'delete'|'rename'|'cancel'|'copy'|'menu';id:string};
 export function parseSavedAction(value:string|undefined|null):SavedAction|null{
-  const m=/^(load|delete|rename|cancel|copy):(.+)$/.exec(value??'');
+  const m=/^(load|delete|rename|cancel|copy|menu):(.+)$/.exec(value??'');
   return m?{kind:m[1] as SavedAction['kind'],id:m[2]!}:null;
 }
