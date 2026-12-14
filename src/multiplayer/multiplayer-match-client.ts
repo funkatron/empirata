@@ -41,6 +41,44 @@ export function clearSeatToken(): void {
   browserStorage()?.removeItem(SEAT_KEY);
 }
 
+const INVITE_KEY = 'empirata.inviteLink';
+
+function deviceStorage(): Storage | null {
+  try {
+    const candidate = globalThis.localStorage;
+    if (!candidate || typeof candidate.getItem !== 'function') return null;
+    return candidate;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Keeps the link for the other player on this device, with the seat it belongs to, so Settings can show it
+ * again after a reload or a rejoin. Returns false when the device will not store it.
+ */
+export function storeInviteLink(seat: string, link: string, storage: Storage | null = deviceStorage()): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(INVITE_KEY, JSON.stringify({ seat, link }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The stored link for the other player, only when it was made for `seat`. */
+export function readInviteLink(seat: string, storage: Storage | null = deviceStorage()): string | null {
+  try {
+    const raw = storage?.getItem(INVITE_KEY);
+    if (!raw) return null;
+    const stored = JSON.parse(raw) as { seat?: unknown; link?: unknown };
+    return stored.seat === seat && typeof stored.link === 'string' ? stored.link : null;
+  } catch {
+    return null;
+  }
+}
+
 /** The seat token from `#seat=`, which is then stored and removed from the address. */
 export function readSeatToken(): string | null {
   const loc = pageLocation();

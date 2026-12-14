@@ -7,7 +7,9 @@ import {
   MatchRequestError,
   openEvents,
   postCommand,
+  readInviteLink,
   readSeatToken,
+  storeInviteLink,
   rememberEmail as rememberSeatEmail,
 } from './multiplayer-match-client.js';
 import { history, note as record } from './multiplayer-diagnostics.js';
@@ -35,6 +37,10 @@ export type LiveMatch = {
   holdsSeat(): boolean;
   /** The link that returns to this seat, or null without one. */
   seatLink(): string | null;
+  /** The link for the other player in this match, when this device made the match; else null. */
+  inviteLink(): string | null;
+  /** The invite link once, right after this device made a match for two players; else null. */
+  takeInvite(): string | null;
   /** Drops the seat in this browser only. The match stays on the server. */
   leave(): void;
   commandNotice(): string | null;
@@ -94,6 +100,9 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
   let commandBlocked = false;
   let stopEvents: (() => void) | null = null;
   let activeToken: string | null = null;
+  // The invite for the match made here: kept in memory too, for a device that will not store it.
+  let invite: { seat: string; link: string } | null = null;
+  let freshInvite: string | null = null;
 
   function publish(): void {
     onChange();
@@ -159,8 +168,19 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
     seatLink() {
       return activeToken === null ? null : absolute(`/#seat=${encodeURIComponent(activeToken)}`);
     },
+    inviteLink() {
+      if (activeToken === null) return null;
+      if (invite?.seat === activeToken) return invite.link;
+      return readInviteLink(activeToken);
+    },
+    takeInvite() {
+      const link = freshInvite;
+      freshInvite = null;
+      return link;
+    },
     leave() {
       record('left the match');
+      freshInvite = null;
       stopEvents?.();
       stopEvents = null;
       activeToken = null;
@@ -212,7 +232,12 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       try {
         const created = await createMatch(request);
         createdToken = created.token;
-        if (created.joinPath) note = t('match.sendLink', { link: absolute(created.joinPath) });
+        if (created.joinPath) {
+          const link = absolute(created.joinPath);
+          invite = { seat: created.token, link };
+          freshInvite = link;
+          if (!storeInviteLink(created.token, link)) note = t('match.inviteNotSaved');
+        }
       } catch (error) {
         note = messageFor(error);
         publish();

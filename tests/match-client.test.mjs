@@ -9,7 +9,9 @@ import {
   createMatch,
   openEvents,
   postCommand,
+  readInviteLink,
   readSeatToken,
+  storeInviteLink,
 } from '../dist/multiplayer/multiplayer-match-client.js';
 import { attachLiveMatch } from '../dist/multiplayer/multiplayer-match-page.js';
 
@@ -385,5 +387,66 @@ serial('with the server mark and no seat link, the page probes health and joins 
   } finally {
     globalThis.fetch = real;
     delete globalThis.document;
+  }
+});
+
+test('the link for Red is kept with the seat it belongs to, and a refusing device keeps nothing', () => {
+  const storage = memoryStorage();
+  assert.equal(storeInviteLink('blue-1', 'http://match.test/#seat=red-1', storage), true);
+  assert.equal(readInviteLink('blue-1', storage), 'http://match.test/#seat=red-1');
+  assert.equal(readInviteLink('blue-2', storage), null, 'another seat does not see it');
+  assert.equal(readInviteLink('blue-1', memoryStorage({ 'empirata.inviteLink': '{not json' })), null);
+  assert.equal(readInviteLink('blue-1', memoryStorage({ 'empirata.inviteLink': '{"seat":"blue-1","link":7}' })), null);
+  const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
+  assert.equal(storeInviteLink('blue-1', 'x', refusing), false);
+  assert.equal(readInviteLink('blue-1', refusing), null);
+  assert.equal(storeInviteLink('blue-1', 'x', null), false);
+});
+
+serial('a match for two players hands the page the link for Red once, and keeps it for this seat', { timeout: 15_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-invite-'));
+  const server = await listen({ directory, port: 0, dev: true, log: () => {} });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  globalThis.location = { origin, hash: '', pathname: '/', search: '' };
+  globalThis.sessionStorage = memoryStorage();
+  globalThis.document = Object.assign(new EventTarget(), {
+    hidden: false,
+    querySelector: (selector) => (selector.includes('empirata-match-server') ? {} : null),
+  });
+  const handles = [];
+  try {
+    globalThis.localStorage = memoryStorage();
+    const live = await attachLiveMatch(() => undefined);
+    handles.push(live);
+    assert.equal(live.inviteLink(), null, 'no seat, no link');
+    await live.begin(campaign());
+    const link = live.takeInvite();
+    assert.match(link, new RegExp(`^${origin}/#seat=.+`));
+    assert.equal(live.takeInvite(), null, 'the sheet opens once');
+    assert.equal(live.inviteLink(), link);
+    assert.notEqual(link, live.seatLink(), 'Red gets a different seat');
+    assert.match(globalThis.localStorage.getItem('empirata.inviteLink'), /"link"/);
+    assert.equal(live.takeNote(), null, 'the sheet replaces the old status-line link');
+    live.leave();
+    assert.equal(live.inviteLink(), null, 'without a seat the link is not shown');
+
+    // Against the computer there is no one to invite.
+    await live.begin(campaign({ opponent: 'computer' }));
+    assert.equal(live.takeInvite(), null);
+    assert.equal(live.inviteLink(), null);
+    live.leave();
+
+    // A device that will not store it still shows it for this page, and says it will not last.
+    globalThis.localStorage = { getItem() { return null; }, setItem() { throw new Error('denied'); } };
+    await live.begin(campaign());
+    assert.ok(live.takeInvite());
+    assert.ok(live.inviteLink());
+    assert.match(live.takeNote(), /Red/);
+    live.leave();
+  } finally {
+    for (const handle of handles) handle.leave();
+    delete globalThis.document;
+    delete globalThis.localStorage;
+    await new Promise((resolve) => server.close(resolve));
   }
 });

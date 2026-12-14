@@ -87,6 +87,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#gameTabSettings');
     assert.ok(await page.locator('#importMapRecipe').isHidden(), 'importMapRecipe is not offered in a live match');
     assert.ok(await page.locator('#copyMapSeed').isVisible(), 'the map seed can still be copied');
+    assert.ok(await page.locator('#copySeatLink').isVisible(), 'this seat\'s link can be copied');
+    assert.ok(await page.locator('#inviteRow').isHidden(), 'no one to invite in a match against the computer');
     for (const id of ['resultExport', 'endgameExport'])
       assert.ok(await page.locator(`#${id}`).isHidden(), `${id} is not offered in a live match`);
     await page.keyboard.press('Escape');
@@ -153,8 +155,35 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.click('#gameMenu');
     await noticePage.check('#campaignOpponentHuman');
     await noticePage.click('#startCampaign');
+    // The invite sheet opens with Red's link, focused on Copy; Copy answers in the reserved status line.
+    await noticePage.waitForSelector('#inviteDialog[open]');
+    const redLink = await noticePage.inputValue('#inviteLink');
+    assert.match(redLink, /\/#seat=./);
+    assert.equal(await noticePage.evaluate(() => document.activeElement?.id), 'inviteCopy');
+    const statusBox = await noticePage.locator('#inviteStatus').boundingBox();
+    await noticePage.click('#inviteCopy');
+    await noticePage.waitForFunction(() => document.getElementById('inviteStatus').textContent.trim() !== '');
+    assert.deepEqual(await noticePage.locator('#inviteStatus').boundingBox(), statusBox, 'the status line was already there');
+    await noticePage.click('#inviteDone');
+    assert.equal(await noticePage.locator('#inviteDialog[open]').count(), 0);
     await noticePage.waitForSelector('#inspector [data-produce="army"]');
-    await noticePage.waitForFunction(() => document.getElementById('toast').textContent.includes('Send this link'));
+    // Settings › This match keeps the link for Red, beside this seat's own link, also after a reload.
+    const settingsLinks = async () => {
+      await noticePage.click('#gameMenu');
+      await noticePage.click('#gameTabSettings');
+      const shown = {
+        red: await noticePage.locator('#inviteRowLink').textContent(),
+        redRow: await noticePage.locator('#inviteRow').isVisible(),
+        seatCopy: await noticePage.locator('#copySeatLink').isVisible(),
+      };
+      await noticePage.keyboard.press('Escape');
+      return shown;
+    };
+    assert.deepEqual(await settingsLinks(), { red: redLink, redRow: true, seatCopy: true });
+    await noticePage.reload();
+    await noticePage.waitForSelector('#inspector [data-produce="army"]');
+    assert.deepEqual(await settingsLinks(), { red: redLink, redRow: true, seatCopy: true });
+    assert.equal(await noticePage.locator('#inviteDialog[open]').count(), 0, 'the sheet opens only when the match is made');
     // A blocked click shows a notice only while the original order is in flight.
     const previousMessage = await noticePage.locator('#toast').textContent();
     const blockedMessage = 'The last command is still being sent.';
@@ -223,6 +252,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await first.check('#campaignOpponentHuman');
     await first.click('#startCampaign');
     await first.waitForSelector('body.live-match.your-turn');
+    await first.click('#inviteDone');
     await first.click('#gameMenu');
     await first.click('#gameTabSettings');
     await first.click('#leaveMatch');
