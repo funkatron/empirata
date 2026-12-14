@@ -202,6 +202,9 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
   .brand strong{font-size:12px;letter-spacing:.05em}
   .topbar .brand-mark{width:var(--space-6);height:var(--space-6)}}
 @media(max-width:340px){.brand strong{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+/* Phones: Game and Help show their icons only, so a longer End turn label (German runs ~15% wider) still
+   leaves the brand room. The label stays in the button for screen readers; font-size 0 only hides it. */
+@media(max-width:440px){.topbar #gameMenu,.topbar #helpButton{font-size:0;gap:0;padding:0;inline-size:var(--tap)}}
 
 /* Rev 7 bottom bar: camera group, Undo and Next, panel toggles. Controls never wrap.
    Wide: one row, inline labels, segmented Zoom. Phone: two designed rows, stacked labels on row one. */
@@ -212,7 +215,7 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .bb-btn svg{width:16px;height:16px;flex:none}
 .bottombar [data-icon]:not(:has(svg))::before{content:'';width:16px;height:16px;flex:none}
 .bottombar .bb-btn:disabled{opacity:.38}
-.bb-count{display:inline-block;min-width:2ch;text-align:left}
+.bb-count{display:inline-block;min-width:2ch;text-align:start}
 .bb-phone{display:none}
 /* The segment outline is an inset shadow, so each Zoom button keeps the full 44 px hit area. */
 .bb-seg{display:inline-flex;align-items:center;flex:none;height:var(--tap);border-radius:var(--radius-2);background:var(--control);box-shadow:inset 0 0 0 1px var(--line)}
@@ -220,6 +223,8 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .bb-seg .bb-btn:hover,.bb-seg .bb-btn:focus-visible{background:var(--control-on)}
 .bb-seg-label{font-size:12px;line-height:16px;font-weight:700;color:var(--muted)}
 .tog{position:relative}
+/* Below the dock width the decorative Zoom word between − and + makes room for longer labels. */
+@media(max-width:1023px){.bb-seg-label{display:none}}
 .tog svg{color:var(--panel-accent)}
 .bottombar .tog[aria-pressed="true"]{background:var(--control-on);border-color:var(--line-strong);color:var(--ink);font-weight:700}
 .tog[aria-pressed="true"]::after{content:'';position:absolute;left:var(--space-2);right:var(--space-2);bottom:var(--space-1);height:3px;border-radius:2px;background:var(--ink)}
@@ -234,6 +239,9 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
   .bb-seg{display:contents}
   .bb-tools .bb-btn,.bb-seg .bb-btn{flex:1 1 0;flex-direction:column;gap:var(--space-1);min-height:var(--tap);padding:var(--space-1) 2px;font-size:11px;line-height:13px;border:1px solid var(--line);background:var(--control)}
   .bb-phone{display:inline}
+  /* Next's count rides on the button's corner, so the label alone has to fit the 44 px column. */
+  #nextUnit{position:relative}
+  #nextUnit .bb-count{position:absolute;inset-block-start:2px;inset-inline-end:3px;min-width:0;font-size:10px;line-height:12px;text-align:end}
   .bb-panels .bb-btn{flex:1 1 0;padding:0 var(--space-2)}}
 @media(max-width:339px){
   .bb-panels .bb-btn{flex-direction:column;gap:var(--space-1);min-height:var(--tap);padding:var(--space-1) 2px;font-size:11px;line-height:13px}
@@ -296,8 +304,9 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .strip-key .key-opponent{border:0;background:var(--ink);clip-path:polygon(0 0,100% 0,0 100%)}
 @media(max-width:479px){.strip-owner{display:none}}
 .strip-side{margin-left:auto;color:var(--ink)}
-.strip-round::before{content:'Round '}
-@media(max-width:359px){.strip-fog,.strip-long{display:none}.strip-round::before{content:'R'}}
+/* The word comes from the catalog (data-label, data-short), so it follows the interface language. */
+.strip-round::before{content:attr(data-label) ' '}
+@media(max-width:359px){.strip-fog,.strip-long{display:none}.strip-round::before{content:attr(data-short)}}
 /* Rev 7 Overview: .kv readouts, then Show order paths as a checkbox line (Dock artboard). */
 .check-row{display:flex;align-items:center;gap:var(--space-2);min-height:var(--tap);padding-top:var(--space-1);font-size:12.5px;color:var(--ink);cursor:pointer}
 .check-row input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--brand);cursor:pointer}
@@ -428,6 +437,8 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 .pgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-2)}
 .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1);min-width:var(--tap);min-height:76px;margin:0;padding:var(--space-2) var(--space-1);border-radius:var(--radius-2);font:700 11px/13px var(--font-mono);color:var(--ink);white-space:nowrap}
 .tile svg{width:28px;height:28px;flex:none}
+/* Long names (German compounds) break at their soft hyphens rather than clip. */
+.tile>span{white-space:normal;hyphens:manual;text-align:center}
 .tile small{font-weight:400;font-size:11px;color:var(--muted)}
 .panel .tile[aria-pressed="true"]{border-color:var(--action);background:#24384a;font-weight:700}
 .tile[aria-pressed="true"] small{color:var(--action);font-weight:700}

@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.9.0 — German (preview)
+
+- Empirata speaks German. The Game menu has a new **Language** setting: *Automatic* follows the browser, or choose *English* or *Deutsch*. The choice is kept on this device, and changing it reloads the page.
+- The German is a **preview translation**: drafted with AI help and still awaiting review by a fluent speaker, which the Game menu notes while German is on. Unit names read the German way (*3. Infanteriedivision (Blau)*); squadron and ship names stay as they are. Saved games keep the language they were saved in.
+- On phones, Game and Help show as icons, and Next's count sits on the button's corner, so longer German labels fit. The four overview check boxes, the strip's *Round* and the Play label are now translated too.
+- `docs/LOCALIZATION.md` explains how the language is chosen and how to add another one. A test checks that every translation has the same keys, arguments and choices as English, and the layout smoke now runs in German as well.
+
 ## Version 0.8.14 — All interface text in the catalog
 
 - Status-line notices, the turn header and strip, saved games, the end-of-game box, resign, the stack picker, the Undo button, the keyboard map cursor and the live-match messages now take their English from the message catalog too. Apart from the fixes below, the English is unchanged. The interface is now ready for a second language.
