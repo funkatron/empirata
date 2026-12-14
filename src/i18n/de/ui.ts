@@ -72,6 +72,7 @@ export const UI_DE={
   'error.recipeLoad':'Das Kartenrezept konnte nicht geladen werden.',
   'error.savedLoad':'Das gespeicherte Spiel konnte nicht geladen werden.',
   'error.savedNotBlue':'In diesem gespeicherten Spiel ist nicht Blau am Zug.',
+  'error.liveSeedUnknown':'Die Karte dieser Partie ist hier nicht bekannt, daher lässt sich ihr Startwert nicht kopieren.',
   'error.seedCopy':'Der Startwert konnte nicht kopiert werden.',
   'error.studyMap':'Der Knopf für die Studienkarte ist falsch eingerichtet.',
   'help.coordinates':'Koordinaten',

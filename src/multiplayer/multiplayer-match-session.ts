@@ -3,6 +3,7 @@ import { makeCampaignMap } from '../engine/scenario.js';
 import { getPlayerView } from '../engine/knowledge.js';
 import { unitOrderPath } from '../engine/order-intent.js';
 import { gameOutcome } from '../engine/presentation.js';
+import { mapRecipeFromCampaign } from '../engine/map-recipe.js';
 import { hasBlockingClassicResign, respondClassicResign } from '../engine/ai/classic-resign.js';
 import {
   boardFighter,
@@ -203,6 +204,8 @@ function seatView(session: MatchSession, faction: SeatFaction): SeatView {
     resignOffer: pending !== undefined && pending !== null && pending.human === faction,
     view,
     orderPaths,
+    // Only Blue, who chose the map, gets its recipe: the seed would show Red the whole starting map.
+    map: faction === 'blue' && game.campaignMap ? mapRecipeFromCampaign(game.campaignMap) : null,
   };
 }
 

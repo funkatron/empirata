@@ -507,6 +507,7 @@ body.cvc #turnStatus{visibility:hidden;pointer-events:none}
 .game-dialog button.danger{border-color:var(--warn);color:var(--warn)}
 .start-aligned{align-self:flex-start}
 .button-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.button-pair[hidden],.game-dialog-section[hidden]{display:none}
 .current-game-box{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3) var(--space-4);border:1px solid var(--line-soft);border-radius:var(--radius-2);background:var(--bg)}
 .current-game-box .game-dialog-section{margin:0}
 .current-game{margin:0;font-size:13px;line-height:18px;color:var(--ink)}

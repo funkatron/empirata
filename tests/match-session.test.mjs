@@ -220,6 +220,8 @@ test("red's view has no tiles, no rng, and no enemy unit outside red's sightings
   const keys = keysOf(view);
   assert.equal(keys.has('tiles'), false);
   assert.equal(keys.has('rng'), false);
+  assert.equal(view.map, null, 'red is not sent the map recipe: its seed would show the whole starting map');
+  assert.equal(keys.has('seed'), false);
   assert.equal(view.view.ownUnits.every(unit => unit.owner === 'red'), true);
   const sighted = new Set(session.game.knowledge.red.sightings.map(sight => sight.id));
   const leaked = [];
@@ -353,4 +355,16 @@ test('a rejected command leaves the revision unchanged', () => {
   assert.equal(result.reason, 'rejected');
   assert.equal(session.revision, 0);
   assert.deepEqual(unitPositions(session), before);
+});
+
+test('blue, who chose the map, gets its recipe in the seat view', () => {
+  const { session, tokens } = humanMatch();
+  const view = viewSession(session, tokens.blue);
+  const asked = request('human');
+  assert.deepEqual(
+    { layout: view.map.layout, seed: view.map.seed, algorithm: view.map.algorithm, density: view.map.density },
+    { layout: asked.layout, seed: asked.seed, algorithm: asked.algorithm, density: asked.density },
+  );
+  const computer = computerMatch();
+  assert.equal(viewSession(computer.session, computer.tokens.blue).map.seed, request('computer').seed);
 });

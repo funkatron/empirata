@@ -61,6 +61,7 @@ export const UI_EN={
   'error.recipeLoad':'Map recipe could not be loaded.',
   'error.savedLoad':'Saved game could not be loaded.',
   'error.savedNotBlue':'This saved game is not at the blue turn.',
+  'error.liveSeedUnknown':'This match’s map is not known here, so its seed cannot be copied.',
   'error.seedCopy':'Could not copy map seed.',
   'error.studyMap':'Study map button is misconfigured.',
   'help.coordinates':'Coordinates',

@@ -1,6 +1,7 @@
 import type { CampaignLayout, CityDensity, MapAlgorithm } from '../engine/mapgen.js';
 import type { DosComputerGrade } from '../engine/ai/classic-grades.js';
 import type { Coord, FactionId, PlayerView, UnitOrder, UnitType } from '../engine/types.js';
+import type { MapRecipe } from '../engine/map-recipe.js';
 
 export type CreateMatchRequest = {
   layout: CampaignLayout;
@@ -40,6 +41,8 @@ export type SeatView = {
   resignOffer: boolean;
   view: PlayerView;
   orderPaths: Array<{ unitId: string; path: Coord[] }>;
+  /** The match's map, for Blue only, who chose it: the seed would show Red the whole starting map. Older servers leave it out. */
+  map?: MapRecipe | null;
 };
 
 export type MatchCreated = {

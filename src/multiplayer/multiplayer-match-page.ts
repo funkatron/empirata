@@ -1,4 +1,5 @@
 import type { FactionId } from '../engine/types.js';
+import type { MapRecipe } from '../engine/map-recipe.js';
 import {
   clearSeatToken,
   createMatch,
@@ -26,6 +27,8 @@ export type LiveStatus = {
   resignOffer: boolean;
   statusText: string | null;
   orderPaths: SeatView['orderPaths'];
+  /** The match's map recipe, or null from a server that does not send it. */
+  map: MapRecipe | null;
 };
 
 export type LiveMatch = {
@@ -89,6 +92,7 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
     resignOffer: seat.resignOffer,
     statusText,
     orderPaths: seat.orderPaths,
+    map: seat.map ?? null,
   };
 }
 

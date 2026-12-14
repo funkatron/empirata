@@ -1833,9 +1833,25 @@ function syncMenuFromCampaign(campaign:NonNullable<Game['campaignMap']>):void{
   applyRecipeToMenu(mapRecipeFromCampaign(campaign));
   applyAiPolicyToMenu(game.aiPolicy);
 }
+/** The map on screen: the live match's while seated, else the local campaign's; null for a lab game. */
+function mapOnScreen():MapRecipe|null{
+  if(seated())return liveMatch?.status()?.map??null;
+  return game.campaignMap?mapRecipeFromCampaign(game.campaignMap):null;
+}
 function recipeForCopy():MapRecipe{
-  if(game.campaignMap)return mapRecipeFromCampaign(game.campaignMap);
+  const map=mapOnScreen();
+  if(map)return map;
+  // A seat from a server that does not send its map has no recipe to offer; never copy the local game's.
+  if(seated())throw new Error(t('error.liveSeedUnknown'));
   return currentMenuRecipe();
+}
+/** Copy seed names the seed it copies when a map is on screen. */
+function syncCopySeedLabel():void{
+  const map=mapOnScreen();
+  el('copyMapSeedValue').textContent=map?` · ${map.seed}`:'';
+  // A seat that was not sent its map (Red, or an older server) has no seed or recipe to copy.
+  const unknown=seated()&&!map;
+  el('thisMapHeading').hidden=unknown;el('thisMapButtons').hidden=unknown;
 }
 el('exportSave').addEventListener('click',()=>{
   const map=game.campaignMap;
@@ -1937,6 +1953,7 @@ function openGameMenu():void{
   syncCampaignEmailField();
   syncMoreOptionsSummary();
   syncMatchLinks();
+  syncCopySeedLabel();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
   showGameTab('Play',true);
 }

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.11.1 — The match's own seed
+
+- Fix: in a live match, **Copy seed** and **Export recipe** copied the seed of the local game kept for later, not the match's. The match server now sends Blue, who chose the map, the match's map recipe with each view, and both use it.
+- Red is not sent it: the seed would show the whole starting map, which fog of war hides. Red's Settings leaves out *This map*.
+- **Copy seed** names the seed it copies, as in *Copy seed · 17*, whenever a campaign map is on screen.
+
 ## Version 0.11.0 — Invite the other player
 
 - Starting a match against **Another player** opens an **Invite Red** sheet with Red's link, a large **Copy link** button, a status line that says when it is copied, **Share…** where the device can share, and **Done**.
