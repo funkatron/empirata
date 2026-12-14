@@ -27,12 +27,12 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
+import {initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
-  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
+  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
@@ -1499,9 +1499,9 @@ function refresh():void {
   syncOrderModeUi();syncUndoButton();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
-  const policyBanner=game.campaignMap?` · ${formatAiPolicyLabel(resolveAiPolicy(game)).toUpperCase()}`:'';
-  el('scenarioName').title=game.campaignMap?`${game.campaignMap.layout} · ${game.campaignMap.algorithm??'ellipse-v1'} · ${game.campaignMap.density??'sparse'} · seed ${game.campaignMap.seed}${policyBanner}`:'';
-  el('scenarioName').textContent=game.campaignMap?t('scenario.campaign',{cvc:game.scenario==='ai-vs-ai',layout:game.campaignMap.layout.toUpperCase(),seed:String(game.campaignMap.seed),policy:policyBanner}):t('scenario.lab',{scenario:selectKey(game.scenario??'classic-lab')});
+  const policyBanner=game.campaignMap?` · ${aiPolicyLabel(resolveAiPolicy(game)).toLocaleUpperCase(uiLocale())}`:'';
+  el('scenarioName').title=game.campaignMap?t('scenario.tooltip',{layout:game.campaignMap.layout,algorithm:game.campaignMap.algorithm??'ellipse-v1',density:game.campaignMap.density??'sparse',seed:String(game.campaignMap.seed),policy:policyBanner}):'';
+  el('scenarioName').textContent=game.campaignMap?t('scenario.campaign',{cvc:game.scenario==='ai-vs-ai',layout:game.campaignMap.layout,seed:String(game.campaignMap.seed),policy:policyBanner}):t('scenario.lab',{scenario:selectKey(game.scenario??'classic-lab')});
   el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
   const unit=view.ownUnits.find(u=>u.id===selectedUnit);
   const city=view.ownCities.find(c=>c.id===selectedCity);
@@ -1667,6 +1667,7 @@ document.addEventListener('keydown',ev=>{
 });
 // Icons for controls that carry data-icon in the page.
 translatePage();
+initLanguageMenu(()=>location.reload(),uiMessage);
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
 // Help panel: one Help button; the topic follows the panel last in focus (rev 7).
 const helpCard=el('helpCard');
@@ -1896,6 +1897,10 @@ function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-
   syncUndoButton();
   uiMessage(t('notice.scenarioReady',{scenario:selectKey(game.scenario==='ai-vs-ai'?'ai-vs-ai':kind)}));
 }
+/** The opponent's label in the interface language (the engine's formatAiPolicyLabel stays English for logs). */
+function aiPolicyLabel(policy:AiPolicy):string {
+  return policy.kind==='classic-dos'?t('policy.label',{modern:false,grade:policy.grade}):t('policy.label',{modern:true});
+}
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
   const source=seedSource();
   const chosenMode=mode??(el('campaignMode') as HTMLSelectElement).value as CampaignMode;
@@ -1951,7 +1956,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
   selectFirstAwaiting();
   void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
-  const opponent=formatAiPolicyLabel(policy);
+  const opponent=aiPolicyLabel(policy);
   syncUndoButton();
   uiMessage(t(chosenMode==='ai-vs-ai'?'notice.cvcStarted':'notice.campaignStarted',{layout:layoutRaw,seed:String(chosenSeed),opponent}));
 }

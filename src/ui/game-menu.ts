@@ -1,5 +1,7 @@
 import type {AiPolicy,MapRecipe} from '../engine/index.js';
 import {t} from './text.js';
+import {PREVIEW_LOCALES} from '../i18n/catalog.js';
+import {storeLocaleChoice,storedLocaleChoice,uiLocale,type LocaleChoice} from './locale.js';
 import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapAlgorithm,mapRecipeFromCampaign,parseCampaignSeed} from '../engine/index.js';
 
 type SeedSource='custom'|'random';
@@ -67,4 +69,19 @@ export function currentGameNote(round:number,keep:CurrentGameKeep):string{
   if(keep==='device')return t('menu.currentGame.device',{round});
   if(keep==='saved')return t('menu.currentGame.saved',{round});
   return t('menu.currentGame.undo',{round});
+}
+
+/**
+ * The Game menu's language setting: shows the stored choice, notes a preview translation, and on a
+ * change stores the new choice and reloads, since the page is translated once as it loads.
+ * `reload` and `notSaved` are passed in so tests can drive it without a real page load.
+ */
+export function initLanguageMenu(reload:()=>void,notSaved:(message:string)=>void):void{
+  const select=el('interfaceLanguage') as HTMLSelectElement;
+  select.value=storedLocaleChoice();
+  el('languagePreview').hidden=!PREVIEW_LOCALES.has(uiLocale());
+  select.addEventListener('change',()=>{
+    if(storeLocaleChoice(select.value as LocaleChoice))reload();
+    else {select.value=storedLocaleChoice();notSaved(t('notice.languageNotSaved'));}
+  });
 }

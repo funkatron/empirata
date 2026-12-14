@@ -2,17 +2,27 @@
 // without wrapping or overflow, and their controls keep fixed places across states.
 // Floating panels (step 1.4) stay inside the map, above the status line, and never move each other.
 // From 1024 px, Overview and Reports dock at the left (step 1.5); the map keeps its world centre and zoom.
+// German (L5) runs the same checks at a few widths: its labels run 30–40% longer than English.
 // Run after `npm run build`. Engines: EMPIRATA_LAYOUT_ENGINES=chromium,webkit (default both).
+// Languages: EMPIRATA_LAYOUT_LOCALES=en,de (default both).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
+import {catalogFor} from '../dist/i18n/catalog.js';
+import {formatMessage} from '../dist/i18n/format.js';
 
 const playwright=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const engines=(process.env.EMPIRATA_LAYOUT_ENGINES??'chromium,webkit').split(',').map(s=>s.trim()).filter(Boolean);
 // Plan widths, plus both sides of the bottom bar's one-row breakpoint (820 px).
 const VIEWPORTS=[[320,640],[390,844],[600,900],[819,1000],[820,1000],[834,1194],[1194,834],[1440,900]];
 const TAP=44;
+const locales=(process.env.EMPIRATA_LAYOUT_LOCALES??'en,de').split(',').map(s=>s.trim()).filter(Boolean);
+// Other languages: the narrowest phone, the bottom bar's breakpoint, a tablet, and the docked desktop.
+const LOCALE_VIEWPORTS=[[320,640],[820,1000],[834,1194],[1440,900]];
+/** Interface text as the page shows it in `locale`, so assertions follow the catalog rather than pin copy. */
+const say=(locale,group,key,values={})=>formatMessage(locale,catalogFor(locale)[group][key],values);
+const esc=text=>text.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
 /** Boxes and fit facts for every visible control in the header and bottom bar. */
 function measure(page){
@@ -134,20 +144,23 @@ async function startObserving(page){
   if(await page.locator('#gameMenuDialog').evaluate(d=>d.open))await page.evaluate(()=>document.querySelector('#gameMenuDialog').close());
 }
 
-for(const engine of engines){
-  test(`Rev 7 shell layout in ${engine}`,async t=>{
+for(const engine of engines)for(const locale of locales){
+  const ui=(key,values)=>say(locale,'ui',key,values),nameText=key=>say(locale,'names',key);
+  test(`Rev 7 shell layout in ${engine}${locale==='en'?'':` (${locale})`}`,async t=>{
     const server=await serve();
     const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
     const browser=await playwright[engine].launch({headless:true,...(executablePath?{executablePath}:{})});
     try{
-      for(const [width,height] of VIEWPORTS){
+      for(const [width,height] of locale==='en'?VIEWPORTS:LOCALE_VIEWPORTS){
         await t.test(`${width}×${height}`,async()=>{
-          const page=await browser.newPage({viewport:{width,height}});
+          const page=await browser.newPage({viewport:{width,height},locale});
+          if(locale!=='en')await page.addInitScript(choice=>localStorage.setItem('empirata.locale',choice),locale);
           const errors=[];page.on('pageerror',e=>errors.push(e.message));
           await page.goto(`http://127.0.0.1:${server.address().port}`);
           await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
           await page.evaluate(()=>document.fonts.ready);
-          const label=`${engine} ${width}px`;
+          const label=`${engine} ${locale} ${width}px`;
+          assert.equal(await page.locator('html').getAttribute('lang'),locale,`${label}: the page is in ${locale}`);
 
           // Wide layouts open every panel on a first visit; narrow layouts start on the map.
           const narrow=width<700;
@@ -211,8 +224,8 @@ for(const engine of engines){
           assert.ok(await page.locator('#patrolPin').isHidden(),`${label}: Cancel removes the pin`);
           // Plan 3.2: Go Direction shows eight tap targets around the unit, all on the map and clear of each other and the card.
           await page.locator('#directionButton').click();
-          await page.locator('#directionRing [aria-label="North"]').waitFor({state:'visible'});
-          await page.locator('#directionRing [aria-label="Northeast"]').click();
+          await page.locator('#directionRing [data-dir="0,-1"]').waitFor({state:'visible'});
+          await page.locator('#directionRing [data-dir="1,-1"]').click();
           await page.locator('#targetCard').waitFor({state:'visible'});
           const ringed=await settled(page);
           assertSame(playing.slots,ringed.slots,`${label} choosing a direction`);
@@ -229,7 +242,7 @@ for(const engine of engines){
           assert.ok(ring.tap>=TAP,`${label}: direction buttons are ${TAP} px targets`);
           assert.ok(ring.inside&&ring.apart,`${label}: the ring is on the map and its buttons do not overlap`);
           assert.ok(ring.clear,`${label}: the preview card does not cover the ring`);
-          assert.equal(ring.pressed,'Northeast');
+          assert.equal(ring.pressed,ui('direction.northeast'));
           await page.locator('#targetCancel').click();
           assert.ok(await page.locator('#directionRing .dirb').first().isHidden(),`${label}: Cancel removes the ring`);
           // Plan 4.2: End turn opens a grace period. Nothing moves; Undo end turn returns the turn.
@@ -250,18 +263,18 @@ for(const engine of engines){
             undo:document.querySelector('#undoButton').getAttribute('aria-label'),
             undoOff:document.querySelector('#undoButton').disabled,
           }));
-          assert.match(grace.status,/^Turn ended\. Red has not moved yet\. Undo end turn$/,`${label}: the status line offers Undo end turn`);
-          assert.match(grace.slot,/^Red’s turn$/,`${label}: the End turn slot shows whose turn it is`);
-          assert.equal(grace.strip,'Red',`${label}: the status strip agrees with the header during the grace period`);
+          assert.equal(grace.status,`${ui('activity.turnEnded')} ${ui('activity.notMoved',{faction:'red'})} ${say(locale,'page','undoEndTurn.undoEndTurn')}`,`${label}: the status line offers Undo end turn`);
+          assert.equal(grace.slot,ui('turn.header',{whose:ui('turn.possessive',{faction:'red'})}).replace(/\s+/g,' '),`${label}: the End turn slot shows whose turn it is`);
+          assert.equal(grace.strip,nameText('faction.red'),`${label}: the status strip agrees with the header during the grace period`);
           assert.ok(grace.slotShown==='visible'&&grace.endTurnShown==='hidden',`${label}: End turn gives way to the turn state`);
           assert.ok(grace.tap>=TAP,`${label}: Undo end turn is a ${TAP} px target`);
-          assert.ok(!grace.undoOff&&grace.undo==='Undo end turn',`${label}: Undo also undoes End turn`);
+          assert.ok(!grace.undoOff&&grace.undo===ui('undo.button.endTurn'),`${label}: Undo also undoes End turn`);
           assert.equal(await page.locator('#round').textContent(),roundBefore,`${label}: the computer has not moved`);
           await page.locator('#undoEndTurn').click();
           assert.ok(await page.locator('#undoEndTurn').isHidden(),`${label}: Undo end turn ends the grace period`);
           assert.ok(await page.locator('#nextRound').isEnabled(),`${label}: End turn is back`);
           assert.equal(await page.locator('#round').textContent(),roundBefore,`${label}: still the same round`);
-          assert.equal(await page.locator('#stripTurn b').textContent(),'Blue',`${label}: the strip returns to Blue after Undo end turn`);
+          assert.equal(await page.locator('#stripTurn b').textContent(),nameText('faction.blue'),`${label}: the strip returns to Blue after Undo end turn`);
           assertSame(playing.slots,(await settled(page)).slots,`${label} after Undo end turn`);
           await page.evaluate(()=>{delete window.empirataEndTurnGraceMs;});
 
@@ -342,11 +355,11 @@ for(const engine of engines){
             await attack.click();
             // Plan 3.3: Attack previews odds first; the orange Attack on the card is final.
             await page.locator('#targetCard').waitFor({state:'visible'});
-            assert.match(await page.locator('#targetCardOdds').innerText(),/^Odds: (Likely|Even|Unlikely)$/,`${label}: Attack shows the odds`);
+            assert.match(await page.locator('#targetCardOdds').innerText(),new RegExp(`^${esc(ui('attack.oddsLabel'))} (${['likely','even','unlikely'].map(b=>esc(ui(`attack.band.${b}`))).join('|')})$`),`${label}: Attack shows the odds`);
             assert.equal(await page.locator('#events').innerText(),before,`${label}: the preview does not fight`);
             await page.locator('#attackConfirm').click();
             await page.waitForFunction(text=>document.querySelector('#events').innerText!==text,before);
-            assert.match(await page.locator('#events').innerText(),/ROUND 1 · COMBAT/i,`${label}: Attack resolves combat`);
+            assert.match(await page.locator('#events').innerText(),new RegExp(esc(ui('reports.heading',{round:1,kind:'combat'})),'i'),`${label}: Attack resolves combat`);
             // Reports (plan 2.4): the combat report's first live name selects it, and its chip centres the map.
             const report=page.locator('#events .report').first();
             const link=report.locator('.report-link').first();
@@ -376,16 +389,16 @@ for(const engine of engines){
             await page.keyboard.press('Escape');
             await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:8,y:25}));
             const progress=()=>page.locator('#inspector .prog-line').innerText();
-            assert.match(await progress(),/Army\s+3 of 5\u00a0turns/,`${label}: the port is building an army, 3 of 5 turns`);
+            assert.match(await progress(),new RegExp(`${esc(nameText('unitType.army'))}\\s+${esc(ui('production.progress',{done:3,turns:5}))}`),`${label}: the port is building an army, 3 of 5 turns`);
             assert.equal(await page.locator('#inspector [data-produce="army"]').getAttribute('aria-pressed'),'true');
             const tiles=await page.locator('#inspector .tile').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,clipped:n.scrollWidth>n.clientWidth+1};}));
             assert.equal(tiles.length,8,`${label}: eight production tiles`);
             for(const t of tiles)assert.ok(t.w>=TAP&&t.h>=TAP&&!t.clipped,`${label}: production tile ${t.w}×${t.h}${t.clipped?' clipped':''}`);
             await page.locator('#inspector [data-produce="fighter"]').click();
-            assert.match(await progress(),/Fighter\s+0 of 12\u00a0turns/,`${label}: the switch starts from zero`);
-            assert.match(await page.locator('#inspector .callout').innerText(),/Army progress discarded \(3\u00a0of\u00a05\u00a0turns\)\./,`${label}: the discard is named`);
+            assert.match(await progress(),new RegExp(`${esc(nameText('unitType.fighter'))}\\s+${esc(ui('production.progress',{done:0,turns:12}))}`),`${label}: the switch starts from zero`);
+            assert.match(await page.locator('#inspector .callout').innerText(),new RegExp(esc(ui('production.discarded',{unit:nameText('unitType.army'),progress:3,turns:5}))),`${label}: the discard is named`);
             await page.locator('#productionUndo').click();
-            assert.match(await progress(),/Army\s+3 of 5\u00a0turns/,`${label}: Undo restores the army and its progress`);
+            assert.match(await progress(),new RegExp(`${esc(nameText('unitType.army'))}\\s+${esc(ui('production.progress',{done:3,turns:5}))}`),`${label}: Undo restores the army and its progress`);
             assert.equal(await page.locator('#inspector .callout').count(),0,`${label}: the callout goes with the undone switch`);
           }
 
@@ -393,7 +406,7 @@ for(const engine of engines){
             // Cargo (plan 2.3): the carrier's eight spaces fit the panel, and Load/Unload are full-size buttons.
             await setPanel(page,'toggleSelection',true);
             await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:4,y:26}));
-            assert.match(await page.locator('#inspector .grp',{hasText:'Cargo'}).innerText(),/Cargo · 0 of 8/i,`${label}: the carrier's cargo label`);
+            assert.match(await page.locator('#inspector .grp',{hasText:ui('readout.cargo')}).innerText(),new RegExp(esc(ui('cargo.heading',{count:0,open:8,state:'open'})),'i'),`${label}: the carrier's cargo label`);
             const slots=await page.locator('#inspector .slot').evaluateAll(nodes=>nodes.map(n=>{const r=n.getBoundingClientRect(),p=n.closest('.panel-body').getBoundingClientRect();return {w:r.width,h:r.height,inside:r.left>=p.left-0.5&&r.right<=p.right+0.5};}));
             assert.equal(slots.length,8,`${label}: eight cargo spaces`);
             for(const s of slots)assert.ok(s.h>=TAP&&s.w>=24&&s.inside,`${label}: cargo space ${s.w.toFixed(1)}×${s.h} inside the panel`);
@@ -411,7 +424,7 @@ for(const engine of engines){
           assertSame(playing.slots,observing.slots,`${label} observing`);
           assert.ok(await page.locator('#nextUnit').isDisabled(),`${label}: Next is disabled while observing`);
           assert.ok(await page.locator('#nextUnit').isVisible(),`${label}: Next keeps its slot while observing`);
-          assert.match(await page.locator('#stripSide').textContent(),/Observing$/,`${label}: strip says Observing`);
+          assert.match(await page.locator('#stripSide').textContent(),new RegExp(`${esc(ui('strip.observing'))}$`),`${label}: strip says Observing`);
 
           // Play and +N fill the End turn slot, full-size, and the header keeps its places.
           for(const id of ['autoPlay','advanceRounds']){

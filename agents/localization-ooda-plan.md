@@ -135,6 +135,16 @@ Each PR keeps the game fully English and green on its own. Only L5 makes a visib
   - `smoke/observer-batching.mjs` and `smoke/cvc-autoplay-classic.mjs` run a slice of `dist/ui/main.js` in a VM with stubbed globals; both now pass in the real `t()` from `dist/ui/text.js`.
   - Left in English on purpose: the diagnostics report, internal errors (`Canvas 2D is unavailable.`), engine map-seed lines (`formatMapSeedLine`) and AI policy labels (`formatAiPolicyLabel`), which are lab notation. L5 decides whether the policy label needs a catalog entry.
 
-## Open (ask Edward as multiple choice when reached)
+## Decided at L5 (Edward 12-14)
 
-- L5: who reviews the German, and should the preview note link to a feedback path?
+- German reviewer: someone Edward names later. The German ships marked "Preview translation"; `docs/LOCALIZATION.md` lists it as awaiting review.
+- The preview note has no feedback link: just the note beside the language setting.
+
+## Done at L5 (0.9.0)
+
+- German catalogs in `src/i18n/de/` (reports, names, page, ui), each `as const satisfies Record<…Key,string>`, so a missing or extra key fails `tsc`. Translator notes head each file. `PREVIEW_LOCALES` in `catalog.ts` marks German as a preview.
+- `src/ui/locale.ts`: stored choice (`empirata.locale`), else the browser's first supported language, else English. Outside a page (no `document`) always English, so a German developer machine cannot change test text. The Game menu's Language select stores the choice and reloads; storage failure shows a notice.
+- English that still leaked, now in the catalog: the AI policy label (`policy.label`), the banner's upper-cased layout id (`scenario.campaign` selects on the id), the banner tooltip, the strip's CSS `Round` (`data-label` via `data-i18n-attr`), the header's "CLASSIC RULES LAB", the Play label, and four Overview check boxes. English text unchanged.
+- `tests/i18n-parity.test.mjs`: same keys, every message parses, no argument English lacks, no English argument dropped (except `{n}`, English's ordinal ending), select cases kept (a translation may add cases), plurals have `other`, no long sentence left in English. `tests/locale.test.mjs` covers the choice.
+- Mutations caught: a German key removed (`tsc`, and the parity test when the build is forced), a plural's `other` removed, an argument renamed.
+- `smoke/layout.mjs` runs in German at 320, 820, 834 and 1440 px (`EMPIRATA_LAYOUT_LOCALES`), its English pins now read from the catalog. It found, and these fix: Next clipped at 320 (count is a corner badge on phones), the bar 2 px too wide at 820 (decorative Zoom word only from 1024), the header shifting when observing (Play label translated in the page; German uses *Start*, the width of *Pause*), clipped production tiles (soft hyphens in German compounds; tiles wrap), and the brand squeezed on phones (Game and Help icon-only up to 440 px, in both languages).
