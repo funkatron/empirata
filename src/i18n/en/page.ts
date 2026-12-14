@@ -97,7 +97,6 @@ export const PAGE_EN={
   'page.advanced':'Advanced',
   'showLabTools.showLabTools':'Show lab tools',
   'showLabTools.detail':'Test scenarios, study maps and computer vs computer.',
-  'campaignCvc.watchThisMap':'Computer vs computer · Play tab’s map',
   'studySeed.seed':'Seed',
   'studyStart.startStudyMap':'Start study map',
   'gameMenuDialog.players':'Players',

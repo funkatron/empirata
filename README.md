@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.11.6 — One Watch computers
+
+- Lab no longer has **Computer vs computer · Play tab's map**: **Play › Watch computers** does the same. Lab keeps **Computer vs computer · clean start**.
+
 ## Version 0.11.5 — Press Play first
 
 - When **Watch computers** starts a game, the message now starts with the one thing left to do, *Press Play to watch*. A phone shows only the first line of a message, and the instruction used to come last.
