@@ -77,6 +77,9 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.ok(await page.locator('#observerActions').isVisible(),'watching shows Play and +N');
   assert.match(await page.locator('#scenarioName').textContent(),/ISLANDS/);
+  // The one step left is Play, so the message names it first: a phone shows only its first line.
+  const play=(await page.locator('#autoPlay').textContent()).trim();
+  assert.ok((await page.locator('#toast').textContent()).split('.')[0].includes(play),'the message starts with the Play button');
   assert.deepEqual(errors,[]);
 });
 

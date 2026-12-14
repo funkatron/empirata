@@ -150,7 +150,7 @@ export const UI_EN={
   'notice.autosaveFailed':'Could not load local autosave; use Import JSON if needed.',
   'notice.campaignStarted':'New campaign on {layout}, seed {seed} ({opponent}). Your city is marked: tap it to choose production. Undo restores your previous game.',
   'notice.combat':'{report} Combat cannot be undone.',
-  'notice.cvcStarted':'Computer vs computer on {layout}, seed {seed} ({opponent}). Press Play. Undo restores your previous game.',
+  'notice.cvcStarted':'Press Play to watch. Computer vs computer on {layout}, seed {seed} ({opponent}). Undo restores your previous game.',
   'notice.directionHint':'Go Direction: tap a square next to the unit, not the unit itself.',
   'notice.endTurnNotSent':'End turn was not sent: the match is not connected. It is still your turn.',
   'notice.endTurnUndone':'End turn undone. It is still your turn.',
