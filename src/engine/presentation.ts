@@ -1,5 +1,7 @@
 import type { Game, FactionId, UnitType } from './types.js';
-import { unitName } from './unit-names.js';
+import { localUnitName, unitName, unitTypeName } from './unit-names.js';
+import { renderReport, type ReportArgs, type ReportCode } from './reports.js';
+import type { Locale } from '../i18n/format.js';
 
 const ROOTS=['Ash','Brook','Cedar','Dun','Elm','Fair','Glen','Hart','Kings','Lake','Marsh','North','Oak','Pine','Queens','River'];
 const ENDS=['bridge','bury','dale','field','ford','haven','hurst','mere','mont','mouth','port','stead','stone','ton','vale','wick'];
@@ -22,6 +24,8 @@ export function gameOutcome(game:Game):GameOutcome {
   if(survivors.length>1)return {state:'ongoing'};
   return {state:'finished',winner:survivors[0]?.id??null,eliminated:game.players.filter(p=>p.id!==survivors[0]?.id).map(p=>p.id)};
 }
+/** Internal algorithm tags such as `(ALG-AI-003)` are for developers, not players. */
+const ALGORITHM_TAG=/\s*\(ALG-[A-Z0-9-]+\)/g;
 /** One piece of a player-facing report: plain text, or a named unit/city reference. */
 export type ReportPart =
   | {text:string}
@@ -36,7 +40,7 @@ export function reportParts(message:string,units:ReadonlyArray<{id:string;owner?
   const ids=new Set(units.map(u=>u.id));
   // Unwrap legacy production first so its type does not consume the unit label.
   let text=message.replace(/(completed (?:Army|Fighter|Destroyer|Transport|Submarine|Cruiser|Carrier|Battleship)) \((.+)\)\.$/,'$1: $2.');
-  text=text.replace(/\s*\(ALG-[A-Z0-9-]+\)/g,'');
+  text=text.replace(ALGORITHM_TAG,'');
   type Hit={start:number;end:number;part:ReportPart};
   const hits:Hit[]=[];
   // Unit labels: `id (Name)`, retaining parentheses inside a naval name.
@@ -72,6 +76,38 @@ export function reportParts(message:string,units:ReadonlyArray<{id:string;owner?
   }
   if(at<text.length)parts.push({text:text.slice(at)});
   return parts;
+}
+
+/** A report as stored: its English text, and its code and arguments when it has them. */
+export type StoredReport={message:string;code?:ReportCode;args?:ReportArgs};
+
+/** Marks where a named unit or city goes in rendered text, so it can become a link. */
+const SLOT=/\u0000(\d+)\u0000/;
+
+/** Split a report into plain text and named unit/city references, in `locale`.
+ * A report with a code is rendered from the catalog; one from before codes falls back to
+ * reading its English text (reportParts).
+ */
+export function eventParts(event:StoredReport,units:ReadonlyArray<{id:string;owner?:FactionId;kind?:UnitType}>,cities:ReadonlyArray<{id:string}>,locale:Locale='en'):ReportPart[] {
+  if(!event.code)return reportParts(event.message,units,cities);
+  const refs:ReportPart[]=[];
+  const slot=(part:ReportPart)=>{refs.push(part);return `\u0000${refs.length-1}\u0000`;};
+  const rendered=renderReport(event.code,event.args??{},locale,{
+    unit:unit=>slot({unit:unit.id,name:localUnitName(unit,locale)}),
+    city:id=>slot({city:id,name:cityName(id)}),
+    type:kind=>unitTypeName(kind,locale),
+  }).replace(ALGORITHM_TAG,'');
+  const parts:ReportPart[]=[];
+  rendered.split(SLOT).forEach((piece,i)=>{
+    if(i%2)parts.push(refs[Number(piece)]!);
+    else if(piece)parts.push({text:piece});
+  });
+  return parts;
+}
+
+/** A report as plain text in `locale`, with names instead of internal ids. */
+export function readableEvent(event:StoredReport,units:ReadonlyArray<{id:string;owner?:FactionId;kind?:UnitType}>,cities:ReadonlyArray<{id:string}>,locale:Locale='en'):string {
+  return eventParts(event,units,cities,locale).map(p=>'text' in p?p.text:p.name).join('');
 }
 
 /** Sanitize reports using only the supplied player view's known identities. */

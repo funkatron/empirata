@@ -17,6 +17,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
+import {uiLocale} from './locale.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
@@ -27,7 +28,7 @@ import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseS
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
-  STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableReport,movementAllowance,
+  STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
@@ -635,7 +636,7 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     const result=view.events.filter(e=>e.id>=before&&e.kind==='combat').at(-1);
     if(result){
       if(combatMarkersSince>before)combatMarkersSince=before;
-      uiMessage(`${readableReport(result.message,[...view.ownUnits,...view.enemies],game.cities)} Combat cannot be undone.`);
+      uiMessage(`${readableEvent(result,[...view.ownUnits,...view.enemies],game.cities,uiLocale())} Combat cannot be undone.`);
     }
     void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
     return true;

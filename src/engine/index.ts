@@ -16,6 +16,7 @@ export * from './map-recipe.js';
 
 export * from './unit-names.js';
 export * from './presentation.js';
+export { cityRef, renderReport, typeRef, unitRef, ENGINE_NAMES, type ReportArgs, type ReportCode } from './reports.js';
 export * from './order-intent.js';
 export * from './ai/classic-grades.js';
 export * from './ai/policy.js';

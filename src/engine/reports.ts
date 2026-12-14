@@ -2,12 +2,12 @@
 // language. The engine also stores the English rendering in `message`: saves, logs and
 // reports from before codes existed still read the same.
 import {formatMessage,type Locale,type MessageValue} from '../i18n/format.js';
-import {REPORTS_EN} from '../i18n/en/reports.js';
+import {catalogFor,type ReportKey} from '../i18n/catalog.js';
 import type {FactionId,Game,GameEvent,UnitType} from './types.js';
 import {unitLabel} from './unit-names.js';
 import {STATS} from './units.js';
 
-export type ReportCode=keyof typeof REPORTS_EN;
+export type ReportCode=ReportKey;
 /** A unit as a report names it: enough to name it after it is gone. */
 export type UnitRef={unit:{id:string;owner:FactionId;kind:UnitType}};
 export type CityRef={city:string};
@@ -29,12 +29,12 @@ export interface ReportNames {
 export const ENGINE_NAMES:ReportNames={unit:unitLabel,city:id=>id,type:type=>STATS[type].name};
 
 /** The text of a report in `locale`, with names shown by `names`. */
-export function renderReport(code:ReportCode,args:ReportArgs,locale:Locale,names:ReportNames,catalog:Readonly<Record<ReportCode,string>>=REPORTS_EN):string {
+export function renderReport(code:ReportCode,args:ReportArgs,locale:Locale,names:ReportNames):string {
   const values:Record<string,MessageValue>={};
   for(const [name,arg] of Object.entries(args)){
     values[name]=typeof arg!=='object'?arg:'unit' in arg?names.unit(arg.unit):'city' in arg?names.city(arg.city):names.type(arg.type);
   }
-  return formatMessage(locale,catalog[code],values);
+  return formatMessage(locale,catalogFor(locale).reports[code],values);
 }
 
 /** Add a report for `recipient` (null: everyone). */
