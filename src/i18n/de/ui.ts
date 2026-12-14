@@ -161,7 +161,7 @@ export const UI_DE={
   'notice.autosaveFailed':'Der automatische Spielstand konnte nicht geladen werden; nutze bei Bedarf JSON importieren.',
   'notice.campaignStarted':'Neue Kampagne auf {layout, select, continents {Kontinente} islands {Inseln} archipelago {Archipel} other {{layout}}}, Startwert {seed} ({opponent}). Deine Stadt ist markiert: Tippe darauf, um die Produktion zu wählen. Zurück stellt dein vorheriges Spiel wieder her.',
   'notice.combat':'{report} Kampf kann nicht rückgängig gemacht werden.',
-  'notice.cvcStarted':'Computer gegen Computer auf {layout, select, continents {Kontinente} islands {Inseln} archipelago {Archipel} other {{layout}}}, Startwert {seed} ({opponent}). Drücke Start. Zurück stellt dein vorheriges Spiel wieder her.',
+  'notice.cvcStarted':'Drücke Start zum Zusehen. Computer gegen Computer auf {layout, select, continents {Kontinente} islands {Inseln} archipelago {Archipel} other {{layout}}}, Startwert {seed} ({opponent}). Zurück stellt dein vorheriges Spiel wieder her.',
   'notice.directionHint':'Richtung: Tippe auf ein Feld neben der Einheit, nicht auf die Einheit selbst.',
   'notice.endTurnNotSent':'Zug beenden wurde nicht gesendet: Die Partie ist nicht verbunden. Du bist weiter am Zug.',
   'notice.endTurnUndone':'Zugende rückgängig gemacht. Du bist weiter am Zug.',
