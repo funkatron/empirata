@@ -1,5 +1,6 @@
 import type {Coord,Game,PlayerView} from '../engine/index.js';
-import {isCoastal,reportParts} from '../engine/index.js';
+import {eventParts,isCoastal,type ReportCode} from '../engine/index.js';
+import {uiLocale} from './locale.js';
 import {coordinateChip,text} from './inspector-panel.js';
 import {gameIcon} from './icons.js';
 
@@ -29,9 +30,13 @@ export function referenceTarget(view:PlayerView,ref:{unit?:string;city?:string})
 }
 
 /** Developer notes about the lab and computer-player internals, not game events. */
+const LAB_CODES:ReadonlySet<ReportCode>=new Set<ReportCode>(['lab.classicPass','lab.loaded','lab.aiVsAi','lab.cleanCampaign',
+  'ai.objectiveAssigned','ai.objectivePaused','ai.objectiveCleared','ai.assembling']);
+/** The same notes in saves from before reports had codes. */
 const LAB_MESSAGE=/^(Classic DOS AI \(grade|Rules laboratory loaded\.|AI versus AI laboratory:|Clean computer campaign:)|(assigned city objective|paused stalled objective|cleared its city objective|assembling for .+; wait limited)/;
-export function isLabMessage(event:{kind:string;message:string}):boolean {
-  return event.kind==='system'&&LAB_MESSAGE.test(event.message);
+export function isLabMessage(event:{kind:string;message:string;code?:ReportCode}):boolean {
+  if(event.kind!=='system')return false;
+  return event.code?LAB_CODES.has(event.code):LAB_MESSAGE.test(event.message);
 }
 
 /** Player names in report prose, shown bold in the player's colour. */
@@ -62,7 +67,7 @@ export function reportsHtml(view:PlayerView,game:Game,showLab=false,limit=40):st
   const cities=game.cities;
   return [...events].reverse().slice(0,limit).map(event=>{
     let place:Coord|null=null;
-    const body=reportParts(event.message,units,cities).map(part=>{
+    const body=eventParts(event,units,cities,uiLocale()).map(part=>{
       if('text' in part)return prose(part.text);
       const attr='unit' in part?`data-unit="${text(part.unit)}"`:`data-city="${text(part.city)}"`;
       const ref='unit' in part?{unit:part.unit}:{city:part.city};
@@ -81,7 +86,7 @@ export function combatSites(view:PlayerView,game:Game,sinceEventId:number):Coord
   const sites=new Map<string,Coord>();
   for(const event of view.events as ReportEvent[]){
     if(event.id<sinceEventId||event.kind!=='combat')continue;
-    for(const part of reportParts(event.message,units,game.cities)){
+    for(const part of eventParts(event,units,game.cities,uiLocale())){
       if('text' in part)continue;
       const at=referenceTarget(view,'unit' in part?{unit:part.unit}:{city:part.city});
       if(at){sites.set(`${at.x},${at.y}`,at);break;}

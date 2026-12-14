@@ -1,7 +1,8 @@
 import type { FactionId, UnitType } from './types.js';
+import { catalogFor } from '../i18n/catalog.js';
+import { formatMessage, type Locale } from '../i18n/format.js';
 
 type Identity = { id:string; owner:FactionId; kind:UnitType };
-const FACTION = {blue:'Blue',red:'Red',green:'Green'} as const;
 // Fictional faction navy prefixes; names follow conventional-era US patterns.
 const PREFIX = {blue:'BNS',red:'RNS',green:'GNS'} as const;
 const SHIPS = {
@@ -22,20 +23,26 @@ function serial(id:string):number {
   for(const ch of id)hash=Math.imul(hash^ch.charCodeAt(0),16777619)>>>0;
   return hash%999+1;
 }
-function ordinal(n:number):string {
-  const last=n%100;
-  return `${n}${last>=11&&last<=13?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th'}`;
+/** The name of a faction in `locale`. */
+export function factionName(faction:FactionId,locale:Locale):string {
+  return catalogFor(locale).names[`faction.${faction}`];
+}
+/** The name of a unit type in `locale`. */
+export function unitTypeName(kind:UnitType,locale:Locale):string {
+  return catalogFor(locale).names[`unitType.${kind}`];
 }
 /** Presentation only: stable from identity, including saved and remembered units.
  * Serial numbers are game identifiers, not historical hull assignments or force sizes.
  * A repeated ship name retains a distinct hull number in long campaigns.
  */
-export function unitName(unit:Identity):string {
-  const n=serial(unit.id),faction=FACTION[unit.owner];
-  if(unit.kind==='army')return `${faction} ${ordinal(n)} Infantry Division`;
-  if(unit.kind==='fighter')return `${faction} ${ordinal(n)} Fighter Squadron “${SQUADRONS[(n-1)%SQUADRONS.length]}”`;
+export function localUnitName(unit:Identity,locale:Locale):string {
+  const n=serial(unit.id),names=catalogFor(locale).names,ordinal=String(n);
+  if(unit.kind==='army')return formatMessage(locale,names['unit.army'],{faction:factionName(unit.owner,locale),n,ordinal});
+  if(unit.kind==='fighter')return formatMessage(locale,names['unit.fighter'],{faction:factionName(unit.owner,locale),n,ordinal,squadron:SQUADRONS[(n-1)%SQUADRONS.length]!});
   const ship=SHIPS[unit.kind];
-  return `${PREFIX[unit.owner]} ${ship.names[(n-1)%ship.names.length]} (${ship.hull}-${n})`;
+  return formatMessage(locale,names['unit.ship'],{prefix:PREFIX[unit.owner],ship:ship.names[(n-1)%ship.names.length]!,hull:ship.hull,ordinal});
 }
+/** The English name of a unit (as reports store it). One argument, so it can be passed to `map`. */
+export function unitName(unit:Identity):string { return localUnitName(unit,'en'); }
 /** Keep internal IDs in event logs for diagnostics and unambiguous fixture identities. */
 export function unitLabel(unit:Identity):string { return `${unit.id} (${unitName(unit)})`; }

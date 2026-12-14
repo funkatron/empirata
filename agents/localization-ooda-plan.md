@@ -116,6 +116,10 @@ Each PR keeps the game fully English and green on its own. Only L5 makes a visib
   - Golden hashes moved only because events carry the new fields. With `code`/`args` removed, all four hashes match the old ones exactly, with the same draw counts.
   - The faction-neutral test's `flip` helper now swaps owners inside report args too.
 
+- **L2** (0.8.12): `eventParts`/`readableEvent` render coded reports with unit and city slots (no regex); old reports fall back to `reportParts`. Unit, faction and type names come from `src/i18n/en/names.ts` (`localUnitName(unit, locale)`; `unitName(unit)` stays English and one-argument, so `map(unitName)` keeps working: a default locale parameter broke that and the existing unit-names test caught it). Lab notes are recognised by code.
+  - `tests/report-render.test.mjs`: coded parts equal the old parsed parts for every report in four played games and for every code's sample; names equal the old naming code for 1..1200.
+  - Mutations caught: no ALG-tag strip, a lab code dropped (needed the per-code samples: played games never produce `ai.assembling`), grouped hull numbers.
+
 ## Open (ask Edward as multiple choice when reached)
 
 - L5: who reviews the German, and should the preview note link to a feedback path?

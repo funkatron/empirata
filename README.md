@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.12 — Reports shown from their codes
+
+- The Reports panel and combat notices are now built from each report's message code instead of reading names back out of the English sentence. They look the same in English; this is what lets a later version show them in another language. Reports in saves from before 0.8.11 are still read from their text.
+- Unit names (*Blue 3rd Infantry Division*, *Red 3rd Fighter Squadron “Vipers”*, *BNS Fletcher (DD-1)*) come from the message catalog, ready for translation. Squadron and ship names stay as they are.
+
 ## Version 0.8.11 — Reports carry message codes
 
 - First step towards a German translation. Each report now also stores a message code and its arguments (units, cities, numbers), so a later version can show reports in the player's language. The English text is unchanged, and saved games from earlier versions still load and read the same.
