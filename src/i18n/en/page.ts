@@ -127,7 +127,7 @@ export const PAGE_EN={
   'savedGamesHint.thisDeviceKeepsThe':'This device keeps the 12 most recent games. Load keeps the current game here too. The ⋯ menu has Rename, Keep copy and Delete.',
   'exportSave.exportJson':'Export JSON',
   'importSave.importJson':'Import JSON',
-  'copyMapSeed.copyMapSeed':'Copy map seed',
+  'copyMapSeed.copyMapSeed':'Copy seed',
   'copyDiagnostics.copyDiagnostics':'Copy diagnostics',
   'leaveMatch.leaveMatch':'Leave match',
   'exportMapRecipe.exportMapRecipe':'Export recipe',

@@ -1,7 +1,7 @@
 /** Browser smoke: a match server must not block local play, and a seat can be left and rejoined. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
@@ -69,8 +69,13 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.locator('#savedGamesList button[data-saved^="load:"]').first().waitFor();
     await page.keyboard.press('Escape');
 
-    // Join a match.
-    await campaign('user-vs-computer', 'computer');
+    // Join a match, on a seed the local game does not have.
+    await page.click('#gameMenu');
+    await page.check('#campaignOpponentComputer');
+    await page.click('#campaignMore summary');
+    await page.selectOption('#campaignSeedSource', 'custom');
+    await page.fill('#campaignSeed', '4242');
+    await page.click('#startCampaign');
     await page.waitForSelector('body.live-match.your-turn');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
     // A seat keeps Undo in its place but cannot use it, and has no observer controls.
@@ -87,6 +92,13 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await page.click('#gameTabSettings');
     assert.ok(await page.locator('#importMapRecipe').isHidden(), 'importMapRecipe is not offered in a live match');
     assert.ok(await page.locator('#copyMapSeed').isVisible(), 'the map seed can still be copied');
+    // Copy seed and Export recipe give the match's map, not the local game kept for later.
+    assert.equal(await text('copyMapSeedValue'), ' · 4242');
+    const [recipeDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportMapRecipe')]);
+    assert.equal(JSON.parse(await readFile(await recipeDownload.path(), 'utf8')).seed, 4242);
+    // Exporting closes the Game menu, as other file actions do.
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
     assert.ok(await page.locator('#copySeatLink').isVisible(), 'this seat\'s link can be copied');
     assert.ok(await page.locator('#inviteRow').isHidden(), 'no one to invite in a match against the computer');
     for (const id of ['resultExport', 'endgameExport'])
@@ -120,6 +132,11 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     assert.ok(await page.locator('#nextRound').isEnabled(), 'End turn is ready in the local game');
     assert.equal(await text('round'), localRound);
     assert.match(await text('nextRound'), /End turn/);
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
+    assert.match(await text('copyMapSeedValue'), /^ · \d+$/);
+    assert.notEqual(await text('copyMapSeedValue'), ' · 4242', 'after leaving, Copy seed names the local game\'s seed');
+    await page.keyboard.press('Escape');
     await advanceOne();
     await page.reload();
     await page.waitForSelector('body.match-server');
@@ -184,6 +201,17 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.waitForSelector('#inspector [data-produce="army"]');
     assert.deepEqual(await settingsLinks(), { red: redLink, redRow: true, seatCopy: true });
     assert.equal(await noticePage.locator('#inviteDialog[open]').count(), 0, 'the sheet opens only when the match is made');
+    // Red's seat is not sent the map (its seed would show the whole starting map), so This map is not offered.
+    const redContext = await browser.newContext();
+    const red = await redContext.newPage();
+    await red.goto(redLink);
+    await red.waitForSelector('body.live-match');
+    await red.click('#gameMenu');
+    await red.click('#gameTabSettings');
+    for (const id of ['thisMapHeading', 'copyMapSeed', 'exportMapRecipe', 'inviteRow'])
+      assert.ok(await red.locator(`#${id}`).isHidden(), `Red's Settings has no ${id}`);
+    assert.ok(await red.locator('#copySeatLink').isVisible());
+    await redContext.close();
     // A blocked click shows a notice only while the original order is in flight.
     const previousMessage = await noticePage.locator('#toast').textContent();
     const blockedMessage = 'The last command is still being sent.';
