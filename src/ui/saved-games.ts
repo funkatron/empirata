@@ -1,21 +1,18 @@
 import type {Game,SavedGameMeta} from '../engine/index.js';
+import {uiLocale} from './locale.js';
+import {selectKey,t} from './text.js';
 
 /** How many kept games the device holds; the oldest drops when a new one would pass this. */
 export const SAVED_GAMES_CAP=12;
 
-const LAYOUT_NAMES:Record<string,string>={continents:'Continents',islands:'Islands',archipelago:'Archipelago'};
-
-/** One line that names a game in the Saved games list. */
+/**
+ * One line that names a game in the Saved games list. It is stored with the save, so a game saved
+ * in one language keeps that title (Edward 12-14: old text stays as it was).
+ */
 export function savedGameTitle(game:Game):string{
   const map=game.campaignMap;
-  if(map){
-    const kind=game.scenario==='ai-vs-ai'?'Computer vs computer':'Campaign';
-    return `${kind} · ${LAYOUT_NAMES[map.layout]??map.layout} · seed ${map.seed}`;
-  }
-  if(game.scenario==='ai-vs-ai')return 'Computer vs computer · lab';
-  if(game.scenario==='ai-invasion')return 'AI Invasion · lab';
-  if(game.scenario==='close-quarters')return 'Close Quarters · lab';
-  return 'Original test map · lab';
+  if(map)return t('saved.title.campaign',{cvc:game.scenario==='ai-vs-ai',layout:map.layout,seed:String(map.seed)});
+  return t('saved.title.lab',{scenario:selectKey(game.scenario??'classic-lab')});
 }
 
 /** A game at round 1 with no slot is not kept: nothing has happened that a new start cannot repeat. */
@@ -69,7 +66,7 @@ export function removeSavedGame(index:readonly SavedGameMeta[],id:string):SavedG
 const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 
 export function formatSavedAt(ms:number):string{
-  return new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(ms);
+  return new Intl.DateTimeFormat(uiLocale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(ms);
 }
 
 export interface CurrentRow {title:string;round:number}
@@ -87,8 +84,8 @@ export function savedGamesCount(index:readonly SavedGameMeta[],currentSlot:strin
 }
 
 function renameForm(key:string,value:string,label:string):string{
-  return `<form class="saved-game-rename" data-rename="${escapeHtml(key)}"><input name="name" type="text" maxlength="${SAVED_NAME_MAX}" value="${escapeHtml(value)}" aria-label="Name for ${escapeHtml(label)}" autocomplete="off" spellcheck="false"/>`+
-    `<button type="submit">Save</button><button type="button" data-saved="cancel:${escapeHtml(key)}">Cancel</button></form>`;
+  return `<form class="saved-game-rename" data-rename="${escapeHtml(key)}"><input name="name" type="text" maxlength="${SAVED_NAME_MAX}" value="${escapeHtml(value)}" aria-label="${escapeHtml(t('saved.nameFor',{game:label}))}" autocomplete="off" spellcheck="false"/>`+
+    `<button type="submit">${t('saved.save')}</button><button type="button" data-saved="cancel:${escapeHtml(key)}">${t('saved.cancel')}</button></form>`;
 }
 
 /**
@@ -99,27 +96,27 @@ function renameForm(key:string,value:string,label:string):string{
 export function savedGamesHtml(index:readonly SavedGameMeta[],currentSlot:string|null,current:CurrentRow|null,confirmDelete:string|null=null,format=formatSavedAt,renaming:string|null=null):string{
   const rows:string[]=[];
   if(current){
-    const label=`${current.title}, round ${current.round}`;
+    const label=t('saved.label',{title:current.title,round:current.round});
     const currentName=index.find(m=>m.id===currentSlot)?.name??'';
     rows.push(renaming===CURRENT_ROW
-      ?`<li class="saved-game saved-game--current saved-game--renaming">${renameForm(CURRENT_ROW,currentName,'the current game')}</li>`
-      :`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>Round ${current.round} · playing now</span></span><span class="saved-game-actions">`+
-        `<button type="button" data-saved="rename:${CURRENT_ROW}" aria-label="Rename the current game, ${escapeHtml(label)}">Rename</button>`+
-        `<button type="button" data-saved="copy:${CURRENT_ROW}" aria-label="Keep a copy of the current game, ${escapeHtml(label)}">Keep copy</button></span></li>`);
+      ?`<li class="saved-game saved-game--current saved-game--renaming">${renameForm(CURRENT_ROW,currentName,t('saved.currentGame'))}</li>`
+      :`<li class="saved-game saved-game--current"><span class="saved-game-text"><b>${escapeHtml(current.title)}</b><span>${t('saved.playingNow',{round:current.round})}</span></span><span class="saved-game-actions">`+
+        `<button type="button" data-saved="rename:${CURRENT_ROW}" aria-label="${escapeHtml(t('saved.renameCurrent',{game:label}))}">${t('saved.rename')}</button>`+
+        `<button type="button" data-saved="copy:${CURRENT_ROW}" aria-label="${escapeHtml(t('saved.keepCopyLabel',{game:label}))}">${t('saved.keepCopy')}</button></span></li>`);
   }
   for(const m of savedGamesRows(index,currentSlot)){
-    const title=displayTitle(m),label=`${title}, round ${m.round}`;
+    const title=displayTitle(m),label=t('saved.label',{title,round:m.round});
     if(renaming===m.id){
       rows.push(`<li class="saved-game saved-game--renaming" data-slot="${escapeHtml(m.id)}">${renameForm(m.id,m.name??'',label)}</li>`);
       continue;
     }
     const confirming=confirmDelete===m.id;
-    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(title)}</b><span>Round ${m.round} · ${escapeHtml(format(m.savedAt))}</span></span><span class="saved-game-actions">`+
-      `<button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="Load ${escapeHtml(label)}">Load</button>`+
-      `<button type="button" data-saved="rename:${escapeHtml(m.id)}" aria-label="Rename ${escapeHtml(label)}">Rename</button>`+
-      `<button type="button" class="${confirming?'danger':''}" data-saved="delete:${escapeHtml(m.id)}" aria-label="${confirming?'Confirm delete':'Delete'} ${escapeHtml(label)}">${confirming?'Delete?':'Delete'}</button></span></li>`);
+    rows.push(`<li class="saved-game" data-slot="${escapeHtml(m.id)}"><span class="saved-game-text"><b>${escapeHtml(title)}</b><span>${escapeHtml(t('saved.when',{round:m.round,when:format(m.savedAt)}))}</span></span><span class="saved-game-actions">`+
+      `<button type="button" data-saved="load:${escapeHtml(m.id)}" aria-label="${escapeHtml(t('saved.loadLabel',{game:label}))}">${t('saved.load')}</button>`+
+      `<button type="button" data-saved="rename:${escapeHtml(m.id)}" aria-label="${escapeHtml(t('saved.renameLabel',{game:label}))}">${t('saved.rename')}</button>`+
+      `<button type="button" class="${confirming?'danger':''}" data-saved="delete:${escapeHtml(m.id)}" aria-label="${escapeHtml(t(confirming?'saved.confirmDeleteLabel':'saved.deleteLabel',{game:label}))}">${t(confirming?'saved.confirmDelete':'saved.delete')}</button></span></li>`);
   }
-  if(!rows.length)rows.push('<li class="saved-game saved-game--empty">No saved games yet.</li>');
+  if(!rows.length)rows.push(`<li class="saved-game saved-game--empty">${t('saved.empty')}</li>`);
   return rows.join('');
 }
 

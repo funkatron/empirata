@@ -9,6 +9,11 @@ export function t(key:UiKey,values:Readonly<Record<string,MessageValue>>={}):str
   return formatMessage(locale,catalogFor(locale).ui[key],values);
 }
 
+/** An id such as `ai-vs-ai` as an ICU select key (`aiVsAi`): select keys cannot contain hyphens. */
+export function selectKey(id:string):string {
+  return id.replace(/-([a-z])/g,(_,letter:string)=>letter.toUpperCase());
+}
+
 /** The page message `key` (public/index.html). */
 function pageText(key:string):string|null {
   const locale=uiLocale(),page=catalogFor(locale).page;

@@ -4,12 +4,14 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 // Exercise the built UI's actual playback coordinator with deterministic timers.
 const source=await readFile(new URL('../dist/ui/main.js',import.meta.url),'utf8');
+// The slice calls t() for its labels; give it the real catalog lookup.
+const {t}=await import('../dist/ui/text.js');
 function observer(count,finish=Infinity){
  const nodes=new Map(),timers=new Map();let id=0,paints=0;const saves=[];
  const el=key=>{if(!nodes.has(key))nodes.set(key,{textContent:'',hidden:true,disabled:false});return nodes.get(key);};
  // One mocked phase per round keeps coordinator assertions stable while the UI
  // yields between real labRoundPhases in the browser.
- const c=vm.createContext({game:{scenario:'ai-vs-ai',round:1,nextEventId:0},liveMatch:null,observer:'blue',spectatorMode:'blue',
+ const c=vm.createContext({t,game:{scenario:'ai-vs-ai',round:1,nextEventId:0},liveMatch:null,observer:'blue',spectatorMode:'blue',
  gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),

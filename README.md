@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.14 — All interface text in the catalog
+
+- Status-line notices, the turn header and strip, saved games, the end-of-game box, resign, the stack picker, the Undo button, the keyboard map cursor and the live-match messages now take their English from the message catalog too. Apart from the fixes below, the English is unchanged. The interface is now ready for a second language.
+- Counts read correctly in the singular: an observer scorecard with one city reads *1 city*, not *1 cities*. One save warning now says *use Export JSON* like the others.
+- A lint rule keeps new English sentences out of interface code (`npm run lint`).
+
 ## Version 0.8.13 — Interface text in a catalog
 
 - The page's labels, the Game menu, Help, Reports, the Selection panel and the target and Attack cards now take their English from the message catalog (`src/i18n/en/page.ts`, `src/i18n/en/ui.ts`). Nothing reads differently in English; this is the second step towards a German translation. Counts such as *1 turn* and *2 turns* are now handled by the message formatter's plural rules, which other languages need.

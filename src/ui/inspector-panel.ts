@@ -43,19 +43,21 @@ export function unitHeading(unit:Pick<Unit,'id'|'kind'|'owner'>):string {
 
 /**
  * A unit's standing order, as a phrase. Observers see Skip as "Wait", and a unit waiting to load
- * as awaiting orders, as the observer panel always has.
+ * as awaiting orders, as the observer panel always has. `inline` is the form used mid-line
+ * (the stack picker), which English writes in lower case.
  */
-export function orderStatus(view:PlayerView,unit:Unit,reader:'player'|'observer'='player'):string {
+export function orderStatus(view:PlayerView,unit:Unit,reader:'player'|'observer'='player',position:'start'|'inline'='start'):string {
   const order=unit.order;
-  if(order.kind==='sentry')return t('order.status.sentry');
-  if(order.kind==='move-to')return t('order.status.moveTo',{x:order.destination.x,y:order.destination.y});
-  if(order.kind==='go-direction')return t('order.status.goDirection',{x:order.direction.x,y:order.direction.y});
-  if(order.kind==='patrol')return t('order.status.patrol',{fromX:order.from.x,fromY:order.from.y,toX:order.to.x,toY:order.to.y});
-  if(order.kind==='load-ship'&&reader==='player')return t('order.status.loadShip');
-  if(order.kind==='go-home')return t('order.status.goHome');
-  if(order.kind==='escort')return t('order.status.escort',{unit:text(knownUnitName(view,order.targetId))});
-  if(order.kind==='skip')return t(reader==='player'?'order.status.skip':'order.status.wait');
-  return t('order.status.none');
+  const say=(key:string,values:Readonly<Record<string,string|number>>={})=>t(`order.${position==='start'?'status':'inline'}.${key}` as UiKey,values);
+  if(order.kind==='sentry')return say('sentry');
+  if(order.kind==='move-to')return say('moveTo',{x:order.destination.x,y:order.destination.y});
+  if(order.kind==='go-direction')return say('goDirection',{x:order.direction.x,y:order.direction.y});
+  if(order.kind==='patrol')return say('patrol',{fromX:order.from.x,fromY:order.from.y,toX:order.to.x,toY:order.to.y});
+  if(order.kind==='load-ship'&&reader==='player')return say('loadShip');
+  if(order.kind==='go-home')return say('goHome');
+  if(order.kind==='escort')return say('escort',{unit:text(knownUnitName(view,order.targetId))});
+  if(order.kind==='skip')return say(reader==='player'?'skip':'wait');
+  return say('none');
 }
 
 /** Readout rows: label left, value right, hairlines, no boxes. */

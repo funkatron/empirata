@@ -18,19 +18,19 @@ import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
-import {t,translatePage} from './text.js';
+import {selectKey,t,translatePage} from './text.js';
 import type {UiKey} from '../i18n/catalog.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityOdds,unitOdds} from './attack-odds.js';
-import {attackTargets,cityHeading,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
+import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
-  STATS,combatEfficiency,unitName,cityName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
+  combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,formatAiPolicyLabel,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
@@ -64,7 +64,7 @@ const resignOffer=resignModal(
     }
     if(!dispatch(()=>respondClassicResign(game,accept),false,null))return;
     undoStack=[];undoCleared=null;syncUndoButton();
-    uiMessage(accept?'Resignation accepted. Cities transferred.':'Resignation declined.');
+    uiMessage(t(accept?'notice.resign.accepted':'notice.resign.declined'));
   },
 );
 let game:Game=makeCloseQuartersLab();
@@ -107,7 +107,7 @@ function flushObserverBatch():void {
   if(!observerRefreshPending)return;
   observerRefreshPending=false;
   refresh();
-  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
+  void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
 }
 /** Finish any in-flight cooperative round so Pause always lands on a blue turn. */
 function finishOpenLabRound():void {
@@ -136,12 +136,12 @@ let mapCursor:Coord|null=null;
 const ORDER_LABEL_KEY:Record<OrderModeKind,UiKey>={'move-to':'orderMode.moveTo','patrol':'orderMode.patrol','go-direction':'orderMode.goDirection','escort':'orderMode.escort','attack':'orderMode.attack'};
 const orderLabel=(kind:OrderModeKind)=>t(ORDER_LABEL_KEY[kind]);
 /** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
-const ORDER_PROMPT:Record<OrderModeKind,string>={
-  'move-to':'Tap a\u00a0destination.',
-  'patrol':'Choose the far end. Other commands\u00a0cancel.',
-  'go-direction':'Choose a direction. Other commands\u00a0cancel.',
-  'escort':'Choose a unit to escort. Other commands\u00a0cancel.',
-  'attack':'Choose a target. Other commands\u00a0cancel.',
+const ORDER_PROMPT:Record<OrderModeKind,UiKey>={
+  'move-to':'orderMode.prompt.moveTo',
+  'patrol':'orderMode.prompt.patrol',
+  'go-direction':'orderMode.prompt.goDirection',
+  'escort':'orderMode.prompt.escort',
+  'attack':'orderMode.prompt.attack',
 };
 let lastInspectorKey='';
 /** Undo history for this turn's player actions. Cleared by any random draw (combat) or round change. */
@@ -182,12 +182,12 @@ function clearTurnSlot():void {
   slot.textContent='';slot.removeAttribute('title');slot.removeAttribute('aria-label');
 }
 function playerTurnHtml(faction:'blue'|'red'):string {
-  return `<b class="pl pl-${faction}">${faction==='red'?'Red':'Blue'}’s</b>&nbsp;turn`;
+  return t('turn.header',{whose:`<b class="pl pl-${faction}">${t('turn.possessive',{faction})}</b>`});
 }
 function setEndTurnCount(count:number|null):void {
   const badge=el('endTurnCount');
   badge.textContent=count?String(count):'';
-  if(count)badge.setAttribute('aria-label',`${count} awaiting orders`);else badge.removeAttribute('aria-label');
+  if(count)badge.setAttribute('aria-label',t('endTurn.awaiting',{count}));else badge.removeAttribute('aria-label');
 }
 
 /** Next N in the bottom bar. The count keeps a reserved width, so the bar never shifts as it changes. */
@@ -197,9 +197,9 @@ function syncNextButton(units:number,cities:number,enabled:boolean):void {
   button.disabled=!total;
   el('nextCount').textContent=total?String(total):'';
   // The accessible name starts with the visible text ("Next 3"), so speech input can find the button.
-  const label=total?`Next ${total} awaiting orders: ${units} ${units===1?'unit':'units'}, ${cities} ${cities===1?'city':'cities'}`:'Next: nothing awaiting orders';
+  const label=total?t('next.label',{total,units,cities}):t('next.none');
   button.setAttribute('aria-label',label);
-  button.title=`${label} (Tab or N)`;
+  button.title=t('next.title',{label});
 }
 
 let mapMessage='';
@@ -253,14 +253,14 @@ function setWaiting(title:string|null,detail=''):void {
 }
 function spectatorPhaseMessage(phaseIndex:number):string {
   if(game.scenario==='ai-vs-ai'){
-    if(phaseIndex===0)return 'Blue computer moving';
-    if(phaseIndex===1)return 'Production & upkeep';
-    if(phaseIndex===2)return 'Red computer moving';
-    return 'Closing round';
+    if(phaseIndex===0)return t('phase.blueComputer');
+    if(phaseIndex===1)return t('phase.production');
+    if(phaseIndex===2)return t('phase.redComputer');
+    return t('phase.closing');
   }
-  if(phaseIndex===0)return 'Production & upkeep';
-  if(phaseIndex===1)return 'Computer moving';
-  return 'Closing round';
+  if(phaseIndex===0)return t('phase.production');
+  if(phaseIndex===1)return t('phase.computer');
+  return t('phase.closing');
 }
 function overlayUnitId():string|null {
   if(game.scenario!=='ai-vs-ai')return selectedUnit;
@@ -432,7 +432,7 @@ function selectFirstAwaiting():void {
 function nextAwaiting():void {
   if(game.scenario==='ai-vs-ai')return;
   const items=awaitingItems();
-  if(!items.length){uiMessage('Every unit has orders and every city is producing. Press End turn when ready.');return;}
+  if(!items.length){uiMessage(t('notice.allOrdered'));return;}
   cancelOrderMode();
   const current=items.findIndex(i=>i.unit?i.unit===selectedUnit:i.city===selectedCity);
   const item=items[(current+1)%items.length]!;
@@ -493,7 +493,7 @@ function moveMapCursor(delta:Coord):void {
   mapCursor=moveCursor(start,delta,view.width,view.height);
   const sx=mapCursor.x*tileSize-cameraX,sy=mapCursor.y*tileSize-cameraY;
   if(sx<0||sy<0||sx+tileSize>w||sy+tileSize>h)focus(mapCursor);else schedulePaint();
-  el('mapCursorText').textContent=describeCell(view,mapCursor,unitName);
+  el('mapCursorText').textContent=describeCell(view,mapCursor,unit=>localUnitName(unit,uiLocale()));
 }
 function clearMapCursor():void {
   if(!mapCursor)return;
@@ -545,9 +545,9 @@ publishMapPaintProbe();
 /** Play/Pause in the status line (rev 7 Observer). Only plain properties, so the sliced playback smokes run it. */
 function setPlayButton(playing:boolean):void {
   const button=el('autoPlay');
-  el('autoPlayLabel').textContent=playing?'Pause':'Play';
+  el('autoPlayLabel').textContent=t(playing?'playback.pause':'playback.play');
   button.ariaPressed=String(playing);
-  button.ariaLabel=playing?'Pause':'Play';
+  button.ariaLabel=t(playing?'playback.pause':'playback.play');
 }
 function pausePlayback():void {
   playbackGeneration++;
@@ -573,7 +573,7 @@ function startRoundPlayback(repeat:boolean):void {
   (el('advanceRounds') as HTMLButtonElement).disabled=true;
   (el('nextRound') as HTMLButtonElement).disabled=true;
   const progress=()=>{
-    setObserverProgress('Advancing rounds',`${completed+1} of ${target}`);
+    setObserverProgress(t('playback.advancing'),t('playback.progress',{done:completed+1,target}));
   };
   progress();
   const tick=()=>{
@@ -584,16 +584,16 @@ function startRoundPlayback(repeat:boolean):void {
       normalizeSpectatorPlaybackTurn();
       try{openRoundPhases=labRoundPhases(game);}
       catch(error){
-        uiMessage(error instanceof Error?error.message:'Could not advance spectator round.');
+        uiMessage(error instanceof Error?error.message:t('notice.advanceFailed'));
         pausePlayback();
         return;
       }
       if(!openRoundPhases.length){pausePlayback();return;}
     }
     const phase=openRoundPhases[openRoundPhaseIndex]!;
-    setObserverProgress(spectatorPhaseMessage(openRoundPhaseIndex),`${completed+1} of ${target} · round ${game.round}`);
+    setObserverProgress(spectatorPhaseMessage(openRoundPhaseIndex),t('playback.progressRound',{done:completed+1,target,round:game.round}));
     if(!dispatch(()=>phase(game),true)){
-      uiMessage('Playback paused: a computer turn step failed.');
+      uiMessage(t('notice.playbackFailed'));
       pausePlayback();
       return;
     }
@@ -612,14 +612,14 @@ function startRoundPlayback(repeat:boolean):void {
   };
   playback=setTimeout(tick,repeat?750:0);
 }
-function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null='last action',command?:MatchCommand):boolean {
-  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return false;}
+function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null=t('undo.action.last'),command?:MatchCommand):boolean {
+  if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return false;}
   if(liveMatch&&seated()){
     if(!command||!liveMatch.status())return false;
     void liveMatch.command(command);
     return false;
   }
-  if(gameOutcome(game).state==='finished'){uiMessage('Game over. Inspect the map, export the save, or start a new game.');return false;}
+  if(gameOutcome(game).state==='finished'){uiMessage(t('notice.gameOver'));return false;}
   try {
     const before=game.nextEventId;
     const recordUndo=undoLabel!==null&&!deferObserverRefresh&&game.scenario!=='ai-vs-ai';
@@ -639,9 +639,9 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     const result=view.events.filter(e=>e.id>=before&&e.kind==='combat').at(-1);
     if(result){
       if(combatMarkersSince>before)combatMarkersSince=before;
-      uiMessage(`${readableEvent(result,[...view.ownUnits,...view.enemies],game.cities,uiLocale())} Combat cannot be undone.`);
+      uiMessage(t('notice.combat',{report:readableEvent(result,[...view.ownUnits,...view.enemies],game.cities,uiLocale())}));
     }
-    void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
+    void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
     return true;
   } catch(error) {uiMessage(error instanceof Error?error.message:String(error));return false;}
 }
@@ -657,7 +657,7 @@ function undo():void {
   if(endTurnGrace!==null){undoEndTurn();return;}
   if(seated())return;
   const entry=undoStack.pop()??replacedGame;
-  if(!entry){uiMessage('Nothing to undo.');return;}
+  if(!entry){uiMessage(t('notice.nothingToUndo'));return;}
   undoCleared=null;
   const restoringGame=entry===replacedGame;
   replacedGame=null;
@@ -666,8 +666,8 @@ function undo():void {
   game=entry.game;selectedUnit=entry.selectedUnit;selectedCity=entry.selectedCity;spectatorContact=null;spectatorCity=null;
   if(restoringGame){resultModal.reset();observer='blue';spectatorMode='both';invalidateMapLayer();setCurrentSlot(replacedSlot);}
   refresh();syncUndoButton();
-  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
-  uiMessage(restoringGame?'Previous game restored.':`Undid ${entry.label}.`);
+  void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
+  uiMessage(restoringGame?t('notice.previousRestored'):t('notice.undid',{action:entry.label}));
 }
 /**
  * Undo end turn against the computer (rev 7 EndTurnUndo, plan 4.2). End turn starts a short grace period:
@@ -683,8 +683,7 @@ function syncEndTurnGrace():void {
   const pending=endTurnGrace!==null;
   document.body.classList.toggle('turn-ended',pending);
   el('undoEndTurn').hidden=!pending;
-  const opponent=endTurnGraceOpponent==='red'?'Red':'Blue';
-  if(pending)showTurnSlot(playerTurnHtml(endTurnGraceOpponent),`${opponent}’s turn`);
+  if(pending)showTurnSlot(playerTurnHtml(endTurnGraceOpponent),t('turn.title',{faction:endTurnGraceOpponent}));
   else if(!seated()&&game.scenario!=='ai-vs-ai')clearTurnSlot();
   if(!seated()&&game.scenario!=='ai-vs-ai')setStripTurn(game.round,graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   else if(pending&&seated())setStripTurn(view.round,graceStrip()!);
@@ -701,7 +700,7 @@ function beginEndTurnGrace(resolve:()=>void,opponent:'blue'|'red'):void {
   cancelOrderMode();
   endTurnGraceResolve=resolve;endTurnGraceOpponent=opponent;
   endTurnGrace=window.setTimeout(resolveEndTurn,endTurnGraceMs((window as unknown as {empirataEndTurnGraceMs?:unknown}).empirataEndTurnGraceMs));
-  setMapActivity('Turn ended.',`${opponent==='red'?'Red':'Blue'} has not moved yet.`);
+  setMapActivity(t('activity.turnEnded'),t('activity.notMoved',{faction:opponent}));
   syncEndTurnGrace();
 }
 /** Drop the grace period without moving the computer. Returns whether one was running. */
@@ -713,7 +712,7 @@ function cancelEndTurnGrace():boolean {
   return true;
 }
 function undoEndTurn():void {
-  if(cancelEndTurnGrace())uiMessage('End turn undone. It is still your turn.');
+  if(cancelEndTurnGrace())uiMessage(t('notice.endTurnUndone'));
 }
 function resolveEndTurn():void {
   const resolve=endTurnGraceResolve;
@@ -726,18 +725,18 @@ function resolveEndTurn():void {
 /** In a live match: End turn goes to the server only now, after the grace period. */
 function sendLiveEndTurn():void {
   if(liveMatch&&seated()&&liveMatch.status()){void liveMatch.command({op:'endTurn'});return;}
-  uiMessage('End turn was not sent: the match is not connected. It is still your turn.');
+  uiMessage(t('notice.endTurnNotSent'));
 }
 /** Against the computer: Red moves now. */
 function computerTakesTurn():void {
-  setMapActivity('Computer turn','Resolving round…');
+  setMapActivity(t('activity.computerTurn'),t('activity.resolving'));
   requestAnimationFrame(()=>{
     window.setTimeout(()=>{
       const since=game.nextEventId;
       const ok=dispatch(()=>advanceLabRound(game),false,null);
       setMapActivity(null);
       if(ok){undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
-      if(ok)uiMessage(`Round ${game.round}. Red has completed its response turn.`);
+      if(ok)uiMessage(t('notice.redDone',{round:game.round}));
     },0);
   });
 }
@@ -746,7 +745,7 @@ function rememberReplacedGame():void {
   replacedSlot=keepCurrentGame();
   cancelEndTurnGrace();
   setCurrentSlot(null);
-  replacedGame={game,label:'new game',selectedUnit,selectedCity};
+  replacedGame={game,label:t('undo.action.newGame'),selectedUnit,selectedCity};
   undoStack=[];undoCleared=null;
   combatMarkersSince=Number.MAX_SAFE_INTEGER;
 }
@@ -756,7 +755,7 @@ function setCurrentSlot(id:string|null):void{
 }
 function persistSavedGames(put:{id:string;json:string}|null,removed:string[]):void{
   const index=savedIndex.slice();
-  savedWrite=savedWrite.then(()=>writeSavedGames(index,put,removed)).catch(()=>uiMessage('Saved games are unavailable on this device; use Export JSON.'));
+  savedWrite=savedWrite.then(()=>writeSavedGames(index,put,removed)).catch(()=>uiMessage(t('notice.savedUnavailable')));
 }
 /**
  * Copies the outgoing local game into Saved games (updating its own slot if it came from one).
@@ -775,7 +774,7 @@ function storeSlot(id:string,name:string|undefined):string{
   const {index,dropped}=upsertSavedGame(savedIndex,entry);
   savedIndex=index;
   persistSavedGames({id,json:exportAutosave(game)},dropped);
-  if(dropped.length)uiMessage(`Saved games keeps ${SAVED_GAMES_CAP}; the oldest was removed.`);
+  if(dropped.length)uiMessage(t('notice.savedCap',{cap:SAVED_GAMES_CAP}));
   return id;
 }
 /** The current game's name in the list: the player's name for its slot, else the automatic title. */
@@ -815,7 +814,7 @@ function finishRename(key:string,typed:string):void{
   persistSavedGames(null,[]);
   endRename(key);
   const meta=savedIndex.find(m=>m.id===id)!;
-  uiMessage(name?`Renamed to ${displayTitle(meta)}.`:`Name cleared; showing ${meta.title}.`);
+  uiMessage(name?t('notice.renamed',{title:displayTitle(meta)}):t('notice.nameCleared',{title:meta.title}));
   syncCurrentGameNote();
 }
 /** Keeps a snapshot of the current game as a new entry; play continues in the current game. */
@@ -824,13 +823,13 @@ function keepCopy():void{
   const name=currentSlot?savedIndex.find(m=>m.id===currentSlot)?.name:undefined;
   storeSlot(newSlotId(Date.now()),name);
   renderSavedGames();
-  uiMessage(`Kept a copy of ${currentGameTitle()}, round ${game.round}, in Saved games.`);
+  uiMessage(t('notice.keptCopy',{title:currentGameTitle(),round:game.round}));
 }
 async function loadSlot(id:string):Promise<void>{
   if(seated()){closeGameMenu();askToLeave(()=>void loadSlot(id));return;}
   let loaded:Game;
-  try{loaded=await loadSavedGame(id);if(loaded.active!=='blue')throw new Error('This saved game is not at the blue turn.');}
-  catch(error){uiMessage(error instanceof Error?error.message:'Saved game could not be loaded.');return;}
+  try{loaded=await loadSavedGame(id);if(loaded.active!=='blue')throw new Error(t('error.savedNotBlue'));}
+  catch(error){uiMessage(error instanceof Error?error.message:t('error.savedLoad'));return;}
   closeGameMenu();
   rememberReplacedGame();
   setCurrentSlot(id);
@@ -840,8 +839,8 @@ async function loadSlot(id:string):Promise<void>{
   invalidateMapLayer();refresh();
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
   selectFirstAwaiting();syncUndoButton();
-  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
-  uiMessage(`${currentGameTitle()}, round ${game.round} loaded. Your previous game is in Saved games; Undo also restores it.`);
+  void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
+  uiMessage(t('notice.savedLoaded',{title:currentGameTitle(),round:game.round}));
 }
 let confirmDeleteTimer:ReturnType<typeof setTimeout>|null=null;
 function deleteSlot(id:string):void{
@@ -892,7 +891,7 @@ function zoomToCellForTap(pos:Coord):boolean{
   cameraX=pos.x*tileSize-w/2;
   cameraY=pos.y*tileSize-h/2;
   clamp();paint();
-  uiMessage('Zoomed in on that area — tap again to select a unit or city.');
+  uiMessage(t('notice.zoomedIn'));
   return true;
 }
 function zoom(change:number):void {
@@ -962,11 +961,11 @@ function syncOrderModeUi():void {
   targeting=!!(orderMode&&unit);
   if(orderMode&&unit){
     const label=orderLabel(orderMode.kind);
-    const t=orderMode.target;
-    el('orderBannerTitle').textContent=t?`Previewing ${label}`:label;
-    el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':ORDER_PROMPT[orderMode.kind];
-    (el('orderConfirm') as HTMLButtonElement).disabled=!t;
-    (el('attackConfirm') as HTMLButtonElement).disabled=!t;
+    const target=orderMode.target;
+    el('orderBannerTitle').textContent=target?t('orderMode.previewing',{order:label}):label;
+    el('orderBannerText').textContent=t(target?'orderMode.prompt.preview':ORDER_PROMPT[orderMode.kind]);
+    (el('orderConfirm') as HTMLButtonElement).disabled=!target;
+    (el('attackConfirm') as HTMLButtonElement).disabled=!target;
   }
   if(!targeting||!orderMode?.target)hideTargetCard();
   if(!targeting||orderMode?.kind!=='go-direction')hideDirectionRing();
@@ -1014,8 +1013,8 @@ function attackCardContent(unit:Unit,target:Coord):ReturnType<typeof attackCardH
   const seen=enemy.damageAtLeast??0;
   const odds=unitOdds({kind:unit.kind,damage:unit.damage,efficiency:efficiency(unit.owner)},{kind:enemy.kind,damage:seen,efficiency:efficiency(enemy.owner)});
   return attackCardHtml({target,targetHtml:at.html,band:odds.band,seenHits:seen,
-    yours:{label:'Yours',kind:unit.kind,owner:unit.owner,...odds.yours,known:true},
-    theirs:{label:`${ownerName(enemy.owner).replace(/<[^>]*>/g,'')} ${STATS[enemy.kind].name.toLowerCase()}`,kind:enemy.kind,owner:enemy.owner,...odds.theirs,known:false}});
+    yours:{label:t('attack.yours'),kind:unit.kind,owner:unit.owner,...odds.yours,known:true},
+    theirs:{label:ownedUnitHtml(enemy.owner,enemy.kind).replace(/<[^>]*>/g,''),kind:enemy.kind,owner:enemy.owner,...odds.theirs,known:false}});
 }
 function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const mode=orderMode!;
@@ -1035,7 +1034,7 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
       el('targetCardOdds').innerHTML=html.odds;
       const sides=el('targetCardSides');sides.innerHTML=html.sides;sides.hidden=!html.sides;
       el('targetCardNote').textContent=html.note;
-      el('targetCardHint').textContent='Tap the target again to attack.';
+      el('targetCardHint').textContent=t('attack.tapAgain');
       el('attackConfirm').setAttribute('aria-label',html.confirmLabel);
       targetCardKey=key;
     }
@@ -1045,8 +1044,8 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const key=attack?targetCardKey:`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escorted?.id??''}`;
   if(!attack&&key!==targetCardKey){
     const html=targetCardHtml({kind:mode.kind as Exclude<OrderModeKind,'attack'>,label:orderLabel(mode.kind),target,turns,
-      unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},
-      ...(escorted?{escorted:{name:unitName(escorted),kind:escorted.kind,owner:escorted.owner}}:{})});
+      unit:{name:localUnitName(unit,uiLocale()),kind:unit.kind,owner:unit.owner,position:unit.position},
+      ...(escorted?{escorted:{name:localUnitName(escorted,uiLocale()),kind:escorted.kind,owner:escorted.owner}}:{})});
     el('targetCardHead').innerHTML=html.head;
     el('targetCardSub').innerHTML=html.sub;
     el('targetCardHint').textContent=html.hint;
@@ -1136,7 +1135,7 @@ function revealForRing(unit:Unit):void {
   clamp();paint();
 }
 function startOrderMode(kind:OrderModeKind,unitId:string,target:Coord|null=null):void {
-  if(endTurnGrace!==null){uiMessage('Your turn has ended. Undo end turn to keep playing.');return;}
+  if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return;}
   if(!target&&orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
   orderMode={kind,unitId,target:target?{...target}:null};
   syncOrderModeUi();
@@ -1174,8 +1173,8 @@ function commitOrderMode():void {
   if(!mode||!order)return;
   orderMode=null;syncOrderModeUi();
   const name=knownUnitName(view,mode.unitId);
-  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,`${orderLabel(mode.kind)} for ${name}`,{op:'setOrder',unitId:mode.unitId,order}))
-    uiMessage(`${orderLabel(mode.kind)} order given to ${name}.`);
+  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,t('undo.action.orderFor',{order:orderLabel(mode.kind),unit:name}),{op:'setOrder',unitId:mode.unitId,order}))
+    uiMessage(t('notice.orderGiven',{order:orderLabel(mode.kind),unit:name}));
 }
 function paintOrderPreview():void {
   if(!orderMode)return;
@@ -1220,7 +1219,7 @@ function paintOrderPreview():void {
 function stepOrAttack(unit:Unit,pos:Coord):void {
   const cell=view.cells[pos.y*view.width+pos.x];
   const targetCity=cell?.city?.owner!==unit.owner?cell?.city:null;
-  if(dispatch(()=>moveUnit(game,unit.id,pos),false,`move of ${unitName(unit)}`,{op:'moveUnit',unitId:unit.id,to:pos,protectedCargo:[]})&&targetCity){
+  if(dispatch(()=>moveUnit(game,unit.id,pos),false,t('undo.action.move',{unit:localUnitName(unit,uiLocale())}),{op:'moveUnit',unitId:unit.id,to:pos,protectedCargo:[]})&&targetCity){
     const newlyOwned=view.ownCities.find(c=>c.id===targetCity.id);
     if(newlyOwned){selectedUnit=null;selectedCity=newlyOwned.id;refresh();}
   }
@@ -1254,13 +1253,13 @@ function tapTile(pos:Coord,allowPicker=true):void {
     const unit=view.ownUnits.find(u=>u.id===orderMode!.unitId);
     if(!unit){cancelOrderMode();return;}
     if(orderMode.kind==='escort'&&!view.ownUnits.some(u=>u.id!==unit.id&&!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y)){
-      uiMessage('Escort: tap a different friendly unit.');return;
+      uiMessage(t('notice.escortHint'));return;
     }
     if(orderMode.kind==='attack'&&!attackTargets(view,unit).some(t=>t.at.x===pos.x&&t.at.y===pos.y)){
-      uiMessage('Attack: tap an enemy beside the unit.');return;
+      uiMessage(t('notice.attackHint'));return;
     }
     if(orderMode.kind==='go-direction'&&pos.x===unit.position.x&&pos.y===unit.position.y){
-      uiMessage('Go Direction: tap a square next to the unit, not the unit itself.');return;
+      uiMessage(t('notice.directionHint'));return;
     }
     if(orderMode.target&&orderMode.target.x===pos.x&&orderMode.target.y===pos.y){commitOrderMode();return;}
     orderMode.target={...pos};
@@ -1274,8 +1273,8 @@ function tapTile(pos:Coord,allowPicker=true):void {
     let command:MatchCommand;
     if(embarked.kind==='fighter')command={op:'launchFighter',fighterId:embarked.id,to:pos};
     else command={op:'disembarkArmy',armyId:embarked.id,to:pos};
-    if(dispatch(()=>action(game,embarked.id,pos),false,'last action',command)){
-      uiMessage(`${unitName(embarked)} left its ship. Select the ship to manage remaining cargo.`);
+    if(dispatch(()=>action(game,embarked.id,pos),false,t('undo.action.last'),command)){
+      uiMessage(t('notice.leftShip',{unit:localUnitName(embarked,uiLocale())}));
     }
     return;
   }
@@ -1325,24 +1324,24 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   const inspector=el('inspector');
   inspector.querySelectorAll<HTMLButtonElement>('.cargoButton').forEach(button=>button.addEventListener('click',()=>{
     selectedUnit=button.dataset.cargo??null;selectedCity=null;refresh();
-    uiMessage('Tap adjacent land to disembark an army, or a free adjacent square to launch a fighter.');
+    uiMessage(t('notice.unloadHint'));
   }));
   if(unit&&(unit.kind==='transport'||unit.kind==='carrier')){
     document.getElementById('loadShipButton')?.addEventListener('click',()=>{
-      if(dispatch(()=>loadShip(game,unit.id),false,'last action',{op:'loadShip',shipId:unit.id}))
-        uiMessage(`${unitName(unit)}: loading eligible adjacent units until full. Use Clear to stop waiting.`);
+      if(dispatch(()=>loadShip(game,unit.id),false,t('undo.action.last'),{op:'loadShip',shipId:unit.id}))
+        uiMessage(t('notice.loading',{unit:localUnitName(unit,uiLocale())}));
     });
     document.getElementById('unloadShipButton')?.addEventListener('click',()=>{
-      if(dispatch(()=>unloadShip(game,unit.id),false,'last action',{op:'unloadShip',shipId:unit.id}))
-        uiMessage(`${unitName(unit)}: select a carried unit, then tap a legal landing square.`);
+      if(dispatch(()=>unloadShip(game,unit.id),false,t('undo.action.last'),{op:'unloadShip',shipId:unit.id}))
+        uiMessage(t('notice.unloading',{unit:localUnitName(unit,uiLocale())}));
     });
   }
   for(const [button,kind] of [['moveToButton','move-to'],['directionButton','go-direction'],['patrolButton','patrol'],['escortButton','escort']] as const){
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
   document.getElementById('homeButton')?.addEventListener('click',()=>{
-    if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,'last action',{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
-      uiMessage(`${unitName(unit)} returning to a friendly city.`);
+    if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,t('undo.action.last'),{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
+      uiMessage(t('notice.goingHome',{unit:localUnitName(unit,uiLocale())}));
   });
   if(city)inspector.querySelectorAll<HTMLButtonElement>('button[data-produce]').forEach(button=>button.addEventListener('click',()=>{
     const kind=button.dataset.produce as UnitType;
@@ -1350,7 +1349,7 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     // Remember what the switch discards, so Selection can say so next to an Undo button.
     const discarded=city.production&&city.progress>0?{cityId:city.id,kind:city.production,progress:city.progress,turns:requiredProductionTurns(city.production,city.firstCycle)}:null;
     const depth=undoStack.length;
-    if(dispatch(()=>selectProduction(game,city.id,kind),false,`production change in ${cityName(city.id)}`,{op:'selectProduction',cityId:city.id,kind})&&discarded&&undoStack.length>depth){
+    if(dispatch(()=>selectProduction(game,city.id,kind),false,t('undo.action.production',{city:cityName(city.id)}),{op:'selectProduction',cityId:city.id,kind})&&discarded&&undoStack.length>depth){
       undoStack.at(-1)!.discarded=discarded;
       lastInspectorKey='';refresh();
     }
@@ -1358,7 +1357,7 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   document.getElementById('productionUndo')?.addEventListener('click',()=>undo());
   for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip']] as const){
     const target=document.getElementById(button);
-    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,`order for ${unitName(unit)}`,{op:'setOrder',unitId:unit.id,order:{kind}}));
+    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,t('undo.action.order',{unit:localUnitName(unit,uiLocale())}),{op:'setOrder',unitId:unit.id,order:{kind}}));
   }
 }
 /** Status strip, right side: the round and whose turn it is. Narrow screens drop the word "turn". */
@@ -1367,8 +1366,8 @@ function setStripTurn(round:number,html:string):void {
   const turn=el('stripTurn');
   if(turn.innerHTML!==html)turn.innerHTML=html;
 }
-function stripPlayer(faction:'blue'|'red',suffix=''):string {
-  return `<b class="pl pl-${faction}">${faction==='red'?'Red':'Blue'}</b><span class="strip-long"> turn${suffix}</span>`;
+function stripPlayer(faction:'blue'|'red',waiting=false):string {
+  return `<b class="pl pl-${faction}">${text(factionName(faction,uiLocale()))}</b><span class="strip-long"> ${t('strip.turn',{waiting})}</span>`;
 }
 /** During the End turn grace period the strip names the side that moves next, as the header does. */
 function graceStrip():string|null {
@@ -1384,7 +1383,7 @@ function refreshSeat(seat:LiveStatus):void {
   // The turn is no longer ours (the match ended, the opponent resigned): a pending End turn has nothing to end.
   if(endTurnGrace!==null&&(!seat.yourTurn||showStatus))cancelEndTurnGrace();
   if(endTurnGrace===null){if(showStatus)showTurnSlot(playerTurnHtml(seat.you==='red'?'blue':'red'),seat.statusText!);else clearTurnSlot();}
-  setWaiting(showStatus?`${seat.statusText}.`:null,'Look around freely; orders unlock on your\u00a0turn.');
+  setWaiting(showStatus?t('waiting.status',{status:seat.statusText!}):null,t('waiting.detail'));
   setEndTurnBlocked(!seat.yourTurn||showStatus);
   if(endTurnGrace!==null)syncUndoButton();else (el('undoButton') as HTMLButtonElement).disabled=true;
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
@@ -1394,7 +1393,7 @@ function refreshSeat(seat:LiveStatus):void {
   el('aiSpectator').hidden=true;
   el('spectatorCard').hidden=true;
   const other=seat.you==='red'?'blue':'red';
-  setStripTurn(view.round,graceStrip()??(showStatus?stripPlayer(other,' · waiting'):stripPlayer(seat.you==='red'?'red':'blue')));
+  setStripTurn(view.round,graceStrip()??(showStatus?stripPlayer(other,true):stripPlayer(seat.you==='red'?'red':'blue')));
   const awaiting=awaitingItems();
   const awaitingUnits=awaiting.filter(i=>i.unit).length,idleCities=awaiting.length-awaitingUnits;
   el('awaitingCount').textContent=String(awaiting.length);
@@ -1404,8 +1403,8 @@ function refreshSeat(seat:LiveStatus):void {
   syncOrderModeUi();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
-  el('scenarioName').title='Live match';
-  el('scenarioName').textContent='LIVE MATCH';
+  el('scenarioName').title=t('scenario.liveMatch');
+  el('scenarioName').textContent=t('scenario.liveMatch.banner');
   el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
   const unit=view.ownUnits.find(u=>u.id===selectedUnit);
   const city=view.ownCities.find(c=>c.id===selectedCity);
@@ -1429,8 +1428,8 @@ function refreshSeat(seat:LiveStatus):void {
     el('events').innerHTML=reportsHtml(view,chart,showLabMessages);
   }
   el('gameResult').hidden=true;
-  resultModal.update(false,'Game over','');
-  if(seat.resignOffer)resignOffer.open('Computer');
+  resultModal.update(false,t('result.gameOver'),'');
+  if(seat.resignOffer)resignOffer.open(t('resign.computer'));
   else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds'])(el(id) as HTMLButtonElement).disabled=true;
   el('observerActions').hidden=true;
@@ -1459,7 +1458,7 @@ function refresh():void {
     }
     // The seat did not load. The local game stays hidden until the player leaves.
     document.body.classList.remove('your-turn');
-    showTurnSlot('Not&nbsp;loaded','Match not loaded');
+    showTurnSlot(text(t('turn.notLoaded')),t('turn.notLoaded.title'));
     return;
   }
   view=spectatorView();
@@ -1472,7 +1471,7 @@ function refresh():void {
   el('aiSpectator').hidden=game.scenario!=='ai-vs-ai';
   el('spectatorCard').hidden=game.scenario!=='ai-vs-ai';
   el('viewFaction').textContent=
-    game.scenario==='ai-vs-ai'&&spectatorMode==='both'?'Both':spectatorMode==='red'?'Red':'Blue';
+    t('spectator.viewing',{side:game.scenario==='ai-vs-ai'&&spectatorMode==='both'?'both':spectatorMode==='red'?'red':'blue'});
   (el('spectatorSide') as HTMLSelectElement).value=spectatorMode;
   (el('spectatorTerrain') as HTMLInputElement).checked=revealSpectatorTerrain;
   (el('spectatorOrderGoals') as HTMLInputElement).checked=showSpectatorOrderGoals;
@@ -1480,14 +1479,14 @@ function refresh():void {
   if(game.scenario==='ai-vs-ai'){
     el('spectatorNow').textContent=
       spectatorMode==='both'
-        ?`Blue + Red intelligence · Round ${game.round}`
-        :`Currently viewing ${spectatorMode.toUpperCase()} intelligence · Round ${game.round}`;
+        ?t('spectator.now.both',{round:game.round})
+        :t('spectator.now.one',{side:spectatorMode,round:game.round});
     // Own totals only; never build full PlayerViews just for scorecards.
     const blue=factionTotals('blue'),red=factionTotals('red');
-    el('spectatorBlue').textContent=`${blue.cities} cities · ${blue.units} units`;
-    el('spectatorRed').textContent=`${red.cities} cities · ${red.units} units`;
+    el('spectatorBlue').textContent=t('spectator.totals',{cities:blue.cities,units:blue.units});
+    el('spectatorRed').textContent=t('spectator.totals',{cities:red.cities,units:red.units});
   }
-  setStripTurn(game.round,game.scenario==='ai-vs-ai'?'Observing':graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
+  setStripTurn(game.round,game.scenario==='ai-vs-ai'?t('strip.observing'):graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
   el('observerActions').hidden=game.scenario!=='ai-vs-ai';
   clearTurnSlot();
@@ -1502,7 +1501,7 @@ function refresh():void {
   el('unitCount').textContent=String(view.ownUnits.length);
   const policyBanner=game.campaignMap?` · ${formatAiPolicyLabel(resolveAiPolicy(game)).toUpperCase()}`:'';
   el('scenarioName').title=game.campaignMap?`${game.campaignMap.layout} · ${game.campaignMap.algorithm??'ellipse-v1'} · ${game.campaignMap.density??'sparse'} · seed ${game.campaignMap.seed}${policyBanner}`:'';
-  el('scenarioName').textContent=game.campaignMap?`${game.scenario==='ai-vs-ai'?'COMPUTER vs COMPUTER':'CAMPAIGN'} · ${game.campaignMap.layout.toUpperCase()} · SEED ${game.campaignMap.seed}${policyBanner}`:game.scenario==='ai-vs-ai'?'COMPUTER vs COMPUTER · EXPERIMENTAL':game.scenario==='ai-invasion'?'AI INVASION · DEMONSTRATION':game.scenario==='close-quarters'?'CLOSE QUARTERS · PLAYABLE':'CLASSIC RULES LAB';
+  el('scenarioName').textContent=game.campaignMap?t('scenario.campaign',{cvc:game.scenario==='ai-vs-ai',layout:game.campaignMap.layout.toUpperCase(),seed:String(game.campaignMap.seed),policy:policyBanner}):t('scenario.lab',{scenario:selectKey(game.scenario??'classic-lab')});
   el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
   const unit=view.ownUnits.find(u=>u.id===selectedUnit);
   const city=view.ownCities.find(c=>c.id===selectedCity);
@@ -1520,9 +1519,9 @@ function refresh():void {
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
         `${unitHeading(enemy)}
-        <div class="meta">${ownerName(enemy.owner)} · ${text(STATS[enemy.kind].name)} · ${enemy.position.x},\u00a0${enemy.position.y}</div>
-        <p class="hint">Visible enemy contact. Additional details are not available to this&nbsp;faction.</p>`:
-        '<p>Enemy contact no longer visible.</p>';
+        <div class="meta">${ownerName(enemy.owner)} · ${text(typeName(enemy.kind))} · ${enemy.position.x},\u00a0${enemy.position.y}</div>
+        <p class="hint">${t('contact.hint')}</p>`:
+        `<p>${t('contact.gone')}</p>`;
     }
     else if(spectatorCity){
       const index=view.cells.findIndex(c=>c.city?.id===spectatorCity);
@@ -1533,11 +1532,11 @@ function refresh():void {
         return nx>=0&&nx<view.width&&ny>=0&&ny<view.height&&view.cells[ny*view.width+nx]?.terrain==='sea';
       }));
       inspector.innerHTML=intel?
-        `${cityHeading(intel,coastal,`Known owner: ${intel.owner??'Neutral'}`)}
-        <p class="stat-note">Remembered city intelligence. Production is not visible.</p>`:
-        '<p>City intelligence unavailable.</p>';
+        `${cityHeading(intel,coastal,t('city.knownOwner',{owner:intel.owner??'none'}))}
+        <p class="stat-note">${t('city.remembered')}</p>`:
+        `<p>${t('city.unavailable')}</p>`;
     }
-    else inspector.innerHTML=game.scenario==='ai-vs-ai'?'<p>Tap a unit or city on the map to inspect it.</p>':'<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
+    else inspector.innerHTML=`<p>${t(game.scenario==='ai-vs-ai'?'inspector.empty.observer':'inspector.empty')}</p>`;
     bindInspectorControls(unit,city);
   }
   const eventsKey=`${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
@@ -1548,14 +1547,14 @@ function refresh():void {
   const outcome=gameOutcome(game),finished=outcome.state==='finished';
   el('gameResult').hidden=!finished;
   if(finished){
-    el('gameResultTitle').textContent=outcome.winner===null?'Draw':game.scenario==='ai-vs-ai'?`${outcome.winner.toUpperCase()} wins`:outcome.winner==='blue'?'You won':'You lost';
-    el('gameResultDetail').textContent=outcome.winner===null?'No faction has any cities or surviving units.':'Only the winning faction has cities or surviving units.';
+    el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':game.scenario==='ai-vs-ai'?`${outcome.winner}Wins`:outcome.winner==='blue'?'won':'lost'});
+    el('gameResultDetail').textContent=t(outcome.winner===null?'result.detail.draw':'result.detail.win');
   }
-  resultModal.update(finished,el('gameResultTitle').textContent??'Game over',`${el('gameResultDetail').textContent} Finished in round ${game.round}. Inspect the final map, export this game, or start a new one.`);
+  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:game.round}));
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);
   if(resignBlocked&&pendingComputer){
-    const label=game.players.find(p=>p.id===pendingComputer)?.label??pendingComputer.toUpperCase();
+    const label=factionName(pendingComputer,uiLocale());
     resignOffer.open(label);
   }else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
@@ -1609,7 +1608,7 @@ canvas.addEventListener('pointermove',ev=>{
   const firstMove=!down.moved&&exceedsPanThreshold(dx,dy);
   if(firstMove)down.moved=true;
   if(!dragPans(ev.pointerType)){
-    if(firstMove)uiMessage('Use two fingers to move the map.');
+    if(firstMove)uiMessage(t('notice.twoFingers'));
     return;
   }
   if(down.moved){const next=panCamera(down.cameraX,down.cameraY,dx,dy);cameraX=next.x;cameraY=next.y;clamp();schedulePaint();}
@@ -1744,7 +1743,7 @@ el('events').addEventListener('click',ev=>{
   if(!link)return;
   const unitId=link.dataset.unit??null,cityId=link.dataset.city??null;
   const at=referenceTarget(view,unitId?{unit:unitId}:{city:cityId??''});
-  if(!at){uiMessage('That is no longer on your map.');return;}
+  if(!at){uiMessage(t('notice.noLongerOnMap'));return;}
   cancelOrderMode();
   selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;
   if(unitId){
@@ -1766,8 +1765,8 @@ el('nextUnit').addEventListener('click',()=>nextAwaiting());
 initPanels();
 el('orderConfirm').addEventListener('click',()=>commitOrderMode());
 el('attackConfirm').addEventListener('click',()=>commitOrderMode());
-el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');});
-el('targetCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage('Order cancelled.');canvas.focus({preventScroll:true});});
+el('orderCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage(t('notice.orderCancelled'));});
+el('targetCancel').addEventListener('click',()=>{cancelOrderMode();uiMessage(t('notice.orderCancelled'));canvas.focus({preventScroll:true});});
 el('directionRing').addEventListener('click',ev=>{
   const button=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-dir]');
   const unit=orderMode?.kind==='go-direction'?view.ownUnits.find(u=>u.id===orderMode!.unitId):undefined;
@@ -1833,29 +1832,29 @@ el('importSave').addEventListener('click',()=>(el('saveFile') as HTMLInputElemen
 el('saveFile').addEventListener('change',async()=>{
   const input=el('saveFile') as HTMLInputElement,file=input.files?.[0];if(!file)return;
   pausePlayback();
-  try{const loaded=importSave(await file.text());if(loaded.active!=='blue')throw new Error('This lab UI only supports saves during the blue faction turn.');
-    if(seated())throw new Error('Leave the match before importing a saved game.');
+  try{const loaded=importSave(await file.text());if(loaded.active!=='blue')throw new Error(t('error.importNotBlue'));
+    if(seated())throw new Error(t('error.importSeated'));
     rememberReplacedGame();
     resultModal.reset();spectatorContact=null;spectatorCity=null;orderMode=null;game=loaded;selectedUnit=null;selectedCity=null;
     if(loaded.campaignMap)syncMenuFromCampaign(loaded.campaignMap);
     invalidateMapLayer();
-    refresh();syncUndoButton();void saveLocally(game);uiMessage('Saved game imported. Your previous game is in Saved games; Undo also restores it.');}
-  catch(error){uiMessage(error instanceof Error?error.message:'Save could not be loaded.');}finally{input.value='';}
+    refresh();syncUndoButton();void saveLocally(game);uiMessage(t('notice.imported'));}
+  catch(error){uiMessage(error instanceof Error?error.message:t('error.importFailed'));}finally{input.value='';}
 });
 el('copyMapSeed').addEventListener('click',async()=>{
   try{
     const recipe=recipeForCopy();
     const text=`${formatMapSeedLine(recipe)}\n${serializeMapRecipe(recipe)}`;
     await navigator.clipboard.writeText(text);
-    uiMessage(`Copied ${formatMapSeedLine(recipe)}.`);
-  }catch(error){uiMessage(error instanceof Error?error.message:'Could not copy map seed.');}
+    uiMessage(t('notice.seedCopied',{seed:formatMapSeedLine(recipe)}));
+  }catch(error){uiMessage(error instanceof Error?error.message:t('error.seedCopy'));}
 });
 el('exportMapRecipe').addEventListener('click',()=>{
   try{
     const recipe=recipeForCopy();
     downloadText(`empirata-map-${recipe.layout}-${recipe.seed}.json`,serializeMapRecipe(recipe));
-    uiMessage(`Exported map recipe for ${formatMapSeedLine(recipe)}.`);
-  }catch(error){uiMessage(error instanceof Error?error.message:'Could not export map recipe.');}
+    uiMessage(t('notice.recipeExported',{seed:formatMapSeedLine(recipe)}));
+  }catch(error){uiMessage(error instanceof Error?error.message:t('error.recipeExport'));}
 });
 el('importMapRecipe').addEventListener('click',()=>(el('recipeFile') as HTMLInputElement).click());
 el('recipeFile').addEventListener('change',async()=>{
@@ -1863,8 +1862,8 @@ el('recipeFile').addEventListener('change',async()=>{
   try{
     const recipe=parseMapRecipe(await file.text());
     applyRecipeToMenu(recipe);
-    uiMessage(`Loaded map recipe ${formatMapSeedLine(recipe)}. Press Start campaign when ready.`);
-  }catch(error){uiMessage(error instanceof Error?error.message:'Map recipe could not be loaded.');}
+    uiMessage(t('notice.recipeLoaded',{seed:formatMapSeedLine(recipe)}));
+  }catch(error){uiMessage(error instanceof Error?error.message:t('error.recipeLoad'));}
   finally{input.value='';}
 });
 let gameMenuReturnFocus:HTMLElement|null=null;
@@ -1893,9 +1892,9 @@ function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-
   rememberReplacedGame();
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();game=kind==='ai-skirmish'?makeAiVsAiSkirmishLab():kind==='ai-vs-ai'?makeAiVsAiLab():kind==='ai-invasion'?makeAiInvasionLab():kind==='close-quarters'?makeCloseQuartersLab():makeRulesLab();
   selectedUnit=kind==='ai-invasion'||kind==='ai-vs-ai'||kind==='ai-skirmish'?null:'u1';selectedCity=null;invalidateMapLayer();refresh();focus(kind==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
-  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; export JSON.'));
+  void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
   syncUndoButton();
-  uiMessage(`${game.scenario==='ai-vs-ai'?'Computer vs computer ready. Press Play.':kind==='ai-invasion'?'AI Invasion ready. Press End turn to watch the landing.':kind==='close-quarters'?'Close Quarters ready. Select a blue unit, then tap an adjacent enemy or city.':'Classic rules lab reset.'} Undo restores your previous game.`);
+  uiMessage(t('notice.scenarioReady',{scenario:selectKey(game.scenario==='ai-vs-ai'?'ai-vs-ai':kind)}));
 }
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
   const source=seedSource();
@@ -1904,14 +1903,14 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   const chosenDensity=density??(el('campaignDensity') as HTMLSelectElement).value as CityDensity;
   const layoutRaw=layout??(el('campaignLayout') as HTMLSelectElement).value;
   if(!isCampaignLayout(layoutRaw)||!isMapAlgorithm(chosenAlgorithm)||!isCityDensity(chosenDensity)){
-    uiMessage('Campaign options are invalid.');return;
+    uiMessage(t('error.campaignOptions'));return;
   }
   let chosenSeed=seed;
   if(chosenSeed===undefined){
     if(source==='random')chosenSeed=randomCampaignSeed();
     else chosenSeed=parseCampaignSeed((el('campaignSeed') as HTMLInputElement).value)??undefined;
   }
-  if(chosenSeed===undefined){uiMessage('Enter a positive integer seed between 1 and 4294967295.');return;}
+  if(chosenSeed===undefined){uiMessage(t('menu.error.seed',{max:'4294967295'}));return;}
   closeGameMenu();
   if(seated()&&chosenMode!=='user-vs-computer'){
     askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy));
@@ -1933,7 +1932,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
       grade,
       email:emailRaw?emailRaw:null,
     });
-    uiMessage(opponent==='human'?'Opening a match for two players.':'Opening a match against the computer.');
+    uiMessage(t(opponent==='human'?'notice.openingHuman':'notice.openingComputer'));
     return;
   }
   rememberReplacedGame();
@@ -1951,10 +1950,10 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   selectedUnit=null;selectedCity=null;invalidateMapLayer();refresh();
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
   selectFirstAwaiting();
-  void saveLocally(game).catch(()=>uiMessage('Local save unavailable; use Export JSON.'));
+  void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
   const opponent=formatAiPolicyLabel(policy);
   syncUndoButton();
-  uiMessage(chosenMode==='ai-vs-ai'?`Computer vs computer on ${layoutRaw}, seed ${chosenSeed} (${opponent}). Press Play. Undo restores your previous game.`:`New campaign on ${layoutRaw}, seed ${chosenSeed} (${opponent}). Your city is marked: tap it to choose production. Undo restores your previous game.`);
+  uiMessage(t(chosenMode==='ai-vs-ai'?'notice.cvcStarted':'notice.campaignStarted',{layout:layoutRaw,seed:String(chosenSeed),opponent}));
 }
 el('campaignSeedSource').addEventListener('change',()=>syncCampaignSeedControls());
 el('campaignAiPolicy').addEventListener('change',()=>syncCampaignClassicGrade());
@@ -1968,7 +1967,7 @@ for(let i=0;i<studyMapButtons.length;i++){
   button.addEventListener('click',()=>{
     const layout=button.dataset.layout;
     const seed=parseCampaignSeed(button.dataset.seed);
-    if(!isCampaignLayout(layout)||seed===null){uiMessage('Study map button is misconfigured.');return;}
+    if(!isCampaignLayout(layout)||seed===null){uiMessage(t('error.studyMap'));return;}
     const mode=(el('campaignMode') as HTMLSelectElement).value as CampaignMode;
     startCampaign(layout,seed,mode,'ellipse-v1','sparse');
   });
@@ -1999,28 +1998,26 @@ el('spectatorTerrain').addEventListener('change',()=>{
   revealSpectatorTerrain=(el('spectatorTerrain') as HTMLInputElement).checked;
   invalidateMapLayer();
   paint();
-  uiMessage(revealSpectatorTerrain?'Unexplored terrain is shaded 75%; explored but unseen is shaded 52%. AI intelligence is unchanged.':'Spectator map now shows only the current observe setting’s discovered terrain.');
+  uiMessage(t(revealSpectatorTerrain?'notice.terrainShown':'notice.terrainHidden'));
 });
 el('spectatorSide').addEventListener('change',()=>{
   spectatorMode=(el('spectatorSide') as HTMLSelectElement).value as 'both'|'blue'|'red';
   observer=spectatorMode==='both'?'blue':spectatorMode;
   selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;refresh();
   uiMessage(
-    spectatorMode==='both'
-      ? 'Observing the union of Blue and Red intelligence (not omniscient).'
-      : `Observing ${spectatorMode.toUpperCase()} intelligence. Hidden enemy information remains concealed.`,
+    spectatorMode==='both'?t('notice.observingBoth'):t('notice.observingOne',{side:spectatorMode}),
   );
 });
 el('roundSpeed').addEventListener('change',()=>{
   const speed=Number((el('roundSpeed') as HTMLSelectElement).value);
   roundsPerAdvance=[1,10,50,100].includes(speed)?speed:1;
   el('advanceRoundsLabel').textContent=`+${roundsPerAdvance}`;
-  el('advanceRounds').setAttribute('aria-label',`Advance ${roundsPerAdvance} ${roundsPerAdvance===1?'round':'rounds'}`);
-  uiMessage(`${roundsPerAdvance} ${roundsPerAdvance===1?'round':'rounds'} selected for the next advance.`);
+  el('advanceRounds').setAttribute('aria-label',t('playback.advanceLabel',{rounds:roundsPerAdvance}));
+  uiMessage(t('notice.roundsSelected',{rounds:roundsPerAdvance}));
 });
 el('advanceRounds').addEventListener('click',()=>startRoundPlayback(false));
 el('autoPlay').addEventListener('click',()=>{
-  if(playback!==null){pausePlayback();uiMessage(`Paused at round ${game.round}.`);return;}
+  if(playback!==null){pausePlayback();uiMessage(t('notice.paused',{round:game.round}));return;}
   startRoundPlayback(true);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback();});
@@ -2037,8 +2034,8 @@ el('campaignEmail').addEventListener('change',()=>{
 });
 async function copyDiagnosticsText():Promise<void>{
   const box=el('diagnosticsText') as HTMLTextAreaElement;
-  try{await navigator.clipboard.writeText(box.value);el('diagnosticsStatus').textContent='Copied.';}
-  catch{box.select();el('diagnosticsStatus').textContent='Tap Copy, or copy the selected text.';}
+  try{await navigator.clipboard.writeText(box.value);el('diagnosticsStatus').textContent=t('copy.done');}
+  catch{box.select();el('diagnosticsStatus').textContent=t('copy.selectText');}
 }
 el('copyDiagnostics').addEventListener('click',()=>{
   if(!liveMatch)return;
@@ -2062,8 +2059,8 @@ el('leaveMatch').addEventListener('click',()=>{closeGameMenu();askToLeave();});
 el('leaveCopy').addEventListener('click',()=>{
   const box=el('leaveLink') as HTMLInputElement;
   void (async()=>{
-    try{await navigator.clipboard.writeText(box.value);el('leaveStatus').textContent='Copied.';}
-    catch{box.select();el('leaveStatus').textContent='Copy the selected link.';}
+    try{await navigator.clipboard.writeText(box.value);el('leaveStatus').textContent=t('copy.done');}
+    catch{box.select();el('leaveStatus').textContent=t('copy.selectLink');}
   })();
 });
 el('leaveCancel').addEventListener('click',()=>{afterLeave=null;leaveDialog.close();});
@@ -2072,7 +2069,7 @@ el('leaveConfirm').addEventListener('click',()=>{
   leaveDialog.close();
   liveMatch?.leave();
   if(then)then();
-  else uiMessage('You left the match. It stays on the server; your seat link returns to it.');
+  else uiMessage(t('notice.leftMatch'));
 });
 /** Clears what belongs to one game when the screen moves between local and live play. */
 let wasSeated=false;
@@ -2106,7 +2103,7 @@ function onMatchChange():void{
 }
 async function boot():Promise<void>{
   // Loaded even with a seat, so leaving the match has a local game to return to.
-  try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage('Could not load local autosave; use Import JSON if needed.');}
+  try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage(t('notice.autosaveFailed'));}
   try{savedIndex=await listSavedGames();}catch{savedIndex=[];}
   try{const slot=localStorage.getItem(CURRENT_SLOT_KEY);currentSlot=slot&&savedIndex.some(m=>m.id===slot)?slot:null;}catch{currentSlot=null;}
   liveMatch=await attachLiveMatch(onMatchChange);
@@ -2120,17 +2117,17 @@ async function boot():Promise<void>{
       refresh();
       const note=liveMatch.takeNote();
       if(note)uiMessage(note);
-      else if(liveMatch.status())uiMessage('Match restored. The map shows only your faction.');
+      else if(liveMatch.status())uiMessage(t('notice.matchRestored'));
       return;
     }
   }
   if(hydrated)return;hydrated=true;selectedUnit=game.units.some(u=>u.id==='u1'&&u.owner==='blue')?'u1':null;invalidateMapLayer();refresh();focus(game.campaignMap?game.cities.find(c=>c.owner==='blue')?.position??{x:50,y:30}:game.scenario==='ai-invasion'?{x:76,y:29}:{x:9,y:25});
   selectFirstAwaiting();
-  if(game.scenario==='ai-vs-ai')uiMessage('Computer versus computer restored, paused. Press Play to resume.');
-  else if(game.scenario==='user-vs-computer')uiMessage(`User versus computer restored on ${game.campaignMap?.layout??'test map'}. Select your city to set production, then advance rounds.`);
-  else if(game.scenario==='ai-invasion')uiMessage('AI Invasion restored. Press End turn to watch the invasion.');
-  else if(game.scenario==='close-quarters')uiMessage('Select a blue unit, then tap an adjacent red unit or gold city to fight.');
-  else uiMessage('Existing saved game restored. Choose Start Close Quarters to try the immediate combat scenario.');
-  if(game.campaignMap&&resolveAiPolicy(game).kind==='modern-experimental')uiMessage('This save uses the frozen Modern (experimental) AI. Start a new campaign to use Classic DOS AI.');
+  if(game.scenario==='ai-vs-ai')uiMessage(t('notice.restored.cvc'));
+  else if(game.scenario==='user-vs-computer')uiMessage(t('notice.restored.campaign',{layout:game.campaignMap?.layout??'none'}));
+  else if(game.scenario==='ai-invasion')uiMessage(t('notice.restored.invasion'));
+  else if(game.scenario==='close-quarters')uiMessage(t('notice.restored.closeQuarters'));
+  else uiMessage(t('notice.restored.other'));
+  if(game.campaignMap&&resolveAiPolicy(game).kind==='modern-experimental')uiMessage(t('notice.modernPolicy'));
 }
 void boot();
