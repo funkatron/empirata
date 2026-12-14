@@ -4,7 +4,7 @@
 // EMPIRATA_SMOKE_ENGINE=chromium|webkit (default chromium).
 import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
-import {launchSmokeBrowser,openLab} from './browser.mjs';
+import {firstVisitPage,launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
 
 let server,browser;
@@ -63,6 +63,21 @@ test('Game menu: Play, Saved and Settings tabs, and the note on the current game
   assert.ok(await saved.getByRole('button',{name:'Import JSON'}).isVisible());
   assert.ok(await saved.getByRole('list').isVisible());
   assert.deepEqual(errors,[]);
+});
+
+test('first visit: the Game menu opens on Play by itself, once',async()=>{
+  const page=await firstVisitPage(browser,{viewport:{width:390,height:844}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.locator('#gameMenuDialog').waitFor({state:'visible'});
+  assert.equal(await page.locator('#gameTabPlay').getAttribute('aria-selected'),'true','it opens on Play');
+  assert.ok(await page.locator('#startCampaign').isVisible(),'Start is in view');
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  assert.equal(await page.locator('#gameMenuDialog').evaluate(d=>d.open),false,'not on the next visit');
+  assert.deepEqual(errors,[]);
+  await page.close();
 });
 
 test('Game menu: Watch computers on Play starts computer vs computer on the chosen map, without lab tools',async()=>{

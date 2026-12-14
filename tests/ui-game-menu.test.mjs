@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {currentGameNote,labToolsOn,moreOptionsSummary,storeLabTools} from '../dist/ui/game-menu.js';
+import {currentGameNote,firstVisit,labToolsOn,moreOptionsSummary,storeLabTools,storeWelcomed} from '../dist/ui/game-menu.js';
 
 const KEEPS=['server','device','saved','undo'];
 
@@ -54,4 +54,15 @@ test('lab tools count as off when storage is missing or denied, and saving repor
   assert.equal(labToolsOn(storage(true)),false);
   assert.equal(storeLabTools(true,storage(true)),false);
   assert.equal(storeLabTools(true,null),false);
+});
+
+test('the Game menu opens by itself only on a first visit with no game on the device',()=>{
+  const map=new Map(),store={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  assert.equal(firstVisit(true,store),false,'not with a game on the device');
+  assert.equal(firstVisit(false,store),true,'a first visit');
+  storeWelcomed(store);
+  assert.equal(firstVisit(false,store),false,'only once');
+  assert.equal(firstVisit(false,null),false,'no storage counts as visited');
+  assert.equal(firstVisit(false,{getItem(){throw new Error('denied');}}),false,'unreadable storage counts as visited');
+  assert.doesNotThrow(()=>storeWelcomed({setItem(){throw new Error('full');}}));
 });

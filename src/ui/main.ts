@@ -27,7 +27,7 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {initGameTabs,initLabTools,initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
+import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
@@ -2254,8 +2254,10 @@ function onMatchChange():void{
 }
 async function boot():Promise<void>{
   // Loaded even with a seat, so leaving the match has a local game to return to.
-  try{const saved=await loadLocal();if(saved?.active==='blue')game=saved;}catch{uiMessage(t('notice.autosaveFailed'));}
+  let hasGame=false;
+  try{const saved=await loadLocal();hasGame=saved!==null;if(saved?.active==='blue')game=saved;}catch{hasGame=true;uiMessage(t('notice.autosaveFailed'));}
   try{savedIndex=await listSavedGames();}catch{savedIndex=[];}
+  if(savedIndex.length>0)hasGame=true;
   try{const slot=localStorage.getItem(CURRENT_SLOT_KEY);currentSlot=slot&&savedIndex.some(m=>m.id===slot)?slot:null;}catch{currentSlot=null;}
   liveMatch=await attachLiveMatch(onMatchChange);
   if(liveMatch){
@@ -2281,5 +2283,7 @@ async function boot():Promise<void>{
   else if(game.scenario==='close-quarters')uiMessage(t('notice.restored.closeQuarters'));
   else uiMessage(t('notice.restored.other'));
   if(game.campaignMap&&resolveAiPolicy(game).kind==='modern-experimental')uiMessage(t('notice.modernPolicy'));
+  // A first visit opens on Play, so a new player starts by choosing an opponent and pressing Start.
+  if(firstVisit(hasGame)){storeWelcomed();openGameMenu();}
 }
 void boot();

@@ -209,3 +209,20 @@ export function initLabTools(notSaved:(message:string)=>void):void{
     if(!storeLabTools(input.checked))notSaved(t('notice.labToolsNotSaved'));
   });
 }
+
+export const WELCOMED_KEY='empirata.welcomed';
+
+/**
+ * Whether this is a first visit, when the Game menu opens on Play by itself: there is no game on this device
+ * and the menu has not opened this way before. Storage that cannot be read counts as visited, so a browser
+ * that keeps nothing does not get the menu on every load.
+ */
+export function firstVisit(hasGame:boolean,storage:Pick<Storage,'getItem'>|null=globalThis.localStorage??null):boolean{
+  if(hasGame||!storage)return false;
+  try{return storage.getItem(WELCOMED_KEY)===null;}catch{return false;}
+}
+
+/** Remembers that the first-visit menu has opened. */
+export function storeWelcomed(storage:Pick<Storage,'setItem'>|null=globalThis.localStorage??null):void{
+  try{storage?.setItem(WELCOMED_KEY,'1');}catch{/* the menu may open again on the next first load */}
+}

@@ -9,7 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
-import {openLab} from './browser.mjs';
+import {openLab,skipFirstVisit} from './browser.mjs';
 import {catalogFor} from '../dist/i18n/catalog.js';
 import {formatMessage} from '../dist/i18n/format.js';
 
@@ -149,7 +149,7 @@ for(const engine of engines)for(const locale of locales){
   test(`Rev 7 shell layout in ${engine}${locale==='en'?'':` (${locale})`}`,async t=>{
     const server=await serve();
     const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
-    const browser=await playwright[engine].launch({headless:true,...(executablePath?{executablePath}:{})});
+    const browser=skipFirstVisit(await playwright[engine].launch({headless:true,...(executablePath?{executablePath}:{})}));
     try{
       for(const [width,height] of locale==='en'?VIEWPORTS:LOCALE_VIEWPORTS){
         await t.test(`${width}×${height}`,async()=>{
