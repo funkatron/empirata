@@ -76,14 +76,23 @@ export function applyAiPolicyToMenu(policy:AiPolicy|undefined):void{
   syncMoreOptionsSummary();
 }
 
-export function applyRecipeToMenu(recipe:MapRecipe):void{
+/**
+ * Shows a map in the Play fields and leaves the Seed setting as the player chose it: with Random the seed
+ * shows read-only and Start still picks a new one.
+ */
+export function showRecipeInMenu(recipe:MapRecipe):void{
   setLayoutChoice(recipe.layout);
   (el('campaignAlgorithm') as HTMLSelectElement).value=recipe.algorithm;
   (el('campaignDensity') as HTMLSelectElement).value=recipe.density;
-  (el('campaignSeedSource') as HTMLSelectElement).value='custom';
   (el('campaignSeed') as HTMLInputElement).value=String(recipe.seed);
   syncCampaignSeedControls();
   syncMoreOptionsSummary();
+}
+
+/** Fills the Play fields with a recipe to start from, seed included: Seed becomes Custom. */
+export function applyRecipeToMenu(recipe:MapRecipe):void{
+  (el('campaignSeedSource') as HTMLSelectElement).value='custom';
+  showRecipeInMenu(recipe);
 }
 
 export function currentMenuRecipe():MapRecipe{

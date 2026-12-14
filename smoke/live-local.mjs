@@ -105,7 +105,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
     await page.click('#gameMenu');
     await page.waitForSelector('#gameMenuDialog[open]');
-    assert.equal(await page.inputValue('#campaignSeedSource'), 'custom');
+    // (Seed keeps the player's setting, which a reload resets to Random; the field still shows the seed.)
     assert.equal(await page.inputValue('#campaignSeed'), '4242', 'Play shows the match\'s seed while seated');
     await page.keyboard.press('Escape');
     // Exporting closes the Game menu, as other file actions do.

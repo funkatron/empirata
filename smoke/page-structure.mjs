@@ -80,6 +80,24 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   assert.deepEqual(errors,[]);
 });
 
+test('Game menu: with Seed on Random, reopening the menu keeps Random and Start makes a new map',async()=>{
+  const {page,errors}=await openPage();
+  const shownSeed=async()=>(await page.locator('#scenarioName').textContent()).match(/SEED (\d+)/)?.[1];
+  await openMenu(page);
+  await page.locator('#campaignMore summary').click();
+  assert.equal(await page.locator('#campaignSeedSource').inputValue(),'random','Random is the default');
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>/SEED \d+/.test(document.querySelector('#scenarioName').textContent));
+  const first=await shownSeed();
+  await openMenu(page);
+  assert.equal(await page.locator('#campaignSeedSource').inputValue(),'random','the menu keeps the player\'s choice');
+  assert.equal(await page.locator('#campaignSeed').inputValue(),first,'the seed field shows the current map\'s seed');
+  assert.equal(await page.locator('#campaignSeed').getAttribute('readonly'),'','and it is read-only under Random');
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(seed=>{const m=document.querySelector('#scenarioName').textContent.match(/SEED (\d+)/);return m&&m[1]!==seed;},first);
+  assert.deepEqual(errors,[]);
+});
+
 test('Game menu: Lab appears only after Show lab tools, without moving the other tabs, and stays after a reload',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);

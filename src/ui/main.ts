@@ -27,7 +27,7 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {initGameTabs,initLabTools,initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
+import {initGameTabs,initLabTools,initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
@@ -1830,7 +1830,7 @@ function downloadText(filename:string,text:string):void{
   document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function syncMenuFromCampaign(campaign:NonNullable<Game['campaignMap']>):void{
-  applyRecipeToMenu(mapRecipeFromCampaign(campaign));
+  showRecipeInMenu(mapRecipeFromCampaign(campaign));
   applyAiPolicyToMenu(game.aiPolicy);
 }
 /** The map on screen: the live match's while seated, else the local campaign's; null for a lab game. */
@@ -1953,7 +1953,7 @@ let gameMenuReturnFocus:HTMLElement|null=null;
 function syncMenuFromMapOnScreen():void{
   if(!seated()){if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);return;}
   const map=mapOnScreen();
-  if(map){applyRecipeToMenu(map);return;}
+  if(map){showRecipeInMenu(map);return;}
   const local=game.campaignMap?mapRecipeFromCampaign(game.campaignMap):null;
   if(local&&seedSource()==='custom'&&(el('campaignSeed') as HTMLInputElement).value===String(local.seed)){
     (el('campaignSeedSource') as HTMLSelectElement).value='random';
