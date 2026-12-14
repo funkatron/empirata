@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.0 — First visit opens on Play
+
+- On a first visit, with no game on the device yet, the **Game menu** opens by itself on **Play**, so a new player starts by choosing an opponent and a map and pressing Start. Close Quarters stays loaded behind it. It happens once per device (`empirata.welcomed` in local storage).
+- Smoke tests start as returning visitors (`skipFirstVisit` in `smoke/browser.mjs`); `firstVisitPage` opens a page as a new player would.
+
 ## Version 0.11.6 — One Watch computers
 
 - Lab no longer has **Computer vs computer · Play tab's map**: **Play › Watch computers** does the same. Lab keeps **Computer vs computer · clean start**.

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
-import {openLab,waitForAsync} from './browser.mjs';
+import {openLab,skipFirstVisit,waitForAsync} from './browser.mjs';
 
 const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const outDir=process.env.EMPIRATA_MAP_PAINT_DIR
@@ -16,7 +16,7 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
   const server=await serve();
   let browser;
   try{
-    browser=await webkit.launch({headless:true});
+    browser=skipFirstVisit(await webkit.launch({headless:true}));
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());

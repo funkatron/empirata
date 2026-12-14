@@ -15,7 +15,34 @@ export function smokeEngine(fallback) {
 export async function launchSmokeBrowser(fallback,options={headless:true}) {
   const engine=smokeEngine(fallback);
   const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
-  return playwright[engine].launch(executablePath?{...options,executablePath}:options);
+  return skipFirstVisit(await playwright[engine].launch(executablePath?{...options,executablePath}:options));
+}
+
+/** The storage key that marks a device as visited (src/ui/game-menu.ts WELCOMED_KEY). */
+const WELCOMED_KEY='empirata.welcomed';
+const unpatched=new WeakMap();
+
+/**
+ * Pages and contexts from `browser` start as a returning visitor, so the Game menu does not open by itself
+ * on a fresh page and cover what a smoke is testing. `firstVisitPage` opens a page without this.
+ */
+export function skipFirstVisit(browser) {
+  if(unpatched.has(browser))return browser;
+  const newPage=browser.newPage.bind(browser),newContext=browser.newContext.bind(browser);
+  unpatched.set(browser,newContext);
+  const visited=key=>{try{localStorage.setItem(key,'1');}catch{/* the page keeps nothing */}};
+  browser.newPage=async(...args)=>{const page=await newPage(...args);await page.addInitScript(visited,WELCOMED_KEY);return page;};
+  browser.newContext=async(...args)=>{const context=await newContext(...args);await context.addInitScript(visited,WELCOMED_KEY);return context;};
+  return browser;
+}
+
+/** A page from `browser` as a first-time visitor would open it, in a context of its own that closes with it. */
+export async function firstVisitPage(browser,options) {
+  // Browser.newPage makes its context through newContext, so this goes around the patched one.
+  const context=await (unpatched.get(browser)??browser.newContext.bind(browser))(options);
+  const page=await context.newPage();
+  page.on('close',()=>{void context.close();});
+  return page;
 }
 
 /**

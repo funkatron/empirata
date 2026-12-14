@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
-import { waitForAsync } from './browser.mjs';
+import { skipFirstVisit, waitForAsync } from './browser.mjs';
 
 const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -18,7 +18,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
   let browser;
   try {
     // Launch inside try: a failed launch must still close the server, or Node never exits.
-    browser = await chromium.launch(executablePath ? { executablePath } : {});
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
     const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));

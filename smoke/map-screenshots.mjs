@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
-import {openLab} from './browser.mjs';
+import {openLab,skipFirstVisit} from './browser.mjs';
 
 const VIEWPORT_PROFILES={
   desktop:{width:1024,height:768,deviceScaleFactor:1,prefix:''},
@@ -71,7 +71,7 @@ async function captureScenario(page,prefix){
 
 let browser;
 try{
-  browser=await webkit.launch({headless:true});
+  browser=skipFirstVisit(await webkit.launch({headless:true}));
   const allShots=[];
   const profiles=[];
   for(const name of profileNames){
