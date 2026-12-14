@@ -32,7 +32,7 @@ toast with "Press Play" in EN and DE.
   which still sets Custom, is kept for an imported recipe, which is a seed the player asked for.
   Smoke: Random survives a reopen, the field shows the current seed read-only, and Start makes a new map.
 - PR B (0.11.5): `notice.cvcStarted` leads with Press Play (EN, DE).
-- PR C (0.11.6): remove `#aiVsAiGame` ("Play tab's map") from Lab; smokes use Watch computers.
+- PR C (0.11.6): remove `#campaignCvc` ("Play tab's map") from Lab. `#aiVsAiGame` ("clean start") stays.
 - PR D (0.12.0): on a first visit with no saved game, the Game menu opens on Play.
   Smoke: a fresh context opens on Play, and a second visit does not.
 

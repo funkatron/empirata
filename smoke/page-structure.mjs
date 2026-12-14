@@ -118,9 +118,10 @@ test('Game menu: Lab appears only after Show lab tools, without moving the other
   await page.locator('#gameTabSettings').click();
   await page.locator('#showLabTools').uncheck();
   assert.ok(await page.locator('#gameTabLab').isHidden(),'turning it off hides Lab again');
-  // Lab keeps its own computer vs computer start.
+  // Lab keeps its clean computer vs computer start; the Play tab's map is watched from Play.
   await openLab(page);
-  await page.locator('#campaignCvc').click();
+  assert.equal(await count(page,'#campaignCvc'),0,'no second Watch computers in Lab');
+  await page.locator('#aiVsAiGame').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.deepEqual(errors,[]);
 });

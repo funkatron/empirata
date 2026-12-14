@@ -2073,7 +2073,6 @@ el('studyStart').addEventListener('click',()=>{
   const mode:CampaignMode=(el('studyMode') as HTMLSelectElement).value==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer';
   startCampaign(layout,seed,mode,'ellipse-v1','sparse');
 });
-el('campaignCvc').addEventListener('click',()=>startCampaign(undefined,undefined,'ai-vs-ai'));
 // Close the Game menu after save actions; starts close themselves after confirm.
 const closeMenuIds=['exportSave','importSave','copyMapSeed','exportMapRecipe'];
 for(let i=0;i<closeMenuIds.length;i++){

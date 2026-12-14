@@ -102,7 +102,6 @@ export const PAGE_DE={
   'page.advanced':'Erweitert',
   'showLabTools.showLabTools':'Laborwerkzeuge zeigen',
   'showLabTools.detail':'Testszenarien, Studienkarten und Computer gegen Computer.',
-  'campaignCvc.watchThisMap':'Computer gegen Computer · Karte von „Spielen“',
   'studySeed.seed':'Startwert',
   'studyStart.startStudyMap':'Studienkarte starten',
   'gameMenuDialog.players':'Spieler',
