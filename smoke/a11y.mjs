@@ -56,6 +56,11 @@ for(const [width,height] of VIEWPORTS){
       for(const tab of GAME_TABS){
         if(tab==='Lab')await openLab(page);else await page.locator(`#gameTab${tab}`).click();
         await assertNoViolations(page,`${width} Game menu, ${tab} tab`);
+        if(tab==='Saved'){
+          await page.locator('#savedGamesList button[data-saved="menu:current"]').click();
+          await assertNoViolations(page,`${width} Game menu, Saved tab with a ⋯ menu open`);
+          await page.keyboard.press('Escape');
+        }
       }
     }finally{
       await browser.close();
@@ -109,11 +114,13 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
     await page.evaluate(()=>{for(const details of document.querySelectorAll('#gameMenuDialog details'))details.open=true;});
     for(const tab of GAME_TABS){
       if(tab==='Lab')await openLab(page);else await page.locator(`#gameTab${tab}`).click();
+      if(tab==='Saved')await page.locator('#savedGamesList button[data-saved="menu:current"]').click();
       const small=await page.evaluate(tap=>[...document.querySelectorAll('#gameMenuDialog :is(button,select,input:not([type=file]),summary)')]
         .filter(control=>control.getClientRects().length>0&&getComputedStyle(control).visibility!=='hidden')
         .map(control=>({name:control.id||control.textContent.trim(),height:Math.round(control.getBoundingClientRect().height)}))
         .filter(control=>control.height<tap),TAP);
       assert.deepEqual(small,[],`every control on the Game menu's ${tab} tab is at least 44 px tall`);
+      if(tab==='Saved')await page.keyboard.press('Escape');
     }
   }finally{
     await browser.close();

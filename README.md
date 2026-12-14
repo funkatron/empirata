@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.10.1 — Saved games rows
+
+- Each saved game is one row: its name and round, **Load** in a column that lines up down the list, and a **⋯** button. The current game shows *Open now* where Load would be.
+- **⋯** opens a small menu over the list: *Rename* and *Delete* for kept games, *Rename* and *Keep copy* for the current game. Delete still asks again on the same item. The arrow keys, Home and End move through the menu; Escape or a press elsewhere closes it, and nothing in the list moves while it is open.
+- The notice after deleting a game is now translated.
+
 ## Version 0.10.0 — Game menu tabs
 
 - The Game menu has four tabs: **Play**, **Saved**, **Settings** and **Lab**. The tabs never move, and the arrow keys move between them.

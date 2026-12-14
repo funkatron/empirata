@@ -45,6 +45,7 @@ export const LINE_ICONS={
   fastForward:'<path d="m4 5 8 7-8 7zM13 5l8 7-8 7z"/>',
   sentry:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>',
   load:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  more:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   unload:'<path d="M12 21V9M7 14l5-5 5 5M4 3h16"/>',
   goHome:'<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   direction:'<circle cx="12" cy="12" r="10"/><path d="m16 8-2 6-6 2 2-6z"/>',

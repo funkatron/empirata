@@ -64,7 +64,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     // Keep a copy, so the Saved tab has a local game to load during the match.
     await page.click('#gameMenu');
     await page.click('#gameTabSaved');
-    await page.click('#savedGamesList button[data-saved^="copy:"]');
+    await page.click('#savedGamesList button[data-saved="menu:current"]');
+    await page.click('#savedGamesList [role="menu"] [data-saved="copy:current"]');
     await page.locator('#savedGamesList button[data-saved^="load:"]').first().waitFor();
     await page.keyboard.press('Escape');
 

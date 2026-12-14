@@ -184,6 +184,75 @@ test('starting, loading or importing a game cancels a pending End turn and keeps
   assert.deepEqual([...errors,...imported.errors],[]);
 });
 
+test('Saved tab: Load sits in one column, and ⋯ opens Rename, Keep copy and Delete without moving the rows',async()=>{
+  const {page,errors}=await openGame();
+  await endTurn(page);
+  await finishTurn(page);
+  await openSavedGames(page);
+  const list=page.locator('#savedGamesList');
+  const more=key=>list.locator(`button[data-saved="menu:${key}"]`);
+  const item=action=>list.locator(`[role="menu"] [data-saved^="${action}:"]`);
+  const focused=()=>page.evaluate(()=>document.activeElement?.dataset.saved??document.activeElement?.id);
+
+  // Keep copy from the current game's menu: a kept row with Load appears.
+  await more('current').click();
+  assert.equal(await more('current').getAttribute('aria-expanded'),'true');
+  assert.equal(await focused(),'rename:current','opening the menu focuses its first item');
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await focused(),'copy:current');
+  await page.keyboard.press('Enter');
+  await list.locator('button[data-saved^="load:"]').first().waitFor();
+  assert.equal(await list.locator('[role="menu"]').count(),0,'Keep copy closes the menu');
+  assert.equal(await focused(),'menu:current','focus returns to the ⋯ button');
+  await more('current').click();
+  await item('copy').click();
+  const loads=list.locator('button[data-saved^="load:"]');
+  assert.equal(await loads.count(),2);
+
+  // Load is one column: the same left edge and width in every row, and the current row's "open" cell lines up.
+  const boxes=await Promise.all([0,1].map(i=>loads.nth(i).boundingBox()));
+  const open=await list.locator('.saved-game-open').boundingBox();
+  assert.equal(Math.round(boxes[0].x),Math.round(boxes[1].x));
+  assert.equal(Math.round(boxes[0].width),Math.round(boxes[1].width));
+  assert.ok(Math.abs((open.x+open.width/2)-(boxes[0].x+boxes[0].width/2))<2,'Open now is centred in the Load column');
+
+  // Opening a menu moves no row; Escape closes it and leaves the Game menu open.
+  const rowBoxes=async()=>(await list.locator('li').evaluateAll(lis=>lis.map(li=>{const r=li.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round).join();})));
+  const before=await rowBoxes();
+  const slot=(await loads.first().getAttribute('data-saved')).slice(5);
+  await more(slot).click();
+  assert.deepEqual(await rowBoxes(),before,'the menu floats over the list');
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#gameMenuDialog').evaluate(d=>d.open),'Escape closes only the ⋯ menu');
+  assert.equal(await list.locator('[role="menu"]').count(),0);
+  assert.equal(await focused(),`menu:${slot}`);
+
+  // A press outside closes it too.
+  await more(slot).click();
+  await page.locator('#savedGamesHeading').click();
+  assert.equal(await list.locator('[role="menu"]').count(),0);
+
+  // Rename from the menu; Cancel brings focus back to ⋯.
+  await more(slot).click();
+  await item('rename').click();
+  const field=list.locator(`form[data-rename="${slot}"] input`);
+  await field.fill('Northern push');
+  await field.press('Enter');
+  await list.getByText('Northern push').waitFor();
+  assert.equal(await focused(),`menu:${slot}`);
+
+  // Delete asks again on the same item, then removes the row and keeps focus in the menu's tab.
+  await more(slot).click();
+  await item('delete').click();
+  assert.equal(await item('delete').getAttribute('class'),'danger');
+  assert.equal(await focused(),`delete:${slot}`);
+  await item('delete').click();
+  assert.equal(await list.locator(`button[data-saved="load:${slot}"]`).count(),0);
+  assert.equal(await loads.count(),1);
+  assert.equal(await focused(),'gameTabSaved');
+  assert.deepEqual(errors,[]);
+});
+
 /** Close Quarters with the Red submarine beside the Blue destroyer damaged once; `seen` says whether Blue saw that hit. */
 function damagedSubmarineSave(seen){
   const game=makeCloseQuartersLab();
