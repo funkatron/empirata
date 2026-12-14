@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.11.4 — Random seeds stay random
+
+- Fix: with **Seed** on *Random*, opening the Game menu after a game started switched it to *Custom* with that game's seed, so Start replayed the same map. The menu now keeps your choice: under *Random* the seed field shows the current map's seed, read-only, and Start picks a new one. Importing a map recipe still sets *Custom*.
+
 ## Version 0.11.3 — Play's map fields in a live match
 
 - Fix: in a live match, opening the Game menu filled **Play**'s map fields with the local game kept for later. Blue's now show the match's map. Red is not sent the match's map, so Red's are left as they were, except that a seed filled in from the local game goes back to *Random* rather than pass for the match's.
