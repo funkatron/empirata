@@ -49,14 +49,14 @@ test('Bundled application JavaScript is syntactically valid and self-contained',
 
 test('AI spectator controls support dual intelligence and scorecards',()=>{
   assert.match(html,/id="spectatorSide"/);
-  assert.match(html,/<option value="both">Blue \+ Red intelligence<\/option>/);
+  assert.match(html,/<option value="both"[^>]*>Blue \+ Red intelligence<\/option>/);
   assert.match(html,/id="spectatorNow"/);
   assert.match(html,/id="spectatorBlue"/);
   assert.match(html,/id="spectatorRed"/);
   assert.match(html,/id="autoPlay"/);
   assert.match(html,/id="advanceRounds"/);
   assert.match(html,/id="roundSpeed"/);
-  for(const speed of [1,10,50,100])assert.match(html,new RegExp(`<option value="${speed}">${speed} rounds?<\\/option>`));
+  for(const speed of [1,10,50,100])assert.match(html,new RegExp(`<option value="${speed}"[^>]*>${speed} rounds?<\\/option>`));
   assert.match(html,/id="statusLine"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html,/id="mapBusy"[^>]*hidden/);
   const mainSource=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');

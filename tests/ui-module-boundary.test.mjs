@@ -51,7 +51,8 @@ test('no test reads main.ts as text',()=>{
 
 test('only real-data checks read the page or stylesheet source',()=>{
   // Favicon bytes, contrast token values, and the page the match server sends.
-  const allowed=['match-server.test.mjs','ui-contrast.test.mjs','ui-structure.test.mjs'];
+  // page-text checks the page's English against the English page catalog (data against data, not layout).
+  const allowed=['match-server.test.mjs','page-text.test.mjs','ui-contrast.test.mjs','ui-structure.test.mjs'];
   assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*public\/(index\.html|styles\.css)['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
 });
 

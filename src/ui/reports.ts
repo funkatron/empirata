@@ -1,6 +1,7 @@
 import type {Coord,Game,PlayerView} from '../engine/index.js';
 import {eventParts,isCoastal,type ReportCode} from '../engine/index.js';
 import {uiLocale} from './locale.js';
+import {t} from './text.js';
 import {coordinateChip,text} from './inspector-panel.js';
 import {gameIcon} from './icons.js';
 
@@ -62,7 +63,7 @@ function referenceIcon(view:PlayerView,game:Game,ref:{unit?:string;city?:string}
  */
 export function reportsHtml(view:PlayerView,game:Game,showLab=false,limit=40):string {
   const events=showLab?view.events:view.events.filter(e=>!isLabMessage(e));
-  if(!events.length)return '<p>No reports.</p>';
+  if(!events.length)return `<p>${t('reports.none')}</p>`;
   const units=[...view.ownUnits,...view.enemies];
   const cities=game.cities;
   return [...events].reverse().slice(0,limit).map(event=>{
@@ -76,7 +77,7 @@ export function reportsHtml(view:PlayerView,game:Game,showLab=false,limit=40):st
       place??=at;
       return `<button type="button" class="report-link nm" ${attr}>${referenceIcon(view,game,ref,at)}<span>${text(part.name)}</span></button>`;
     }).join('');
-    return `<article class="report"><time>ROUND ${event.round} · ${text(event.kind.toUpperCase())}</time><p>${body}</p>${place?coordinateChip(place):''}</article>`;
+    return `<article class="report"><time>${t('reports.heading',{round:event.round,kind:event.kind})}</time><p>${body}</p>${place?coordinateChip(place):''}</article>`;
   }).join('');
 }
 

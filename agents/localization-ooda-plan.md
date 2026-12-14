@@ -120,6 +120,12 @@ Each PR keeps the game fully English and green on its own. Only L5 makes a visib
   - `tests/report-render.test.mjs`: coded parts equal the old parsed parts for every report in four played games and for every code's sample; names equal the old naming code for 1..1200.
   - Mutations caught: no ALG-tag strip, a lab code dropped (needed the per-code samples: played games never produce `ai.assembling`), grouped hull numbers.
 
+- **L3** (0.8.13): `public/index.html` marks 159 texts with `data-i18n` and its labels and titles with `data-i18n-attr`; `src/i18n/en/page.ts` holds them. `src/ui/text.ts` has `t()` and `translatePage()`. The Game menu, Help, Reports, the Selection panel and the target and Attack cards take their text from `src/i18n/en/ui.ts`. Hand-built plurals (`turn`/`turns`, `hit`/`hits`, cargo counts) and sentence switches (Overview, cargo hints, attack notes) are now single ICU messages. Unit type and faction names in these panels come from the names catalog. The formatter ignores tags (`ignoreTag`), so markup stays out of messages and arrives in values.
+  - `tests/page-text.test.mjs` (allowed to read the page: data against data): every marked text and attribute equals its catalog entry, no page key is unused, every page and UI message parses.
+  - Mutation caught: one catalog string changed (`End turn`).
+  - Old and new English compared for Help (all topics, both modes), every target and Attack card variant, and the Selection panels (5 unit kinds × 9 orders × 3 damage levels, player and observer; every city with and without a discarded build). Identical apart from one plural the plan asked for: a discarded build of exactly one turn now reads "1 of 1 turn" (no unit builds that fast today).
+  - `smoke/bundle.mjs` matched raw `<option value="…">` markup; it now allows the `data-i18n` attribute between the value and `>`.
+
 ## Open (ask Edward as multiple choice when reached)
 
 - L5: who reviews the German, and should the preview note link to a feedback path?

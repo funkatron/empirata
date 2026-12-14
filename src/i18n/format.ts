@@ -12,7 +12,7 @@ const compiled=new Map<string,IntlMessageFormat>();
 export function formatMessage(locale:Locale,message:string,values:Readonly<Record<string,MessageValue>>={}):string {
   const cacheKey=`${locale}\u0000${message}`;
   let format=compiled.get(cacheKey);
-  if(!format){format=new IntlMessageFormat(message,locale);compiled.set(cacheKey,format);}
+  if(!format){format=new IntlMessageFormat(message,locale,undefined,{ignoreTag:true});compiled.set(cacheKey,format);}
   const args:Record<string,string|number>={};
   for(const [name,value] of Object.entries(values))args[name]=typeof value==='boolean'?String(value):value;
   return String(format.format(args));
