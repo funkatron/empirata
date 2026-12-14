@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.11.0 — Invite the other player
+
+- Starting a match against **Another player** opens an **Invite Red** sheet with Red's link, a large **Copy link** button, a status line that says when it is copied, **Share…** where the device can share, and **Done**.
+- The link for Red is kept on this device with the seat it belongs to (`empirata.inviteLink`). **Game › Settings › This match** shows it again, after a reload or a rejoin too, beside **Your link** for this seat, each with Copy. Without a clipboard, the link is selected for copying by hand. Leave match now says beside it that leaving is not resigning.
+- The status-line message that held Red's link is gone; if the device cannot keep the link, a notice says to copy it now.
+
 ## Version 0.10.1 — Saved games rows
 
 - Each saved game is one row: its name and round, **Load** in a column that lines up down the list, and a **⋯** button. The current game shows *Open now* where Load would be.

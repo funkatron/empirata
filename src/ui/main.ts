@@ -1936,6 +1936,7 @@ function openGameMenu():void{
   cancelDeleteConfirm();renamingSlot=null;savedMenu=null;renderSavedGames();
   syncCampaignEmailField();
   syncMoreOptionsSummary();
+  syncMatchLinks();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
   showGameTab('Play',true);
 }
@@ -2115,6 +2116,54 @@ el('copyDiagnostics').addEventListener('click',()=>{
   });
 });
 el('diagnosticsCopy').addEventListener('click',()=>{void copyDiagnosticsText();});
+// Invite sheet: shown once when this device makes a match for two players.
+const inviteDialog=el('inviteDialog') as HTMLDialogElement;
+el('inviteShare').hidden=typeof navigator.share!=='function';
+function openInvite(link:string):void{
+  (el('inviteLink') as HTMLInputElement).value=link;
+  el('inviteStatus').textContent='\u00a0';
+  if(!inviteDialog.open)inviteDialog.showModal();
+}
+/** Copies `text`; on failure selects `fallback` so the player can copy it by hand. Says what happened in `status`. */
+async function copyLink(text:string,status:HTMLElement,done:string,fallback:HTMLElement):Promise<void>{
+  try{await navigator.clipboard.writeText(text);status.textContent=done;}
+  catch{
+    if(fallback instanceof HTMLInputElement)fallback.select();
+    else getSelection()?.selectAllChildren(fallback);
+    status.textContent=t('copy.selectLink');
+  }
+}
+el('inviteCopy').addEventListener('click',()=>{
+  const box=el('inviteLink') as HTMLInputElement;
+  void copyLink(box.value,el('inviteStatus'),t('copy.done'),box);
+});
+el('inviteShare').addEventListener('click',()=>{
+  const url=(el('inviteLink') as HTMLInputElement).value;
+  void navigator.share({title:'Empirata',text:t('match.shareText'),url}).catch(()=>{/* closed or refused: the link is still on screen */});
+});
+el('inviteDone').addEventListener('click',()=>inviteDialog.close());
+/** Settings › This match: the link for Red (when this device made the match) and this seat's own link. */
+function syncMatchLinks():void{
+  const invite=liveMatch&&seated()?liveMatch.inviteLink():null;
+  el('inviteRow').hidden=invite===null;
+  el('inviteRowLink').textContent=invite??'';
+  // Puts back the note that a failed copy replaced with the link.
+  translatePage(el('seatRowDetail').parentElement!);
+  el('seatRowTitle').textContent=t('match.yourLink',{you:liveMatch?.status()?.you??'blue'});
+  el('matchLinkStatus').textContent='\u00a0';
+}
+el('copyInviteLink').addEventListener('click',()=>{
+  const link=liveMatch?.inviteLink();if(!link)return;
+  void copyLink(link,el('matchLinkStatus'),t('match.copiedInvite'),el('inviteRowLink'));
+});
+el('copySeatLink').addEventListener('click',()=>{
+  const link=liveMatch?.seatLink();if(!link)return;
+  const detail=el('seatRowDetail');
+  void copyLink(link,el('matchLinkStatus'),t('match.copiedSeat'),detail).then(()=>{
+    // Without a clipboard the link shows in place of the note, selected for copying by hand.
+    if(el('matchLinkStatus').textContent===t('copy.selectLink')){detail.textContent=link;getSelection()?.selectAllChildren(detail);}
+  });
+});
 const leaveDialog=el('leaveDialog') as HTMLDialogElement;
 let afterLeave:(()=>void)|null=null;
 function askToLeave(then:(()=>void)|null=null):void{
@@ -2164,6 +2213,8 @@ function onMatchChange():void{
   const left=wasSeated&&!seated();
   syncSeatMode();
   refresh();
+  const invite=liveMatch?liveMatch.takeInvite():null;
+  if(invite)openInvite(invite);
   if(left){const home=view.ownCities[0];if(home)focus(home.position);}
   const note=liveMatch?liveMatch.takeNote():null;
   if(note)uiMessage(note);

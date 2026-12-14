@@ -556,3 +556,24 @@ body:not(.match-server) #matchSettings{display:none}
 @media(prefers-reduced-motion:reduce){.more-options>summary svg,.switch-row input::after{transition:none}}
 .game-tab:is(:hover,:focus-visible){background:var(--control)}
 .game-tab[aria-selected=true]:is(:hover,:focus-visible){background:var(--control-on)}
+/* Live match: invite sheet and Settings › This match (rev 8, boards R8-8 and R8-9) */
+.match-links{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.match-link{display:flex;align-items:center;gap:var(--space-2);min-height:calc(var(--tap) + 10px);min-width:0;padding:4px 4px 4px 10px;border:1px solid var(--line-soft);border-radius:6px;background:var(--bg)}
+.match-link[hidden]{display:none}
+.match-link-text{flex:1;min-width:0;display:grid;gap:2px;font-size:11px;line-height:1.25}
+.match-link-text b{color:var(--ink)}
+.match-link-text small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+#inviteRowLink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-link button{flex:none}
+.match-link-status{margin:0;min-height:1.45em;font-size:12px;line-height:1.45;color:var(--muted)}
+body:not(.live-match) :is(#matchLinks,#matchLinkStatus,#leaveNote){display:none}
+.invite-dialog{display:none;gap:var(--space-3)}
+.invite-dialog[open]{display:grid}
+.invite-dialog h2{margin:0;font:700 24px var(--font-serif);color:var(--brand)}
+.invite-dialog p{margin:0;font-size:13px;line-height:1.6;color:var(--muted)}
+#inviteLink{width:100%;min-height:var(--tap);box-sizing:border-box;font:12px var(--font-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line-strong);border-radius:5px;padding:6px 10px}
+.invite-dialog button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--tap);width:100%;margin:0;font:700 13px/1.2 var(--font-mono)}
+.invite-dialog .invite-status{min-height:1.6em;color:var(--ink)}
+.invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.invite-actions button[hidden]{display:none}.invite-actions:has(>[hidden]){grid-template-columns:1fr}
+.invite-dialog .invite-later{font-size:12px}
