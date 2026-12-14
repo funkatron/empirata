@@ -1,3 +1,5 @@
+import { t } from './text.js';
+
 /** Classic ALG-AI-004 resignation modal. */
 export function resignModal(
   dialog: HTMLDialogElement,
@@ -20,7 +22,7 @@ export function resignModal(
   });
   return {
     open(computerLabel: string) {
-      title.textContent = `${computerLabel} wishes to resign`;
+      title.textContent = t('resign.title', { player: computerLabel });
       if (!dialog.open) {
         dialog.showModal();
         accept.focus();

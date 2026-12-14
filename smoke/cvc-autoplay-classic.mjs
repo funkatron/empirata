@@ -14,6 +14,8 @@ import {
 const makeCampaignMapExport = makeCampaignMap;
 
 const source = await readFile(new URL('../dist/ui/main.js', import.meta.url), 'utf8');
+// The slice calls t() for its labels; give it the real catalog lookup.
+const { t } = await import('../dist/ui/text.js');
 
 function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity } = {}) {
   const nodes = new Map();
@@ -27,6 +29,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity }
   };
   let game = makeCampaignMap('continents', 77, 'ai-vs-ai', false, { density: 'sparse' });
   const c = vm.createContext({
+    t,
     game,
     liveMatch: null,
     observer: 'blue',

@@ -1,6 +1,8 @@
 import type {City,PlayerView,Unit,UnitType} from '../engine/index.js';
-import {cityName,STATS,unitName} from '../engine/index.js';
-import {orderStatus,ownerName,text} from './inspector-panel.js';
+import {cityName,localUnitName} from '../engine/index.js';
+import {orderStatus,ownedUnitHtml,ownerName,text,typeName} from './inspector-panel.js';
+import {uiLocale} from './locale.js';
+import {t} from './text.js';
 import {lineIcon} from './icons.js';
 
 /** Rev 7 stack picker (Picker artboard): things to inspect only. Orders, including Attack, stay in Selection. */
@@ -23,7 +25,6 @@ function unitThumb(unit:Pick<Unit,'kind'|'owner'>):string {
   return thumb(`unit-portrait faction-${text(unit.owner)}`,col,row);
 }
 
-function lowerFirst(s:string):string{return s.charAt(0).toLowerCase()+s.slice(1);}
 
 /** Title, choices and footer for the units and city on one square. */
 export function stackPickerHtml(view:PlayerView,options:{
@@ -31,20 +32,18 @@ export function stackPickerHtml(view:PlayerView,options:{
 }):{title:string;body:string} {
   const {city,coastal,own,enemies,observing}=options;
   const owned=view.ownCities.find(c=>c.id===city.id);
-  const place=coastal?'port':'city';
-  const making=owned?` · producing ${owned.production?text(STATS[owned.production].name):'nothing'}`:'';
+  const making=owned?t('picker.producing',{unit:owned.production?text(typeName(owned.production)):'',nothing:!owned.production}):'';
   const choices=[
     pick({kind:'city',id:city.id},thumb(`unit-portrait place-portrait owner-${text(city.owner??'neutral')}`,coastal?1:0,CITY_ROW[city.owner??'neutral']??3),
-      cityName(city.id),`${ownerName(city.owner)} ${place}${making}`),
-    ...own.map(u=>pick({kind:'unit',id:u.id},unitThumb(u),unitName(u),
-      `${ownerName(u.owner)} ${text(STATS[u.kind].name.toLowerCase())} · ${lowerFirst(orderStatus(view,u))}`)),
-    ...enemies.map(u=>pick({kind:'contact',id:u.id},unitThumb(u),unitName(u),
-      `${ownerName(u.owner)} ${text(STATS[u.kind].name.toLowerCase())}`)),
+      cityName(city.id),t('picker.city',{owner:ownerName(city.owner),port:coastal,producing:making})),
+    ...own.map(u=>pick({kind:'unit',id:u.id},unitThumb(u),localUnitName(u,uiLocale()),
+      t('picker.unit',{unit:ownedUnitHtml(u.owner,u.kind),order:orderStatus(view,u,'player','inline')}))),
+    ...enemies.map(u=>pick({kind:'contact',id:u.id},unitThumb(u),localUnitName(u,uiLocale()),ownedUnitHtml(u.owner,u.kind))),
   ];
-  const hint=observing?'':'<p class="hint">Orders, including Attack, are in Selection.</p>';
+  const hint=observing?'':`<p class="hint">${t('picker.hint')}</p>`;
   return {
-    title:`${cityName(city.id)} · ${city.position.x}, ${city.position.y}`,
-    body:`<p>Choose what to inspect.</p>${choices.join('')}<hr class="sel-rule"/><div class="picker-foot"><button type="button" class="picker-cancel" data-pick="cancel">${lineIcon('close',{size:16})}<span>Cancel</span></button>${hint}</div>`,
+    title:t('picker.title',{city:cityName(city.id),x:city.position.x,y:city.position.y}),
+    body:`<p>${t('picker.choose')}</p>${choices.join('')}<hr class="sel-rule"/><div class="picker-foot"><button type="button" class="picker-cancel" data-pick="cancel">${lineIcon('close',{size:16})}<span>${t('picker.cancel')}</span></button>${hint}</div>`,
   };
 }
 

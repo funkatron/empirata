@@ -11,6 +11,7 @@ import {
   rememberEmail as rememberSeatEmail,
 } from './multiplayer-match-client.js';
 import { history, note as record } from './multiplayer-diagnostics.js';
+import { t } from '../ui/text.js';
 import type { CreateMatchRequest, MatchCommand, SeatView } from './multiplayer-match-protocol.js';
 
 export type { CreateMatchRequest, MatchCommand };
@@ -55,26 +56,23 @@ function absolute(path: string): string {
 
 function waitingText(seat: SeatView): string | null {
   if (seat.yourTurn) return null;
-  if (seat.view.active === 'red') return 'Waiting for Red';
-  return 'Waiting for Blue';
+  return t('match.waitingFor', { faction: seat.view.active === 'red' ? 'red' : 'blue' });
 }
 
 function movingText(who: 'opponent' | 'computer', you: FactionId): string {
-  if (who === 'computer') return 'Computer is moving';
-  if (you === 'blue') return 'Red is moving';
-  return 'Blue is moving';
+  return t('match.moving', { mover: who === 'computer' ? 'computer' : you === 'blue' ? 'red' : 'blue' });
 }
 
 function messageFor(error: unknown): string {
   if (error instanceof MatchRequestError) {
-    if (error.status === 401) return 'This seat link is not valid.';
-    if (error.status === 403) return 'It is not your turn.';
-    if (error.status === 422) return 'The match refused that command.';
-    if (error.status === 503) return 'The match server is full.';
-    if (error.status === 400) return 'That match could not be started.';
-    return 'The match server refused that request.';
+    if (error.status === 401) return t('match.error.seatLink');
+    if (error.status === 403) return t('match.error.notYourTurn');
+    if (error.status === 422) return t('match.error.refused');
+    if (error.status === 503) return t('match.error.full');
+    if (error.status === 400) return t('match.error.notStarted');
+    return t('match.error.other');
   }
-  return 'The match server is not answering.';
+  return t('match.error.noAnswer');
 }
 
 function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
@@ -113,7 +111,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
 
   async function connect(nextToken: string): Promise<void> {
     if (!nextToken) {
-      note = 'This seat link is not valid.';
+      note = t('match.error.seatLink');
       publish();
       return;
     }
@@ -127,6 +125,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
     } catch (error) {
       if (activeToken !== nextToken) return;
       const problem = messageFor(error);
+      // eslint-disable-next-line no-restricted-syntax -- the diagnostics log is a developer report, kept in English
       record(`loading the seat failed: ${problem}`);
       if (note) note = `${note} ${problem}`;
       else note = problem;
@@ -173,7 +172,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       publish();
     },
     commandNotice() {
-      return commandBlocked ? 'The last command is still being sent.' : null;
+      return commandBlocked ? t('match.stillSending') : null;
     },
     takeNote() {
       const current = note;
@@ -181,6 +180,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       return current;
     },
     async diagnostics() {
+      /* eslint-disable no-restricted-syntax -- the diagnostics report is for developers and stays in English */
       const lines = [
         'Empirata diagnostics',
         `made ${new Date().toISOString()}`,
@@ -205,13 +205,14 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
         server = ['The server log could not be loaded.'];
       }
       return [...lines, '', '== This browser', ...history(), '', '== Server, this seat only', ...server].join('\n');
+      /* eslint-enable no-restricted-syntax */
     },
     async begin(request) {
       let createdToken = '';
       try {
         const created = await createMatch(request);
         createdToken = created.token;
-        if (created.joinPath) note = `Send this link to the other player: ${absolute(created.joinPath)}`;
+        if (created.joinPath) note = t('match.sendLink', { link: absolute(created.joinPath) });
       } catch (error) {
         note = messageFor(error);
         publish();
@@ -254,7 +255,7 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
             } catch {
               // Keep the seat already on screen.
             }
-            note = 'That command was out of date. The map has been refreshed.';
+            note = t('match.outOfDate');
           } else {
             note = messageFor(error);
           }

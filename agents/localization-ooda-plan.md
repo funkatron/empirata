@@ -126,6 +126,15 @@ Each PR keeps the game fully English and green on its own. Only L5 makes a visib
   - Old and new English compared for Help (all topics, both modes), every target and Attack card variant, and the Selection panels (5 unit kinds × 9 orders × 3 damage levels, player and observer; every city with and without a discarded build). Identical apart from one plural the plan asked for: a discarded build of exactly one turn now reads "1 of 1 turn" (no unit builds that fast today).
   - `smoke/bundle.mjs` matched raw `<option value="…">` markup; it now allows the `data-i18n` attribute between the value and `>`.
 
+- **L4** (0.8.14): `main.ts` notices, turn header and strip, playback, results, imports and exports, the campaign start and restore notices; `saved-games.ts`, `resign.ts`, `undo-state.ts`, `stack-picker.ts`, `map-cursor.ts` and the player-facing text of `multiplayer-match-page.ts`. `src/i18n/en/ui.ts` now holds 346 messages. Undo labels are catalog phrases ("move of {unit}"), so "Undid {action}." reads in one language. Saved-game titles are stored in the language they were saved in (Edward 12-14: keep old text as-is).
+  - ICU select keys cannot contain hyphens: `selectKey()` turns ids such as `ai-vs-ai` into `aiVsAi`. The parse test in `tests/page-text.test.mjs` caught two such messages before any browser run.
+  - The stack picker's mid-line order phrases have their own `order.inline.*` keys instead of lower-casing the first letter, which would be wrong for German nouns.
+  - Lint guard: `eslint.config.mjs` forbids capitalised sentence literals and multi-word template prose in `src/ui/` and `multiplayer-match-page.ts`. Caught a re-inlined resign title and a new sentence constant. The diagnostics report and its log stay English, each marked with an eslint-disable comment and a reason.
+  - Old and new English compared for saved-game titles and lists (all scenarios, layouts, rename and delete states), every Undo label, every map-cursor square of the Close Quarters lab, and the stack picker (9 orders × 3 productions × port/inland × player/observer): identical.
+  - Deliberate English changes: "1 cities" / "1 units" in the observer scorecard now read "1 city" / "1 unit"; the one save warning that said "export JSON" now says "use Export JSON" like the other four.
+  - `smoke/observer-batching.mjs` and `smoke/cvc-autoplay-classic.mjs` run a slice of `dist/ui/main.js` in a VM with stubbed globals; both now pass in the real `t()` from `dist/ui/text.js`.
+  - Left in English on purpose: the diagnostics report, internal errors (`Canvas 2D is unavailable.`), engine map-seed lines (`formatMapSeedLine`) and AI policy labels (`formatAiPolicyLabel`), which are lab notation. L5 decides whether the policy label needs a catalog entry.
+
 ## Open (ask Edward as multiple choice when reached)
 
 - L5: who reviews the German, and should the preview note link to a feedback path?

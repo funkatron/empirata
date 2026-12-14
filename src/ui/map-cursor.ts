@@ -1,4 +1,6 @@
-import {cityName} from '../engine/index.js';
+import {cityName,factionName} from '../engine/index.js';
+import {uiLocale} from './locale.js';
+import {t} from './text.js';
 import type {Coord,FactionId,PlayerView,UnitType} from '../engine/index.js';
 
 /**
@@ -6,29 +8,11 @@ import type {Coord,FactionId,PlayerView,UnitType} from '../engine/index.js';
  * square over the map; Enter acts on that square exactly as a tap does. No DOM here, so it is testable in Node.
  */
 
-/** Every sentence the cursor readout can say, in one place for translation. Placeholders are in braces. */
-const TEXT={
-  position:'{x}, {y}.',
-  unexplored:'Unexplored.',
-  land:'Land.',
-  sea:'Sea.',
-  ownedCity:'{owner} city {name}.',
-  neutralCity:'Neutral city {name}.',
-  unit:'{name}.',
-  staleUnit:'{name}, last seen earlier.',
-  stack:'{count} units here.',
-} as const;
-const OWNER:Record<FactionId,string>={blue:'Blue',red:'Red',green:'Green'};
-
 const CURSOR_KEYS:Record<string,Coord>={
   ArrowUp:{x:0,y:-1},ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},
   // Shift turns the diagonal letters into capitals.
   Q:{x:-1,y:-1},E:{x:1,y:-1},Z:{x:-1,y:1},C:{x:1,y:1},
 };
-
-function fill(template:string,values:Record<string,string|number>):string {
-  return template.replace(/\{(\w+)\}/g,(whole,key:string)=>key in values?String(values[key]):whole);
-}
 
 /** The step a key moves the cursor, or null when the key is not a cursor key. The cursor needs Shift. */
 export function cursorKeyDelta(key:string,shift:boolean):Coord|null {
@@ -53,23 +37,23 @@ type Named={id:string;owner:FactionId;kind:UnitType};
 
 /** What a screen reader hears for the square under the cursor: position, ground, city, then units. */
 export function describeCell(view:PlayerView,pos:Coord,unitName:(unit:Named)=>string):string {
-  const parts:string[]=[fill(TEXT.position,{x:pos.x,y:pos.y})];
+  const parts:string[]=[t('cursor.position',{x:pos.x,y:pos.y})];
   const cell=view.cells[pos.y*view.width+pos.x];
   if(!cell||cell.terrain===null){
-    parts.push(TEXT.unexplored);
+    parts.push(t('cursor.unexplored'));
     return parts.join(' ');
   }
-  parts.push(cell.terrain==='sea'?TEXT.sea:TEXT.land);
+  parts.push(t(cell.terrain==='sea'?'cursor.sea':'cursor.land'));
   if(cell.city){
     const name=cityName(cell.city.id);
-    parts.push(cell.city.owner?fill(TEXT.ownedCity,{owner:OWNER[cell.city.owner],name}):fill(TEXT.neutralCity,{name}));
+    parts.push(cell.city.owner?t('cursor.ownedCity',{owner:factionName(cell.city.owner,uiLocale()),name}):t('cursor.neutralCity',{name}));
   }
   const here=(at:Coord)=>at.x===pos.x&&at.y===pos.y;
   const own=view.ownUnits.filter(unit=>!unit.aboard&&here(unit.position));
   const enemies=view.enemies.filter(unit=>here(unit.position));
-  for(const unit of own)parts.push(fill(TEXT.unit,{name:unitName(unit)}));
-  for(const unit of enemies)parts.push(fill(unit.stale?TEXT.staleUnit:TEXT.unit,{name:unitName(unit)}));
+  for(const unit of own)parts.push(t('cursor.unit',{name:unitName(unit)}));
+  for(const unit of enemies)parts.push(t(unit.stale?'cursor.staleUnit':'cursor.unit',{name:unitName(unit)}));
   const count=own.length+enemies.length;
-  if(count>1)parts.push(fill(TEXT.stack,{count}));
+  if(count>1)parts.push(t('cursor.stack',{count}));
   return parts.join(' ');
 }
