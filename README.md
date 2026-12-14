@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.13 — Interface text in a catalog
+
+- The page's labels, the Game menu, Help, Reports, the Selection panel and the target and Attack cards now take their English from the message catalog (`src/i18n/en/page.ts`, `src/i18n/en/ui.ts`). Nothing reads differently in English; this is the second step towards a German translation. Counts such as *1 turn* and *2 turns* are now handled by the message formatter's plural rules, which other languages need.
+
 ## Version 0.8.12 — Reports shown from their codes
 
 - The Reports panel and combat notices are now built from each report's message code instead of reading names back out of the English sentence. They look the same in English; this is what lets a later version show them in another language. Reports in saves from before 0.8.11 are still read from their text.

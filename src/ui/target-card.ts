@@ -2,6 +2,9 @@ import type {Coord} from '../engine/index.js';
 import {gameIcon} from './icons.js';
 import {coordinateChip,text} from './inspector-panel.js';
 import type {UnitType} from '../engine/index.js';
+import type {OddsBand} from './attack-odds.js';
+import {t} from './text.js';
+import type {UiKey} from '../i18n/catalog.js';
 
 /**
  * Rev 7 targeting preview (Main artboard, plan 3.1): a small card beside the target marker with the order,
@@ -21,13 +24,20 @@ export type TargetCardInfo={
   escorted?:{name:string;kind:UnitType;owner:string};
 };
 
-/** The eight bearings, clockwise from north, as the Go Direction ring lays them out. */
-export const DIRECTIONS:ReadonlyArray<{x:-1|0|1;y:-1|0|1;name:string}>=[
-  {x:0,y:-1,name:'North'},{x:1,y:-1,name:'Northeast'},{x:1,y:0,name:'East'},{x:1,y:1,name:'Southeast'},
-  {x:0,y:1,name:'South'},{x:-1,y:1,name:'Southwest'},{x:-1,y:0,name:'West'},{x:-1,y:-1,name:'Northwest'},
+export type Bearing='north'|'northeast'|'east'|'southeast'|'south'|'southwest'|'west'|'northwest';
+const BEARINGS:ReadonlyArray<{x:-1|0|1;y:-1|0|1;bearing:Bearing}>=[
+  {x:0,y:-1,bearing:'north'},{x:1,y:-1,bearing:'northeast'},{x:1,y:0,bearing:'east'},{x:1,y:1,bearing:'southeast'},
+  {x:0,y:1,bearing:'south'},{x:-1,y:1,bearing:'southwest'},{x:-1,y:0,bearing:'west'},{x:-1,y:-1,bearing:'northwest'},
 ];
+const bearingName=(bearing:Bearing)=>t(`direction.${bearing}` as UiKey);
+/** The eight bearings, clockwise from north, as the Go Direction ring lays them out, named in the interface language. */
+export const DIRECTIONS:ReadonlyArray<{x:-1|0|1;y:-1|0|1;bearing:Bearing;name:string}>=BEARINGS.map(d=>({...d,name:bearingName(d.bearing)}));
+function bearingOf(dx:number,dy:number):Bearing|null {
+  return BEARINGS.find(d=>d.x===Math.sign(dx)&&d.y===Math.sign(dy))?.bearing??null;
+}
 export function directionName(dx:number,dy:number):string {
-  return DIRECTIONS.find(d=>d.x===Math.sign(dx)&&d.y===Math.sign(dy))?.name??'';
+  const bearing=bearingOf(dx,dy);
+  return bearing?bearingName(bearing):'';
 }
 /** Ring radius in CSS px: 44 px buttons need 64 px to stay apart; larger squares push the ring out to the neighbours. */
 export function ringRadius(tile:number):number {
@@ -53,34 +63,35 @@ export function turnsToReach(steps:number,movement:number):number|null {
   return Math.ceil(steps/movement);
 }
 
-const HINT:Record<OrderKind,string>={
-  'move-to':'Tap the marker again to confirm. Tap elsewhere to move the\u00a0target.',
-  'patrol':'Goes back and forth between the two points. Tap the map to move the far end; the near end is where the unit\u00a0stands.',
-  'go-direction':'Keeps moving that way every turn. It stops and waits for orders when it cannot go\u00a0on.',
-  'escort':'Follows the chosen unit. Highlighted units can be escorted. The order ends if that unit is lost or boards a\u00a0ship.',
+const HINT:Record<OrderKind,UiKey>={
+  'move-to':'targetCard.hint.moveTo',
+  'patrol':'targetCard.hint.patrol',
+  'go-direction':'targetCard.hint.goDirection',
+  'escort':'targetCard.hint.escort',
 };
 
 export function targetCardHtml(info:TargetCardInfo):{head:string;sub:string;hint:string;confirmLabel:string} {
   const {label,target,unit,turns}=info,kind=info.kind??'move-to';
   const dot='<span class="tc-dot" aria-hidden="true">·</span>';
   const order=`<span class="tc-order">${text(label)}</span>${dot}`;
-  const sub=`<span class="tc-unit">${gameIcon(unit.kind,unit.owner,{size:16})}${text(unit.name)}</span> ${kind==='move-to'?'from':'at'} ${unit.position.x},\u00a0${unit.position.y}`;
+  const sub=t('targetCard.unit',{unit:`<span class="tc-unit">${gameIcon(unit.kind,unit.owner,{size:16})}${text(unit.name)}</span>`,moving:kind==='move-to',x:unit.position.x,y:unit.position.y});
   if(kind==='go-direction'){
-    const name=directionName(target.x-unit.position.x,target.y-unit.position.y);
-    return {head:`${order}<span class="tc-value">${name}</span>`,sub,hint:HINT[kind],confirmLabel:`Confirm ${label} ${name.toLowerCase()}`};
+    const bearing=bearingOf(target.x-unit.position.x,target.y-unit.position.y);
+    const name=bearing?bearingName(bearing):'';
+    return {head:`${order}<span class="tc-value">${name}</span>`,sub,hint:t(HINT[kind]),confirmLabel:t('targetCard.confirm.direction',{order:label,bearing:bearing??''})};
   }
   if(kind==='patrol')return {
-    head:`${order}${coordinateChip(unit.position)}<span class="tc-to">to</span>${coordinateChip(target)}`,sub,hint:HINT[kind],
-    confirmLabel:`Confirm ${label} from ${unit.position.x}, ${unit.position.y} to ${target.x}, ${target.y}`,
+    head:`${order}${coordinateChip(unit.position)}<span class="tc-to">${t('targetCard.to')}</span>${coordinateChip(target)}`,sub,hint:t(HINT[kind]),
+    confirmLabel:t('targetCard.confirm.patrol',{order:label,fromX:unit.position.x,fromY:unit.position.y,toX:target.x,toY:target.y}),
   };
   if(kind==='escort'&&info.escorted){
     const e=info.escorted;
-    return {head:`${order}<span class="tc-value tc-unit">${gameIcon(e.kind,e.owner,{size:16})}${text(e.name)}</span>`,sub,hint:HINT[kind],confirmLabel:`Confirm ${label} of ${e.name}`};
+    return {head:`${order}<span class="tc-value tc-unit">${gameIcon(e.kind,e.owner,{size:16})}${text(e.name)}</span>`,sub,hint:t(HINT[kind]),confirmLabel:t('targetCard.confirm.escort',{order:label,unit:e.name})};
   }
-  const eta=turns?`<span class="tc-eta">${turns}\u00a0${turns===1?'turn':'turns'}</span>`:'';
+  const eta=turns?`<span class="tc-eta">${t('targetCard.eta',{turns})}</span>`:'';
   return {
-    head:`${order}${coordinateChip(target)}${eta}`,sub,hint:HINT['move-to'],
-    confirmLabel:`Confirm ${label} to ${target.x}, ${target.y}`,
+    head:`${order}${coordinateChip(target)}${eta}`,sub,hint:t(HINT['move-to']),
+    confirmLabel:t('targetCard.confirm.moveTo',{order:label,x:target.x,y:target.y}),
   };
 }
 
@@ -121,14 +132,12 @@ export interface AttackCardSide {label:string;kind:UnitType;owner:string;strengt
  * Enemy damage is hidden except for hits the player saw (`seenHits`), so their strength reads "up to" when it
  * could be lower, and the odds count only what was seen.
  */
-export function attackCardHtml(info:{target:Coord;targetHtml:string;band:string;yours?:AttackCardSide;theirs?:AttackCardSide;city?:boolean;seenHits?:number}):{head:string;odds:string;sides:string;note:string;confirmLabel:string}{
-  const side=(s:AttackCardSide)=>`<div class="tc-side"><span class="tc-unit">${gameIcon(s.kind,s.owner,{size:16})}${text(s.label)}</span><span>Strength ${s.known||s.strength===1?'':'up to '}${s.strength} of ${s.of}</span><span class="tc-muted">Hits for ${s.hitsFor}</span></div>`;
+export function attackCardHtml(info:{target:Coord;targetHtml:string;band:OddsBand;yours?:AttackCardSide;theirs?:AttackCardSide;city?:boolean;seenHits?:number}):{head:string;odds:string;sides:string;note:string;confirmLabel:string}{
+  const side=(s:AttackCardSide)=>`<div class="tc-side"><span class="tc-unit">${gameIcon(s.kind,s.owner,{size:16})}${text(s.label)}</span><span>${t('attack.strength',{exact:s.known||s.strength===1,strength:s.strength,of:s.of})}</span><span class="tc-muted">${t('attack.hitsFor',{hits:s.hitsFor})}</span></div>`;
   const sides=info.yours&&info.theirs?side(info.yours)+side(info.theirs):'';
   const unknown=info.theirs&&!info.theirs.known&&info.theirs.of>1;
-  const note=info.city?'An army takes the city on one roll. If the roll fails, the army is lost. Combat is final once you confirm.':
-    `Combat is final once you confirm. The loser is destroyed.${unknown?(info.seenHits??0)>0
-      ?` The odds count the ${info.seenHits} ${info.seenHits===1?'hit':'hits'} you saw it take; it may have more.`
-      :' The odds assume the enemy is undamaged.':''}`;
-  return {head:`<span class="tc-order tc-attack">Attack</span><span class="tc-dot" aria-hidden="true">·</span><span class="tc-target">${info.targetHtml}</span>${coordinateChip(info.target)}`,
-    odds:`<b>Odds:</b> ${text(info.band)}`,sides,note,confirmLabel:`Attack ${info.target.x}, ${info.target.y}. Odds ${info.band}. Final.`};
+  const note=info.city?t('attack.note.city'):t('attack.note.unit',{damage:unknown?((info.seenHits??0)>0?'seen':'assumed'):'known',hits:info.seenHits??0});
+  const band=t(`attack.band.${info.band.toLowerCase()}` as UiKey);
+  return {head:`<span class="tc-order tc-attack">${t('attack.order')}</span><span class="tc-dot" aria-hidden="true">·</span><span class="tc-target">${info.targetHtml}</span>${coordinateChip(info.target)}`,
+    odds:`<b>${t('attack.oddsLabel')}</b> ${text(band)}`,sides,note,confirmLabel:t('attack.confirm',{x:info.target.x,y:info.target.y,band})};
 }

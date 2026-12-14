@@ -18,6 +18,8 @@ import {endgameModal} from './endgame.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
+import {t,translatePage} from './text.js';
+import type {UiKey} from '../i18n/catalog.js';
 import {initPanels} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
@@ -131,7 +133,8 @@ type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort'|'attack';
 let orderMode:{kind:OrderModeKind;unitId:string;target:Coord|null}|null=null;
 /** Keyboard map cursor (plan 5.2 step C): the square Enter acts on. Null until Shift+arrow is pressed. */
 let mapCursor:Coord|null=null;
-const ORDER_LABEL:Record<OrderModeKind,string>={'move-to':'Move To','patrol':'Patrol','go-direction':'Go Direction','escort':'Escort','attack':'Attack'};
+const ORDER_LABEL_KEY:Record<OrderModeKind,UiKey>={'move-to':'orderMode.moveTo','patrol':'orderMode.patrol','go-direction':'orderMode.goDirection','escort':'orderMode.escort','attack':'orderMode.attack'};
+const orderLabel=(kind:OrderModeKind)=>t(ORDER_LABEL_KEY[kind]);
 /** Status-line prompts while choosing a target. The last two words are joined so neither stands alone. */
 const ORDER_PROMPT:Record<OrderModeKind,string>={
   'move-to':'Tap a\u00a0destination.',
@@ -958,7 +961,7 @@ function syncOrderModeUi():void {
   const unit=orderMode?view.ownUnits.find(u=>u.id===orderMode!.unitId):undefined;
   targeting=!!(orderMode&&unit);
   if(orderMode&&unit){
-    const label=ORDER_LABEL[orderMode.kind];
+    const label=orderLabel(orderMode.kind);
     const t=orderMode.target;
     el('orderBannerTitle').textContent=t?`Previewing ${label}`:label;
     el('orderBannerText').textContent=t?'Other commands cancel the\u00a0preview.':ORDER_PROMPT[orderMode.kind];
@@ -1041,7 +1044,7 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
   const escorted=mode.kind==='escort'?escortCandidates(unit).find(u=>u.position.x===target.x&&u.position.y===target.y):undefined;
   const key=attack?targetCardKey:`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escorted?.id??''}`;
   if(!attack&&key!==targetCardKey){
-    const html=targetCardHtml({kind:mode.kind as Exclude<OrderModeKind,'attack'>,label:ORDER_LABEL[mode.kind],target,turns,
+    const html=targetCardHtml({kind:mode.kind as Exclude<OrderModeKind,'attack'>,label:orderLabel(mode.kind),target,turns,
       unit:{name:unitName(unit),kind:unit.kind,owner:unit.owner,position:unit.position},
       ...(escorted?{escorted:{name:unitName(escorted),kind:escorted.kind,owner:escorted.owner}}:{})});
     el('targetCardHead').innerHTML=html.head;
@@ -1171,8 +1174,8 @@ function commitOrderMode():void {
   if(!mode||!order)return;
   orderMode=null;syncOrderModeUi();
   const name=knownUnitName(view,mode.unitId);
-  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,`${ORDER_LABEL[mode.kind]} for ${name}`,{op:'setOrder',unitId:mode.unitId,order}))
-    uiMessage(`${ORDER_LABEL[mode.kind]} order given to ${name}.`);
+  if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,`${orderLabel(mode.kind)} for ${name}`,{op:'setOrder',unitId:mode.unitId,order}))
+    uiMessage(`${orderLabel(mode.kind)} order given to ${name}.`);
 }
 function paintOrderPreview():void {
   if(!orderMode)return;
@@ -1664,6 +1667,7 @@ document.addEventListener('keydown',ev=>{
   ev.preventDefault();tapTile({x:u.position.x+delta.x,y:u.position.y+delta.y},false);
 });
 // Icons for controls that carry data-icon in the page.
+translatePage();
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
 // Help panel: one Help button; the topic follows the panel last in focus (rev 7).
 const helpCard=el('helpCard');

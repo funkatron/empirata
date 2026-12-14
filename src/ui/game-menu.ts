@@ -1,4 +1,5 @@
 import type {AiPolicy,MapRecipe} from '../engine/index.js';
+import {t} from './text.js';
 import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapAlgorithm,mapRecipeFromCampaign,parseCampaignSeed} from '../engine/index.js';
 
 type SeedSource='custom'|'random';
@@ -45,11 +46,11 @@ export function currentMenuRecipe():MapRecipe{
   const layoutRaw=(el('campaignLayout') as HTMLSelectElement).value;
   const algorithmRaw=(el('campaignAlgorithm') as HTMLSelectElement).value;
   const densityRaw=(el('campaignDensity') as HTMLSelectElement).value;
-  if(!isCampaignLayout(layoutRaw))throw new Error('Choose a valid layout.');
-  if(!isMapAlgorithm(algorithmRaw))throw new Error('Choose a valid generator.');
-  if(!isCityDensity(densityRaw))throw new Error('Choose a valid city density.');
+  if(!isCampaignLayout(layoutRaw))throw new Error(t('menu.error.layout'));
+  if(!isMapAlgorithm(algorithmRaw))throw new Error(t('menu.error.generator'));
+  if(!isCityDensity(densityRaw))throw new Error(t('menu.error.density'));
   const seed=parseCampaignSeed((el('campaignSeed') as HTMLInputElement).value);
-  if(seed===null)throw new Error('Enter a positive integer seed between 1 and 4294967295.');
+  if(seed===null)throw new Error(t('menu.error.seed',{max:'4294967295'}));
   return mapRecipeFromCampaign({layout:layoutRaw,seed,algorithm:algorithmRaw,density:densityRaw});
 }
 
@@ -62,8 +63,8 @@ export type CurrentGameKeep='server'|'device'|'saved'|'undo';
  * a local game past round 1 moves to Saved games, and a round-1 game is only held by Undo until the first order.
  */
 export function currentGameNote(round:number,keep:CurrentGameKeep):string{
-  if(keep==='server')return `Round ${round} of this match stays on the server. Starting a new campaign does not delete it. Leave match shows the link that returns to it.`;
-  if(keep==='device')return `Round ${round} stays on this device. Starting a new campaign does not delete it. Leave match returns to it.`;
-  if(keep==='saved')return `Round ${round} stays in Saved games. Starting a new campaign does not delete it.`;
-  return `Round ${round} is not kept in Saved games. Undo restores it until you give your first order.`;
+  if(keep==='server')return t('menu.currentGame.server',{round});
+  if(keep==='device')return t('menu.currentGame.device',{round});
+  if(keep==='saved')return t('menu.currentGame.saved',{round});
+  return t('menu.currentGame.undo',{round});
 }
