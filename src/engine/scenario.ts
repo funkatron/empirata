@@ -6,7 +6,8 @@
  * results. Red opponent uses a preliminary rules-bound AI.
  */
 import type { Game, Unit } from './types.js';
-import { DEFAULT_AI_POLICY, formatAiPolicyLabel } from './ai/policy.js';
+import { DEFAULT_AI_POLICY } from './ai/policy.js';
+import { report } from './reports.js';
 import {assignFreshDosSlot} from './cargo-overload.js';
 import {makeRulesLab} from './game.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
@@ -65,13 +66,8 @@ export function makeCampaignMap(
   g.rng = {seed: (seed ^ 0x9e3779b9) >>> 0, draws: 0};
   g.events = [];
   g.nextEventId = 1;
-  g.events.push({
-    id: g.nextEventId++,
-    round: g.round,
-    recipient: null,
-    kind: 'system',
-    message: `Computer policy: ${formatAiPolicyLabel(g.aiPolicy)} (ALG-AI-003). Classic mode is staged; incompleteness is expected.`,
-  });
+  const policy = g.aiPolicy;
+  report(g, null, 'system', 'lab.policy', policy.kind === 'modern-experimental' ? {policy: 'modern'} : {policy: 'classic', grade: policy.grade});
   for (const faction of ['blue', 'red', 'green'] as const) g.knowledge[faction] = emptyKnowledge(g);
   updateAllKnowledge(g);
   return g;
@@ -109,10 +105,7 @@ export function makeCloseQuartersLab(): Game {
   // The original distant player city and neutral cities are retained for
   // map/production testing. This is not a balanced historical setup.
   updateAllKnowledge(g);
-  g.events.push({
-    id: g.nextEventId++, round: 1, recipient: 'blue', kind: 'system',
-    message: 'Close Quarters: select a blue unit, then an adjacent enemy or gold city. Combat and capture use the Interstel manual probabilities; Red responds during the next round using the same combat rules.',
-  });
+  report(g, 'blue', 'system', 'lab.closeQuarters');
   return g;
 }
 
@@ -145,10 +138,7 @@ export function makeAiInvasionLab(): Game {
   updateAllKnowledge(g);
   g.units = g.units.filter(u => u.id !== 'red-scout');
   updateAllKnowledge(g);
-  g.events.push({
-    id: g.nextEventId++, round: 1, recipient: 'blue', kind: 'system',
-    message: 'AI Invasion demonstration: a loaded Red transport is approaching your Blue island outpost. End rounds to watch its naval approach and landing.',
-  });
+  report(g, 'blue', 'system', 'lab.invasion');
   return g;
 }
 
@@ -157,10 +147,7 @@ export function makeAiInvasionLab(): Game {
 export function makeAiVsAiSkirmishLab(): Game {
   const g = makeCloseQuartersLab();
   g.scenario = 'ai-vs-ai';
-  g.events.push({
-    id: g.nextEventId++, round: g.round, recipient: null, kind: 'system',
-    message: 'AI versus AI laboratory: both factions act automatically. Advance rounds to observe a deterministic skirmish.',
-  });
+  report(g, null, 'system', 'lab.aiVsAi');
   return g;
 }
 
@@ -181,9 +168,6 @@ export function makeAiVsAiLab(): Game {
   for (let x = 93; x <= 94; x++) g.tiles[36 * g.width + x] = 'sea';
   for (const faction of ['blue', 'red', 'green'] as const) g.knowledge[faction] = emptyKnowledge(g);
   updateAllKnowledge(g);
-  g.events.push({
-    id: g.nextEventId++, round: 1, recipient: null, kind: 'system',
-    message: 'Clean computer campaign: one city each, no starting units. Production begins on each faction turn. Lab terrain; original DOS placement is not verified.',
-  });
+  report(g, null, 'system', 'lab.cleanCampaign');
   return g;
 }

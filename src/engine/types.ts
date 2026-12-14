@@ -102,9 +102,14 @@ export type Knowledge = {
 };
 export type GameEvent = {
   id: number; round: number; recipient: FactionId | null;
-  kind: 'production' | 'movement' | 'system' | 'fuel' | 'repair' | 'combat'; message: string;
+  kind: 'production' | 'movement' | 'system' | 'fuel' | 'repair' | 'combat';
+  /** The English text. Reports from before codes existed have only this. */
+  message: string;
+  /** The message and its arguments, for showing the report in the player's language (reports.ts). */
+  code?: ReportCode; args?: ReportArgs;
 };
 import type { AiPolicy } from './ai/classic-grades.js';
+import type { ReportArgs, ReportCode } from './reports.js';
 export type Game = {
   schema: 1; ruleset: 'interstel-2.05'; mode: 'rules-lab';
   scenario?: 'classic-lab' | 'close-quarters' | 'ai-invasion' | 'ai-vs-ai' | 'user-vs-computer';

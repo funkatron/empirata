@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.8.11 — Reports carry message codes
+
+- First step towards a German translation. Each report now also stores a message code and its arguments (units, cities, numbers), so a later version can show reports in the player's language. The English text is unchanged, and saved games from earlier versions still load and read the same.
+- New runtime dependency: `intl-messageformat` (FormatJS) formats messages, plurals and numbers. The build bundles it for the browser with `esbuild` (`scripts/vendor-bundles.cjs`).
+
 ## Version 0.8.10 — Smooth coastlines
 
 - Coastlines are smoother at every zoom. Land corners round off in a wide curve, coves where the sea touches only a corner are round, and a straight shore follows one gentle wave per tile instead of a fine zigzag. The sand and shallow-water edging follows every curve. Map rules are unchanged; this is drawing only.

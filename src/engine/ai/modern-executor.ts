@@ -2,7 +2,7 @@
 // Active only for saves predating the aiPolicy field (schema 1, pre-v0.6).
 // New campaigns use classic-dos AI (classic-executor.ts).
 import type { Coord, FactionId, Game, Unit, UnitType } from '../types.js';
-import { unitLabel } from '../unit-names.js';
+import { cityRef, unitRef, type ReportArgs, type ReportCode } from '../reports.js';
 import { getPlayerView } from '../knowledge.js';
 import { cityAt, directions, equal, isCoastal, playable, terrainAt } from '../world.js';
 import { STATS, capacity, movementAllowance } from '../units.js';
@@ -34,7 +34,7 @@ export type ModernAiGameOps = {
   setOrder: (game: Game, unitId: string, order: import('../types.js').UnitOrder, mutable?: boolean) => Game;
   launchFighter: (game: Game, fighterId: string, to: Coord, mutable?: boolean) => Game;
   routeStep: (game: Game, unit: Unit, destination: Coord) => Coord | null;
-  log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], message: string) => void;
+  log: (g: Game, recipient: FactionId | null, kind: Game['events'][number]['kind'], code: ReportCode, args?: ReportArgs) => void;
 };
 
 function clone(g: Game): Game {
@@ -168,10 +168,11 @@ export function createModernAiExecutor(ops: ModernAiGameOps) {
       for(const key of ['aiObjective','aiMissionProgress','aiAvoidObjective'] as const)
         if(planned[key]===undefined)delete actual[key];
       if(planned.aiAvoidObjective?.id!==ship.aiAvoidObjective?.id&&planned.aiAvoidObjective)
-        ops.log(g,faction,'system',`${unitLabel(ship)} paused stalled objective ${planned.aiAvoidObjective.id} for 12 rounds.`);
-      if(planned.aiObjective!==ship.aiObjective)
-        ops.log(g,faction,'system',planned.aiObjective?`${unitLabel(ship)} assigned city objective ${planned.aiObjective}.`:
-          `${unitLabel(ship)} cleared its city objective.`);
+        ops.log(g,faction,'system','ai.objectivePaused',{ship:unitRef(ship),objective:cityRef(planned.aiAvoidObjective.id)});
+      if(planned.aiObjective!==ship.aiObjective){
+        if(planned.aiObjective)ops.log(g,faction,'system','ai.objectiveAssigned',{ship:unitRef(ship),objective:cityRef(planned.aiObjective)});
+        else ops.log(g,faction,'system','ai.objectiveCleared',{ship:unitRef(ship)});
+      }
       syncView();
     }
   }
@@ -182,7 +183,7 @@ export function createModernAiExecutor(ops: ModernAiGameOps) {
     if(JSON.stringify(plan.ship.aiAssembly)!==JSON.stringify(ship.aiAssembly)){
       const actual=g.units.find(u=>u.id===ship.id)!;
       if(plan.ship.aiAssembly)actual.aiAssembly=plan.ship.aiAssembly;else delete actual.aiAssembly;
-      if(plan.ship.aiAssembly)ops.log(g,faction,'system',`${unitLabel(ship)} assembling for ${plan.ship.aiAssembly.objective}; wait limited to 12 rounds.`);
+      if(plan.ship.aiAssembly)ops.log(g,faction,'system','ai.assembling',{ship:unitRef(ship),objective:cityRef(plan.ship.aiAssembly.objective)});
       syncView();
     }
     if(plan.wait)assembling.add(ship.id);
@@ -217,7 +218,7 @@ export function createModernAiExecutor(ops: ModernAiGameOps) {
       return playable(g,p)&&(terrainAt(g,p)==='sea'||cityAt(g,p)?.owner===faction)&&
         !g.units.some(other=>other.id!==ship.id&&!other.aboard&&equal(other.position,p));
     });
-    if(!passable)ops.log(g,faction,'system',`${unitLabel(ship)} blocked at (${ship.position.x}, ${ship.position.y}): no accessible adjacent sea or friendly port.`);
+    if(!passable)ops.log(g,faction,'system','ai.blocked',{ship:unitRef(ship),x:String(ship.position.x),y:String(ship.position.y)});
   }
   // Launch ready embarked scouts through the ordinary carrier action. A return
   // flight can board/refuel normally; another sortie starts on a later AI turn.

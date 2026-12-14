@@ -1,4 +1,5 @@
 import type { FactionId, Game } from '../types.js';
+import { report, type ReportArgs, type ReportCode } from '../reports.js';
 import { updateAllKnowledge } from '../knowledge.js';
 import { resolveAiPolicy } from './policy.js';
 
@@ -6,8 +7,8 @@ function clone(game: Game): Game {
   return structuredClone(game);
 }
 
-function logSystem(g: Game, recipient: FactionId | null, message: string): void {
-  g.events.push({ id: g.nextEventId++, round: g.round, recipient, kind: 'system', message });
+function logSystem(g: Game, recipient: FactionId | null, code: ReportCode, args?: ReportArgs): void {
+  report(g, recipient, 'system', code, args);
   if (g.events.length > 300) g.events.shift();
 }
 
@@ -84,14 +85,10 @@ export function respondClassicResign(game: Game, accept: boolean): Game {
     }
     const removed = g.units.filter(u => u.owner === computer).length;
     g.units = g.units.filter(u => u.owner !== computer);
-    logSystem(
-      g,
-      human,
-      `You accepted the resignation. ${cities} cities and the remaining computer forces (${removed} units) are removed from play.`,
-    );
-    logSystem(g, null, `${computer.toUpperCase()} resigned; ${human.toUpperCase()} assumes their cities.`);
+    logSystem(g, human, 'resign.accepted', {cities, units: removed});
+    logSystem(g, null, 'resign.announced', {computer, human});
   } else {
-    logSystem(g, human, 'You declined the resignation. The computer will fight on.');
+    logSystem(g, human, 'resign.declined');
   }
   updateAllKnowledge(g);
   return g;

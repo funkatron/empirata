@@ -1,4 +1,4 @@
-import { unitLabel } from './unit-names.js';
+import { cityRef, report, unitRef, type ReportArgs, type ReportCode } from './reports.js';
 /**
  * Historical outcome ADJUDICATION, not a combat RNG implementation.
  * The Interstel manual establishes what happens after each hit or city conquest,
@@ -21,8 +21,8 @@ export type CaptureRecord = {armyId:string; cityId:string; outcome:'captured'|'r
 function oneStep(a:Coord,b:Coord):boolean {
   return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
 }
-function log(g:Game, owner:FactionId, message:string):void {
-  g.events.push({id:g.nextEventId++,round:g.round,recipient:owner,kind:'combat',message});
+function log(g:Game, owner:FactionId, code:ReportCode, args:ReportArgs):void {
+  report(g,owner,'combat',code,args);
   if(g.events.length>300)g.events.shift();
 }
 function ready(g:Game, unitId:string, type?:string):Unit {
@@ -104,7 +104,7 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   removeUnitAndCargo(g,defeated.id);
   // ALG-011: damaged transport/carrier retains highest-slot cargo first.
   for(const id of resolveCargoOverload(g,winner)){
-    log(g,winner.owner,`${unitLabel({id,owner:winner.owner,kind:winner.kind==='carrier'?'fighter':'army'})} was lost when ${unitLabel(winner)} exceeded capacity.`);
+    log(g,winner.owner,'cargo.lostOverCapacity',{cargo:unitRef({id,owner:winner.owner,kind:winner.kind==='carrier'?'fighter':'army'}),ship:unitRef(winner)});
   }
   if(winner.id===attacker.id){
     attacker.spent++;
@@ -116,8 +116,8 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
       else if(attacker.fuel<=0)removeUnitAndCargo(g,attacker.id);
     }
   }
-  log(g,winningOwner,`${unitLabel(winner)} defeated ${unitLabel(defeated)}${advances&&winner.id===attacker.id?' and advanced':''}.`);
-  log(g,lostOwner,`${unitLabel(defeated)} was destroyed in combat with ${unitLabel(winner)}.`);
+  log(g,winningOwner,'combat.won',{winner:unitRef(winner),loser:unitRef(defeated),advanced:advances&&winner.id===attacker.id});
+  log(g,lostOwner,'combat.lost',{loser:unitRef(defeated),winner:unitRef(winner)});
   updateAllKnowledge(g);
   return g;
 }
@@ -132,8 +132,8 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
   if(!playable(g,city.position))throw new Error('The city is outside the playable map.');
   if(record.outcome==='repelled'){
     removeUnitAndCargo(g,army.id);
-    log(g,army.owner,`${unitLabel(army)} was lost attacking ${city.id}.`);
-    if(city.owner)log(g,city.owner,`${city.id} repelled an attacking army.`);
+    log(g,army.owner,'city.attackFailed',{army:unitRef(army),city:cityRef(city.id)});
+    if(city.owner)log(g,city.owner,'city.repelled',{city:cityRef(city.id)});
   } else {
     const previousOwner=city.owner;
     // All units occupying a captured city are destroyed; cargo perishes with its ship.
@@ -147,7 +147,7 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
     // Captured-city production transfer/initialization timing needs executable verification.
     // The lab leaves the city's factory unassigned instead of copying enemy production.
     city.production=null;city.progress=0;city.firstCycle=true;
-    log(g,army.owner,`${city.id} captured. ${unitLabel(army)} joined its permanent garrison. Assign production.`);
+    log(g,army.owner,'city.captured',{city:cityRef(city.id),army:unitRef(army)});
     if(previousOwner){
       // Correct every faction that remembered the previous owner, not only the
       // loser. Otherwise neutral observers keep stale friendly/enemy ownership in
@@ -161,7 +161,7 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
           production:null,productionKnown:false};
       }
       // The loss notification is known even when the city's sight is removed.
-      log(g,previousOwner,`${city.id} was captured by an enemy army.`);
+      log(g,previousOwner,'city.lost',{city:cityRef(city.id)});
     }
   }
   updateAllKnowledge(g);

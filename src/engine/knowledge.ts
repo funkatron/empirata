@@ -2,7 +2,7 @@ import { classicRememberArmyLocation } from './ai/classic-army-ring.js';
 import { classicRememberHuntSighting } from './ai/classic-hunt-memory.js';
 import { classicMarkForeignChart, classicSeedLegacyCityTally } from './ai/classic-tally.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
-import { unitLabel } from './unit-names.js';
+import { report, unitRef } from './reports.js';
 import { clonePlain } from './clone.js';
 import type { City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
@@ -164,12 +164,9 @@ export function updateAllKnowledge(game:Game,activateSentries=true):void {
     const fresh=freshSets[unit.owner]??=new Set(knowledge.freshEnemies);
     if(!knowledge.sightings.some(s=>fresh.has(s.id)&&
       Math.max(Math.abs(s.position.x-unit.position.x),Math.abs(s.position.y-unit.position.y))<=1))continue;
-    const wakeLabel=unit.order.kind==='sentry'?'sentry awakened by adjacent enemy contact.':
-      unit.order.kind==='patrol'?'patrol interrupted by adjacent enemy contact.':
-      'wait order ended by adjacent enemy contact.';
+    const order=unit.order.kind;
     unit.order={kind:'none'};
-    game.events.push({id:game.nextEventId++,round:game.round,recipient:unit.owner,
-      kind:'system',message:`${unitLabel(unit)}: ${wakeLabel}`});
+    report(game,unit.owner,'system','order.woken',{unit:unitRef(unit),order});
   }
 }
 function mergeCityIntel(a: CityIntel | null, b: CityIntel | null): CityIntel | null {
