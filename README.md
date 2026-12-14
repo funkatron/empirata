@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.11.3 — Play's map fields in a live match
+
+- Fix: in a live match, opening the Game menu filled **Play**'s map fields with the local game kept for later. Blue's now show the match's map. Red is not sent the match's map, so Red's are left as they were, except that a seed filled in from the local game goes back to *Random* rather than pass for the match's.
+
 ## Version 0.11.2 — Watch computers from Play
 
 - **Play › Opponent** has a third choice, **Watch computers**: Start then begins a computer vs computer game on the chosen map, with Play and +N to watch it. It is always a game on this device, also with a match server. Since 0.10.0 this was only in the Lab tab, hidden until *Show lab tools* was on. Lab keeps its own button.

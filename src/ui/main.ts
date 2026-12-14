@@ -1945,9 +1945,24 @@ el('recipeFile').addEventListener('change',async()=>{
   finally{input.value='';}
 });
 let gameMenuReturnFocus:HTMLElement|null=null;
+/**
+ * The Play tab's map fields start from the map on screen. While seated that is the match's map, never the
+ * local game kept for later; a seat not sent its map (Red) leaves the fields as they are, except that a seed
+ * filled in from the local game goes back to Random rather than pass for the match's.
+ */
+function syncMenuFromMapOnScreen():void{
+  if(!seated()){if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);return;}
+  const map=mapOnScreen();
+  if(map){applyRecipeToMenu(map);return;}
+  const local=game.campaignMap?mapRecipeFromCampaign(game.campaignMap):null;
+  if(local&&seedSource()==='custom'&&(el('campaignSeed') as HTMLInputElement).value===String(local.seed)){
+    (el('campaignSeedSource') as HTMLSelectElement).value='random';
+    syncCampaignSeedControls();syncMoreOptionsSummary();
+  }
+}
 function openGameMenu():void{
   gameMenuReturnFocus=document.activeElement as HTMLElement;
-  if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);
+  syncMenuFromMapOnScreen();
   syncCurrentGameNote();
   cancelDeleteConfirm();renamingSlot=null;savedMenu=null;renderSavedGames();
   syncCampaignEmailField();

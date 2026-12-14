@@ -99,6 +99,15 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     assert.equal(await text('copyMapSeedValue'), ' · 4242');
     const [recipeDownload] = await Promise.all([page.waitForEvent('download'), page.click('#exportMapRecipe')]);
     assert.equal(JSON.parse(await readFile(await recipeDownload.path(), 'utf8')).seed, 4242);
+    // After a reload the Play tab's map fields still show the match's map, not the local game's.
+    await page.reload();
+    await page.waitForSelector('body.live-match');
+    await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
+    await page.click('#gameMenu');
+    await page.waitForSelector('#gameMenuDialog[open]');
+    assert.equal(await page.inputValue('#campaignSeedSource'), 'custom');
+    assert.equal(await page.inputValue('#campaignSeed'), '4242', 'Play shows the match\'s seed while seated');
+    await page.keyboard.press('Escape');
     // Exporting closes the Game menu, as other file actions do.
     await page.click('#gameMenu');
     await page.click('#gameTabSettings');
@@ -207,9 +216,23 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     // Red's seat is not sent the map (its seed would show the whole starting map), so This map is not offered.
     const redContext = await browser.newContext();
     const red = await redContext.newPage();
+    // Red has a local game of its own first, whose map fills Play.
+    const redLocalSeed = '777';
+    await red.goto(base);
+    await red.waitForSelector('body.match-server');
+    await red.click('#gameMenu');
+    await red.check('#campaignOpponentWatch');
+    await red.click('#campaignMore summary');
+    await red.selectOption('#campaignSeedSource', 'custom');
+    await red.fill('#campaignSeed', redLocalSeed);
+    await red.click('#startCampaign');
+    await red.waitForSelector('body.cvc');
     await red.goto(redLink);
     await red.waitForSelector('body.live-match');
     await red.click('#gameMenu');
+    // Seated, Play does not pass the local game's seed off as the match's.
+    if (await red.inputValue('#campaignSeedSource') === 'custom')
+      assert.notEqual(await red.inputValue('#campaignSeed'), redLocalSeed, 'Red\'s Play does not show the local game\'s seed');
     await red.click('#gameTabSettings');
     for (const id of ['thisMapHeading', 'copyMapSeed', 'exportMapRecipe', 'inviteRow'])
       assert.ok(await red.locator(`#${id}`).isHidden(), `Red's Settings has no ${id}`);
