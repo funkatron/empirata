@@ -27,7 +27,7 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,readCampaignAiPolicy,seedSource,syncCampaignClassicGrade,syncCampaignSeedControls} from './game-menu.js';
+import {initGameTabs,initLabTools,initLanguageMenu,applyAiPolicyToMenu,applyRecipeToMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
@@ -856,7 +856,7 @@ function deleteSlot(id:string):void{
   savedIndex=removeSavedGame(savedIndex,id);
   persistSavedGames(null,[id]);
   renderSavedGames();
-  (el('savedGamesSummary') as HTMLElement).focus();
+  el('gameTabSaved').focus();
   if(meta)uiMessage(`Deleted ${displayTitle(meta)}, round ${meta.round}.`);
 }
 function resize():void{
@@ -1668,6 +1668,8 @@ document.addEventListener('keydown',ev=>{
 // Icons for controls that carry data-icon in the page.
 translatePage();
 initLanguageMenu(()=>location.reload(),uiMessage);
+initGameTabs();
+initLabTools(uiMessage);
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
 // Help panel: one Help button; the topic follows the panel last in focus (rev 7).
 const helpCard=el('helpCard');
@@ -1873,16 +1875,25 @@ function openGameMenu():void{
   if(game.campaignMap)syncMenuFromCampaign(game.campaignMap);
   syncCurrentGameNote();
   confirmDeleteSlot=null;renamingSlot=null;renderSavedGames();
+  syncCampaignEmailField();
+  syncMoreOptionsSummary();
   if(!gameMenuDialog.open)gameMenuDialog.showModal();
-  el('campaignMode').focus();
+  showGameTab('Play',true);
 }
 function closeGameMenu():void{if(gameMenuDialog.open)gameMenuDialog.close();}
 /** A seat keeps its match on the server; a server match started from a local game leaves that game on the device. */
 function syncCurrentGameNote():void{
-  const serverStart=liveMatch!==null&&(el('campaignMode') as HTMLSelectElement).value==='user-vs-computer';
+  const serverStart=liveMatch!==null;
   el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':shouldKeep(game,currentSlot)?'saved':'undo');
 }
-el('campaignMode').addEventListener('change',()=>syncCurrentGameNote());
+/** Email for your turn matters only against another player, or to change it in a match already joined. */
+function syncCampaignEmailField():void{
+  el('campaignEmailField').hidden=!(opponentChoice()==='human'||seated());
+}
+document.querySelectorAll<HTMLInputElement>('input[name="campaignOpponent"]')
+  .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();}));
+for(const id of ['campaignClassicGrade','campaignDensity','campaignAlgorithm','campaignSeedSource','campaignSeed'])
+  el(id).addEventListener('change',()=>syncMoreOptionsSummary());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
 gameMenuDialog.addEventListener('close',()=>{
   if(gameMenuReturnFocus){gameMenuReturnFocus.focus();gameMenuReturnFocus=null;}
@@ -1903,10 +1914,10 @@ function aiPolicyLabel(policy:AiPolicy):string {
 }
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
   const source=seedSource();
-  const chosenMode=mode??(el('campaignMode') as HTMLSelectElement).value as CampaignMode;
+  const chosenMode=mode??'user-vs-computer';
   const chosenAlgorithm=algorithm??(el('campaignAlgorithm') as HTMLSelectElement).value as MapAlgorithm;
   const chosenDensity=density??(el('campaignDensity') as HTMLSelectElement).value as CityDensity;
-  const layoutRaw=layout??(el('campaignLayout') as HTMLSelectElement).value;
+  const layoutRaw=layout??layoutChoice();
   if(!isCampaignLayout(layoutRaw)||!isMapAlgorithm(chosenAlgorithm)||!isCityDensity(chosenDensity)){
     uiMessage(t('error.campaignOptions'));return;
   }
@@ -1922,8 +1933,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
     return;
   }
   if(liveMatch&&chosenMode==='user-vs-computer'){
-    const opponentValue=(el('campaignOpponent') as HTMLSelectElement).value;
-    const opponent=opponentValue==='human'?'human':'computer';
+    const opponent=opponentChoice();
     const emailRaw=(el('campaignEmail') as HTMLInputElement).value.trim();
     const gradeNumber=Number((el('campaignClassicGrade') as HTMLSelectElement).value);
     const grade=gradeNumber===2?2:1;
@@ -1941,8 +1951,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
     return;
   }
   rememberReplacedGame();
-  (el('campaignLayout') as HTMLSelectElement).value=layoutRaw;
-  (el('campaignMode') as HTMLSelectElement).value=chosenMode;
+  setLayoutChoice(layoutRaw);
   (el('campaignAlgorithm') as HTMLSelectElement).value=chosenAlgorithm;
   (el('campaignDensity') as HTMLSelectElement).value=chosenDensity;
   (el('campaignSeed') as HTMLInputElement).value=String(chosenSeed);
@@ -1961,22 +1970,17 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   uiMessage(t(chosenMode==='ai-vs-ai'?'notice.cvcStarted':'notice.campaignStarted',{layout:layoutRaw,seed:String(chosenSeed),opponent}));
 }
 el('campaignSeedSource').addEventListener('change',()=>syncCampaignSeedControls());
-el('campaignAiPolicy').addEventListener('change',()=>syncCampaignClassicGrade());
 syncCampaignSeedControls();
-syncCampaignClassicGrade();
 el('startCampaign').addEventListener('click',()=>startCampaign());
 el('newGame').addEventListener('click',()=>startScenario('close-quarters'));
-const studyMapButtons=document.querySelectorAll('.studyMapButton');
-for(let i=0;i<studyMapButtons.length;i++){
-  const button=studyMapButtons[i] as HTMLButtonElement;
-  button.addEventListener('click',()=>{
-    const layout=button.dataset.layout;
-    const seed=parseCampaignSeed(button.dataset.seed);
-    if(!isCampaignLayout(layout)||seed===null){uiMessage(t('error.studyMap'));return;}
-    const mode=(el('campaignMode') as HTMLSelectElement).value as CampaignMode;
-    startCampaign(layout,seed,mode,'ellipse-v1','sparse');
-  });
-}
+el('studyStart').addEventListener('click',()=>{
+  const layout=(el('studyLayout') as HTMLSelectElement).value;
+  const seed=parseCampaignSeed((el('studySeed') as HTMLSelectElement).value);
+  if(!isCampaignLayout(layout)||seed===null){uiMessage(t('error.studyMap'));return;}
+  const mode:CampaignMode=(el('studyMode') as HTMLSelectElement).value==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer';
+  startCampaign(layout,seed,mode,'ellipse-v1','sparse');
+});
+el('campaignCvc').addEventListener('click',()=>startCampaign(undefined,undefined,'ai-vs-ai'));
 // Close the Game menu after save actions; starts close themselves after confirm.
 const closeMenuIds=['exportSave','importSave','copyMapSeed','exportMapRecipe'];
 for(let i=0;i<closeMenuIds.length;i++){
@@ -2114,7 +2118,8 @@ async function boot():Promise<void>{
   liveMatch=await attachLiveMatch(onMatchChange);
   if(liveMatch){
     document.body.classList.add('match-server');
-    (el('campaignOpponent') as HTMLSelectElement).disabled=false;
+    (el('campaignOpponentHuman') as HTMLInputElement).disabled=false;
+    el('campaignOpponentHint').hidden=true;
     if(seated()){
       if(hydrated)return;
       hydrated=true;

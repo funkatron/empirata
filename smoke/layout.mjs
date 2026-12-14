@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
+import {openLab} from './browser.mjs';
 import {catalogFor} from '../dist/i18n/catalog.js';
 import {formatMessage} from '../dist/i18n/format.js';
 
@@ -135,8 +136,7 @@ function assertSame(a,b,label){
 async function startObserving(page){
   await page.locator('#gameMenu').click();
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-  const menu=page.locator('#testScenariosMenu');
-  if(!(await menu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+  await openLab(page);
   const fixture=page.locator('#aiVsAiGame');
   await fixture.scrollIntoViewIfNeeded();
   await fixture.click();

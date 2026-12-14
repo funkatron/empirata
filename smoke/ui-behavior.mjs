@@ -4,7 +4,7 @@
 // Run after `npm run build`. EMPIRATA_SMOKE_ENGINE=chromium|webkit (default chromium).
 import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
-import {launchSmokeBrowser} from './browser.mjs';
+import {launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
 import {advanceLabRound,exportSave,makeCloseQuartersLab} from '../dist/engine/index.js';
 
@@ -42,10 +42,10 @@ async function openMenu(page){
   await page.locator('#gameMenu').click();
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
 }
-/** Game menu → Saved games, open. */
+/** Game menu → Saved tab. */
 async function openSavedGames(page){
   await openMenu(page);
-  if(!(await page.locator('#savedGamesMenu').evaluate(el=>el.open)))await page.locator('#savedGamesSummary').click();
+  await page.locator('#gameTabSaved').click();
 }
 async function closeMenu(page){
   if(await page.locator('#gameMenuDialog').evaluate(d=>d.open))await page.evaluate(()=>document.querySelector('#gameMenuDialog').close());
@@ -53,8 +53,7 @@ async function closeMenu(page){
 /** Start a lab fixture from Game menu → Lab, as a player does. */
 async function startLab(page,id){
   await openMenu(page);
-  const menu=page.locator('#testScenariosMenu');
-  if(!(await menu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+  await openLab(page);
   const fixture=page.locator(`#${id}`);
   await fixture.scrollIntoViewIfNeeded();
   await fixture.click();

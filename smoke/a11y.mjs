@@ -7,11 +7,13 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {serve} from './serve.mjs';
-import {launchSmokeBrowser} from './browser.mjs';
+import {launchSmokeBrowser,openLab} from './browser.mjs';
 
 const VIEWPORTS=[[390,844],[1194,834]];
 const NARROW=700;
 const TAP=44;
+/** The Game menu's tabs (ids gameTab<Name>), Lab last: it shows only with lab tools on. */
+const GAME_TABS=['Play','Saved','Settings','Lab'];
 const AXE_OPTIONS={
   runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},
   rules:{'page-has-heading-one':{enabled:true},region:{enabled:true}},
@@ -51,7 +53,10 @@ for(const [width,height] of VIEWPORTS){
       await page.locator('#gameMenu').click();
       await page.locator('#gameMenuDialog').waitFor({state:'visible'});
       await page.evaluate(()=>{for(const details of document.querySelectorAll('#gameMenuDialog details'))details.open=true;});
-      await assertNoViolations(page,`${width} Game menu open`);
+      for(const tab of GAME_TABS){
+        if(tab==='Lab')await openLab(page);else await page.locator(`#gameTab${tab}`).click();
+        await assertNoViolations(page,`${width} Game menu, ${tab} tab`);
+      }
     }finally{
       await browser.close();
       server.close();
@@ -102,11 +107,14 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
     await page.locator('#gameMenu').click();
     await page.locator('#gameMenuDialog').waitFor({state:'visible'});
     await page.evaluate(()=>{for(const details of document.querySelectorAll('#gameMenuDialog details'))details.open=true;});
-    const small=await page.evaluate(tap=>[...document.querySelectorAll('#gameMenuDialog :is(button,select,input:not([type=file]),summary)')]
-      .filter(control=>control.getClientRects().length>0)
-      .map(control=>({name:control.id||control.textContent.trim(),height:Math.round(control.getBoundingClientRect().height)}))
-      .filter(control=>control.height<tap),TAP);
-    assert.deepEqual(small,[],'every Game menu control is at least 44 px tall');
+    for(const tab of GAME_TABS){
+      if(tab==='Lab')await openLab(page);else await page.locator(`#gameTab${tab}`).click();
+      const small=await page.evaluate(tap=>[...document.querySelectorAll('#gameMenuDialog :is(button,select,input:not([type=file]),summary)')]
+        .filter(control=>control.getClientRects().length>0&&getComputedStyle(control).visibility!=='hidden')
+        .map(control=>({name:control.id||control.textContent.trim(),height:Math.round(control.getBoundingClientRect().height)}))
+        .filter(control=>control.height<tap),TAP);
+      assert.deepEqual(small,[],`every control on the Game menu's ${tab} tab is at least 44 px tall`);
+    }
   }finally{
     await browser.close();
     server.close();

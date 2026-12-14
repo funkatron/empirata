@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {serve} from './serve.mjs';
-import {waitForAsync} from './browser.mjs';
+import {openLab,waitForAsync} from './browser.mjs';
 
 const {webkit}=await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE??'playwright');
 const outDir=process.env.EMPIRATA_MAP_PAINT_DIR
@@ -24,8 +24,7 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     await page.locator('#gameMenu').click();
     await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-    const testMenu=page.locator('#testScenariosMenu');
-    if(!(await testMenu.evaluate(el=>el.open)))await page.locator('#testScenariosMenu > summary').click();
+    await openLab(page);
     await page.locator('#aiVsAiGame').click({force:true});
     await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
     await page.waitForFunction(()=>window.empirataMapPaintProbe&&document.querySelector('#spectatorTerrain'));

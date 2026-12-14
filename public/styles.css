@@ -43,14 +43,8 @@
 #spectatorNow{font-size:12px;font-weight:600;margin:var(--space-2) 0 0}
 
 /* Game menu: top-bar trigger opens a modal with a pinned Start control. */
-.game-menu-trigger{flex:none;z-index:20;border:1px solid var(--line);border-radius:6px;padding:9px 13px;color:var(--panel-accent);background:var(--control);font-size:13px;font-weight:700}.game-menu-trigger:hover,.game-menu-trigger:focus-visible{background:var(--control-on)}.game-dialog{width:min(420px,calc(100vw - 24px));max-height:min(90dvh,720px);padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px color-mix(in srgb,var(--shadow) 60%,transparent);overflow:hidden}.game-dialog::backdrop{background:color-mix(in srgb,var(--bg) 80%,transparent)}.game-dialog-layout{display:flex;flex-direction:column;max-height:min(90dvh,720px)}.game-dialog-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:14px 14px 10px;border-bottom:1px solid var(--line-soft);background:var(--chrome)}.game-dialog-header h2{margin:0;color:var(--panel-accent);font-size:15px;letter-spacing:.06em}.game-dialog-dismiss{min-width:var(--tap);min-height:var(--tap);padding:0 10px;font-size:20px;line-height:1;background:var(--control)}.game-dialog-body{flex:1 1 auto;overflow:auto;padding:14px;display:grid;gap:var(--space-2);align-content:start}
-.game-dialog-row{display:grid;gap:var(--space-2);align-items:end}
-.game-dialog-row--2{grid-template-columns:repeat(2,minmax(0,1fr))}
-.game-dialog-row--seed{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.game-dialog-field{display:grid;gap:var(--space-1);min-width:0}
-.game-dialog-field label{margin-top:0}.game-dialog-section{margin:var(--space-1) 0 0;color:var(--panel-accent);font-size:12px;letter-spacing:.06em;text-transform:uppercase}.game-dialog-body p.menu-hint{font-size:11px;color:var(--muted);line-height:1.5;margin:0 0 5px}.game-dialog-body label{font-size:11px;color:var(--muted)}.game-dialog-body select,.game-dialog-body input[type=number],.game-dialog-body #campaignEmail{width:100%;font-size:11px;line-height:1.35;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:7px 9px;min-height:var(--tap);box-sizing:border-box}.game-dialog-body .menu-hint{font-size:10px;color:var(--muted);margin:0 0 6px;line-height:1.4}.game-dialog-body>button{text-align:left;font-size:11px;padding:var(--space-2) 10px}
-.game-dialog-footer{flex:none;padding:var(--space-3) 14px 14px;border-top:1px solid var(--line-soft);background:var(--chrome);box-shadow:0 -8px 24px color-mix(in srgb,var(--shadow) 40%,transparent)}.game-dialog-footer .primary{width:100%;text-align:center;color:var(--action);min-height:var(--tap);font-weight:700}.game-submenu{margin:2px 0;border:1px solid var(--line-soft);border-radius:6px;background:var(--chrome)}.game-submenu>summary{list-style:none;cursor:pointer;padding:9px var(--space-3);color:var(--panel-accent);font-size:11px;font-weight:700}
-.game-submenu-panel button{font-size:11px;padding:var(--space-2) 10px}.game-submenu>summary::-webkit-details-marker{display:none}.game-submenu[open]>summary{background:var(--control);border-bottom:1px solid var(--line-soft)}.game-submenu-panel{display:grid;gap:6px;padding:10px var(--space-3) var(--space-3)}.game-submenu-panel h3{margin:var(--space-2) 0 2px;color:var(--panel-accent);font-size:11px;letter-spacing:.08em;text-transform:uppercase}.game-submenu-panel .menu-hint{margin:0 0 var(--space-1)}.spectator[hidden],.ai-spectator[hidden]{display:none}.spectator .ai-spectator{margin:0;border:0;padding:0;background:transparent}.spectator .actions button{flex:1}@media(max-width:880px){.game-menu-trigger{padding:var(--space-2) 10px}}@media(max-width:560px){.topbar{gap:var(--space-2)}.brand{gap:6px}.brand strong{font-size:15px;letter-spacing:.12em}.brand small{display:none}.brand-mark{display:none}}
+.game-menu-trigger{flex:none;z-index:20;border:1px solid var(--line);border-radius:6px;padding:9px 13px;color:var(--panel-accent);background:var(--control);font-size:13px;font-weight:700}.game-menu-trigger:hover,.game-menu-trigger:focus-visible{background:var(--control-on)}
+.spectator[hidden],.ai-spectator[hidden]{display:none}.spectator .ai-spectator{margin:0;border:0;padding:0;background:transparent}.spectator .actions button{flex:1}@media(max-width:880px){.game-menu-trigger{padding:var(--space-2) 10px}}@media(max-width:560px){.topbar{gap:var(--space-2)}.brand{gap:6px}.brand strong{font-size:15px;letter-spacing:.12em}.brand small{display:none}.brand-mark{display:none}}
 
 .endgame-dialog{width:min(480px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:28px;border:1px solid var(--brand);border-radius:var(--radius-3);background:var(--panel);color:var(--ink);box-shadow:0 24px 80px color-mix(in srgb,var(--shadow) 60%,transparent)}
 .endgame-dialog::backdrop{background:color-mix(in srgb,var(--bg) 80%,transparent)}
@@ -95,7 +89,6 @@ button[aria-pressed="true"]{background:var(--control-on);color:var(--ink);border
 input[readonly]{opacity:.5}
 body.cvc #nextRound{visibility:hidden;pointer-events:none}
 body:not(.cvc) .kv-cvc{display:none}
-.game-dialog-start{padding:6px 0 var(--space-1);border:0;background:none;box-shadow:none}
 .report .report-gone{display:inline;color:var(--muted);font-size:inherit}
 body.cvc .kv-player{display:none}
 
@@ -150,8 +143,7 @@ body.live-match.your-turn #turnStatus{
 body.live-match #importSave,
 body.live-match #exportSave,
 body.live-match #importMapRecipe,
-body.live-match #testScenariosMenu,
-body.live-match #labSection,
+body.live-match #gameTabLab,
 body.live-match #resultExport,
 body.live-match #endgameExport{display:none}
 body:not(.match-server) #copyDiagnostics,
@@ -311,11 +303,6 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .check-row{display:flex;align-items:center;gap:var(--space-2);min-height:var(--tap);padding-top:var(--space-1);font-size:12.5px;color:var(--ink);cursor:pointer}
 .check-row input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--brand);cursor:pointer}
 body.cvc .paths-toggle{display:none}
-.current-game{margin:0;font-size:11px;color:var(--muted);line-height:1.5}
-/* Game menu (rev 7 #14): what happens to the game in progress, stated beside the button that replaces it. */
-.current-game-callout{align-items:flex-start;padding:var(--space-3)}
-.game-dialog-start .primary{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);width:auto;padding:0 var(--space-4);font:700 13px/16px var(--font-mono);white-space:nowrap}
-.game-dialog-start .primary svg{width:16px;height:16px;flex:none}
 #scenarioName{color:var(--ink)}
 
 /* Rev 7 floating panels (Selection, Reports, Overview) over the map, which keeps its full width.
@@ -469,7 +456,7 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 #events .report .report-link{display:inline;border:0;padding:0;background:none;color:var(--link);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 #events .report .report-link svg{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 #events .report .xy{margin:0}
-.saved-games-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.saved-game{display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--tap);min-width:0;padding:4px 4px 4px 8px;border:1px solid var(--line-soft);border-radius:6px;background:var(--bg)}.saved-game-text{display:grid;gap:0;line-height:1.25;flex:1 1 130px;min-width:0;font-size:11px}.saved-game-actions{display:flex;gap:6px;margin-left:auto}.saved-game-text b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.saved-game-text span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.saved-game-actions button{flex:none}.saved-game button.danger{border-color:var(--warn);color:var(--warn)}.saved-game--empty{color:var(--muted);font-size:11px}.saved-game-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.saved-game-rename input{flex:1;width:0;min-width:0;height:36px;box-sizing:border-box;font-size:11px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:0 9px}.saved-game-rename button{flex:none}.saved-games-files{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.saved-games-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}.saved-game{display:flex;flex-wrap:wrap;align-items:center;gap:6px;box-sizing:border-box;min-height:var(--tap);min-width:0;padding:4px 4px 4px 8px;border:1px solid var(--line-soft);border-radius:6px;background:var(--bg)}.saved-game-text{display:grid;gap:0;line-height:1.25;flex:1 1 130px;min-width:0;font-size:11px}.saved-game-actions{display:flex;gap:6px;margin-left:auto}.saved-game-text b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.saved-game-text span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.saved-game-actions button{flex:none}.saved-game button.danger{border-color:var(--warn);color:var(--warn)}.saved-game--empty{color:var(--muted);font-size:11px}.saved-game-rename{display:flex;align-items:center;gap:6px;flex:1;min-width:0}.saved-game-rename input{flex:1;width:0;min-width:0;height:36px;box-sizing:border-box;font-size:11px;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:0 9px}.saved-game-rename button{flex:none}
 .tc-odds{margin:0;font:400 24px/1.2 var(--font-mono);color:var(--ink)}.tc-odds b{font-weight:700}.tc-odds[hidden],.tc-sides[hidden]{display:none}.tc-sides{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-3);padding-top:var(--space-3);border-top:1px solid var(--line-soft)}.tc-side{display:grid;gap:2px;min-width:0;font-size:12px}.tc-side .tc-unit{font-weight:700}.tc-muted{color:var(--muted)}.tc-attack{color:var(--warn)}.target-card.is-attack{border-top-color:var(--warn)}.tc-row .attack{width:auto;min-height:var(--tap)}.tc-row .attack[hidden],.tc-row button[hidden]{display:none}
 .tc-note{margin:0;font-size:12px;line-height:1.45;color:var(--ink)}.tc-note[hidden]{display:none}
 /* Observer playback: Play and +N fill the End turn slot, the place that advances the game in every mode.
@@ -491,7 +478,81 @@ body.cvc #turnStatus{visibility:hidden;pointer-events:none}
 /* Accessibility pass (rev 7 plan 5.2, step B).
    Field edges reach 3:1 against every surface. Game menu controls meet the 44 px target.
    The map's focus ring is a light line beside a dark one, so one of them shows against any terrain. */
-.panel select,.game-dialog-body select,.game-dialog-body input[type=number],.game-dialog-body #campaignEmail,#leaveLink,#diagnosticsText{border-color:var(--line-strong)}
-.game-dialog-body button,.game-submenu>summary{min-height:var(--tap)}
-.game-submenu>summary{display:flex;align-items:center;gap:var(--space-1)}
+.panel select,.game-dialog-body select,.game-dialog-body input:is([type=number],[type=email]),#leaveLink,#diagnosticsText{border-color:var(--line-strong)}
 .canvas-holder:has(#map:focus-visible)::after{content:'';position:absolute;inset:0 0 0 var(--dock-w);z-index:1;pointer-events:none;border:2px solid var(--highlight);box-shadow:inset 0 0 0 2px var(--bg)}
+/* Game menu (rev 8): tabs Play · Saved · Settings, and Lab once lab tools are on.
+   The dialog has one height, so the header and tabs stay put whichever tab is open. Four equal tab
+   columns are always laid out; Lab only becomes visible in its own, so showing it moves nothing. */
+.game-dialog{width:min(440px,calc(100vw - 24px));height:min(90dvh,760px);padding:0;border:1px solid var(--line);border-radius:var(--radius-3);background:var(--panel);color:var(--ink);box-shadow:0 20px 60px color-mix(in srgb,var(--shadow) 60%,transparent);overflow:hidden}
+.game-dialog::backdrop{background:color-mix(in srgb,var(--bg) 80%,transparent)}
+.game-dialog-layout{display:flex;flex-direction:column;height:100%}
+.game-dialog-header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-2) var(--space-2) 0 var(--space-4)}
+.game-dialog-header h2{margin:0;font:700 22px/28px var(--font-serif);color:var(--brand)}
+.game-dialog-dismiss{display:grid;place-items:center;min-width:var(--tap);min-height:var(--tap);padding:0;border:0;background:transparent}
+.game-tabs{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-1);padding:var(--space-2) var(--space-2) 0;border-bottom:1px solid var(--line-soft)}
+.game-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;padding:6px var(--space-1) var(--space-2);border:0;border-block-end:3px solid transparent;border-radius:var(--radius-2) var(--radius-2) 0 0;background:transparent;color:var(--muted);font:700 11px/14px var(--font-mono);text-align:center;hyphens:manual;overflow-wrap:normal}
+.game-tab[aria-selected=true]{background:var(--control-on);color:var(--ink);border-block-end-color:var(--ink)}
+.game-tab[hidden]{display:flex;visibility:hidden}
+.game-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.game-panel[hidden]{display:none}
+.game-dialog-body{flex:1 1 auto;min-height:0;overflow:auto;padding:var(--space-4);display:flex;flex-direction:column;gap:var(--space-3)}
+.game-dialog-footer{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);padding:var(--space-3) var(--space-4);border-top:1px solid var(--line-soft);background:var(--panel)}
+.game-dialog-section{margin:var(--space-1) 0 0;color:var(--brand);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.game-dialog-body .menu-hint{margin:0;font-size:12px;line-height:1.45;color:var(--muted)}
+.game-dialog-body .menu-hint[hidden]{display:none}
+.game-dialog-body button,.game-dialog-footer button{min-height:var(--tap)}
+.game-dialog-body button,.game-dialog-footer button{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);font-size:12px;font-weight:700}
+.game-dialog .primary{margin:0;width:100%;min-height:var(--tap);font-size:13px}
+.game-dialog button svg{flex:none}
+.game-dialog button.danger{border-color:var(--warn);color:var(--warn)}
+.start-aligned{align-self:flex-start}
+.button-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
+.current-game-box{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3) var(--space-4);border:1px solid var(--line-soft);border-radius:var(--radius-2);background:var(--bg)}
+.current-game-box .game-dialog-section{margin:0}
+.current-game{margin:0;font-size:13px;line-height:18px;color:var(--ink)}
+.current-game-note{font:12.5px/1.45 var(--font-prose);color:var(--muted)}
+.choice-field{margin:0;padding:0;border:0;min-width:0;display:flex;flex-direction:column;gap:var(--space-2)}
+.choice-field legend{padding:0;margin-block-end:var(--space-2);font:12.5px/1.45 var(--font-prose);color:var(--muted)}
+.choice-group{display:flex;gap:var(--space-1);padding:var(--space-1);border:1px solid var(--line-strong);border-radius:var(--radius-2);background:var(--bg)}
+.choice{position:relative;flex:1 1 0;min-width:0;display:flex}
+.choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.choice span{flex:1;display:flex;align-items:center;justify-content:center;min-height:var(--tap);padding:0 var(--space-2);border-radius:6px;color:var(--muted);font:700 12px/16px var(--font-mono);text-align:center}
+.choice input:checked+span{background:var(--control-on);color:var(--ink)}
+.choice input:focus-visible+span{outline:2px solid var(--highlight);outline-offset:-2px}
+.choice input:disabled{cursor:not-allowed}
+.choice input:disabled+span{opacity:.45}
+.game-dialog-field{display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.game-dialog-field[hidden]{display:none}
+.game-dialog-field label{font-size:12.5px;font-weight:700;color:var(--ink)}
+.game-dialog-body select,.game-dialog-body input:is([type=number],[type=email]){min-height:var(--tap);padding:0 var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-2);background:var(--bg);color:var(--ink);font:13px var(--font-mono)}
+.more-options>summary{display:flex;align-items:center;gap:var(--space-3);min-height:var(--tap);list-style:none;cursor:pointer;color:var(--ink);font-weight:700;font-size:13px}
+.more-options>summary::-webkit-details-marker{display:none}
+.more-options>summary svg{transition:transform .15s}
+.more-options[open]>summary svg{transform:rotate(90deg)}
+.more-options-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.more-options-text small{font-weight:400;font-size:11.5px;line-height:16px;color:var(--muted)}
+.more-options[open] .more-options-text small{display:none}
+.more-options>.menu-hint{margin-top:var(--space-2)}
+.option-rows{display:flex;flex-direction:column}
+.option-row{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:var(--tap);border-bottom:1px solid var(--line-soft);font-size:13px;color:var(--ink)}
+.option-rows .option-row:last-child{border-bottom:0}
+.option-row>span{flex:1 1 auto;min-width:0}
+.option-row select,.option-row input{flex:0 1 auto;width:auto;max-width:60%}
+.option-row input[type=number]{width:9em}
+.switch-row{display:flex;align-items:center;gap:var(--space-3);min-height:var(--tap);cursor:pointer}
+.switch-text{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--ink)}
+.switch-text small{font-size:11.5px;color:var(--muted)}
+.switch-row input{appearance:none;flex:none;position:relative;width:48px;height:var(--tap);margin:0;border:0;background:transparent;cursor:pointer}
+.switch-row input::before{content:'';position:absolute;inset-inline:2px;inset-block:9px;border:1px solid var(--line-strong);border-radius:13px;background:var(--control)}
+.switch-row input::after{content:'';position:absolute;inset-block-start:13px;inset-inline-start:6px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:inset-inline-start .15s}
+.switch-row input:checked::before{background:var(--control-on);border-color:var(--ink)}
+.switch-row input:checked::after{inset-inline-start:24px;background:var(--ink)}
+.switch-row input:focus-visible{outline:none}
+.switch-row input:focus-visible::before{outline:2px solid var(--highlight);outline-offset:2px}
+.lab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+.lab-grid button{white-space:normal;text-align:center}
+.lab-grid .lab-wide{grid-column:1/-1}
+body:not(.match-server) #matchSettings{display:none}
+@media(prefers-reduced-motion:reduce){.more-options>summary svg,.switch-row input::after{transition:none}}
+.game-tab:is(:hover,:focus-visible){background:var(--control)}
+.game-tab[aria-selected=true]:is(:hover,:focus-visible){background:var(--control-on)}

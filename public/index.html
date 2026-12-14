@@ -2,10 +2,10 @@
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#101b24"/>
 <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUiSTsIECseQUitmWiHe1cNGiR/dFTgxX4NGSMuWTsWN0zqyoEAAAASIyj41Ya5p3MkRUoJLkhHWVkpUkEACxsLFyIJGSNwaE3MtHgMGCIMGCMMGCNZc0wNGx1KakbexH2jtE6ZAAAAIHRSTlP/Kv///97///7///8A//////////9LGv//cYy5/xL//y0T87QAAAHISURBVHhe7ZfbdoMgEEVJ0gskGs3N1ETb///LLmAmA4gwyltXz0vywNlzEViMqKy6/ikX6Nl3YBTmd3wsMIMeo7EawG25XeuGgJV+SxCr40MOourW5W81VqJa0T/SoxJFCUjZib6kAil74eyf+rTnqaagT0H/a55byyEQYIHfJRCAm7/VK3EC8AtYBGjbOJidQfMVJ3ABzfEYJzABzfFwiBN4AO2fIbAA1h8ncADojxIYAMgfqgg/Zh4A/mZnCU1AyAKwf7VEkk/IAcgv44QMAKPaYxvLIQ1AB66KEFKAFtbv6K7BTtK5SAHOsH3uV1x1vcOWOmMn29edFLkPTiGB/HjpXFQKEBIm/lapNIAIb1c59V9UFuASwvg6fB6wFwN08uPVP1u/CZ8F6ChIwP4bP4RPA7YQ5PvHJmFk/Rg+BdhCikq5BOOn8PMAbw0RBrH1ws8BfDvlMCilnOznmjixI0H7J5ruxDq2TH1/xv1sgBqi8RcA5sQt4R+Q0J9sohSpkkPRZe48NMMDl9CFnqruU5dNcPzSe2wzqxDeY9t77tcsuQNCXz5wFI881Vgysuiha/3YKOXGTq6lg+dawvumggzKh++S8f8XOwCZBp8fjhgAAAAASUVORK5CYII="/>
-<title>Empirata · Rules Laboratory v0.9.0</title>
+<title>Empirata · Rules Laboratory v0.10.0</title>
 <link rel="stylesheet" href="./styles.css"/></head>
 <body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><h1 class="brand-name"><strong>EMPIRATA</strong></h1><small><span data-i18n="page.classicRulesLab">CLASSIC RULES LAB</span> · v0.9.0</small></div></div>
+  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><h1 class="brand-name"><strong>EMPIRATA</strong></h1><small><span data-i18n="page.classicRulesLab">CLASSIC RULES LAB</span> · v0.10.0</small></div></div>
    <button type="button" class="game-menu-trigger hdr-btn" id="gameMenu" data-icon="game" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games" data-i18n="gameMenu.game" data-i18n-attr="aria-label=gameMenu.gameMenuCampaignsAnd">Game</button>
    <button type="button" class="hdr-btn" id="helpButton" data-icon="help" aria-controls="helpCard" aria-expanded="false" data-i18n="helpButton.help">Help</button>
    <span class="turn-slot"><button id="nextRound" type="button" class="primary hdr-btn" data-icon="endTurn" data-i18n="nextRound.endTurn">End turn <span id="endTurnCount" class="count"></span></button><span id="turnStatus" class="hdr-btn slot-state" role="status" aria-live="polite"></span><span id="observerActions" class="observer-actions" role="group" aria-label="Observer playback" hidden data-i18n-attr="aria-label=observerActions.observerPlayback"><button id="autoPlay" type="button" class="primary hdr-btn" aria-pressed="false" aria-label="Play" data-i18n-attr="aria-label=autoPlay.play"><span class="ico-play" data-icon="play" aria-hidden="true"></span><span class="ico-pause" data-icon="pause" aria-hidden="true"></span><span id="autoPlayLabel" class="lbl" data-i18n="autoPlay.play">Play</span></button><button id="advanceRounds" type="button" class="hdr-btn" data-icon="fastForward" aria-label="Advance 1 round" data-i18n-attr="aria-label=advanceRounds.advance1Round"><span id="advanceRoundsLabel" class="lbl">+1</span></button></span></span>
@@ -50,86 +50,100 @@
   <div class="game-dialog-layout">
     <header class="game-dialog-header">
       <h2 id="gameMenuTitle" data-i18n="gameMenuTitle.game">Game</h2>
-      <form method="dialog"><button type="submit" class="game-dialog-dismiss" aria-label="Close game menu" data-i18n-attr="aria-label=gameMenuDialog.closeGameMenu">×</button></form>
+      <form method="dialog"><button type="submit" class="game-dialog-dismiss" data-icon="close" aria-label="Close game menu" data-i18n-attr="aria-label=gameMenuDialog.closeGameMenu"></button></form>
     </header>
-    <div class="game-dialog-body" role="region" aria-label="Campaign setup, test scenarios, and save files" data-i18n-attr="aria-label=gameMenuDialog.campaignSetupTestScenarios">
-      <p class="current-game" id="scenarioName">CLOSE QUARTERS · PLAYABLE</p>
-      <h3 class="game-dialog-section" data-i18n="gameMenuDialog.newCampaign">New campaign</h3>
-      <p class="menu-hint" data-i18n="gameMenuDialog.chooseWhoPlaysA">Choose who plays, a generator, and a seed.</p>
-      <div class="game-dialog-row game-dialog-row--2">
-        <div class="game-dialog-field">
-          <label for="campaignMode" data-i18n="gameMenuDialog.players">Players</label>
-          <select id="campaignMode"><option value="user-vs-computer" data-i18n="campaignMode.userVsComputer">User vs computer</option><option value="ai-vs-ai" data-i18n="campaignMode.computerVsComputer">Computer vs computer</option></select>
+    <div class="game-tabs" role="tablist" aria-label="Game menu sections" data-i18n-attr="aria-label=gameTabs.sections">
+      <button type="button" class="game-tab" role="tab" id="gameTabPlay" aria-controls="gamePanelPlay" aria-selected="true" data-icon="play"><span data-i18n="gameTabs.play">Play</span></button>
+      <button type="button" class="game-tab" role="tab" id="gameTabSaved" aria-controls="gamePanelSaved" aria-selected="false" tabindex="-1" data-icon="saved"><span data-i18n="gameTabs.saved">Saved</span></button>
+      <button type="button" class="game-tab" role="tab" id="gameTabSettings" aria-controls="gamePanelSettings" aria-selected="false" tabindex="-1" data-icon="settings"><span data-i18n="gameTabs.settings">Settings</span></button>
+      <button type="button" class="game-tab" role="tab" id="gameTabLab" aria-controls="gamePanelLab" aria-selected="false" tabindex="-1" data-icon="lab" hidden><span data-i18n="gameTabs.lab">Lab</span></button>
+    </div>
+    <div class="game-panel" role="tabpanel" id="gamePanelPlay" aria-labelledby="gameTabPlay">
+      <div class="game-dialog-body">
+        <div class="current-game-box" id="currentGameCallout">
+          <span class="game-dialog-section" data-i18n="currentGameCallout.currentGame">Current game</span>
+          <b class="current-game" id="scenarioName">CLOSE QUARTERS · PLAYABLE</b>
+          <span class="current-game-note" id="currentGameNote"></span>
         </div>
-        <div class="game-dialog-field">
-          <label for="campaignAlgorithm" data-i18n="gameMenuDialog.generator">Generator</label>
-          <select id="campaignAlgorithm"><option value="organic-v1" selected data-i18n="campaignAlgorithm.organicNoiseCoasts">Organic · noise coasts</option><option value="ellipse-v1" data-i18n="campaignAlgorithm.ellipseStudyBaseline">Ellipse · study baseline</option></select>
+        <button class="primary" id="startCampaign" type="button" data-icon="endTurn"><span data-i18n="startCampaign.startNewCampaign">Start new campaign</span></button>
+        <fieldset class="choice-field">
+          <legend data-i18n="gameMenuDialog.opponent">Opponent</legend>
+          <div class="choice-group">
+            <label class="choice"><input type="radio" name="campaignOpponent" id="campaignOpponentComputer" value="computer" checked/><span data-i18n="campaignOpponent.computer">Computer</span></label>
+            <label class="choice"><input type="radio" name="campaignOpponent" id="campaignOpponentHuman" value="human" disabled aria-describedby="campaignOpponentHint"/><span data-i18n="campaignOpponent.anotherPlayer">Another player</span></label>
+          </div>
+          <p class="menu-hint" id="campaignOpponentHint" data-i18n="campaignOpponentHint.needsServer">Another player needs the match server.</p>
+        </fieldset>
+        <fieldset class="choice-field">
+          <legend data-i18n="gameMenuDialog.map">Map</legend>
+          <div class="choice-group">
+            <label class="choice"><input type="radio" name="campaignLayout" value="continents" checked/><span data-i18n="campaignLayout.continents">Continents</span></label>
+            <label class="choice"><input type="radio" name="campaignLayout" value="islands"/><span data-i18n="campaignLayout.islands">Islands</span></label>
+            <label class="choice"><input type="radio" name="campaignLayout" value="archipelago"/><span data-i18n="campaignLayout.archipelago">Archipelago</span></label>
+          </div>
+        </fieldset>
+        <div class="game-dialog-field" id="campaignEmailField" hidden>
+          <label for="campaignEmail" data-i18n="gameMenuDialog.emailForYourTurn">Email for your turn (optional)</label>
+          <input id="campaignEmail" type="email" autocomplete="email" spellcheck="false" placeholder="name@example.com"/>
         </div>
+        <details class="more-options" id="campaignMore">
+          <summary data-icon="chevron"><span class="more-options-text"><span data-i18n="campaignMore.moreOptions">More options</span><small id="campaignMoreSummary"></small></span></summary>
+          <div class="option-rows">
+            <label class="option-row" id="campaignGradeRow"><span data-i18n="gameMenuDialog.computerGrade">Computer grade</span><select id="campaignClassicGrade" aria-describedby="campaignAiPolicyHint"><option value="1" selected data-i18n="campaignClassicGrade.grade1">Grade 1</option><option value="2" data-i18n="campaignClassicGrade.grade2">Grade 2</option></select></label>
+            <label class="option-row"><span data-i18n="gameMenuDialog.cityDensity">City density</span><select id="campaignDensity"><option value="sparse" data-i18n="campaignDensity.sparse12Cities">Sparse · ~12 cities</option><option value="standard" selected data-i18n="campaignDensity.standard64Cities">Standard · ~64 cities</option></select></label>
+            <label class="option-row"><span data-i18n="gameMenuDialog.coastlines">Coastlines</span><select id="campaignAlgorithm"><option value="organic-v1" selected data-i18n="campaignAlgorithm.organic">Organic</option><option value="ellipse-v1" data-i18n="campaignAlgorithm.ellipse">Ellipse · study</option></select></label>
+            <label class="option-row"><span data-i18n="page.seedSource">Seed</span><select id="campaignSeedSource"><option value="random" data-i18n="campaignSeedSource.randomOnStart">Random</option><option value="custom" data-i18n="campaignSeedSource.customSeed">Custom</option></select></label>
+            <label class="option-row" id="campaignSeedRow"><span data-i18n="page.seedValue">Seed value</span><input id="campaignSeed" type="number" inputmode="numeric" min="1" max="4294967295" step="1" value="17" aria-describedby="campaignSeedHint"/></label>
+          </div>
+          <p id="campaignSeedHint" class="menu-hint" data-i18n="campaignSeedHint.randomPicksANew">Random picks a new seed each time you start.</p>
+          <p id="campaignAiPolicyHint" class="menu-hint" data-i18n="campaignAiPolicyHint.classicDosFollowsThe">The computer plays like the original Interstel 2.05 opponent. Its rules are still being completed.</p>
+        </details>
       </div>
-      <div class="game-dialog-row game-dialog-row--2">
-        <div class="game-dialog-field">
-          <label for="campaignLayout" data-i18n="gameMenuDialog.layout">Layout</label>
-          <select id="campaignLayout"><option value="continents" data-i18n="campaignLayout.continents">Continents</option><option value="islands" data-i18n="campaignLayout.islands">Islands</option><option value="archipelago" data-i18n="campaignLayout.archipelago">Archipelago</option></select>
-        </div>
-        <div class="game-dialog-field">
-          <label for="campaignDensity" data-i18n="gameMenuDialog.cityDensity">City density</label>
-          <select id="campaignDensity"><option value="sparse" data-i18n="campaignDensity.sparse12Cities">Sparse · ~12 cities</option><option value="standard" selected data-i18n="campaignDensity.standard64Cities">Standard · ~64 cities</option></select>
-        </div>
+    </div>
+    <div class="game-panel" role="tabpanel" id="gamePanelSaved" aria-labelledby="gameTabSaved" hidden>
+      <div class="game-dialog-body">
+        <h3 class="game-dialog-section" id="savedGamesHeading"><span data-i18n="savedGamesHeading.onThisDevice">On this device ·</span> <span id="savedGamesCount">1</span></h3>
+        <ul class="saved-games-list" id="savedGamesList" aria-labelledby="savedGamesHeading"></ul>
+        <p class="menu-hint" id="savedGamesHint" data-i18n="savedGamesHint.thisDeviceKeepsThe">This device keeps the 12 most recent games. Load keeps the current game here too; Keep copy saves it as it is now.</p>
       </div>
-      <div class="game-dialog-row game-dialog-row--2">
-        <div class="game-dialog-field">
-          <label for="campaignAiPolicy" data-i18n="gameMenuDialog.computerOpponent">Computer opponent</label>
-          <select id="campaignAiPolicy" aria-describedby="campaignAiPolicyHint"><option value="classic-dos" selected data-i18n="campaignAiPolicy.classicDos">Classic DOS</option></select>
+      <div class="game-dialog-footer saved-games-files"><button id="exportSave" type="button" data-icon="download"><span data-i18n="exportSave.exportJson">Export JSON</span></button><button id="importSave" type="button" data-icon="upload"><span data-i18n="importSave.importJson">Import JSON</span></button></div>
+    </div>
+    <div class="game-panel" role="tabpanel" id="gamePanelSettings" aria-labelledby="gameTabSettings" hidden>
+      <div class="game-dialog-body">
+        <h3 class="game-dialog-section" id="languageSection" data-i18n="languageSection.language">Language</h3>
+        <label class="option-row"><span data-i18n="interfaceLanguage.interfaceLanguage">Interface language</span><select id="interfaceLanguage" aria-describedby="languagePreview"><option value="auto" data-i18n="interfaceLanguage.automaticBrowser">Automatic (browser)</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option></select></label>
+        <p id="languagePreview" class="menu-hint" hidden data-i18n="languagePreview.previewTranslation">Preview translation: a draft still awaiting review by a fluent speaker.</p>
+        <h3 class="game-dialog-section" data-i18n="page.thisMap">This map</h3>
+        <div class="button-pair"><button id="copyMapSeed" type="button" data-icon="copy"><span data-i18n="copyMapSeed.copyMapSeed">Copy map seed</span></button><button id="exportMapRecipe" type="button" data-icon="download"><span data-i18n="exportMapRecipe.exportMapRecipe">Export recipe</span></button></div>
+        <button id="importMapRecipe" type="button" class="start-aligned" data-icon="upload"><span data-i18n="importMapRecipe.importMapRecipe">Import map recipe</span></button>
+        <input id="recipeFile" type="file" accept="application/json,.json" hidden/>
+        <input id="saveFile" type="file" accept="application/json,.json" hidden/>
+        <div class="match-settings" id="matchSettings">
+          <h3 class="game-dialog-section" data-i18n="page.thisMatch">This match</h3>
+          <div class="button-pair"><button id="copyDiagnostics" type="button" data-icon="copy"><span data-i18n="copyDiagnostics.copyDiagnostics">Copy diagnostics</span></button><button id="leaveMatch" type="button" class="danger" data-icon="leave"><span data-i18n="leaveMatch.leaveMatch">Leave match</span></button></div>
         </div>
-        <div class="game-dialog-field">
-          <label for="campaignClassicGrade" data-i18n="gameMenuDialog.classicGrade">Classic grade</label>
-          <select id="campaignClassicGrade" aria-describedby="campaignAiPolicyHint"><option value="1" selected data-i18n="campaignClassicGrade.grade1">Grade 1</option><option value="2" data-i18n="campaignClassicGrade.grade2">Grade 2</option></select>
-        </div>
+        <h3 class="game-dialog-section" data-i18n="page.advanced">Advanced</h3>
+        <label class="switch-row"><span class="switch-text"><span data-i18n="showLabTools.showLabTools">Show lab tools</span><small data-i18n="showLabTools.detail">Test scenarios, study maps and computer vs computer.</small></span><input type="checkbox" role="switch" id="showLabTools"/></label>
       </div>
-      <p id="campaignAiPolicyHint" class="menu-hint" data-i18n="campaignAiPolicyHint.classicDosFollowsThe">Classic DOS follows the original Interstel 2.05 computer player. Its rules are still being completed.</p>
-      <div class="game-dialog-row game-dialog-row--2">
-        <div class="game-dialog-field">
-          <label for="campaignOpponent" data-i18n="gameMenuDialog.opponent">Opponent</label>
-          <select id="campaignOpponent" disabled>
-            <option value="computer" selected data-i18n="campaignOpponent.computer">Computer</option>
-            <option value="human" data-i18n="campaignOpponent.anotherPlayer">Another player</option>
-          </select>
+    </div>
+    <div class="game-panel" role="tabpanel" id="gamePanelLab" aria-labelledby="gameTabLab" hidden>
+      <div class="game-dialog-body">
+        <p class="menu-hint" data-i18n="testScenariosMenu.theseStartAGame">These start a game as soon as you tap them. Undo restores your current game.</p>
+        <h3 class="game-dialog-section" data-i18n="testScenariosMenu.labFixtures">Scenarios</h3>
+        <div class="lab-grid">
+          <button id="newGame" type="button" data-i18n="newGame.closeQuarters">Close Quarters</button>
+          <button id="invasionGame" type="button" data-i18n="invasionGame.aiInvasion">AI Invasion</button>
+          <button id="classicGame" type="button" data-i18n="classicGame.originalTestMap">Original test map</button>
+          <button id="aiSkirmishGame" type="button" data-i18n="aiSkirmishGame.computerSkirmishStagedTest">Computer skirmish</button>
+          <button id="aiVsAiGame" type="button" class="lab-wide" data-i18n="aiVsAiGame.computerVsComputerClean">Computer vs computer · clean start</button>
+          <button id="campaignCvc" type="button" class="lab-wide" data-i18n="campaignCvc.watchThisMap">Computer vs computer · Play tab’s map</button>
         </div>
-        <div class="game-dialog-field">
-          <label for="campaignEmail" data-i18n="gameMenuDialog.emailForYourTurn">Email for your turn</label>
-          <input id="campaignEmail" type="text" autocomplete="email" spellcheck="false"/>
-        </div>
+        <h3 class="game-dialog-section" data-i18n="testScenariosMenu.studyMapsEllipseSparse">Study maps · ellipse · sparse</h3>
+        <label class="option-row"><span data-i18n="gameMenuDialog.layout">Layout</span><select id="studyLayout"><option value="continents" data-i18n="campaignLayout.continents">Continents</option><option value="islands" data-i18n="campaignLayout.islands">Islands</option><option value="archipelago" data-i18n="campaignLayout.archipelago">Archipelago</option></select></label>
+        <label class="option-row"><span data-i18n="studySeed.seed">Seed</span><select id="studySeed"><option value="17">17</option><option value="83">83</option><option value="211">211</option></select></label>
+        <label class="option-row"><span data-i18n="gameMenuDialog.players">Players</span><select id="studyMode"><option value="user-vs-computer" data-i18n="campaignMode.userVsComputer">You vs computer</option><option value="ai-vs-ai" data-i18n="campaignMode.computerVsComputer">Computer vs computer</option></select></label>
+        <button id="studyStart" type="button" class="start-aligned" data-icon="play"><span data-i18n="studyStart.startStudyMap">Start study map</span></button>
       </div>
-      <div class="game-dialog-row game-dialog-row--seed">
-        <div class="game-dialog-field">
-          <label for="campaignSeedSource" data-i18n="page.seedSource">Seed source</label>
-          <select id="campaignSeedSource"><option value="random" data-i18n="campaignSeedSource.randomOnStart">Random on start</option><option value="custom" data-i18n="campaignSeedSource.customSeed">Custom seed</option></select>
-        </div>
-        <div class="game-dialog-field">
-          <label for="campaignSeed" data-i18n="page.seedValue">Seed value</label>
-          <input id="campaignSeed" type="number" inputmode="numeric" min="1" max="4294967295" step="1" value="17" aria-describedby="campaignSeedHint"/>
-        </div>
-      </div>
-      <p id="campaignSeedHint" class="menu-hint" data-i18n="campaignSeedHint.randomPicksANew">Random picks a new seed each time you start.</p>
-      <div class="callout current-game-callout" id="currentGameCallout"><span><b data-i18n="currentGameCallout.currentGame">Current game:</b> <span id="currentGameNote"></span></span></div>
-      <div class="game-dialog-footer game-dialog-start"><button class="primary" id="startCampaign" type="button" data-icon="endTurn" data-i18n="startCampaign.startNewCampaign">Start new campaign</button></div>
-      <details class="game-submenu saved-games" id="savedGamesMenu"><summary id="savedGamesSummary" data-i18n="savedGamesSummary.savedGames">Saved games · <span id="savedGamesCount">1</span> <span aria-hidden="true">▾</span></summary><div class="game-submenu-panel" role="region" aria-label="Saved games on this device" data-i18n-attr="aria-label=savedGamesMenu.savedGamesOnThis"><ul class="saved-games-list" id="savedGamesList"></ul><p class="menu-hint" id="savedGamesHint" data-i18n="savedGamesHint.thisDeviceKeepsThe">This device keeps the 12 most recent games. Load keeps the current game here too; Keep copy saves it as it is now.</p><div class="saved-games-files"><button id="exportSave" type="button" data-i18n="exportSave.exportJson">Export JSON</button><button id="importSave" type="button" data-i18n="importSave.importJson">Import JSON</button></div></div></details>
-      <h3 class="game-dialog-section" id="languageSection" data-i18n="languageSection.language">Language</h3>
-      <div class="game-dialog-field language-field">
-        <label for="interfaceLanguage" data-i18n="interfaceLanguage.interfaceLanguage">Interface language</label>
-        <select id="interfaceLanguage" aria-describedby="languagePreview"><option value="auto" data-i18n="interfaceLanguage.automaticBrowser">Automatic (browser)</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option></select>
-      </div>
-      <p id="languagePreview" class="menu-hint" hidden data-i18n="languagePreview.previewTranslation">Preview translation: a draft still awaiting review by a fluent speaker.</p>
-      <h3 class="game-dialog-section" data-i18n="page.mapAndMatch">Map and match</h3>
-      <button id="copyMapSeed" type="button" data-i18n="copyMapSeed.copyMapSeed">Copy map seed</button>
-      <button id="copyDiagnostics" type="button" data-i18n="copyDiagnostics.copyDiagnostics">Copy diagnostics</button>
-      <button id="leaveMatch" type="button" data-i18n="leaveMatch.leaveMatch">Leave match</button>
-      <button id="exportMapRecipe" type="button" data-i18n="exportMapRecipe.exportMapRecipe">Export map recipe</button>
-      <button id="importMapRecipe" type="button" data-i18n="importMapRecipe.importMapRecipe">Import map recipe</button>
-      <input id="recipeFile" type="file" accept="application/json,.json" hidden/>
-      <input id="saveFile" type="file" accept="application/json,.json" hidden/>
-      <h3 class="game-dialog-section" id="labSection" data-i18n="labSection.lab">Lab</h3>
-      <details class="game-submenu" id="testScenariosMenu"><summary aria-label="Lab: test scenarios and study maps (start immediately)" data-i18n="testScenariosMenu.labTestScenarios" data-i18n-attr="aria-label=testScenariosMenu.labTestScenariosAnd">Lab: test scenarios <span aria-hidden="true">▾</span></summary><p class="menu-hint" data-i18n="testScenariosMenu.theseStartAGame">These start a game as soon as you tap them. Undo restores your current game.</p><div class="game-submenu-panel" role="region" aria-label="Lab fixtures and study maps" data-i18n-attr="aria-label=testScenariosMenu.labFixturesAndStudy"><h3 data-i18n="testScenariosMenu.labFixtures">Lab fixtures</h3><button id="newGame" type="button" data-i18n="newGame.closeQuarters">Close Quarters</button><button id="classicGame" type="button" data-i18n="classicGame.originalTestMap">Original test map</button><button id="invasionGame" type="button" data-i18n="invasionGame.aiInvasion">AI Invasion</button><button id="aiVsAiGame" type="button" data-i18n="aiVsAiGame.computerVsComputerClean">Computer vs computer · clean start</button><button id="aiSkirmishGame" type="button" data-i18n="aiSkirmishGame.computerSkirmishStagedTest">Computer skirmish · staged test</button><h3 data-i18n="testScenariosMenu.studyMapsEllipseSparse">Study maps · ellipse · sparse</h3><p class="menu-hint" data-i18n="testScenariosMenu.deterministicEvaluationSeedsLayout">Deterministic evaluation seeds (layout × 17 / 83 / 211). Study buttons still use the ellipse generator.</p><button type="button" class="studyMapButton" data-layout="continents" data-seed="17" data-i18n="testScenariosMenu.continentsSeed17">Continents · seed 17</button><button type="button" class="studyMapButton" data-layout="continents" data-seed="83" data-i18n="testScenariosMenu.continentsSeed83">Continents · seed 83</button><button type="button" class="studyMapButton" data-layout="continents" data-seed="211" data-i18n="testScenariosMenu.continentsSeed211">Continents · seed 211</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="17" data-i18n="testScenariosMenu.islandsSeed17">Islands · seed 17</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="83" data-i18n="testScenariosMenu.islandsSeed83">Islands · seed 83</button><button type="button" class="studyMapButton" data-layout="islands" data-seed="211" data-i18n="testScenariosMenu.islandsSeed211">Islands · seed 211</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="17" data-i18n="testScenariosMenu.archipelagoSeed17">Archipelago · seed 17</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="83" data-i18n="testScenariosMenu.archipelagoSeed83">Archipelago · seed 83</button><button type="button" class="studyMapButton" data-layout="archipelago" data-seed="211" data-i18n="testScenariosMenu.archipelagoSeed211">Archipelago · seed 211</button></div></details>
     </div>
   </div>
 </dialog>
