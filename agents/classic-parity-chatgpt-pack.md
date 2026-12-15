@@ -56,62 +56,75 @@ Do **engine rules** before **classic AI**. AI that calls wrong combat/production
 
 ## 5. Per-ALG checklist (paste under the master prompt)
 
+**Reconciled 2026-12-15** against `main` at v0.12.3 (`8f2c763`). A ticked box names the code and the test that cover it; `docs/DOS_ALGORITHM_RULESET.md` §2 holds the evidence grade of each ALG. Items that still need DOSBox or binary evidence are listed in §5a.
+
 ### Wave A
 
 **ALG-006 — production times**
-- [ ] `requiredProductionTurns` uses first/repeat tables from ALG-006 (cruiser first **36**)
-- [ ] `turns = (50 * base) / efficiency` with efficiency 0 → 999 (or documented reject)
-- [ ] Default efficiency 50 leaves times unchanged
-- [ ] Tests: army first 5@50, cruiser first 36@50, cruiser 18@100, army 10@25
+- [x] `requiredProductionTurns` uses first/repeat tables from ALG-006 (cruiser first **36**) — `src/engine/units.ts`; `tests/alg-006-production.test.mjs`
+- [x] `turns = (50 * base) / efficiency` with efficiency 0 → 999 (or documented reject) — 0 → 999, non-integers and out-of-range throw `RangeError`
+- [x] Default efficiency 50 leaves times unchanged
+- [x] Tests: army repeat 5@50 (the binary's army **first** is 6; "first 5" was a typo here), cruiser first 36@50, cruiser 18@100, army 10@25
 
 **ALG-002 — unit combat**
-- [ ] Hit loop uses `rand15 % 200` vs `atk_eff + def_eff` (and half-factor SARs)
-- [ ] Damage from hit table `[1,1,1,1,3,2,1,3]` by type index
-- [ ] Ships use remaining HP; army/fighter treated as 1 HP per ALG-002
-- [ ] Do not change animation-only `%2` path (ALG-002b)
-- [ ] Tests: seed-fixed exchanges vs documented outcomes where possible
+- [x] Hit loop uses `rand15 % 200` vs `atk_eff + def_eff` (and half-factor SARs) — `combatHitThreshold` in `src/engine/combat.ts`; `tests/alg-002-combat.test.mjs`
+- [x] Damage from hit table `[1,1,1,1,3,2,1,3]` by type index — `STATS[*].hitDamage`; `tests/manual-unit-roster.test.mjs`
+- [x] Ships use remaining HP; army/fighter treated as 1 HP per ALG-002
+- [x] Do not change animation-only `%2` path (ALG-002b) — presentation only, not implemented
+- [x] Tests: seed-fixed exchanges vs documented outcomes where possible — seeded army duel; no live DOSBox fight is logged (§5a)
 
 **ALG-011 — overload**
-- [ ] Surplus cargo destroyed; survivors = first `capacity` live units scanning **high→low** index
-- [ ] Tests: overload then assert surviving ids
+- [x] Surplus cargo destroyed; survivors = first `capacity` live units scanning **high→low** index — `src/engine/cargo-overload.ts` (v0.7.37)
+- [x] Tests: overload then assert surviving ids — `tests/alg-011-overload.test.mjs`
 
 **ALG-007 — unit cap**
-- [ ] Global live+embarked slots capped at **1000**; production halt / message path as documented
-- [ ] Test: near-cap placement failure
+- [x] Global live+embarked slots capped at **1000**; production halt / message path as documented — `DOS_UNIT_SLOT_LIMIT`
+- [x] Test: near-cap placement failure — `tests/alg-007-unit-cap.test.mjs` (1000 halts, 999 completes)
 
 ### Wave B
 
 **ALG-013 — dock / turn order**
-- [ ] Ship +1 HP when activated and stay/dock on friendly city (not a separate begin-turn mass repair unless behind compatibility flag)
-- [ ] Document Empirata schedule choice if intentionally keeping begin-turn repair
+- [x] Ship +1 HP when activated and stay/dock on friendly city (not a separate begin-turn mass repair unless behind compatibility flag) — `stayUnit`, `dockShip`, end-of-phase repair (v0.7.42); `tests/alg-013-docking.test.mjs`
+- [x] Document Empirata schedule choice if intentionally keeping begin-turn repair — no begin-turn repair loop remains (ruleset §2, ALG-013)
 
 **ALG-012 — detection / wake**
-- [ ] Matrix + city observer type `-1` bypass; wake orders sentry **and** patrol/wait if claiming DOS wake parity
+- [x] Matrix + city observer type `-1` bypass; wake orders sentry **and** patrol/wait if claiming DOS wake parity — `src/engine/knowledge.ts`; `tests/alg-012-detection.test.mjs`, `tests/alg-012-wake-standing.test.mjs` (sentry, patrol, skip)
 
 **ALG-009 — capture reset**
-- [ ] Captured city production cleared to unset; fixture for post-capture assign
+- [x] Captured city production cleared to unset; fixture for post-capture assign — `tests/adjudication.test.mjs` (A-001), `tests/ai-post-capture-production.test.mjs`
 
 ### Wave C–D (classic AI)
 
 **Scaffold**
-- [ ] New module preferred: e.g. `src/engine/classic-ai.ts` (name flexible)
-- [ ] `aiPolicy: 'modern' | 'classic-dos'` (or equivalent); intended default **classic-dos** once implemented and verified; until then explicitly label the incomplete classic implementation
-- [ ] Computer grade 1 vs 2 maps to ALG-AI-003 mask / production gates (`62E8`/`62FA` behavior)
-- [ ] `playRedOpponent` (modern) unchanged when policy is modern
+- [x] New module preferred: e.g. `src/engine/classic-ai.ts` (name flexible) — `src/engine/ai/classic-*.ts`, `classic-executor.ts`
+- [x] `aiPolicy: 'modern' | 'classic-dos'` (or equivalent); intended default **classic-dos** once implemented and verified; until then explicitly label the incomplete classic implementation — `src/engine/ai/policy.ts`; new campaigns use Classic DOS (ROADMAP); `tests/ai-policy-save.test.mjs`
+- [x] Computer grade 1 vs 2 maps to ALG-AI-003 mask / production gates (`62E8`/`62FA` behavior) — `classic-grades.ts`; `tests/alg-ai-003-grades.test.mjs`
+- [x] `playRedOpponent` (modern) unchanged when policy is modern — modern executor and its regression suites kept; strategy frozen
 
 **ALG-AI-002 — production**
-- [ ] End of computer turn (or documented Empirata phase stand-in): assign city production from inventory/coast/threat heuristics
-- [ ] No human production prompt for computer cities
-- [ ] Tests: fixed view → expected production kind for 2–3 scenarios (early game army/transport; sea-city ship mix)
+- [x] End of computer turn (or documented Empirata phase stand-in): assign city production from inventory/coast/threat heuristics — `classic-production.ts` (staged partial, ruleset §2)
+- [x] No human production prompt for computer cities — the awaiting list comes from the player's own view (`view.ownCities` in `src/ui/main.ts`)
+- [x] Tests: fixed view → expected production kind for 2–3 scenarios (early game army/transport; sea-city ship mix) — `tests/alg-ai-002-*.test.mjs`
 
 **ALG-AI-001 — moves**
-- [ ] Only legal moves via existing `moveUnit` / `setOrder`
-- [ ] Half-HP ships seek repair; Random `rand%16` rotate; pathing uses passability masks (boolean `mask[glyph]`)
-- [ ] Do not require bit-identical path trees in v1; lock **policy gates** with tests first
+- [x] Only legal moves via existing `moveUnit` / `setOrder` — `classic-executor.ts`
+- [x] Half-HP ships seek repair; Random `rand%16` rotate; pathing uses passability masks (boolean `mask[glyph]`) — `classic-order-tick.ts` (`0x3D10`), `classic-move.ts`, `classic-passability.ts`; `tests/alg-ai-001-ship-repair.test.mjs`, `tests/alg-ai-001-random.test.mjs`
+- [x] Do not require bit-identical path trees in v1; lock **policy gates** with tests first — `tests/alg-ai-001-*.test.mjs` (28 files)
 
 **ALG-AI-004 — resign**
-- [ ] Offer only when: computer, one human, two sides left, turn > 100, cities < total/4, not already offered
-- [ ] Test: threshold matrix true/false cases
+- [x] Offer only when: computer, one human, two sides left, turn > 100, cities < total/4, not already offered — `shouldOfferClassicResign` in `classic-resign.ts`
+- [x] Test: threshold matrix true/false cases — `tests/alg-ai-004-resign.test.mjs`; round 100 vs 101, policy, one human and two sides added 2026-12-15
+
+### 5a. Still open (needs evidence, not code)
+
+From `docs/DOS_ALGORITHM_RULESET.md` §2; each needs DOSBox or binary evidence from the local trace workflow (`agents/local-agent-trace-workflow.md`) before any engine change:
+
+- ALG-001: startup seed and draw schedule against a trace.
+- ALG-002: a logged live DOSBox fight.
+- ALG-003: table-level damage verification.
+- ALG-004: the city assault grade factor is not applied.
+- ALG-008: production phase timing against a trace.
+- ALG-AI-001 and ALG-AI-002: staged partial; later slices follow the Q-series plans in `agents/`.
 
 ## 6. Fixture stubs (implement as real tests)
 
@@ -160,8 +173,8 @@ Optional later: DOSBox seed→action traces as JSON fixtures (no binaries in rep
 
 ## 8. Done criteria for a classic-AI PR
 
-- [ ] Default gameplay still uses **modern** AI  
-- [ ] Modern mode remains selectable as an experimental difficulty  
+- [x] ~~Default gameplay still uses **modern** AI~~ — superseded 2026-11-12: new campaigns default to Classic DOS (ROADMAP, Primary AI direction)  
+- [x] ~~Modern mode remains selectable as an experimental difficulty~~ — superseded: the Game menu no longer offers Modern; saves that use it keep it  
 - [ ] ALG doc parity row updated if behavior landed  
 - [ ] Tests cover the ALG acceptance bullets  
 - [ ] PR description cites ALG ids and what was **not** attempted  

@@ -51,6 +51,31 @@ test('shouldOfferClassicResign enforces ALG-AI-004 threshold table', () => {
   assert.equal(shouldOfferClassicResign(offer, 'red'), false);
 });
 
+test('ALG-AI-004 offers only after round 100, not on it', () => {
+  assert.equal(shouldOfferClassicResign(classicCvC(100, 0), 'red'), false);
+  assert.equal(shouldOfferClassicResign(classicCvC(101, 0), 'red'), true);
+});
+
+test('ALG-AI-004 offers only under the classic DOS policy', () => {
+  const modern = classicCvC(101, 0);
+  modern.aiPolicy = { kind: 'modern' };
+  assert.equal(shouldOfferClassicResign(modern, 'red'), false);
+});
+
+test('ALG-AI-004 offers only with exactly one human player', () => {
+  const g = classicCvC(101, 0);
+  g.players.push({ id: 'green', label: 'Green', productionEfficiency: 50, combatEfficiency: 50 });
+  assert.equal(shouldOfferClassicResign(g, 'red'), false);
+});
+
+test('ALG-AI-004 offers only when two sides are left', () => {
+  const g = classicCvC(101, 0);
+  const blueArmy = g.units.find(u => u.owner === 'blue' && u.kind === 'army' && !u.aboard);
+  g.units.push({ ...structuredClone(blueArmy), id: 'green-army', owner: 'green' });
+  assert.equal(livingFactions(g).length, 3);
+  assert.equal(shouldOfferClassicResign(g, 'red'), false);
+});
+
 test('Classic turn emits one resign notice and persists classicResignOffered', () => {
   const g = classicCvC(101, 0);
   const next = playRedOpponent(g);
