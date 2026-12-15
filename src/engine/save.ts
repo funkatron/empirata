@@ -1,6 +1,7 @@
 import type { Coord, Game, UnitOrder } from './types.js';
 import { updateAllKnowledge } from './knowledge.js';
 import { STATS } from './units.js';
+import { STAT_KEYS } from './stats.js';
 import { playable, equal } from './world.js';
 const DATABASE='empirata-rules-lab';
 const STORE='saves';
@@ -74,6 +75,17 @@ export function importSave(json:string):Game {
         if(slot===null)continue;
         if(!validPosition(slot))throw new Error('Invalid classic army ring.');
       }
+    }
+  }
+  if(g.stats!==undefined){
+    const stats=g.stats;
+    if(!stats||typeof stats!=='object'||!finiteInt(stats.since)||stats.since<1||!stats.sides||typeof stats.sides!=='object')
+      throw new Error('Invalid match statistics.');
+    for(const [faction,side] of Object.entries(stats.sides)){
+      if(!validFaction(faction)||!side||typeof side!=='object')throw new Error('Invalid match statistics.');
+      const counters=side as Record<string,unknown>;
+      if(Object.keys(counters).length!==STAT_KEYS.length||STAT_KEYS.some(key=>!finiteInt(counters[key])||(counters[key] as number)<0))
+        throw new Error('Invalid match statistics.');
     }
   }
   if(!finiteInt(g.round)||g.round!<1||!finiteInt(g.nextId)||g.nextId!<1||

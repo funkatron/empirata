@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.9 — Match statistics for computer vs computer games
+
+- A watched computer vs computer game now shows **Match statistics** for Blue and Red: in the Overview panel while the game runs, and in the game-over dialog. Games with a human player show none, because the numbers would give away the other side.
+- Nine counters per side: units built, transports built, units lost, enemy units destroyed, cities captured, cities lost, armies loaded, armies landed, and idle unit turns.
+- How they are counted: a unit lost for any reason counts once (combat, a failed city attack, a fighter out of fuel, cargo that goes down with its ship). An army that captures a city becomes its garrison and is not a loss. A failed attack on a neutral city is a loss with no side credited. An idle unit turn is a unit that ended its side's turn without moving, with no order, and not aboard a ship.
+- The counters are saved with the game. A game saved before this version starts counting when you continue it, and the table says from which round.
+- The computer plays exactly as before: full-game saves are identical once the new counters are set aside.
+
 ## Version 0.12.8 — Slightly cheaper map views for the computer
 
 - Computer turns are a little faster again, about 2–10% on three full games (22.7 s → 21.7 s, 44.4 s → 41.7 s, 18.1 s → 15.8 s; run-to-run noise is about 5%). The computer makes exactly the same moves: saves are identical.

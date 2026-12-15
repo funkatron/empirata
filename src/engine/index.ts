@@ -6,6 +6,7 @@ export * from './rng.js';
 export * from './game.js';
 export * from './knowledge.js';
 export * from './save.js';
+export * from './stats.js';
 
 export * from './adjudication.js';
 export * from './combat.js';
