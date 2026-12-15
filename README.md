@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.4 — Faster computer turns with large armies
+
+- Computer turns take about a quarter less time in long games with many units (measured 22–27% on three full computer vs computer games). The computer makes exactly the same moves: saves from the old and new code are identical.
+- Not yet fixed: a single computer turn still runs in one piece, so with 150 or more units the page can pause for a fraction of a second and Pause waits for the turn to end.
+
 ## Version 0.12.3 — The busy spinner turns with Reduce Motion
 
 - Fix: with the system's Reduce Motion setting on, the spinner in the status line and the strip stood still as a three-quarter ring, which looked frozen. It now keeps turning, at a slower pace (2.4 s a turn instead of 0.9 s). Without Reduce Motion nothing changes.

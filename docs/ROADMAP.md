@@ -33,7 +33,7 @@ Each item needs its own OODA plan under `agents/` before code changes.
 1. **Classic DOS parity: evidence-only items.** The checklist in [agents/classic-parity-chatgpt-pack.md](../agents/classic-parity-chatgpt-pack.md) was reconciled on 2026-12-15: every code item is covered by a named test. What remains needs DOSBox or binary evidence from the local trace workflow ([§5a](../agents/classic-parity-chatgpt-pack.md#5a-still-open-needs-evidence-not-code)): the startup seed schedule, a logged live fight, the damage table, the city-assault grade factor, and production phase timing.
 2. **Manual findings** still open in [manual/findings.md](manual/findings.md): combat factors against executable evidence, sentry activation and fighter standing orders, cargo overload and the home and escort commands.
 3. **Independent second pass** ([Priority 3A](#mandatory-independent-second-pass--testing-and-wargaming-review); workstream G): an adversarial testing review and a wargaming review of the validated rules. Not started.
-4. **Large-army observer performance:** three boxes remain open in [Observer performance with large armies](#observer-performance-with-large-armies-2026-10-30): profile a long, high-unit computer vs computer game, confirm Pause and progress stay responsive on iPad, and separate computation from drawing costs.
+4. **Large-army observer performance:** profiled and bookkeeping cut in v0.12.4 (`agents/large-army-performance-ooda-plan.md`). Still open in [Observer performance with large armies](#observer-performance-with-large-armies-2026-10-30): run a computer turn in slices so the page keeps drawing and Pause answers at once, then confirm on iPad.
 5. **Computer vs computer match statistics** ([Priority 2](#priority-2--computer-versus-computer-observability)): cities captured, combat losses, transports built, loaded and landed, idle turns, per side.
 6. **Accessibility gaps:** no light theme, text under 12 px in some labels, and map contents reach screen readers only through the cursor readout.
 7. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
@@ -309,11 +309,11 @@ mode. This is a performance hypothesis, not a measured diagnosis.
 
 **Verification checklist**
 
-- [ ] Profile representative large-unit observer sessions.
+- [x] Profile representative large-unit observer sessions (2026-12-15, `agents/large-army-performance-ooda-plan.md`).
 - [x] Compare current redraws with batch-end/reduced redraw modes (batch refresh after N rounds; see 2026-10-31 follow-up).
 - [x] Confirm identical deterministic outcomes and save/resume behavior (coordinator tests + observer smoke).
 - [ ] Confirm responsive progress and pause on iPad (opt-in `npm run test:observer`).
-- [ ] Document measured benefit and remaining computation costs (computation vs display still open).
+- [x] Document measured benefit and remaining computation costs: computation dominates, drawing and saving take 1–2 ms; v0.12.4 cut bookkeeping by 22–27% (`agents/large-army-performance-ooda-plan.md`).
 
 ## Strategic/tactical AI program: faction neutrality and campaign evaluation (2026-10-31)
 
