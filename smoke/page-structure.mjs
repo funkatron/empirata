@@ -260,6 +260,25 @@ test('status line, strip and preview card hold the right parts',async()=>{
   assert.deepEqual(errors,[]);
 });
 
+test('status line: a long message stops at its last whole line, with no part of the next one showing',async()=>{
+  const {page,errors}=await openPage(390,844);
+  const cut=await page.evaluate(()=>{
+    const long='A long message that wraps onto more lines than the status line keeps, so it has to be cut. '.repeat(4);
+    const found=[];
+    for(const text of document.querySelectorAll('.status-line .status-text')){
+      const part=text.closest('.status-part'),wasHidden=part.hidden,before=text.innerHTML;
+      part.hidden=false;text.textContent=long;
+      const box=text.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(text);
+      // A line is either inside the box or entirely below it; one that crosses the bottom edge shows a sliver.
+      for(const line of range.getClientRects())if(line.top<box.bottom-0.5&&line.bottom>box.bottom+0.5)found.push(part.id);
+      text.innerHTML=before;part.hidden=wasHidden;
+    }
+    return [...new Set(found)];
+  });
+  assert.deepEqual(cut,[],'no status text shows a sliver of a hidden line');
+  assert.deepEqual(errors,[]);
+});
+
 test('Help is a panel tied to its button, not a dialog',async()=>{
   const {page,errors}=await openPage();
   const button=page.getByRole('button',{name:'Help',exact:true});
