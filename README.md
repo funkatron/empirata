@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.3 — The busy spinner turns with Reduce Motion
+
+- Fix: with the system's Reduce Motion setting on, the spinner in the status line and the strip stood still as a three-quarter ring, which looked frozen. It now keeps turning, at a slower pace (2.4 s a turn instead of 0.9 s). Without Reduce Motion nothing changes.
+
 ## Version 0.12.2 — Stack picker: cargo, damage, one line each
 
 - The stack picker (tap a city with units) lists armies and fighters carried aboard a ship right after the ship, indented, with *aboard …* in their line, so carried units can be inspected directly.

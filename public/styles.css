@@ -289,7 +289,8 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 .meter::-webkit-progress-bar{background:transparent}
 .meter::-webkit-progress-value{background:var(--highlight);border-radius:2px}
 .meter::-moz-progress-bar{background:var(--highlight);border-radius:2px}
-@media(prefers-reduced-motion:reduce){.spin{animation:none;border-color:var(--highlight);border-right-color:transparent}}
+/* With Reduce Motion the spinner still turns, slowly: a still ring reads as frozen, and it is small, steady and not a flash. */
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
 @media(prefers-reduced-transparency:reduce){.status-line{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 /* Rev 7 status strip: map key at the left, round and whose turn at the right. One line at every width. */
