@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.1 — No sliver under the status line
+
+- Fix: a message too long for the two-line status line showed the top few pixels of its third line under the second. The clipped box had bottom padding, and a clipped box cuts at its padding edge; it now uses margin of the same size, so the cut falls where the second line ends. The status line and map do not move.
+
 ## Version 0.12.0 — First visit opens on Play
 
 - On a first visit, with no game on the device yet, the **Game menu** opens by itself on **Play**, so a new player starts by choosing an opponent and a map and pressing Start. Close Quarters stays loaded behind it. It happens once per device (`empirata.welcomed` in local storage).
