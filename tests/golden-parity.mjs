@@ -103,8 +103,11 @@ export const GOLDEN = {
     // Report data only: the draw counts stay, and removing `code`/`args` from the
     // events restores the previous hashes exactly, so every English message is unchanged
     // (14514723ab385645, 0ee5199b46785542).
-    continents: { hash: '2d65896d01e8c6f4', draws: 23168 },
-    islands: { hash: '6ef8e9dd02cd0e3b', draws: 2308 },
+    // v0.12.9: the save also stores match statistics (`stats`). Counters only: the draw
+    // counts stay, and removing `stats` restores the previous hashes exactly
+    // (2d65896d01e8c6f4, 6ef8e9dd02cd0e3b).
+    continents: { hash: 'fef4c883defa6a88', draws: 23168 },
+    islands: { hash: '9673f8c33d663282', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -119,8 +122,11 @@ export const GOLDEN = {
     // Report data only: the draw counts stay, and removing `code`/`args` from the
     // events restores the previous hashes exactly, so every English message is unchanged
     // (3e8ac0137bceae76, d354314fb91da348).
-    continents: { hash: '37572b191b3b34c5', draws: 90 },
-    islands: { hash: 'ce3bc45c2b2d26ea', draws: 22 },
+    // v0.12.9: the save also stores match statistics (`stats`). Counters only: the draw
+    // counts stay, and removing `stats` restores the previous hashes exactly
+    // (37572b191b3b34c5, ce3bc45c2b2d26ea).
+    continents: { hash: 'a22040d587b41aa1', draws: 90 },
+    islands: { hash: 'a21358410629c875', draws: 22 },
   },
 };
 

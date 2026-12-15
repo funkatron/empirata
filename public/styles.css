@@ -40,6 +40,16 @@
 .spectator-scores>div:first-child strong{color:var(--player-blue)}
 .spectator-scores>div:last-child strong{color:var(--player-red)}
 .spectator-scores span{font-size:12px}
+/* Match statistics: one row per counter, Blue and Red in fixed columns so numbers line up as they grow. */
+.match-stats{width:100%;border-collapse:collapse;font-size:12px;margin:var(--space-2) 0;font-variant-numeric:tabular-nums}
+.match-stats caption{text-align:left;font-weight:700;padding-bottom:var(--space-1)}
+.match-stats th,.match-stats td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+.match-stats tbody th{text-align:left;font-weight:400;overflow-wrap:anywhere}
+.match-stats thead th{width:4.5em}
+.match-stats .stat-blue{color:var(--player-blue)}
+.match-stats .stat-red{color:var(--player-red)}
+.match-stats-note{margin:0 0 var(--space-2);color:var(--muted);font-size:12px}
+.endgame-dialog .match-stats{margin:var(--space-3) 0}
 #spectatorNow{font-size:12px;font-weight:600;margin:var(--space-2) 0 0}
 
 /* Game menu: top-bar trigger opens a modal with a pinned Start control. */

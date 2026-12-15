@@ -12,6 +12,7 @@ import {STATS, movementAllowance} from './units.js';
 import {resolveCargoOverload} from './cargo-overload.js';
 import {playable, terrainAt, cityAt, equal, isCoastal} from './world.js';
 import {knownDamageNow, updateAllKnowledge} from './knowledge.js';
+import { countStat } from './stats.js';
 import {classicClearCityTally} from './ai/classic-tally.js';
 import {isClassicDosPolicy, resolveAiPolicy} from './ai/policy.js';
 
@@ -33,13 +34,22 @@ function ready(g:Game, unitId:string, type?:string):Unit {
   if(unit.spent>=movementAllowance(unit))throw new Error('No movement remains.');
   return unit;
 }
-function removeUnitAndCargo(g:Game, id:string):void {
+/**
+ * Remove a unit and everything aboard it. Each removed unit counts as lost for its owner, and as destroyed
+ * for `creditTo` when a side brought that about. `counted` false is for a unit that is not a loss (the army
+ * that becomes a captured city's garrison).
+ */
+function removeUnitAndCargo(g:Game, id:string, creditTo:FactionId|null=null, counted=true):void {
   const doomed=new Set([id]);
   for(let changed=true;changed;){
     changed=false;
     for(const unit of g.units)if(unit.aboard&&doomed.has(unit.aboard)&&!doomed.has(unit.id)){
       doomed.add(unit.id);changed=true;
     }
+  }
+  if(counted)for(const unit of g.units)if(doomed.has(unit.id)){
+    countStat(g,unit.owner,'unitsLost');
+    if(creditTo&&creditTo!==unit.owner)countStat(g,creditTo,'unitsDestroyed');
   }
   g.units=g.units.filter(u=>!doomed.has(u.id));
 }
@@ -101,7 +111,7 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   const winner=defeated===attacker?defender:attacker;
   const lostOwner=defeated.owner,winningOwner=winner.owner;
   recordSeenDamage(g,lostOwner,winner,winner.damage-(damageBefore.get(winner.id)??winner.damage));
-  removeUnitAndCargo(g,defeated.id);
+  removeUnitAndCargo(g,defeated.id,winningOwner);
   // ALG-011: damaged transport/carrier retains highest-slot cargo first.
   for(const id of resolveCargoOverload(g,winner)){
     log(g,winner.owner,'cargo.lostOverCapacity',{cargo:unitRef({id,owner:winner.owner,kind:winner.kind==='carrier'?'fighter':'army'}),ship:unitRef(winner)});
@@ -131,17 +141,19 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
   if(!oneStep(army.position,city.position))throw new Error('The army must be adjacent to the city.');
   if(!playable(g,city.position))throw new Error('The city is outside the playable map.');
   if(record.outcome==='repelled'){
-    removeUnitAndCargo(g,army.id);
+    removeUnitAndCargo(g,army.id,city.owner);
     log(g,army.owner,'city.attackFailed',{army:unitRef(army),city:cityRef(city.id)});
     if(city.owner)log(g,city.owner,'city.repelled',{city:cityRef(city.id)});
   } else {
     const previousOwner=city.owner;
     // All units occupying a captured city are destroyed; cargo perishes with its ship.
     for(const resident of g.units.filter(u=>!u.aboard&&equal(u.position,city.position))){
-      removeUnitAndCargo(g,resident.id);
+      removeUnitAndCargo(g,resident.id,army.owner);
     }
-    removeUnitAndCargo(g,army.id); // Victorious army becomes an immobile city garrison
+    removeUnitAndCargo(g,army.id,null,false); // Victorious army becomes an immobile city garrison
     city.owner=army.owner;
+    countStat(g,army.owner,'citiesCaptured');
+    if(previousOwner)countStat(g,previousOwner,'citiesLost');
     // `0x19809`: the capturer's tally word for this city goes back to 0.
     if(isClassicDosPolicy(resolveAiPolicy(g))) classicClearCityTally(g, army.owner, city.id);
     // Captured-city production transfer/initialization timing needs executable verification.

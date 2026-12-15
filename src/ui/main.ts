@@ -15,6 +15,7 @@ import {refreshShouldInvalidateKnowledgeLayer} from './observer-map.js';
 import {createRenderer} from './render.js';
 import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
+import {matchStatsHtml} from './match-stats.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
@@ -237,6 +238,12 @@ function uiMessage(message:string):void {
 }
 /** Processing the player waits for. With `progress`, the amount is known and a bar shows it;
  * without it, the spinner says the length is unknown. */
+/** Replace an element's content only when it differs, so unchanged tables are not rebuilt on every refresh. */
+const shownHtml=new WeakMap<HTMLElement,string>();
+function setHtmlIfChanged(node:HTMLElement,html:string):void {
+  if(shownHtml.get(node)===html)return;
+  shownHtml.set(node,html);node.innerHTML=html;
+}
 function setMapActivity(title:string|null,detail='',progress:{done:number,total:number}|null=null):void {
   activity=title?{title,detail,progress}:null;
   syncStatusLine();
@@ -1544,6 +1551,7 @@ function refresh():void {
     const blue=factionTotals('blue'),red=factionTotals('red');
     el('spectatorBlue').textContent=t('spectator.totals',{cities:blue.cities,units:blue.units});
     el('spectatorRed').textContent=t('spectator.totals',{cities:red.cities,units:red.units});
+    setHtmlIfChanged(el('spectatorStats'),matchStatsHtml(game));
   }
   setStripTurn(game.round,game.scenario==='ai-vs-ai'?t('strip.observing'):graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
@@ -1609,6 +1617,9 @@ function refresh():void {
     el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':game.scenario==='ai-vs-ai'?`${outcome.winner}Wins`:outcome.winner==='blue'?'won':'lost'});
     el('gameResultDetail').textContent=t(outcome.winner===null?'result.detail.draw':'result.detail.win');
   }
+  // Both sides' statistics go in the game-over dialog only for a watched game; with a human they would leak.
+  el('endgameStats').hidden=!(finished&&game.scenario==='ai-vs-ai');
+  setHtmlIfChanged(el('endgameStats'),finished&&game.scenario==='ai-vs-ai'?matchStatsHtml(game):'');
   resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:game.round}));
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);

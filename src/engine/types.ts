@@ -110,6 +110,7 @@ export type GameEvent = {
 };
 import type { AiPolicy } from './ai/classic-grades.js';
 import type { ReportArgs, ReportCode } from './reports.js';
+import type { MatchStats } from './stats.js';
 export type Game = {
   schema: 1; ruleset: 'interstel-2.05'; mode: 'rules-lab';
   scenario?: 'classic-lab' | 'close-quarters' | 'ai-invasion' | 'ai-vs-ai' | 'user-vs-computer';
@@ -126,6 +127,8 @@ export type Game = {
   classicHuntMemory?: Partial<Record<FactionId, Partial<Record<ClassicHuntKind, Array<Coord | null>>>>>;
   /** Classic AI `0x1EA94`: twenty remembered enemy-army squares. Slot 19 fills first. */
   classicArmyRing?: Partial<Record<FactionId, Array<Coord | null>>>;
+  /** Match statistics (stats.ts). Absent in saves from before they existed. */
+  stats?: MatchStats;
   campaignMap?: {
     layout: 'continents' | 'islands' | 'archipelago';
     seed: number;
