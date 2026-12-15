@@ -647,6 +647,16 @@ export function playAiOpponent(game: Game, faction: FactionId): Game {
   return modernAi.playAiOpponent(game, faction);
 }
 
+/**
+ * A computer turn as resumable steps (see the classic executor). The modern
+ * policy runs as one step. Draining the steps equals `playAiOpponent`.
+ */
+export function* playAiOpponentSteps(game: Game, faction: FactionId): Generator<void, Game> {
+  const policy = resolveAiPolicy(game);
+  if (isClassicDosPolicy(policy)) return yield* classicAi.playAiOpponentSteps(game, faction);
+  return modernAi.playAiOpponent(game, faction);
+}
+
 /** @deprecated use playAiOpponent — kept during refactor boundary */
 export function playRedOpponent(game:Game):Game {
   if(game.active!=='red')throw new Error('Red AI must act during the red faction turn.');
@@ -664,6 +674,37 @@ export function advanceLabRound(game:Game):Game {
   if(game.mode!=='rules-lab'||game.active!=='blue')throw new Error('Lab round advance requires blue player.');
   let g=game;
   for(const phase of labRoundPhases(game))g=phase(g);
+  return g;
+}
+function* phaseSteps(phase:number,steps:Generator<void,Game>):Generator<number,Game> {
+  for(;;){
+    const step=steps.next();
+    if(step.done)return step.value;
+    yield phase;
+  }
+}
+/**
+ * One computer vs computer round as resumable steps, for playback that must
+ * keep the page drawing. It yields the phase index (as in `labRoundPhases`)
+ * between unit activations and between phases, and returns the game after the
+ * round. It stops early once the game is finished. The input game is never
+ * changed: dropping the steps part-way and starting again gives the same round.
+ */
+export function* labRoundSteps(game:Game):Generator<number,Game> {
+  if(gameOutcome(game).state==='finished')return game;
+  if(game.mode!=='rules-lab'||game.active!=='blue')throw new Error('Lab round advance requires blue player.');
+  if(game.scenario!=='ai-vs-ai')throw new Error('Round steps are for computer vs computer games.');
+  const finished=(state:Game)=>gameOutcome(state).state==='finished';
+  let g=yield* phaseSteps(0,playAiOpponentSteps(game,'blue'));
+  if(finished(g))return g;
+  yield 1;
+  g=endTurn(g);
+  if(finished(g))return g;
+  yield 2;
+  if(g.active==='red')g=yield* phaseSteps(2,playAiOpponentSteps(g,'red'));
+  if(finished(g))return g;
+  yield 3;
+  while(g.active!=='blue')g=endTurn(g);
   return g;
 }
 /**

@@ -85,14 +85,11 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         const node=document.querySelector('#stripBusyDetail');
         const observer=new MutationObserver(()=>{
           // #round stays on the pre-batch value until Pause flushes. The detail
-          // numerator is the 1-based round being worked. Between rounds it
-          // already names the next round, before that round has started.
+          // numerator is the 1-based round being worked. Pause drops a round
+          // that is part-way through, so it lands on the rounds already finished.
           const label=Number(document.querySelector('#round').textContent);
-          const detail=node.textContent;
-          const numer=Number(detail.split(' of ')[0]);
-          const inPhase=detail.includes('·');
-          let current=label+numer;
-          if(!inPhase)current=label+numer-1;
+          const numer=Number(node.textContent.split(' of ')[0]);
+          const current=label+numer-1;
           if(current>=min){
             const visible=!document.querySelector('#stripBusy').hidden;
             document.querySelector('#autoPlay').click();observer.disconnect();done({current,visible});
