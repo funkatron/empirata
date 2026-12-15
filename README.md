@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.2 — Stack picker: cargo, damage, one line each
+
+- The stack picker (tap a city with units) lists armies and fighters carried aboard a ship right after the ship, indented, with *aboard …* in their line, so carried units can be inspected directly.
+- A damaged unit's line ends with *damage N of M*; undamaged units are unchanged.
+- Fix: watching computer vs computer with both sides shown, every unit at an enemy city was listed twice.
+- Long names, such as German unit names at 320 px, break inside their row instead of running past it.
+
 ## Version 0.12.1 — No sliver under the status line
 
 - Fix: a message too long for the two-line status line showed the top few pixels of its third line under the second. The clipped box had bottom padding, and a clipped box cuts at its padding edge; it now uses margin of the same size, so the cut falls where the second line ends. The status line and map do not move.

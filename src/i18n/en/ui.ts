@@ -259,7 +259,7 @@ export const UI_EN={
   'picker.hint':'Orders, including Attack, are in Selection.',
   'picker.producing':'{nothing, select, true { · producing nothing} other { · producing {unit}}}',
   'picker.title':'{city} · {x},\u00a0{y}',
-  'picker.unit':'{unit} · {order}',
+  'picker.unit':'{unit}{carried, select, true { · aboard {ship}} other {}} · {order}{damaged, select, true { · damage {damage} of {hits}} other {}}',
   'playback.advanceLabel':'Advance {rounds, plural, one {# round} other {# rounds}}',
   'playback.advancing':'Advancing rounds',
   'playback.pause':'Pause',

@@ -270,7 +270,7 @@ export const UI_DE={
   'picker.hint':'Befehle, auch Angreifen, stehen in der Auswahl.',
   'picker.producing':'{nothing, select, true { · produziert nichts} other { · produziert {unit}}}',
   'picker.title':'{city} · {x}, {y}',
-  'picker.unit':'{unit} · {order}',
+  'picker.unit':'{unit}{carried, select, true { · an Bord von {ship}} other {}} · {order}{damaged, select, true { · Schaden {damage} von {hits}} other {}}',
   'playback.advanceLabel':'{rounds, plural, one {# Runde} other {# Runden}} vorrücken',
   'playback.advancing':'Runden laufen',
   'playback.pause':'Pause',

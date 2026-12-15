@@ -279,6 +279,37 @@ test('status line: a long message stops at its last whole line, with no part of 
   assert.deepEqual(errors,[]);
 });
 
+test('stack picker: cargo follows its ship, indented, and long German names stay inside their rows at 320 px',async()=>{
+  const context=await browser.newContext({viewport:{width:320,height:640}});
+  await context.addInitScript(()=>localStorage.setItem('empirata.locale','de'));
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  await page.evaluate(async()=>{
+    const e=await import('/engine/index.js');const g=e.makeRulesLab();
+    const add=(kind,extra={})=>{const u={id:`t${g.nextId++}`,owner:'blue',kind,position:{x:8,y:25},damage:0,spent:0,fuel:null,order:{kind:'none'},aboard:null,...extra};g.units.push(u);return u;};
+    g.units.find(u=>u.owner==='blue'&&u.kind==='army').position={x:8,y:25};
+    const ship=add('transport');add('army',{aboard:ship.id});add('battleship',{damage:3});
+    e.updateAllKnowledge(g);await e.saveLocally(g);
+  });
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  await page.evaluate(()=>window.empirataMapPaintProbe.selectMapCell({x:8,y:25}));
+  await page.locator('#stackDialog').waitFor({state:'visible'});
+  const rows=await page.$$eval('#stackChoices .pick',picks=>picks.map(b=>{
+    const r=b.getBoundingClientRect();
+    return {kind:b.dataset.pick.split(':')[0],cargo:b.classList.contains('cargo'),left:r.left,
+      overflow:b.scrollWidth>b.clientWidth+1||[...b.querySelectorAll('span,small')].some(s=>s.getBoundingClientRect().right>r.right+0.5)};
+  }));
+  const units=rows.filter(r=>r.kind==='unit');
+  assert.deepEqual(units.map(r=>r.cargo),[false,false,true,false],'army, transport, the army aboard it, battleship');
+  assert.ok(units[2].left>units[1].left,'cargo is indented under its ship');
+  assert.deepEqual(rows.filter(r=>r.overflow),[],'no name or detail runs past its row');
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
 test('Help is a panel tied to its button, not a dialog',async()=>{
   const {page,errors}=await openPage();
   const button=page.getByRole('button',{name:'Help',exact:true});
