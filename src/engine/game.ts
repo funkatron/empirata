@@ -684,16 +684,28 @@ function* phaseSteps(phase:number,steps:Generator<void,Game>):Generator<number,G
   }
 }
 /**
- * One computer vs computer round as resumable steps, for playback that must
- * keep the page drawing. It yields the phase index (as in `labRoundPhases`)
+ * One lab round as resumable steps, for a page that must keep drawing while
+ * the computer moves. It yields the phase index (as in `labRoundPhases`)
  * between unit activations and between phases, and returns the game after the
- * round. It stops early once the game is finished. The input game is never
+ * round. A computer vs computer round stops early once the game is finished;
+ * a round with a human equals `advanceLabRound`. The input game is never
  * changed: dropping the steps part-way and starting again gives the same round.
  */
 export function* labRoundSteps(game:Game):Generator<number,Game> {
   if(gameOutcome(game).state==='finished')return game;
   if(game.mode!=='rules-lab'||game.active!=='blue')throw new Error('Lab round advance requires blue player.');
-  if(game.scenario!=='ai-vs-ai')throw new Error('Round steps are for computer vs computer games.');
+  if(game.scenario!=='ai-vs-ai'){
+    // A game with a human: the same three phases as `labRoundPhases`, in the same order as `advanceLabRound`.
+    if(hasBlockingClassicResign(game))throw new Error('Resolve the computer resignation offer before advancing.');
+    yield 0;
+    let state=endTurn(game);
+    yield 1;
+    if((state.scenario==='close-quarters'||state.scenario==='ai-invasion'||state.scenario==='user-vs-computer')&&state.active==='red')
+      state=yield* phaseSteps(1,playAiOpponentSteps(state,'red'));
+    yield 2;
+    while(state.active!=='blue')state=endTurn(state);
+    return state;
+  }
   const finished=(state:Game)=>gameOutcome(state).state==='finished';
   let g=yield* phaseSteps(0,playAiOpponentSteps(game,'blue'));
   if(finished(g))return g;

@@ -199,6 +199,7 @@ export const UI_EN={
   'notice.seedCopied':'Copied {seed}.',
   'notice.terrainHidden':'Spectator map now shows only the current observe setting’s discovered terrain.',
   'notice.terrainShown':'Unexplored terrain is shaded 75%; explored but unseen is shaded 52%. AI intelligence is unchanged.',
+  'notice.computerMoving':'The computer is moving. Wait for it to finish.',
   'notice.turnEnded':'Your turn has ended. Undo end turn to keep playing.',
   'notice.twoFingers':'Use two fingers to move the map.',
   'notice.undid':'Undid {action}.',

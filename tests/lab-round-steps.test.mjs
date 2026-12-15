@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  exportSave,gameOutcome,labRoundPhases,labRoundSteps,makeAiVsAiLab,makeCampaignMap,playAiOpponent,playAiOpponentSteps,
+  advanceLabRound,exportSave,gameOutcome,labRoundPhases,labRoundSteps,makeAiVsAiLab,makeCampaignMap,playAiOpponent,playAiOpponentSteps,
 } from '../dist/engine/index.js';
 
 function classic(){
@@ -71,8 +71,38 @@ test('the modern policy also runs in steps with the same result',()=>{
   assert.equal(exportSave(drain(labRoundSteps(g)).game),exportSave(byPhases(g)));
 });
 
-test('round steps refuse a game that is not computer vs computer on a blue turn',()=>{
+function human(){
+  return makeCampaignMap('continents',11,'user-vs-computer',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+}
+
+test('a round against the computer taken in steps equals advanceLabRound, for 60 rounds',()=>{
+  let stepped=human(),whole=human(),steps=0;
+  for(let round=0;round<60&&gameOutcome(whole).state!=='finished';round++){
+    const taken=drain(labRoundSteps(stepped));
+    stepped=taken.game;steps+=taken.count;
+    whole=advanceLabRound(whole);
+    assert.equal(exportSave(stepped),exportSave(whole),`round ${whole.round}`);
+  }
+  assert.ok(whole.units.some(u=>u.owner==='red'),'the computer built units');
+  assert.ok(steps>60*3,`the computer's turns were split into steps (${steps})`);
+});
+
+test('steps of a round against the computer leave the game unchanged until they finish',()=>{
+  let g=human();
+  for(let round=0;round<40;round++)g=advanceLabRound(g);
+  const before=exportSave(g);
+  const steps=labRoundSteps(g);
+  for(let i=0;i<3;i++)assert.equal(steps.next().done,false);
+  assert.equal(exportSave(g),before);
+});
+
+test('round steps refuse a blocking resignation offer, as advanceLabRound does',()=>{
+  const g={...human(),classicResignPending:{computer:'red',human:'blue',round:1}};
+  assert.throws(()=>advanceLabRound(g),/resignation offer/);
+  assert.throws(()=>labRoundSteps(g).next(),/resignation offer/);
+});
+
+test('round steps refuse a game that is not on a blue turn',()=>{
   const g=classic();
   assert.throws(()=>labRoundSteps({...g,active:'red'}).next(),/blue player/);
-  assert.throws(()=>labRoundSteps({...g,scenario:'user-vs-computer'}).next(),/computer vs computer/);
 });

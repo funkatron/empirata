@@ -28,7 +28,7 @@ import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
-import {advanceLabRound,endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
+import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
@@ -85,6 +85,8 @@ let observerRefreshPending=false;
 let openRound:Generator<number,Game>|null=null;
 /** How long one slice of a computer round may hold the page before it yields to drawing and input. */
 const ROUND_SLICE_MS=12;
+/** The computer's round in a game with a human, while it is being worked out; null otherwise. */
+let computerTurn:Generator<number,Game>|null=null;
 /** A round opens on a blue turn; this repairs a game that was left on another side's turn. */
 function normalizeSpectatorPlaybackTurn():void {
   if(game.scenario!=='ai-vs-ai'||gameOutcome(game).state==='finished'||game.active==='blue')return;
@@ -620,6 +622,7 @@ function startRoundPlayback(repeat:boolean):void {
 }
 function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null=t('undo.action.last'),command?:MatchCommand):boolean {
   if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return false;}
+  if(computerTurn!==null){uiMessage(t('notice.computerMoving'));return false;}
   if(liveMatch&&seated()){
     if(!command||!liveMatch.status())return false;
     void liveMatch.command(command);
@@ -733,18 +736,32 @@ function sendLiveEndTurn():void {
   if(liveMatch&&seated()&&liveMatch.status()){void liveMatch.command({op:'endTurn'});return;}
   uiMessage(t('notice.endTurnNotSent'));
 }
-/** Against the computer: Red moves now. */
+/**
+ * Against the computer: Red moves now. The round is worked out in slices on a private copy, so the page keeps
+ * drawing. Until it is done nothing may change the game (`dispatch` refuses); if the game is replaced meanwhile
+ * (New game, Load, Undo), the round is dropped.
+ */
 function computerTakesTurn():void {
+  if(computerTurn!==null)return;
   setMapActivity(t('activity.computerTurn'),t('activity.resolving'));
-  requestAnimationFrame(()=>{
-    window.setTimeout(()=>{
-      const since=game.nextEventId;
-      const ok=dispatch(()=>advanceLabRound(game),false,null);
-      setMapActivity(null);
-      if(ok){undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();}
-      if(ok)uiMessage(t('notice.redDone',{round:game.round}));
-    },0);
-  });
+  const base=game,steps=labRoundSteps(game);
+  computerTurn=steps;
+  const stop=():void=>{computerTurn=null;setMapActivity(null);};
+  const slice=():void=>{
+    if(computerTurn!==steps)return;
+    if(game!==base){stop();return;}
+    const deadline=performance.now()+ROUND_SLICE_MS;
+    let step:IteratorResult<number,Game>;
+    try{do step=steps.next();while(!step.done&&performance.now()<deadline);}
+    catch(error){stop();uiMessage(error instanceof Error?error.message:String(error));return;}
+    if(!step.done){window.setTimeout(slice,0);return;}
+    stop();
+    const since=game.nextEventId,after=step.value;
+    if(!dispatch(()=>after,false,null))return;
+    undoStack=[];undoCleared=null;combatMarkersSince=since;syncUndoButton();paint();selectFirstAwaiting();
+    uiMessage(t('notice.redDone',{round:game.round}));
+  };
+  requestAnimationFrame(()=>window.setTimeout(slice,0));
 }
 /** Keep the outgoing game so a New game / scenario start can be undone (replaces confirm dialogs). */
 function rememberReplacedGame():void {
@@ -1755,7 +1772,7 @@ el('helpBody').addEventListener('click',ev=>{
   el('helpCardTitle').focus();
 });
 el('nextRound').addEventListener('click',()=>{
-  if(orderMode)return;
+  if(orderMode||computerTurn!==null)return;
   if(liveMatch&&seated()){
     const seat=liveMatch.status();
     if(!seat)return;

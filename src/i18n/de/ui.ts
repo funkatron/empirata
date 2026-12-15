@@ -210,6 +210,7 @@ export const UI_DE={
   'notice.seedCopied':'{seed} kopiert.',
   'notice.terrainHidden':'Die Beobachterkarte zeigt jetzt nur das Gelände, das die gewählte Seite entdeckt hat.',
   'notice.terrainShown':'Unerkundetes Gelände ist zu 75 % schattiert, erkundetes, aber nicht gesehenes zu 52 %. Das Wissen der KI ändert sich nicht.',
+  'notice.computerMoving':'Der Computer zieht. Bitte warte, bis er fertig ist.',
   'notice.turnEnded':'Dein Zug ist beendet. Zugende rückgängig, um weiterzuspielen.',
   'notice.twoFingers':'Verschiebe die Karte mit zwei Fingern.',
   'notice.undid':'Rückgängig gemacht: {action}.',

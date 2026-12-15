@@ -85,3 +85,9 @@ Profile total 14.76 s → 11.03 s. Top: `classicRouteStep` 11.4%, `classicTilePa
 1. Done when: the three save hashes still match. They do: `aedc7e0b58e8d5e0`, `621767f471dd8d11`, `e0f45cf464b01e14`. Wall 29.1 → 22.7 s, 54.0 → 44.4 s, 20.2 → 18.1 s. Late-game profile 11.15 s → 6.64 s.
 2. `tests/classic-chart-search.test.mjs`: cost, reachability, step and path equal a per-question reference search for six unit kinds on both sides at round 260; the friendly-square allowance; the shared search equals a search per destination; a winding path past its budget does not count. Dropping the budget check, or the allowance, in `dist/` fails a test.
 3. Slowest step of a round at rounds 340–370: 113 ms → 7.7 ms. Browser, 20 s of Play: tasks over 50 ms 22 → 0, longest frame gap 91 ms → 33 ms.
+
+## PR 4: the computer's turn in a human game (0.12.7)
+
+- Observe: `computerTakesTurn` ran `advanceLabRound` in one block after the end-turn grace period.
+- Decide: `labRoundSteps` also covers games with a human (same three phases, equal to `advanceLabRound`). The UI takes 12 ms slices on a private copy and commits once. While it runs, `dispatch` refuses with `notice.computerMoving` (English and German), End turn is ignored, and a replaced game (New game, Load, Undo) drops the turn.
+- Act: `tests/lab-round-steps.test.mjs` (60 rounds equal `advanceLabRound`; game unchanged mid-turn; resignation offer refused); `smoke/cvc-autoplay-classic.mjs` (sliced turn equals `advanceLabRound`, moves refused meanwhile, no second turn, dropped on replacement). Removing the refusal in `dist/` fails the smoke. Real Chromium: five End turns at round 301 advanced five rounds, no long tasks, no page errors.
