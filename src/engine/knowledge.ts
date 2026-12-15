@@ -27,6 +27,16 @@ export function canDetect(observer:Unit['kind']|'city', target:Unit['kind']):boo
 }
 
 
+/** The observer's own square, then its neighbours: the order cells are first seen in. */
+const SIGHT_OFFSETS=[{x:0,y:0},...directions];
+const SEES_SURFACE=1,SEES_SUBMARINE=2,SEES_ARMY_OR_FIGHTER=4;
+const ALL_KINDS=['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'] as const;
+/** Which coverage class a target kind falls in; derived from `canDetect` so the two cannot drift. */
+const TARGET_FLAG=Object.fromEntries(ALL_KINDS.map(kind=>[kind,
+  kind==='submarine'?SEES_SUBMARINE:kind==='army'||kind==='fighter'?SEES_ARMY_OR_FIGHTER:SEES_SURFACE])) as Record<Unit['kind'],number>;
+const OBSERVER_FLAGS=Object.fromEntries((['city',...ALL_KINDS] as const).map(observer=>[observer,
+  ALL_KINDS.reduce((flags,target)=>canDetect(observer,target)?flags|TARGET_FLAG[target]:flags,0)])) as Record<Unit['kind']|'city',number>;
+
 export function emptyKnowledge(game:Game): Knowledge {
   return {terrain:Array.from({length:game.tiles.length},()=>null),visible:[], sightings:[],freshEnemies:[],cities:{}};
 }
@@ -38,23 +48,21 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
   const visible=new Set<number>();
   // Terrain sight and target detection differ: submarines do not detect armies
   // or adjacent fighters. Cities, destroyers and cruisers detect submarines
-  // (Interstel manual pp. 22–24, 26). Index coverage once per knowledge update.
-  const observers=[...game.cities.filter(c=>c.owner===faction)
-      .map(c=>({position:c.position,kind:'city' as const})),
-    ...game.units.filter(u=>u.owner===faction&&!u.aboard)
-      .map(u=>({position:u.position,kind:u.kind}))];
-  const detection=new Map<Unit['kind'],Set<number>>();
-  for(const origin of observers)for(const d of [{x:0,y:0},...directions]){
-    const q={x:origin.position.x+d.x,y:origin.position.y+d.y};
-    if(!inMap(game,q))continue;
-    const cell=index(game,q);visible.add(cell);
-    for(const target of ['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'] as const){
-      if(!canDetect(origin.kind,target))continue;
-      if(!detection.has(target))detection.set(target,new Set());
-      detection.get(target)!.add(cell);
+  // (Interstel manual pp. 22–24, 26). `canDetect` gives three coverage classes, so each
+  // seen cell carries three flags instead of one set per target kind.
+  const coverage=new Uint8Array(game.tiles.length);
+  const cover=(position:Coord,flags:number):void=>{
+    for(const d of SIGHT_OFFSETS){
+      const q={x:position.x+d.x,y:position.y+d.y};
+      if(!inMap(game,q))continue;
+      const cell=index(game,q);
+      if(!coverage[cell])visible.add(cell);
+      coverage[cell]=coverage[cell]!|flags;
     }
-  }
-  const detected=(kind:Unit['kind'],cell:number)=>detection.get(kind)?.has(cell)??false;
+  };
+  for(const c of game.cities)if(c.owner===faction)cover(c.position,OBSERVER_FLAGS.city);
+  for(const u of game.units)if(u.owner===faction&&!u.aboard)cover(u.position,OBSERVER_FLAGS[u.kind]);
+  const detected=(kind:Unit['kind'],cell:number)=>(coverage[cell]!&TARGET_FLAG[kind])!==0;
   const freshEnemies=new Set<string>();
   const previousSightings=new Map(k.sightings.map(s=>[s.id,s]));
   const cityByCell=citiesByCell(game);
@@ -291,14 +299,33 @@ function buildCells(game:Game,k:Knowledge,frozen:boolean):PlayerCell[] {
 
 function cachedCells(game:Game,k:Knowledge):readonly PlayerCell[] {
   const hit=cellCache.get(k);
-  if(hit&&hit.width===game.width&&hit.cities===game.cities&&hit.cityCount===game.cities.length&&
-    sameArray(hit.terrain,k.terrain)&&sameArray(hit.visible,k.visible)&&sameIntel(hit.intel,k.cities))
-    return hit.cells;
-  const cells=Object.freeze(buildCells(game,k,true));
+  const sameCities=!!hit&&hit.width===game.width&&hit.cities===game.cities&&hit.cityCount===game.cities.length&&
+    sameIntel(hit.intel,k.cities);
+  const sameTerrain=sameCities&&sameArray(hit!.terrain,k.terrain);
+  if(sameTerrain&&sameArray(hit!.visible,k.visible))return hit!.cells;
+  // A move changes sight on a few squares and charts a few more. With the cities unchanged, every other
+  // cell is the same frozen object as before, so only the changed ones are made again.
+  const cells=Object.freeze(sameCities&&hit!.terrain.length===k.terrain.length
+    ?patchCells(game,k,hit!):buildCells(game,k,true));
   const intel=new Map<string,CityIntel>();
   for(const id in k.cities) intel.set(id,{...k.cities[id]!});
   cellCache.set(k,{cells,width:game.width,cities:game.cities,cityCount:game.cities.length,
     terrain:k.terrain.slice(),visible:k.visible.slice(),intel});
+  return cells;
+}
+
+/** `buildCells(game,k,true)`, reusing the cells of `old` whose terrain and visibility did not change. */
+function patchCells(game:Game,k:Knowledge,old:CellCache):PlayerCell[] {
+  const visible=new Set(k.visible);
+  const cityByCell=citiesByCell(game);
+  const cells=new Array<PlayerCell>(k.terrain.length);
+  for(let i=0;i<cells.length;i++){
+    const terrain=k.terrain[i]!,was=old.cells[i]!,seen=visible.has(i);
+    if(terrain===old.terrain[i]&&seen===was.visible){cells[i]=was;continue;}
+    const actual=cityByCell.get(i);
+    const intel=actual?(k.cities[actual.id]??null):null;
+    cells[i]=Object.freeze({terrain,visible:seen,city:terrain===null?null:(intel?Object.freeze({...intel}):null)});
+  }
   return cells;
 }
 
