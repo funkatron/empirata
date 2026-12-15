@@ -965,7 +965,8 @@ function showCityStack(pos:Coord):boolean {
   if(playback!==null)pausePlayback();
   const city=cityAtTile();
   if(!city)return false;
-  const own=view.ownUnits.filter(u=>!u.aboard&&atTile(u));
+  // Cargo is listed under its ship, so units aboard count too.
+  const own=view.ownUnits.filter(atTile);
   const enemies=view.enemies.filter(u=>!u.stale&&atTile(u));
   if(!own.length&&!enemies.length)return false;
 

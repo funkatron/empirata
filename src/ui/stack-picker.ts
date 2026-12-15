@@ -1,5 +1,5 @@
 import type {City,PlayerView,Unit,UnitType} from '../engine/index.js';
-import {cityName,localUnitName} from '../engine/index.js';
+import {STATS,cityName,localUnitName} from '../engine/index.js';
 import {orderStatus,ownedUnitHtml,ownerName,text,typeName} from './inspector-panel.js';
 import {uiLocale} from './locale.js';
 import {t} from './text.js';
@@ -16,8 +16,8 @@ function thumb(cls:string,col:number,row:number):string {
   return `<span class="thumb ${cls}" style="--col:${col};--row:${row}" aria-hidden="true"></span>`;
 }
 
-function pick(choice:StackPick,art:string,name:string,detail:string):string {
-  return `<button type="button" class="pick" data-pick="${choice.kind}:${text(choice.id)}">${art}<span>${text(name)}<small>${detail}</small></span></button>`;
+function pick(choice:StackPick,art:string,name:string,detail:string,cls='pick'):string {
+  return `<button type="button" class="${cls}" data-pick="${choice.kind}:${text(choice.id)}">${art}<span>${text(name)}<small>${detail}</small></span></button>`;
 }
 
 function unitThumb(unit:Pick<Unit,'kind'|'owner'>):string {
@@ -30,14 +30,27 @@ function unitThumb(unit:Pick<Unit,'kind'|'owner'>):string {
 export function stackPickerHtml(view:PlayerView,options:{
   city:Pick<City,'id'|'owner'|'position'>;coastal:boolean;own:Unit[];enemies:Pick<Unit,'id'|'kind'|'owner'>[];observing:boolean;
 }):{title:string;body:string} {
-  const {city,coastal,own,enemies,observing}=options;
+  const {city,coastal,own,observing}=options;
+  // Observing both sides, a unit is in `own` and also seen as a contact: list it once.
+  const ownIds=new Set(own.map(u=>u.id));
+  const enemies=options.enemies.filter(u=>!ownIds.has(u.id));
+  // Cargo follows its ship; anything carried by a ship not on the list goes last.
+  const ships=own.filter(u=>!u.aboard);
+  const ordered=[...ships.flatMap(ship=>[ship,...own.filter(u=>u.aboard===ship.id)]),...own.filter(u=>u.aboard&&!ships.some(s=>s.id===u.aboard))];
+  const unitPick=(u:Unit)=>{
+    const ship=u.aboard?own.find(s=>s.id===u.aboard):undefined;
+    return pick({kind:'unit',id:u.id},unitThumb(u),localUnitName(u,uiLocale()),
+      t('picker.unit',{unit:ownedUnitHtml(u.owner,u.kind),order:orderStatus(view,u,'player','inline'),
+        carried:!!u.aboard,ship:ship?text(localUnitName(ship,uiLocale())):'',
+        damaged:u.damage>0,damage:u.damage,hits:STATS[u.kind].hitPoints}),
+      u.aboard?'pick cargo':'pick');
+  };
   const owned=view.ownCities.find(c=>c.id===city.id);
   const making=owned?t('picker.producing',{unit:owned.production?text(typeName(owned.production)):'',nothing:!owned.production}):'';
   const choices=[
     pick({kind:'city',id:city.id},thumb(`unit-portrait place-portrait owner-${text(city.owner??'neutral')}`,coastal?1:0,CITY_ROW[city.owner??'neutral']??3),
       cityName(city.id),t('picker.city',{owner:ownerName(city.owner),port:coastal,producing:making})),
-    ...own.map(u=>pick({kind:'unit',id:u.id},unitThumb(u),localUnitName(u,uiLocale()),
-      t('picker.unit',{unit:ownedUnitHtml(u.owner,u.kind),order:orderStatus(view,u,'player','inline')}))),
+    ...ordered.map(unitPick),
     ...enemies.map(u=>pick({kind:'contact',id:u.id},unitThumb(u),localUnitName(u,uiLocale()),ownedUnitHtml(u.owner,u.kind))),
   ];
   const hint=observing?'':`<p class="hint">${t('picker.hint')}</p>`;

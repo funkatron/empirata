@@ -61,6 +61,10 @@
 #stackChoices{display:flex;flex-direction:column;gap:var(--space-3)}
 #stackChoices>p{margin:0;font:13px/1.45 var(--font-prose);color:var(--muted)}
 #stackChoices .pick{display:flex;align-items:center;gap:var(--space-3);min-height:56px;padding:var(--space-1) var(--space-3) var(--space-1) var(--space-1);text-align:left;white-space:normal;font-weight:700}
+/* Cargo sits under its ship, indented; logical margin so it follows the reading direction. */
+#stackChoices .pick.cargo{margin-inline-start:var(--space-5)}
+/* A long name (German compounds at 320 px) breaks inside the row instead of running past its edge. */
+#stackChoices .pick>span{min-width:0;overflow-wrap:break-word;hyphens:auto}
 #stackChoices .pick small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .pick .thumb{flex:none;width:64px;height:44px;border-radius:var(--radius-1);background-repeat:no-repeat;image-rendering:auto;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 33%,transparent);
   background-size:264px 176px;background-position:calc(var(--col) * -132px - 34px) calc(var(--row) * -44px)}

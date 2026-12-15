@@ -36,3 +36,28 @@ test('picker choices parse back',()=>{
   assert.equal(parsePick('cancel'),'cancel');
   assert.equal(parsePick('attack:1,2'),null);
 });
+
+test('cargo follows its ship, indented and named as aboard it',()=>{
+  const ship={...army,id:'s1',kind:'transport'},cargo={...army,id:'u2',aboard:'s1'},other={...army,id:'u3'};
+  const {body}=stackPickerHtml(view,{city,coastal:true,own:[ship,other,cargo],enemies:[],observing:false});
+  const picks=[...body.matchAll(/<button type="button" class="([^"]+)" data-pick="([^"]+)">/g)].map(m=>[m[2],m[1]]);
+  assert.deepEqual(picks.map(p=>p[0]),['city:c1','unit:s1','unit:u2','unit:u3','cancel'],'the army aboard comes right after its transport');
+  assert.equal(picks.find(p=>p[0]==='unit:u2')[1],'pick cargo');
+  assert.equal(picks.find(p=>p[0]==='unit:u3')[1],'pick');
+  const aboard=body.slice(body.indexOf('data-pick="unit:u2"'));
+  assert.match(aboard.slice(0,aboard.indexOf('</button>')),/ · aboard /);
+});
+
+test('a damaged unit shows its damage; an undamaged one does not',()=>{
+  const hurt={...army,id:'b1',kind:'battleship',damage:3};
+  const {body}=stackPickerHtml(view,{city,coastal:true,own:[army,hurt],enemies:[],observing:false});
+  assert.match(body,/battleship · awaiting orders · damage 3 of \d+<\/small>/);
+  assert.match(body,/army · awaiting orders<\/small>/,'nothing added for no damage');
+});
+
+test('observing both sides, a unit seen as a contact is listed once',()=>{
+  const redArmy={...army,id:'r1',owner:'red'};
+  const {body}=stackPickerHtml(view,{city,coastal:false,own:[redArmy],enemies:[{id:'r1',kind:'army',owner:'red'},sub],observing:true});
+  const picks=[...body.matchAll(/data-pick="([^"]+)"/g)].map(m=>m[1]);
+  assert.deepEqual(picks,['city:c1','unit:r1','contact:u9','cancel']);
+});
