@@ -91,3 +91,14 @@ Profile total 14.76 s → 11.03 s. Top: `classicRouteStep` 11.4%, `classicTilePa
 - Observe: `computerTakesTurn` ran `advanceLabRound` in one block after the end-turn grace period.
 - Decide: `labRoundSteps` also covers games with a human (same three phases, equal to `advanceLabRound`). The UI takes 12 ms slices on a private copy and commits once. While it runs, `dispatch` refuses with `notice.computerMoving` (English and German), End turn is ignored, and a replaced game (New game, Load, Undo) drops the turn.
 - Act: `tests/lab-round-steps.test.mjs` (60 rounds equal `advanceLabRound`; game unchanged mid-turn; resignation offer refused); `smoke/cvc-autoplay-classic.mjs` (sliced turn equals `advanceLabRound`, moves refused meanwhile, no second turn, dropped on replacement). Removing the refusal in `dist/` fails the smoke. Real Chromium: five End turns at round 301 advanced five rounds, no long tasks, no page errors.
+
+## PR 5: map view cost (0.12.8)
+
+- Observe: after PR 3, `getPlayerViewShared` was about 44% of late-game time. By caller: the turn loop 26%, army activation 6% (18% once the loop's share fell), legal-direction and wander probes 6%.
+- Orient: a view is a snapshot. Several readers hold one across `setOrder`, so sharing live units or building fields lazily would change what they see. Skipping the cell validation needs a change stamp that in-place knowledge edits would not bump.
+- Decide: only changes that keep each snapshot exactly as it was.
+  - The turn loop builds its per-square view only for a transport or a unit on Sentry, the only readers; other units get one on demand.
+  - `classicShipContactStep` is skipped for kinds without contact masks (it returned the plan unchanged).
+  - A view's last 30 events are found from the end of the log.
+- Act: save hashes unchanged (`aedc7e0b58e8d5e0`, `621767f471dd8d11`, `e0f45cf464b01e14`); wall 22.7 → 21.7 s, 44.4 → 41.7 s, 18.1 → 15.8 s (noise about 5%). Tests: events equal filter-and-slice for both sides through 60 rounds; contact step unchanged for kinds without masks.
+- Not done, and why: the remaining cost is validating the cell cache and cloning units for every view (about 2,000 views a round at 138 units). Cutting it needs a reliable "game changed" stamp on every mutation path, or readers that take less than a full view. Both are design changes with parity risk.

@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.8 — Slightly cheaper map views for the computer
+
+- Computer turns are a little faster again, about 2–10% on three full games (22.7 s → 21.7 s, 44.4 s → 41.7 s, 18.1 s → 15.8 s; run-to-run noise is about 5%). The computer makes exactly the same moves: saves are identical.
+- The computer now builds its map view only for the units that read it, and finds a side's latest events from the end of the log.
+
 ## Version 0.12.7 — The computer's turn in your own games runs in slices
 
 - When you play against the computer and end your turn, the computer's turn is now worked out in short slices, as in computer vs computer, so the spinner keeps turning with large armies.

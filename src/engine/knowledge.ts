@@ -342,6 +342,16 @@ export function getPlayerViewShared(game:Game,faction:FactionId):PlayerView {
   return playerView(game,faction,true);
 }
 
+/** Copies of the newest `count` events the faction may read, oldest first, found from the end of the log. */
+function lastEventsFor(game:Game,faction:FactionId,count:number):Game['events'] {
+  const found:Game['events']=[];
+  for(let i=game.events.length-1;i>=0&&found.length<count;i--){
+    const e=game.events[i]!;
+    if(e.recipient===null||e.recipient===faction)found.push({...e});
+  }
+  return found.reverse();
+}
+
 function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
   if(!game.players.some(p=>p.id===faction)) throw new Error('Unknown faction');
   const k=game.knowledge[faction];
@@ -354,5 +364,5 @@ function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
       const damage=knownDamageNow(k.seenDamage?.[s.id],s.kind,game.round);
       return damage>0?{...clonePlain(s),stale:!fresh.has(s.id),damageAtLeast:damage}:{...clonePlain(s),stale:!fresh.has(s.id)};
     }),
-    events:game.events.filter(e=>e.recipient===null||e.recipient===faction).slice(-30).map(e=>({...e}))};
+    events:lastEventsFor(game,faction,30)};
 }

@@ -45,7 +45,7 @@ import { classicTacticalReissueOrder } from './classic-reissue.js';
 import { classicArmyActivation, classicArmyBoardingClaim } from './classic-army.js';
 import { classicForgetArmyRingSquare } from './classic-army-ring.js';
 import { classicResolveLegalDirection, classicRouteStep } from './classic-path.js';
-import { classicShipContactStep } from './classic-contact.js';
+import { classicShipContactStep, classicShipHasContactStep } from './classic-contact.js';
 import {
   classicAdvanceBearingWhenBlocked,
   classicDamagedShipSeeksPort,
@@ -262,8 +262,14 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         }
       }
       if (!current) break;
-      const view = !reissue && cachedView ? cachedView : getPlayerViewShared(g, faction);
-      const landing = current.kind === 'transport' ? classicTransportLandingChoice(g, view, current) : null;
+      // The view is a snapshot of this moment. Only a transport (landing choice, reissue) and a unit on
+      // Sentry (engage target) read it below, and no order becomes Sentry in between, so it is built
+      // for those alone.
+      const viewAtStart = current.kind === 'transport' || current.order.kind === 'sentry'
+        ? (!reissue && cachedView ? cachedView : getPlayerViewShared(g, faction))
+        : null;
+      const view = (): PlayerView => viewAtStart ?? getPlayerViewShared(g, faction);
+      const landing = current.kind === 'transport' ? classicTransportLandingChoice(g, view(), current) : null;
       if (landing?.kind === 'disembark') {
         try {
           g = ops.disembarkArmy(g, landing.armyId, landing.to, true);
@@ -317,7 +323,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           step = classicRouteStep(g, ship, repairDestination, grade);
         }
       } else {
-        step = classicSentryEngageTarget(view, current);
+        step = current.order.kind === 'sentry' ? classicSentryEngageTarget(view(), current) : null;
         if (step) g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
         if (!step) {
           const ship = g.units.find(u => u.id === unit.id);
@@ -486,7 +492,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               // `0x1D0E4` assigns escorts only when this reissue runs, grade 2, cargo != 0, limit 2.
               if (current.order.kind !== 'move-to') {
                 if (grade === 2) classicAssignShipEscorts(g, current, 2);
-                const re = classicLoadedTransportReissue(g, view, current, grade);
+                const re = classicLoadedTransportReissue(g, view(), current, grade);
                 g = re.game;
                 if (re.destination) {
                   g = ops.setOrder(g, activationUnitId, { kind: 'move-to', destination: re.destination }, true);
@@ -523,7 +529,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
               }
             } else if (cargo === 0 && current.order.kind !== 'move-to') {
               // `0x1D92C`: an inland army city, else sail order 0xE and a new heading.
-              const re = classicEmptyTransportReissue(g, view, current, grade);
+              const re = classicEmptyTransportReissue(g, view(), current, grade);
               g = re.game;
               if (re.destination) {
                 g = ops.setOrder(g, activationUnitId, { kind: 'move-to', destination: re.destination }, true);
@@ -711,7 +717,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       }
       if (step) {
         const live = g.units.find(u => u.id === unit.id);
-        if (live) {
+        if (live && classicShipHasContactStep(live.kind)) {
           // `0x1D50E` grade-1 contact: attack replaces the step; turn-away veers off that neighbor.
           const contact = classicShipContactStep(g, getPlayerViewShared(g, faction), live, grade, step);
           g = contact.game;

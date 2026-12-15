@@ -147,6 +147,11 @@ function classicContactMaskPair(
   return { game: next, step: turned.step, hit: true };
 }
 
+/** Whether `classicShipContactStep` does anything for this kind of unit; it returns the planned step unchanged otherwise. */
+export function classicShipHasContactStep(kind: Unit['kind']): boolean {
+  return SHIP_MASKS[kind] !== undefined;
+}
+
 /**
  * Ship type-step contact `0x1D50E` [D].
  * Grade 1 (`62F4` = 0) skips the early pair. `0x485E` runs, and a hit returns

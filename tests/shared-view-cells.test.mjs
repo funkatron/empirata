@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  canDetect,gameOutcome,getPlayerView,getPlayerViewShared,labRoundPhases,makeCampaignMap,updateAllKnowledge,
+  canDetect,classicShipContactStep,classicShipHasContactStep,gameOutcome,getPlayerView,getPlayerViewShared,labRoundPhases,makeCampaignMap,updateAllKnowledge,
 } from '../dist/engine/index.js';
 
 const KINDS=['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'];
@@ -54,4 +54,40 @@ test('ALG-012: a lone observer sights exactly the adjacent enemy kinds canDetect
     updateAllKnowledge(g,false);
     assert.equal(g.knowledge.blue.freshEnemies.includes('target'),canDetect(observer,target),`${observer} sees ${target}`);
   }
+});
+
+test('a view carries the newest 30 events its side may read, oldest first',()=>{
+  let g=campaign();
+  let full=0;
+  for(let round=0;round<60;round++){
+    for(const phase of labRoundPhases(g))g=phase(g);
+    for(const faction of ['blue','red']){
+      const want=g.events.filter(e=>e.recipient===null||e.recipient===faction).slice(-30);
+      for(const view of [getPlayerView(g,faction),getPlayerViewShared(g,faction)]){
+        assert.deepEqual(view.events,want,`${faction}, round ${g.round}`);
+        assert.ok(view.events.every((e,i)=>e!==want[i]),'events are copies');
+      }
+      if(want.length===30)full++;
+    }
+  }
+  assert.ok(full>0,'the log grew past 30 events for a side');
+  assert.ok(g.events.some(e=>e.recipient==='blue')&&g.events.some(e=>e.recipient==='red'),'both sides have private events');
+});
+
+test('the contact step leaves the plan alone exactly for the kinds that have no contact masks',()=>{
+  let g=campaign();
+  for(let round=0;round<60;round++)for(const phase of labRoundPhases(g))g=phase(g);
+  const seen=new Set();
+  for(const unit of g.units){
+    if(unit.aboard||seen.has(unit.kind))continue;
+    seen.add(unit.kind);
+    if(classicShipHasContactStep(unit.kind))continue;
+    const planned={x:unit.position.x+1,y:unit.position.y};
+    const result=classicShipContactStep(g,getPlayerViewShared(g,unit.owner),unit,1,planned);
+    assert.equal(result.game,g,unit.kind);
+    assert.equal(result.step,planned,unit.kind);
+  }
+  assert.equal(classicShipHasContactStep('army'),false);
+  assert.equal(classicShipHasContactStep('destroyer'),true);
+  assert.equal(classicShipHasContactStep('transport'),true);
 });
