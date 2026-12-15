@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.6 — Faster path searches for the computer
+
+- A transport choosing where to go no longer freezes the page. With many units that one decision took 50–110 ms; the slowest single step of a computer turn is now under 8 ms in the same test.
+- Computer turns late in a long game take about a third less time again (three full games: 29.1 s → 22.7 s, 54.0 s → 44.4 s, 20.2 s → 18.1 s).
+- In a browser test at round 340 with 113 units, freezes over 50 ms fell from 22 to none in 20 seconds.
+- The computer makes exactly the same moves: saves from the old and new code are identical on those three games.
+
 ## Version 0.12.5 — Watching computers stays smooth; Pause answers at once
 
 - When you watch computer vs computer, a round is now worked out in short slices (about 12 ms each), so the page keeps drawing while large armies move. In a browser test at round 340 with 113 units, the longest freeze fell from 374 ms to 89 ms and freezes over 50 ms fell from 76 to 22 in 20 seconds.
