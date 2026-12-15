@@ -10,16 +10,16 @@ Updated 2026-11-16. Target ruleset: Interstel DOS v2.05C. Historical DOS binary 
 
 ## Current coverage (local, Node 24)
 
-Measured on `main` with `npm test` (2026-11-24, commit `416841a`; reconcile with latest `main` if counts drift):
+Measured on `main` with `npm test` (2026-12-15, commit `8f2c763`; reconcile with latest `main` if counts drift):
 
 | Metric | Value |
 |--------|--------|
-| Tests | **557** pass, 0 fail (`tests/*.test.mjs`, 115 files) |
-| Line coverage | **~91.9%** (`dist/engine/**/*.js`, including `ai/`) |
-| Branch coverage | **~92.5%** |
+| Tests | **906** pass, 0 fail (`tests/*.test.mjs`, 162 files) |
+| Line coverage | **~95.9%** (`dist/engine/**/*.js`, including `ai/`) |
+| Branch coverage | **~93.7%** |
 | Function coverage | **~94.6%** |
 
-The coverage glob includes `dist/engine/ai/` (classic and modern policies). Before 2026-11-24 it was `dist/engine/*.js`, which silently excluded that folder. Gates are **aggregate**, so weak individual files can hide behind well-covered ones. Lowest classic-AI files at this measurement: `classic-move.js` (~52% lines), `classic-path.js` (~75% lines), `classic-escort.js` (~61% branches). Outside `ai/`: `order-intent.js` (~11% lines), `save.js` (~76% lines).
+The coverage glob includes `dist/engine/ai/` (classic and modern policies). Before 2026-11-24 it was `dist/engine/*.js`, which silently excluded that folder. Gates are **aggregate**, so weak individual files can hide behind well-covered ones. Lowest classic-AI files at the 2026-11-24 measurement (not re-checked): `classic-move.js` (~52% lines), `classic-path.js` (~75% lines), `classic-escort.js` (~61% branches). Outside `ai/`: `order-intent.js` (~11% lines), `save.js` (~76% lines).
 
 Reports intentionally **exclude** `src/ui` and test files; UI regression uses a separate subset in CI (below).
 

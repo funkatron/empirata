@@ -8,11 +8,44 @@
 
 **Migration:** (1) reconcile recovered ALG claims with actual engine/tests, since the ruleset mapping table contains stale pre-implementation statuses; (2) add a game-level policy/difficulty setting and original grade parameters with save/replay coverage; (3) implement classic production and movement in bounded deterministic steps; (4) make Classic DOS the default once the minimum classic policy is usable and visibly distinguish incomplete features until then. Keep both factions symmetrical and verify CI/Copilot before merge. No merge or deployment without authorization.
 
-## Current status (2026-11-29)
+## Current status (2026-12-15)
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.7.43):** New campaigns use **Classic DOS**, grade 1 or grade 2. The Game menu does not offer Modern. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor.
+**Product (v0.12.3):** New campaigns use **Classic DOS**, grade 1 or grade 2. The Game menu does not offer Modern. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor.
+
+### Shipped since v0.7.43 (2026-11-29)
+
+No change to the computer player's decisions or to the game rules has shipped since v0.7.43. Engine changes were limited to report codes, unit names in reports, undo bookkeeping, attack odds and saved games; the rest went to the interface, two-player matches and localization. The README "Version" sections hold the detail.
+
+- **Two-player matches:** a live match ends the turn in place, reconnects and recovers after disconnects (0.7.44–0.7.46); diagnostics (0.7.47); local play on a match server and leaving a match (0.7.49); seat links and turn notices by email through Resend (0.7.50); mail forwarding for the domain (0.8.1); Undo end turn in live matches (0.7.78, 0.8.8); the invite sheet for the other player (0.11.0); the match's own seed and map fields (0.11.1, 0.11.3).
+- **Rev 7 interface:** built step by step in 0.7.51–0.7.84 and shipped as **v0.8.0** (see the rev 7 paragraph below). Follow-ups: saved-game rename and copy (0.8.3), attack odds that count seen damage (0.8.4), escort and patrol pickers (0.8.6, 0.8.7), new portraits (0.7.65, 0.8.9), smooth coastlines (0.8.10).
+- **Accessibility:** names and landmarks, focus ring, contrast and menu targets, keyboard map cursor (0.7.79–0.7.82). Known gaps are in [ACCESSIBILITY.md](ACCESSIBILITY.md#known-gaps).
+- **Localization:** reports carry message codes (0.8.11, 0.8.12); all interface text in an ICU catalog (0.8.13, 0.8.14); German as a preview (0.9.0). See [LOCALIZATION.md](LOCALIZATION.md).
+- **Game menu and new games:** tabs (0.10.0, 0.10.1); computer vs computer from Play, random seeds that stay random, one Watch computers entry, and the first visit opening on Play (0.11.2–0.12.0).
+- **Fixes:** no sliver of a hidden third line under the status line (0.12.1); the stack picker lists cargo under its ship and shows damage (0.12.2); the busy spinner keeps turning with Reduce Motion (0.12.3).
+- **Checks:** 906 engine and UI unit tests in 162 files, engine coverage 95.85% lines and 93.65% branches (2026-12-15). Every pull request runs lint, the unit tests with the coverage gate, the bundle smokes and seven Chromium browser smokes; WebKit smokes run on `main` and do not block deploy.
+
+### Open, in suggested order
+
+Each item needs its own OODA plan under `agents/` before code changes.
+
+1. **Classic DOS parity checklist reconcile.** The open boxes in [agents/classic-parity-chatgpt-pack.md](../agents/classic-parity-chatgpt-pack.md) (combat hit loop, cargo overload survivors, the 1000-unit cap, ship repair timing, sentry wake, the resign offer, grade gates) predate much of the Q3–Q70 work. Check each against the code and `tests/alg-*.test.mjs`, tick what is covered with evidence, and plan one PR per real gap.
+2. **Manual findings** still open in [manual/findings.md](manual/findings.md): combat factors against executable evidence, sentry activation and fighter standing orders, cargo overload and the home and escort commands.
+3. **Independent second pass** ([Priority 3A](#mandatory-independent-second-pass--testing-and-wargaming-review); workstream G): an adversarial testing review and a wargaming review of the validated rules. Not started.
+4. **Large-army observer performance:** three boxes remain open in [Observer performance with large armies](#observer-performance-with-large-armies-2026-10-30): profile a long, high-unit computer vs computer game, confirm Pause and progress stay responsive on iPad, and separate computation from drawing costs.
+5. **Computer vs computer match statistics** ([Priority 2](#priority-2--computer-versus-computer-observability)): cities captured, combat losses, transports built, loaded and landed, idle turns, per side.
+6. **Accessibility gaps:** no light theme, text under 12 px in some labels, and map contents reach screen readers only through the cursor readout.
+7. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
+
+### Manual checks for Edward
+
+- iPad Safari: the [accessibility manual check](ACCESSIBILITY.md#manual-check-on-ipad-for-edward), the first visit in a private window, **Share…** in the invite sheet, and the iPad layout.
+- The opt-in observer smoke on iPad (`npm run test:observer`), for item 4 above.
+
+## Status snapshot (2026-11-29)
+
+Kept for the classic computer player history and standing notes; the section above supersedes its product line.
 
 **Live queue:** [Q31 multi-track handoff](../agents/q31-multi-track-handoff-2026-11-21.md) and [classic migration slices](../agents/classic-migration-slices.md). Do not reopen finished Q31 tracks:
 
@@ -35,7 +68,7 @@ Use this section for **what to work on now**. Older dated sections below are his
 
 **Art backlog (separate from rev 7 steps):** empty. The coastline redesign shipped in v0.8.10, and the combined-arms army portrait in v0.8.9.
 
-**Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap, [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
+**Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap and [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and use [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
 
 This is the working roadmap for the browser-based Empire rules laboratory. Items are proposals until marked implemented and verified. Historical rule fidelity, reproducibility, and accessibility remain core constraints.
 
