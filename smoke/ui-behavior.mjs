@@ -371,3 +371,23 @@ test('observer controls show only while observing',async()=>{
   assert.ok(await page.locator('#observerActions').isHidden(),'back in a player game they go');
   assert.deepEqual(errors,[]);
 });
+
+test('the status-line spinner turns, with Reduce Motion too',async()=>{
+  for(const reducedMotion of ['no-preference','reduce']){
+    // No fake clock here: CSS animations run on the real document timeline.
+    const page=await browser.newPage({viewport:{width:1194,height:834},reducedMotion});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+    await page.evaluate(()=>{window.empirataEndTurnGraceMs=600000;});
+    await endTurn(page);
+    const spinner=page.locator('#mapBusy .spin');
+    assert.ok(await spinner.isVisible(),`${reducedMotion}: the spinner shows while the turn is pending`);
+    assert.equal(await spinner.evaluate(s=>s.getAnimations().filter(a=>a.playState==='running').length),1,`${reducedMotion}: its animation runs`);
+    const first=await spinner.evaluate(s=>getComputedStyle(s).transform);
+    await page.waitForFunction(([selector,start])=>getComputedStyle(document.querySelector(selector)).transform!==start,['#mapBusy .spin',first]);
+    await page.locator('#undoEndTurn').click();
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
