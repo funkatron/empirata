@@ -59,3 +59,29 @@ Profile total 14.76 s → 11.03 s. Top: `classicRouteStep` 11.4%, `classicTilePa
 2. `smoke/cvc-autoplay-classic.mjs`: with a clock that forces one step per timer, three slices leave the game unchanged, Pause drops the round, and the replayed round equals an uninterrupted one.
 3. `smoke/observer.mjs` "can be paused between rounds": expectation changed to the new rule (Pause lands on the rounds already finished).
 4. Browser measurement, islands 7 grade 2, round 340, 113 units, 20 s of Play: tasks over 50 ms 76 → 22; longest 374 ms → 89 ms; longest frame gap 381 ms → 91 ms; Pause handler up to 74 ms → 0 ms; rounds advanced 37 vs 34.
+
+## PR 3: classic path searches (0.12.6)
+
+### Observe
+
+- After PR 2 the slowest steps were all `transport, order none`: 50–113 ms each, 19 of them in 30 late rounds.
+- `classicTransportObjectivePick` ran up to nine searches per known hostile city (the city, then each charted sea square beside it), plus a route search to the approach square.
+- Every search asked `classicTilePassableChart` about a blocked square once per neighbour, and that function scanned all of the side's units for the friendly-stack test.
+- `classicRouteStep` and `classicRoutePath` ran the same search twice (reachable, then with parents).
+
+### Orient
+
+- These are classic decision inputs, so the rule is: same answers, shown by a reference search in tests and by identical saves.
+- A search's result for a square does not depend on the budget as long as the depth fits it, and passability does not depend on the square it is entered from.
+
+### Decide
+
+- One search (`chartSearch` in `classic-path.ts`) behind reachable, cost, step and path; passability asked once per square; friendly squares worked out once per search (`classicFriendlySquares`).
+- `classicChartPathCosts`: one search to the deepest budget (125) per pick; a destination counts only when its depth fits its own budget. Used by the loaded-transport pick and the empty-transport city search.
+- Not done: building the side's view (`getPlayerViewShared`) is now about 44% of late-game time. It clones every unit per call.
+
+### Act
+
+1. Done when: the three save hashes still match. They do: `aedc7e0b58e8d5e0`, `621767f471dd8d11`, `e0f45cf464b01e14`. Wall 29.1 → 22.7 s, 54.0 → 44.4 s, 20.2 → 18.1 s. Late-game profile 11.15 s → 6.64 s.
+2. `tests/classic-chart-search.test.mjs`: cost, reachability, step and path equal a per-question reference search for six unit kinds on both sides at round 260; the friendly-square allowance; the shared search equals a search per destination; a winding path past its budget does not count. Dropping the budget check, or the allowance, in `dist/` fails a test.
+3. Slowest step of a round at rounds 340–370: 113 ms → 7.7 ms. Browser, 20 s of Play: tasks over 50 ms 22 → 0, longest frame gap 91 ms → 33 ms.

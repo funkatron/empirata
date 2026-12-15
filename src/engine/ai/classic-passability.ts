@@ -49,16 +49,20 @@ export function classicTilePassableChart(
   pos: Coord,
   grade: DosComputerGrade,
   ignoreFriendlyStack = false,
+  friendly?: Uint8Array,
 ): boolean {
   if (!playable(game, pos)) return false;
   const cellIdx = pos.y * game.width + pos.x;
   const cell = view.cells[cellIdx];
   if (!cell || cell.terrain === null) return false;
   const profile = classicMaskProfile(unit, grade);
+  // `friendly` is the same answer for every square, worked out once (`classicFriendlySquares`).
   const friendlyStack =
-    view.ownUnits.some(
-      u => !u.aboard && u.id !== unit.id && u.position.x === pos.x && u.position.y === pos.y,
-    ) && !cell.city;
+    (friendly
+      ? friendly[cellIdx] === 1
+      : view.ownUnits.some(
+          u => !u.aboard && u.id !== unit.id && u.position.x === pos.x && u.position.y === pos.y,
+        )) && !cell.city;
   if (friendlyStack && !ignoreFriendlyStack) return false;
   if (cell.city) return cell.city.owner === faction;
   const playerIndex = classicDosPlayerIndex(game, faction);
@@ -70,6 +74,22 @@ export function classicTilePassableChart(
   if (profile === 'army') return cell.terrain === 'land';
   if (profile === 'fighter') return cell.terrain === 'land' || cell.terrain === 'sea';
   return cell.terrain === 'sea';
+}
+
+/**
+ * Squares that hold another unit of the view's side that is not aboard: the
+ * friendly-stack test of `classicTilePassableChart`, for a search that asks it
+ * about many squares.
+ */
+export function classicFriendlySquares(game: Game, view: PlayerView, unit: Unit): Uint8Array {
+  const squares = new Uint8Array(game.width * game.height);
+  for (const u of view.ownUnits) {
+    if (u.aboard || u.id === unit.id) continue;
+    const { x, y } = u.position;
+    if (x < 0 || y < 0 || x >= game.width || y >= game.height) continue;
+    squares[y * game.width + x] = 1;
+  }
+  return squares;
 }
 
 export function classicPathBudget(from: Coord, to: Coord): number {

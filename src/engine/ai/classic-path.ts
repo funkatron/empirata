@@ -1,7 +1,7 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import { directions } from '../world.js';
 import type { DosComputerGrade } from './classic-grades.js';
-import { classicPathBudget, classicTilePassableChart } from './classic-passability.js';
+import { classicFriendlySquares, classicPathBudget, classicTilePassableChart } from './classic-passability.js';
 import { classicRandomRotationBias, classicRotateDirectionIndex } from './classic-order-tick.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { index, playable } from '../world.js';
@@ -52,6 +52,67 @@ export function classicArmyReachableOnChart(
   return false;
 }
 
+/** Deepest search `classicPathBudget` allows. */
+const MAX_PATH_BUDGET = 125;
+
+type ChartSearch = {
+  /** Steps from the unit's square, or -1 where the search did not go. */
+  depth: Int16Array;
+  /** The square each reached square was first reached from. */
+  parent: Int32Array;
+};
+
+/**
+ * The one breadth-first search behind `1A9E:006C` / `0x400E`: from the unit's
+ * square over chart-passable squares, eight neighbours in `directions` order,
+ * not expanding a square at `budget` depth. It stops when `goalIdx` comes off
+ * the queue; pass -1 to search everything in reach. Passability of a square
+ * does not depend on where it is entered from, so it is asked once per square.
+ */
+function chartSearch(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+  goalIdx: number,
+  budget: number,
+  allowFriendlyOnGoal: boolean,
+): ChartSearch {
+  const cells = game.width * game.height;
+  const depth = new Int16Array(cells).fill(-1);
+  const parent = new Int32Array(cells).fill(-1);
+  const blocked = new Uint8Array(cells);
+  const view = getPlayerViewShared(game, unit.owner);
+  const friendly = classicFriendlySquares(game, view, unit);
+  const startIdx = index(game, unit.position);
+  const queue = new Int32Array(cells);
+  let tail = 0;
+  depth[startIdx] = 0;
+  queue[tail++] = startIdx;
+  for (let head = 0; head < tail; head++) {
+    const here = queue[head]!;
+    if (here === goalIdx) break;
+    const d = depth[here]!;
+    if (d >= budget) continue;
+    const x = here % game.width;
+    const y = Math.floor(here / game.width);
+    for (const direction of directions) {
+      const pos = { x: x + direction.x, y: y + direction.y };
+      if (!playable(game, pos)) continue;
+      const k = index(game, pos);
+      if (depth[k] !== -1 || blocked[k]) continue;
+      const goalSquare = allowFriendlyOnGoal && k === goalIdx;
+      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly)) {
+        blocked[k] = 1;
+        continue;
+      }
+      depth[k] = d + 1;
+      parent[k] = here;
+      queue[tail++] = k;
+    }
+  }
+  return { depth, parent };
+}
+
 /**
  * ALG-AI-001 `1A9E:006C` / `0x400E`: goal reachable within DOS path budget on chart masks.
  * `allowFriendlyOnGoal` is for a destination that is another unit's square (`0x1DD44`).
@@ -64,32 +125,10 @@ export function classicUnitReachableGoal(
   grade: DosComputerGrade,
   allowFriendlyOnGoal = false,
 ): boolean {
-  const start = unit.position;
   const goalIdx = index(game, destination);
-  const startIdx = index(game, start);
-  if (startIdx === goalIdx) return true;
-  const view = getPlayerViewShared(game, unit.owner);
-  const budget = classicPathBudget(start, destination);
-  const visited = new Set<number>([startIdx]);
-  const queue: Array<{ idx: number; depth: number }> = [{ idx: startIdx, depth: 0 }];
-  for (let head = 0; head < queue.length; head++) {
-    const { idx: here, depth } = queue[head]!;
-    if (here === goalIdx) return true;
-    if (depth >= budget) continue;
-    const x = here % game.width;
-    const y = Math.floor(here / game.width);
-    for (const direction of directions) {
-      const pos = { x: x + direction.x, y: y + direction.y };
-      if (!playable(game, pos)) continue;
-      const k = index(game, pos);
-      if (visited.has(k)) continue;
-      const goalSquare = allowFriendlyOnGoal && k === goalIdx;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare)) continue;
-      visited.add(k);
-      queue.push({ idx: k, depth: depth + 1 });
-    }
-  }
-  return false;
+  if (index(game, unit.position) === goalIdx) return true;
+  const budget = classicPathBudget(unit.position, destination);
+  return chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal).depth[goalIdx] !== -1;
 }
 
 /**
@@ -103,29 +142,47 @@ export function classicChartPathCost(
   grade: DosComputerGrade,
 ): number | null {
   const goalIdx = index(game, destination);
-  const startIdx = index(game, unit.position);
-  if (startIdx === goalIdx) return 0;
-  const view = getPlayerViewShared(game, unit.owner);
+  if (index(game, unit.position) === goalIdx) return 0;
   const budget = classicPathBudget(unit.position, destination);
-  const visited = new Set<number>([startIdx]);
-  const queue: Array<{ idx: number; depth: number }> = [{ idx: startIdx, depth: 0 }];
-  for (let head = 0; head < queue.length; head++) {
-    const { idx: here, depth } = queue[head]!;
-    if (here === goalIdx) return depth;
-    if (depth >= budget) continue;
-    const x = here % game.width;
-    const y = Math.floor(here / game.width);
-    for (const direction of directions) {
-      const pos = { x: x + direction.x, y: y + direction.y };
-      if (!playable(game, pos)) continue;
-      const k = index(game, pos);
-      if (visited.has(k)) continue;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) continue;
-      visited.add(k);
-      queue.push({ idx: k, depth: depth + 1 });
-    }
+  const found = chartSearch(game, unit, grade, goalIdx, budget, false).depth[goalIdx]!;
+  return found === -1 ? null : found;
+}
+
+/**
+ * `classicChartPathCost` from one unit to many destinations, for a caller that
+ * measures several while nothing moves. One search to the deepest budget serves
+ * them all: a destination's length is its depth in that search, and it counts
+ * only when it fits that destination's own budget.
+ */
+export function classicChartPathCosts(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+): (destination: Coord) => number | null {
+  let search: ChartSearch | null = null;
+  return destination => {
+    const goalIdx = index(game, destination);
+    if (index(game, unit.position) === goalIdx) return 0;
+    search ??= chartSearch(game, unit, grade, -1, MAX_PATH_BUDGET, false);
+    const found = search.depth[goalIdx]!;
+    if (found === -1 || found > classicPathBudget(unit.position, destination)) return null;
+    return found;
+  };
+}
+
+/** The squares from the unit's square to `goalIdx`, or null when the search did not reach it. */
+function chartPath(game: Game, search: ChartSearch, startIdx: number, goalIdx: number): Coord[] | null {
+  if (search.depth[goalIdx] === -1) return null;
+  const path: Coord[] = [];
+  let cursor = goalIdx;
+  while (true) {
+    path.push({ x: cursor % game.width, y: Math.floor(cursor / game.width) });
+    if (cursor === startIdx) break;
+    cursor = search.parent[cursor]!;
+    if (cursor === -1) return null;
   }
-  return null;
+  path.reverse();
+  return path;
 }
 
 /** ALG-AI-001 goal step: BFS toward goal with DOS depth budget. */
@@ -136,42 +193,12 @@ export function classicRouteStep(
   grade: DosComputerGrade,
   allowFriendlyOnGoal = false,
 ): Coord | null {
-  const start = unit.position;
   const goalIdx = index(game, destination);
-  const startIdx = index(game, start);
+  const startIdx = index(game, unit.position);
   if (startIdx === goalIdx) return null;
-  if (!classicUnitReachableGoal(game, unit, destination, grade, allowFriendlyOnGoal)) return null;
-  const view = getPlayerViewShared(game, unit.owner);
-  const budget = classicPathBudget(start, destination);
-  const visited = new Set<number>([startIdx]);
-  const parent = new Map<number, number>();
-  const queue: Array<{ idx: number; depth: number }> = [{ idx: startIdx, depth: 0 }];
-  for (let head = 0; head < queue.length; head++) {
-    const { idx: here, depth } = queue[head]!;
-    if (here === goalIdx) break;
-    if (depth >= budget) continue;
-    const x = here % game.width;
-    const y = Math.floor(here / game.width);
-    for (const direction of directions) {
-      const pos = { x: x + direction.x, y: y + direction.y };
-      if (!playable(game, pos)) continue;
-      const k = index(game, pos);
-      if (visited.has(k)) continue;
-      const goalSquare = allowFriendlyOnGoal && k === goalIdx;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare)) continue;
-      visited.add(k);
-      parent.set(k, here);
-      queue.push({ idx: k, depth: depth + 1 });
-    }
-  }
-  if (!visited.has(goalIdx)) return null;
-  let cursor = goalIdx;
-  while (parent.get(cursor) !== startIdx) {
-    const previous = parent.get(cursor);
-    if (previous === undefined) return null;
-    cursor = previous;
-  }
-  return { x: cursor % game.width, y: Math.floor(cursor / game.width) };
+  const budget = classicPathBudget(unit.position, destination);
+  const search = chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal);
+  return chartPath(game, search, startIdx, goalIdx)?.[1] ?? null;
 }
 
 /** Full chart path for UI overlays (same constraints as `classicRouteStep`). */
@@ -181,45 +208,11 @@ export function classicRoutePath(
   destination: Coord,
   grade: DosComputerGrade,
 ): Coord[] | null {
-  const start = unit.position;
   const goalIdx = index(game, destination);
-  const startIdx = index(game, start);
-  if (startIdx === goalIdx) return [{ ...start }];
-  if (!classicUnitReachableGoal(game, unit, destination, grade)) return null;
-  const view = getPlayerViewShared(game, unit.owner);
-  const budget = classicPathBudget(start, destination);
-  const visited = new Set<number>([startIdx]);
-  const parent = new Map<number, number>();
-  const queue: Array<{ idx: number; depth: number }> = [{ idx: startIdx, depth: 0 }];
-  for (let head = 0; head < queue.length; head++) {
-    const { idx: here, depth } = queue[head]!;
-    if (here === goalIdx) break;
-    if (depth >= budget) continue;
-    const x = here % game.width;
-    const y = Math.floor(here / game.width);
-    for (const direction of directions) {
-      const pos = { x: x + direction.x, y: y + direction.y };
-      if (!playable(game, pos)) continue;
-      const k = index(game, pos);
-      if (visited.has(k)) continue;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) continue;
-      visited.add(k);
-      parent.set(k, here);
-      queue.push({ idx: k, depth: depth + 1 });
-    }
-  }
-  if (!visited.has(goalIdx)) return null;
-  const path: Coord[] = [];
-  let cursor = goalIdx;
-  while (true) {
-    path.push({ x: cursor % game.width, y: Math.floor(cursor / game.width) });
-    if (cursor === startIdx) break;
-    const previous = parent.get(cursor);
-    if (previous === undefined) return null;
-    cursor = previous;
-  }
-  path.reverse();
-  return path;
+  const startIdx = index(game, unit.position);
+  if (startIdx === goalIdx) return [{ ...unit.position }];
+  const budget = classicPathBudget(unit.position, destination);
+  return chartPath(game, chartSearch(game, unit, grade, goalIdx, budget, false), startIdx, goalIdx);
 }
 
 export type ClassicLegalDirectionResult = {

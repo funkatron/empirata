@@ -1,6 +1,6 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
-import { classicArmyReachableOnChart, classicChartPathCost, classicRoutePath, classicRouteStep } from './classic-path.js';
+import { classicArmyReachableOnChart, classicChartPathCosts, classicRouteStep } from './classic-path.js';
 import { classicLandPathSteps } from './classic-army.js';
 import { classicKnownHostileCityTiles } from './classic-move.js';
 import { cityAt, directions, isCoastal, playable, terrainAt } from '../world.js';
@@ -140,11 +140,6 @@ export function classicRememberedArmyNearCity(game: Game, view: PlayerView, fact
   return false;
 }
 
-function classicShipPathSteps(game: Game, ship: Unit, destination: Coord, grade: DosComputerGrade): number | null {
-  const path = classicRoutePath(game, ship, destination, grade);
-  if (!path || path.length < 2) return null;
-  return path.length - 1;
-}
 
 /**
  * `0x1D92C` [D]. An empty transport searches own cities that are producing
@@ -160,6 +155,8 @@ export function classicEmptyTransportReissue(
 ): { game: Game; destination: Coord | null; sailOrder: 0xe; wanderHeading: number | null } {
   let best = 0x2710;
   let destination: Coord | null = null;
+  // Nothing moves during the search, so one chart search measures every city.
+  const pathCost = classicChartPathCosts(game, ship, grade);
   for (let index = game.cities.length - 1; index >= 0; index--) {
     const city = game.cities[index]!;
     if (city.owner !== ship.owner) continue;
@@ -167,7 +164,8 @@ export function classicEmptyTransportReissue(
     if (chebyshev(city.position, ship.position) >= best) continue;
     if (seaApproachesForLand(view, city.position).length > 0) continue;
     if (classicRememberedArmyNearCity(game, view, ship.owner, city.position)) continue;
-    const steps = classicShipPathSteps(game, ship, city.position, grade);
+    // A path of no steps (the ship is on the city) does not count.
+    const steps = pathCost(city.position) || null;
     if (steps === null || steps > best) continue;
     destination = { x: city.position.x, y: city.position.y };
     best = steps - 1;
@@ -227,17 +225,15 @@ export function classicArmyPortEmbarkStep(
  * does not count.
  */
 function classicObjectivePathLength(
-  game: Game,
-  ship: Unit,
+  pathCost: (destination: Coord) => number | null,
   city: Coord,
-  grade: DosComputerGrade,
   view: PlayerView,
 ): number | null {
-  const direct = classicChartPathCost(game, ship, city, grade);
+  const direct = pathCost(city);
   if (direct !== null && direct > 0) return direct;
   let best: number | null = null;
   for (const sea of seaApproachesForLand(view, city)) {
-    const cost = classicChartPathCost(game, ship, sea, grade);
+    const cost = pathCost(sea);
     if (cost === null) continue;
     const via = cost + 1;
     if (best === null || via < best) best = via;
@@ -267,6 +263,8 @@ export function classicTransportObjectivePick(
   let neutral = null as { d: number; city: Coord; cityId: string } | null;
   const grade2 = dosAiModeFlags(grade)[7] !== 0;
   const combat = classicPlayerCombat(game, ship.owner);
+  // Nothing moves during the pick, so one chart search measures every city and approach.
+  const pathCost = classicChartPathCosts(game, ship, grade);
   for (const city of classicKnownHostileCityTiles(view)) {
     const live = cityAt(game, city);
     if (!live) continue;
@@ -284,11 +282,12 @@ export function classicTransportObjectivePick(
     if (best && cheb >= best.d) continue;
     // `1E46:0CBA`: the city needs at least one charted sea square beside it.
     if (!seaApproachesForLand(view, city).length) continue;
-    const path = classicObjectivePathLength(game, ship, city, grade, view);
+    const path = classicObjectivePathLength(pathCost, city, view);
     if (path === null || path === 0) continue;
     if (best && path > best.d) continue;
     const tile = classicSealiftApproachTile(view, ship, city);
-    if (chebyshev(tile, ship.position) > 0 && !classicRouteStep(game, ship, tile, grade)) continue;
+    // The ship must have a route to the approach square (a route step exists exactly when a path does).
+    if (chebyshev(tile, ship.position) > 0 && pathCost(tile) === null) continue;
     const chosen = { d: path - 1, city, cityId: live.id };
     if (slot === 'neutral') neutral = chosen;
     else enemy = chosen;
