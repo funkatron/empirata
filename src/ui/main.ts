@@ -28,7 +28,7 @@ import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
-import {advanceLabRound,endTurn,labRoundPhases,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
+import {advanceLabRound,endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
@@ -81,9 +81,11 @@ let pathOverlay:Coord[]|null=null;
 let playback:ReturnType<typeof setTimeout>|null=null;
 let playbackGeneration=0,roundsPerAdvance=1;
 let observerRefreshPending=false;
-let openRoundPhases:Array<(state:Game)=>Game>=[];
-let openRoundPhaseIndex=0;
-/** Co-op CvC must open labRoundPhases on a blue turn after pause or partial dispatch. */
+/** The round being computed, in steps. `game` changes only when it finishes, so dropping it loses nothing. */
+let openRound:Generator<number,Game>|null=null;
+/** How long one slice of a computer round may hold the page before it yields to drawing and input. */
+const ROUND_SLICE_MS=12;
+/** A round opens on a blue turn; this repairs a game that was left on another side's turn. */
 function normalizeSpectatorPlaybackTurn():void {
   if(game.scenario!=='ai-vs-ai'||gameOutcome(game).state==='finished'||game.active==='blue')return;
   for(let i=0;i<8&&game.active!=='blue';i++){
@@ -109,14 +111,9 @@ function flushObserverBatch():void {
   refresh();
   void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
 }
-/** Finish any in-flight cooperative round so Pause always lands on a blue turn. */
-function finishOpenLabRound():void {
-  while(openRoundPhaseIndex<openRoundPhases.length){
-    const phase=openRoundPhases[openRoundPhaseIndex]!;
-    if(!dispatch(()=>phase(game),true))break;
-    openRoundPhaseIndex++;
-  }
-  openRoundPhases=[];openRoundPhaseIndex=0;
+/** Drop the round being computed. Pause answers at once; the round is computed again, identically, on resume. */
+function dropOpenLabRound():void {
+  openRound=null;
   normalizeSpectatorPlaybackTurn();
 }
 let view:PlayerView=spectatorView();
@@ -555,7 +552,7 @@ function setPlayButton(playing:boolean):void {
 function pausePlayback():void {
   playbackGeneration++;
   if(playback!==null){clearTimeout(playback);playback=null;}
-  finishOpenLabRound();
+  dropOpenLabRound();
   setPlayButton(false);
   (el('advanceRounds') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
   (el('nextRound') as HTMLButtonElement).disabled=gameOutcome(game).state==='finished';
@@ -563,7 +560,7 @@ function pausePlayback():void {
   setObserverProgress(null);
   flushObserverBatch();
 }
-/** Yield between AI phases and rounds so painting, Pause and scenario changes
+/** Yield within and between rounds so painting, Pause and scenario changes
  * can interrupt even a 100-round advance. Never run overlapping timers.
  */
 function startRoundPlayback(repeat:boolean):void {
@@ -581,28 +578,34 @@ function startRoundPlayback(repeat:boolean):void {
   progress();
   const tick=()=>{
     if(generation!==playbackGeneration)return;
-    if(completed===0&&openRoundPhaseIndex===0){target=roundsPerAdvance;progress();}
-    if(game.scenario!=='ai-vs-ai'){pausePlayback();return;}
-    if(openRoundPhaseIndex===0){
+    if(completed===0&&openRound===null){target=roundsPerAdvance;progress();}
+    if(game.scenario!=='ai-vs-ai'||gameOutcome(game).state==='finished'){pausePlayback();return;}
+    if(openRound===null){
       normalizeSpectatorPlaybackTurn();
-      try{openRoundPhases=labRoundPhases(game);}
-      catch(error){
-        uiMessage(error instanceof Error?error.message:t('notice.advanceFailed'));
-        pausePlayback();
-        return;
-      }
-      if(!openRoundPhases.length){pausePlayback();return;}
+      openRound=labRoundSteps(game);
     }
-    const phase=openRoundPhases[openRoundPhaseIndex]!;
-    setObserverProgress(spectatorPhaseMessage(openRoundPhaseIndex),t('playback.progressRound',{done:completed+1,target,round:game.round}));
-    if(!dispatch(()=>phase(game),true)){
+    // Run the round in slices: between slices the page draws and Pause is heard.
+    const deadline=performance.now()+ROUND_SLICE_MS;
+    let step:IteratorResult<number,Game>;
+    try{do step=openRound.next();while(!step.done&&performance.now()<deadline);}
+    catch(error){
+      uiMessage(error instanceof Error?error.message:t('notice.advanceFailed'));
+      pausePlayback();
+      return;
+    }
+    if(!step.done){
+      setObserverProgress(spectatorPhaseMessage(step.value),t('playback.progressRound',{done:completed+1,target,round:game.round}));
+      playback=setTimeout(tick,0);
+      return;
+    }
+    openRound=null;
+    const after=step.value;
+    if(!dispatch(()=>after,true)){
       uiMessage(t('notice.playbackFailed'));
       pausePlayback();
       return;
     }
-    openRoundPhaseIndex++;
-    if(openRoundPhaseIndex<openRoundPhases.length){playback=setTimeout(tick,0);return;}
-    openRoundPhases=[];openRoundPhaseIndex=0;completed++;progress();
+    completed++;progress();
     if(gameOutcome(game).state==='finished'){pausePlayback();return;}
     if(completed===target){
       observerRefreshPending=true;

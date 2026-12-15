@@ -11,7 +11,7 @@
 2. Reuse a faction-limited `PlayerView` and its unit/hostile-city indexes within the turn. Planning must not consult omniscient state or repeatedly rebuild indexes.
 3. Planners return deterministic intentions; the authoritative engine applies legal actions. Preserve action order, RNG consumption, save/replay outcomes, and faction symmetry.
 4. UI pan/zoom uses animation-frame-coalesced paint and cached terrain/fog. Preserve cache invalidation and do not trigger expensive inspector/event rebuilds without state changes.
-5. CvC playback yields between `labRoundPhases`; Pause finishes an in-flight round at a valid blue-turn boundary. Autosaves use compact, latest-wins IndexedDB writes. Preserve ordinary export format.
+5. CvC playback takes `labRoundSteps` in 12 ms slices and commits the game once per round; Pause drops an in-flight round, so the game always rests at a valid blue-turn boundary (v0.12.5; before that, playback yielded between `labRoundPhases` and Pause finished the round). Autosaves use compact, latest-wins IndexedDB writes. Preserve ordinary export format.
 
 ## Parity gate (golden hashes)
 `tests/golden-parity-classic.test.mjs` and `tests/golden-parity-modern.test.mjs` run 150 rounds (seed 17, standard density, continents + islands) and assert the first 16 hex digits of SHA-256(`exportSave`) plus `rng.draws` (`tests/golden-parity.mjs`). Performance PRs must leave them unchanged. A PR that changes gameplay on purpose updates `GOLDEN` and says why.

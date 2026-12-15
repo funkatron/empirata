@@ -78,16 +78,29 @@ function clone(g: Game): Game {
 }
 
 export function createClassicAiExecutor(ops: ClassicAiGameOps) {
-  function playAiOpponent(game: Game, faction: FactionId): Game {
+  /**
+   * The turn as resumable steps: it yields before each unit activation and
+   * returns the finished game. The input game is never changed, so a caller
+   * may drop the steps part-way and start again from the same game.
+   */
+  function* playAiOpponentSteps(game: Game, faction: FactionId): Generator<void, Game> {
     if (game.active !== faction) throw new Error('AI must act during its faction turn.');
     const policy = resolveAiPolicy(game);
     if (policy.kind !== 'classic-dos') throw new Error('Classic executor invoked for a non-classic policy.');
     // One private copy per AI turn; both passes below mutate it in place.
     let g = clone(game);
     g = runAlgAi002Production(g, faction, policy);
-    g = runAlgAi001Tranche(g, faction, policy);
+    g = yield* runAlgAi001Tranche(g, faction, policy);
     g = maybeOfferClassicResign(g, faction);
     return g;
+  }
+
+  function playAiOpponent(game: Game, faction: FactionId): Game {
+    const steps = playAiOpponentSteps(game, faction);
+    for (;;) {
+      const step = steps.next();
+      if (step.done) return step.value;
+    }
   }
 
   /** Mutates `turnGame` (the turn's private copy from `playAiOpponent`). */
@@ -112,7 +125,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
   }
 
   /** Mutates `turnGame` (the turn's private copy from `playAiOpponent`). */
-  function runAlgAi001Tranche(turnGame: Game, faction: FactionId, policy: Extract<AiPolicy, { kind: 'classic-dos' }>): Game {
+  function* runAlgAi001Tranche(turnGame: Game, faction: FactionId, policy: Extract<AiPolicy, { kind: 'classic-dos' }>): Generator<void, Game> {
     let g = turnGame;
     const protectedCargo = new Set<string>();
     ensureDosSlots(g.units);
@@ -157,6 +170,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         collectDefer = false;
       }
       for (const unit of scanOrder()) {
+      yield;
       if (restrictTo && !restrictTo.has(unit.id)) continue;
       const fresh = g.units.find(u => u.id === unit.id);
       if (!fresh) continue;
@@ -201,6 +215,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
       // and that path calls `0x3BFC` again. Eight is above every allowance.
       for (let square = 0; square < 8; square += 1) {
       if (square > 0) {
+        yield;
         const again = g.units.find(u => u.id === unit.id);
         if (!again || again.aboard || again.spent >= movementAllowance(again)) break;
         current = again;
@@ -852,5 +867,5 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
     return g;
   }
 
-  return { playAiOpponent };
+  return { playAiOpponent, playAiOpponentSteps };
 }

@@ -9,13 +9,13 @@ const {t}=await import('../dist/ui/text.js');
 function observer(count,finish=Infinity){
  const nodes=new Map(),timers=new Map();let id=0,paints=0;const saves=[];
  const el=key=>{if(!nodes.has(key))nodes.set(key,{textContent:'',hidden:true,disabled:false});return nodes.get(key);};
- // One mocked phase per round keeps coordinator assertions stable while the UI
- // yields between real labRoundPhases in the browser.
+ // One mocked step-free round keeps coordinator assertions stable; in the browser
+ // the UI takes real labRoundSteps in time slices.
  const c=vm.createContext({t,game:{scenario:'ai-vs-ai',round:1,nextEventId:0},liveMatch:null,observer:'blue',spectatorMode:'blue',
  gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),
- labRoundPhases:()=>[g=>({...g,round:g.round+1})],
+ labRoundSteps:function*(g){return {...g,round:g.round+1};},performance:{now:()=>0},
  refresh:()=>{paints++;},saveLocally:g=>{saves.push(g.round);return Promise.resolve();},
  setTimeout:fn=>{timers.set(++id,fn);return id;},clearTimeout:key=>timers.delete(key)});
  vm.runInContext(source.slice(source.indexOf('let playback ='),source.indexOf('function resize()')),c);

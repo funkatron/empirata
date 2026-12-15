@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.5 — Watching computers stays smooth; Pause answers at once
+
+- When you watch computer vs computer, a round is now worked out in short slices (about 12 ms each), so the page keeps drawing while large armies move. In a browser test at round 340 with 113 units, the longest freeze fell from 374 ms to 89 ms and freezes over 50 ms fell from 76 to 22 in 20 seconds.
+- Pause stops at once. A round that was part-way through is dropped and worked out again when you press Play; the result is the same as an uninterrupted round.
+- Changed: Pause used to finish the round in progress first, so the round counter could end one higher than it does now.
+- Still slow: one decision, a transport choosing where to go, can take 50–110 ms by itself with many units.
+
 ## Version 0.12.4 — Faster computer turns with large armies
 
 - Computer turns take about a quarter less time in long games with many units (measured 22–27% on three full computer vs computer games). The computer makes exactly the same moves: saves from the old and new code are identical.

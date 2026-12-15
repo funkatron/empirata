@@ -6,7 +6,9 @@ import {
   endTurn,
   gameOutcome,
   getPlayerView,
+  exportSave,
   labRoundPhases,
+  labRoundSteps,
   makeCampaignMap,
   mergeSpectatorPlayerViews,
 } from '../dist/engine/index.js';
@@ -17,7 +19,7 @@ const source = await readFile(new URL('../dist/ui/main.js', import.meta.url), 'u
 // The slice calls t() for its labels; give it the real catalog lookup.
 const { t } = await import('../dist/ui/text.js');
 
-function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity } = {}) {
+function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, now = () => 0 } = {}) {
   const nodes = new Map();
   const timers = new Map();
   let timerId = 0;
@@ -44,6 +46,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity }
     endTurn,
     makeCampaignMap: makeCampaignMapExport,
     labRoundPhases,
+    labRoundSteps,
     refresh: () => {
       paints++;
     },
@@ -57,7 +60,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity }
     },
     clearTimeout: key => timers.delete(key),
     window: {},
-    performance: { now: () => 0 },
+    performance: { now },
     requestAnimationFrame: fn => fn(),
     cancelAnimationFrame: () => {},
   });
@@ -119,7 +122,7 @@ test('pausePlayback normalizes an interrupted opponent turn back to blue', () =>
   const h = harness({ repeat: true, roundsPerAdvance: 1 });
   h.run('startRoundPlayback(true)');
   h.step();
-  h.run('game.active="red";openRoundPhases=[];openRoundPhaseIndex=0;');
+  h.run('game.active="red";openRound=null;');
   assert.equal(h.game().active, 'red');
   h.run('pausePlayback()');
   assert.equal(h.game().active, 'blue');
@@ -127,4 +130,28 @@ test('pausePlayback normalizes an interrupted opponent turn back to blue', () =>
   for (let i = 0; i < 20 && h.game().round < 2; i++) h.step();
   assert.ok(h.game().round >= 2);
   assert.equal(h.game().active, 'blue');
+});
+
+test('a round runs in slices, and Pause mid-round leaves the game as it was', () => {
+  // A clock that jumps past the slice budget on every reading: one step per timer.
+  let clock = 0;
+  const h = harness({ repeat: false, roundsPerAdvance: 1, now: () => (clock += 1000) });
+  const before = exportSave(h.game());
+  let expected = h.game();
+  for (const phase of labRoundPhases(expected)) expected = phase(expected);
+
+  h.run('startRoundPlayback(false)');
+  for (let i = 0; i < 3; i++) h.step();
+  assert.equal(exportSave(h.game()), before, 'the game does not change while a round is being computed');
+  assert.ok(h.timers() > 0, 'the round is still in progress after three slices');
+
+  h.run('pausePlayback()');
+  assert.equal(h.timers(), 0);
+  assert.equal(exportSave(h.game()), before, 'Pause drops the partial round');
+
+  h.run('startRoundPlayback(false)');
+  let steps = 0;
+  while (h.timers() > 0 && steps++ < 5000) h.step();
+  assert.ok(steps > 3, `the round took several slices (${steps})`);
+  assert.equal(exportSave(h.game()), exportSave(expected), 'the replayed round equals an uninterrupted one');
 });
