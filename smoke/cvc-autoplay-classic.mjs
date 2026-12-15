@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import {
+  advanceLabRound,
   endTurn,
   gameOutcome,
   getPlayerView,
@@ -45,6 +46,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, 
     mergeSpectatorPlayerViews,
     endTurn,
     makeCampaignMap: makeCampaignMapExport,
+    advanceLabRound,
     labRoundPhases,
     labRoundSteps,
     refresh: () => {
@@ -59,7 +61,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, 
       return timerId;
     },
     clearTimeout: key => timers.delete(key),
-    window: {},
+    window: { setTimeout: fn => { timers.set(++timerId, fn); return timerId; }, clearTimeout: key => timers.delete(key) },
     performance: { now },
     requestAnimationFrame: fn => fn(),
     cancelAnimationFrame: () => {},
@@ -154,4 +156,47 @@ test('a round runs in slices, and Pause mid-round leaves the game as it was', ()
   while (h.timers() > 0 && steps++ < 5000) h.step();
   assert.ok(steps > 3, `the round took several slices (${steps})`);
   assert.equal(exportSave(h.game()), exportSave(expected), 'the replayed round equals an uninterrupted one');
+});
+
+
+test("against the computer, its turn runs in slices and nothing can change the game meanwhile", () => {
+  let clock = 0;
+  const h = harness({ now: () => (clock += 1000) });
+  // The slice under test draws through the real renderer and selection; stand those in.
+  h.run('paint=()=>{};selectFirstAwaiting=()=>{};syncUndoButton=()=>{};');
+  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  for (let i = 0; i < 40; i++) h.run('game=advanceLabRound(game)');
+  const before = exportSave(h.game());
+  const expected = exportSave(advanceLabRound(h.game()));
+
+  h.run('computerTakesTurn()');
+  h.step();
+  h.step();
+  assert.ok(h.timers() > 0, 'the turn is still being worked out after two slices');
+  assert.equal(exportSave(h.game()), before, 'the game does not change during the turn');
+  assert.equal(h.run('dispatch(()=>({...game,round:999}),true)'), false, 'a move is refused while the computer moves');
+  assert.equal(exportSave(h.game()), before);
+  h.run('computerTakesTurn()');
+  assert.equal(h.timers(), 1, 'a second end of turn does not start a second computer turn');
+
+  let steps = 0;
+  while (h.timers() > 0 && steps++ < 5000) h.step();
+  assert.equal(exportSave(h.game()), expected, 'the sliced turn equals advanceLabRound');
+  assert.equal(h.run('dispatch(()=>game,true)'), true, 'moves are accepted again afterwards');
+});
+
+test("a computer turn in progress is dropped when the game is replaced", () => {
+  let clock = 0;
+  const h = harness({ now: () => (clock += 1000) });
+  h.run('paint=()=>{};selectFirstAwaiting=()=>{};syncUndoButton=()=>{};');
+  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  for (let i = 0; i < 40; i++) h.run('game=advanceLabRound(game)');
+  h.run('computerTakesTurn()');
+  h.step();
+  h.run('game=makeCampaignMap("continents", 12, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  const replaced = exportSave(h.game());
+  h.step();
+  assert.equal(h.timers(), 0, 'the old turn stops');
+  assert.equal(exportSave(h.game()), replaced, 'the new game is untouched');
+  assert.equal(h.run('dispatch(()=>game,true)'), true, 'the new game accepts moves');
 });

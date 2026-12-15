@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.7 — The computer's turn in your own games runs in slices
+
+- When you play against the computer and end your turn, the computer's turn is now worked out in short slices, as in computer vs computer, so the spinner keeps turning with large armies.
+- While the computer moves, your moves are refused with the message *The computer is moving. Wait for it to finish.* Starting a new game, loading or undoing drops the computer's turn in progress.
+- The computer makes the same moves as before.
+
 ## Version 0.12.6 — Faster path searches for the computer
 
 - A transport choosing where to go no longer freezes the page. With many units that one decision took 50–110 ms; the slowest single step of a computer turn is now under 8 ms in the same test.
