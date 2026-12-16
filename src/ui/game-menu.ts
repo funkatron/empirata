@@ -37,27 +37,38 @@ export function opponentChoice():'computer'|'human'|'watch'{
 }
 
 /** The settings folded under More options, as the arguments of the `menu.moreSummary` message. */
-export type MoreOptions={human:boolean;grade:number;density:string;algorithm:string;custom:boolean;seed:string};
+export type MoreOptions={human:boolean;grade:number;density:string;algorithm:string;limit:string;custom:boolean;seed:string};
 
 /** The one line under "More options" that says what the folded settings are. */
 export function moreOptionsSummary(options:MoreOptions):string{
   return t('menu.moreSummary',{
     human:options.human,
     grade:options.grade,
-    density:options.density==='sparse'?'sparse':'standard',
-    algorithm:options.algorithm==='ellipse-v1'?'ellipse':'organic',
+    density:options.density==='sparse'||options.density==='tiny'?options.density:'standard',
+    // A Tiny map is always organic; a round limit is not used against another player.
+    algorithm:options.algorithm==='ellipse-v1'&&options.density!=='tiny'?'ellipse':'organic',
+    limit:options.human?'none':options.limit,
     custom:options.custom,
     seed:options.seed,
   });
 }
 
 /** Rewrites the More options summary from the controls. Grade is left out for another player: no computer plays. */
+/** The chosen round limit, or null for none. */
+export function roundLimitChoice():number|null{
+  const value=Number((el('campaignRoundLimit') as HTMLSelectElement).value);
+  return Number.isInteger(value)&&value>0?value:null;
+}
+
 export function syncMoreOptionsSummary():void{
+  // Coastlines has no say on a Tiny map. The control stays where it is and is switched off.
+  (el('campaignAlgorithm') as HTMLSelectElement).disabled=(el('campaignDensity') as HTMLSelectElement).value==='tiny';
   el('campaignMoreSummary').textContent=moreOptionsSummary({
     human:opponentChoice()==='human',
     grade:Number((el('campaignClassicGrade') as HTMLSelectElement).value)===2?2:1,
     density:(el('campaignDensity') as HTMLSelectElement).value,
     algorithm:(el('campaignAlgorithm') as HTMLSelectElement).value,
+    limit:String(roundLimitChoice()??'none'),
     custom:seedSource()==='custom',
     seed:(el('campaignSeed') as HTMLInputElement).value,
   });

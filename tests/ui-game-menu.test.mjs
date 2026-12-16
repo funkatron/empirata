@@ -15,7 +15,7 @@ test('the note says how to get back to the game',()=>{
   assert.match(currentGameNote(3,'undo'),/Undo/,'a game that is not kept can still be undone');
 });
 
-const OPTIONS={human:false,grade:2,density:'standard',algorithm:'organic-v1',custom:false,seed:'4242'};
+const OPTIONS={human:false,grade:2,density:'standard',algorithm:'organic-v1',limit:'none',custom:false,seed:'4242'};
 
 test('the More options summary names the seed only when it is a custom one',()=>{
   assert.ok(moreOptionsSummary({...OPTIONS,custom:true}).includes('4242'),'a custom seed is shown');
@@ -65,4 +65,14 @@ test('the Game menu opens by itself only on a first visit with no game on the de
   assert.equal(firstVisit(false,null),false,'no storage counts as visited');
   assert.equal(firstVisit(false,{getItem(){throw new Error('denied');}}),false,'unreadable storage counts as visited');
   assert.doesNotThrow(()=>storeWelcomed({setItem(){throw new Error('full');}}));
+});
+
+test('the More options summary names a Tiny map and a round limit',()=>{
+  const base=moreOptionsSummary(OPTIONS);
+  const tiny=moreOptionsSummary({...OPTIONS,density:'tiny'});
+  assert.notEqual(tiny,base,'a Tiny map reads differently');
+  assert.equal(moreOptionsSummary({...OPTIONS,density:'tiny',algorithm:'ellipse-v1'}),tiny,'coastlines have no say on a Tiny map');
+  const limited=moreOptionsSummary({...OPTIONS,limit:'200'});
+  assert.ok(limited.includes('200')&&!base.includes('200'),'the limit is named only when set');
+  assert.equal(moreOptionsSummary({...OPTIONS,human:true,limit:'200'}),moreOptionsSummary({...OPTIONS,human:true}),'no limit against another player');
 });
