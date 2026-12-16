@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.13 — The site is published as a folder of files
+
+- The live site is now the built folder (page, styles, scripts, art and fonts) instead of one large `index.html` with everything embedded. The game itself is unchanged.
+- Why: art and recorded sounds can now be added as ordinary files, and browsers cache the parts separately.
+- The single-file build and its script are removed. There is no longer a one-file copy to save and open from disk; to run the game locally use `npm run build` and `npm start`.
+- A check now confirms that everything the site refers to is published and addressed relatively, since the site lives in a subfolder.
+- Known limit: for up to about ten minutes after a release, a browser may mix cached old files with new ones. A reload fixes it.
+
 ## Version 0.12.12 — Sound in matches against another person
 
 - A match against another person now plays the same sounds as a local game: combat, cities, finished units, and a bugle call when the turn comes to you.
@@ -848,7 +856,7 @@ To try the controls in an updated build: select an army and tap an adjacent frie
 
 ## Development
 
-The site is entirely static. CI builds and smoke-tests the standalone `index.html`, packages that exact file, and deploys it to GitHub Pages only after verification succeeds on `main`. Pull requests test and package the site without deploying. The checked-in root bundle is not the deployment source.
+The site is entirely static. CI builds and tests the site folder `dist/` (page, styles, scripts, art and fonts), packages that exact folder, and deploys it to GitHub Pages only after verification succeeds on `main`. Pull requests test and package the site without deploying. The checked-in root bundle is not the deployment source.
 
 **Hosting setup:** In repository **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. This replaces branch-based publishing. After merging, confirm both the `verify` and `deploy` jobs succeed before treating the live site as updated. A manual workflow run on `main` can retry deployment; it reruns verification first.
 
@@ -857,11 +865,10 @@ To work locally:
 ```bash
 npm run build
 npm test
-node scripts/build-single-file.cjs
 npm start
 ```
 
-The root `index.html` embeds all JS and CSS. All engine code is in `src/engine`, UI in `src/ui`, tests in `tests`, and original rules/specification in `docs`. No proprietary *Empire* code, artwork or map assets are distributed.
+`npm run build` writes the site to `dist/`; `npm start` serves it. All engine code is in `src/engine`, UI in `src/ui`, tests in `tests`, and original rules/specification in `docs`. No proprietary *Empire* code, artwork or map assets are distributed.
 
 Manual research: [source and section index, strategy, and implementation findings](docs/manual/README.md).
 
