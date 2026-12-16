@@ -50,6 +50,21 @@
 .match-stats .stat-red{color:var(--player-red)}
 .match-stats-note{margin:0 0 var(--space-2);color:var(--muted);font-size:12px}
 .endgame-dialog .match-stats{margin:var(--space-3) 0}
+/* Per-round charts under the table. Fixed height, so growing history never moves what follows. */
+.match-charts{display:grid;gap:var(--space-2);margin:0 0 var(--space-2)}
+.match-chart{margin:0}
+.match-chart-key{display:flex;gap:var(--space-3);margin:0;font-size:12px}
+.match-chart-key span{display:inline-flex;align-items:center;gap:6px}
+.match-chart-key svg{width:24px;height:8px;border:0}
+.match-chart-key polyline{fill:none;stroke-width:2}
+.match-chart-key .chart-blue{stroke:var(--player-blue)}
+.match-chart-key .chart-red{stroke:var(--player-red);stroke-dasharray:4 3}
+.match-chart figcaption{display:flex;justify-content:space-between;gap:var(--space-2);font-size:12px;color:var(--muted)}
+.match-chart figcaption span:first-child{color:inherit;font-weight:700}
+.match-chart svg{display:block;width:100%;height:64px;border:1px solid var(--line);border-radius:4px}
+.match-chart polyline{fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.match-chart .chart-blue{stroke:var(--player-blue)}
+.match-chart .chart-red{stroke:var(--player-red);stroke-dasharray:4 3}
 #spectatorNow{font-size:12px;font-weight:600;margin:var(--space-2) 0 0}
 
 /* Game menu: top-bar trigger opens a modal with a pinned Start control. */

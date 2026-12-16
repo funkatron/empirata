@@ -106,8 +106,11 @@ export const GOLDEN = {
     // v0.12.9: the save also stores match statistics (`stats`). Counters only: the draw
     // counts stay, and removing `stats` restores the previous hashes exactly
     // (2d65896d01e8c6f4, 6ef8e9dd02cd0e3b).
-    continents: { hash: 'fef4c883defa6a88', draws: 23168 },
-    islands: { hash: '9673f8c33d663282', draws: 2308 },
+    // v0.12.10: statistics also store one history point per round (`stats.history`).
+    // Counters only: the draw counts stay, and removing `history` restores the previous
+    // hashes exactly (fef4c883defa6a88, 9673f8c33d663282).
+    continents: { hash: '0504daa71b3e584c', draws: 23168 },
+    islands: { hash: 'f0c2ca7f1df885f0', draws: 2308 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -125,8 +128,11 @@ export const GOLDEN = {
     // v0.12.9: the save also stores match statistics (`stats`). Counters only: the draw
     // counts stay, and removing `stats` restores the previous hashes exactly
     // (37572b191b3b34c5, ce3bc45c2b2d26ea).
-    continents: { hash: 'a22040d587b41aa1', draws: 90 },
-    islands: { hash: 'a21358410629c875', draws: 22 },
+    // v0.12.10: statistics also store one history point per round (`stats.history`).
+    // Counters only: the draw counts stay, and removing `history` restores the previous
+    // hashes exactly (a22040d587b41aa1, a21358410629c875).
+    continents: { hash: '246472f2c0ae7329', draws: 90 },
+    islands: { hash: '3833fcb56c28b16f', draws: 22 },
   },
 };
 

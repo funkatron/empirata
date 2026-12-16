@@ -24,6 +24,13 @@ export type MatchStats = {
   /** The round counting began in: 1 for a new game, later for a save from before statistics existed. */
   since: number;
   sides: Partial<Record<FactionId, SideStats>>;
+  /** One point per finished round, oldest first. Absent in a save from 0.12.9, which counted without it. */
+  history?: RoundPoint[];
+};
+/** What each side held when a round ended. */
+export type RoundPoint = {
+  round: number;
+  sides: Partial<Record<FactionId, { cities: number; units: number }>>;
 };
 export const STAT_KEYS = [
   'unitsBuilt', 'transportsBuilt', 'unitsLost', 'unitsDestroyed', 'citiesCaptured', 'citiesLost',
@@ -52,4 +59,19 @@ export function sideStats(game: Game, faction: FactionId): SideStats {
 /** The round counting began in, or null when this game has not counted anything yet. */
 export function statsSince(game: Game): number | null {
   return game.stats?.since ?? null;
+}
+/** Note what each side holds as the current round ends. Mutates `g`. Call once per round, before the round number advances. */
+export function recordRound(g: Game): void {
+  const stats = ensureStats(g), point: RoundPoint = { round: g.round, sides: {} };
+  for (const player of g.players) {
+    point.sides[player.id] = {
+      cities: g.cities.filter(city => city.owner === player.id).length,
+      units: g.units.filter(unit => unit.owner === player.id).length,
+    };
+  }
+  (stats.history ??= []).push(point);
+}
+/** The recorded rounds, oldest first. Empty when nothing was recorded. */
+export function statsHistory(game: Game): readonly RoundPoint[] {
+  return game.stats?.history ?? [];
 }

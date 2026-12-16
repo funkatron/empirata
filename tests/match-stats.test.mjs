@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceLabRound,gameOutcome,makeCampaignMap,exportSave,importSave,sideStats,statsSince,STAT_KEYS} from '../dist/engine/index.js';
+import {advanceLabRound,gameOutcome,makeCampaignMap,exportSave,importSave,sideStats,statsHistory,statsSince,STAT_KEYS} from '../dist/engine/index.js';
 
 const fresh=(seed=7)=>makeCampaignMap('islands',seed,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
 function watchGame(seed=7,rounds=120){
@@ -72,4 +72,42 @@ test('a save with damaged statistics is refused',()=>{
   assert.throws(()=>importSave(damaged(stats=>{delete stats.sides.red.idleTurns;})),/statistics/);
   assert.throws(()=>importSave(damaged(stats=>{stats.sides.purple=stats.sides.red;})),/statistics/);
   assert.throws(()=>importSave(damaged(stats=>{stats.since=0;})),/statistics/);
+});
+
+test('history holds one point per finished round, with what each side held when the round ended',()=>{
+  let game=fresh();
+  assert.deepEqual(statsHistory(game),[]);
+  const held=(g,side)=>({cities:g.cities.filter(city=>city.owner===side).length,units:g.units.filter(unit=>unit.owner===side).length});
+  for(let round=1;round<=40;round++){
+    game=advanceLabRound(game);
+    const history=statsHistory(game);
+    assert.equal(history.length,round);
+    assert.equal(history.at(-1).round,round);
+  }
+  assert.deepEqual(statsHistory(game).map(point=>point.round),Array.from({length:40},(_,index)=>index+1));
+  // The last point was taken as round 40 ended; nothing moves between then and the start of round 41.
+  const before=watchGame(7,40),last=statsHistory(advanceLabRound(before)).at(-1);
+  assert.equal(last.round,40);
+  for(const side of ['blue','red'])assert.ok(last.sides[side].cities>=0&&last.sides[side].units>0,side);
+  assert.deepEqual(Object.keys(last.sides).sort(),['blue','red']);
+  assert.ok(held(game,'blue').units>0);
+});
+
+test('history survives a save and load, and a 0.12.9 save without history starts one',()=>{
+  const game=watchGame(7,30),loaded=importSave(exportSave(game));
+  assert.deepEqual(statsHistory(loaded),statsHistory(game));
+  const old=JSON.parse(exportSave(game));
+  delete old.stats.history;
+  const continued=advanceLabRound(importSave(JSON.stringify(old)));
+  assert.deepEqual(statsHistory(continued).map(point=>point.round),[game.round]);
+});
+
+test('a save with damaged history is refused',()=>{
+  const game=watchGame(7,30);
+  const damaged=change=>{const save=JSON.parse(exportSave(game));change(save.stats.history);return JSON.stringify(save);};
+  assert.throws(()=>importSave(damaged(history=>{history[3].round=history[2].round;})),/statistics/);
+  assert.throws(()=>importSave(damaged(history=>{history[0].sides.blue.units=-1;})),/statistics/);
+  assert.throws(()=>importSave(damaged(history=>{delete history[0].sides.red.cities;})),/statistics/);
+  assert.throws(()=>importSave(damaged(history=>{history[0].sides.purple={cities:1,units:1};})),/statistics/);
+  assert.throws(()=>importSave(damaged(history=>{history[0].extra=1;})),/statistics/);
 });

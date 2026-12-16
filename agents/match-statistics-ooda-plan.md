@@ -27,7 +27,14 @@
 - Tests: `tests/match-stats.test.mjs` (unit and city bookkeeping identities over a real game, save round trip, old save, damaged save); `smoke/match-stats.mjs` (table in the Overview panel and game-over dialog in English and German, none in a game with a human).
 - Version 0.12.9, README entry with the counting rules, roadmap item 5 updated.
 
+## Follow-up: seed and history (0.12.10)
+
+- Observe: the roadmap also asks for a reproducible seed, and totals alone do not show when a game turned.
+- Orient: one point per round (cities and units per side) is small, about 60 bytes a round. It must be recorded in the one place the round number advances (`endTurn`), and saved. A 0.12.9 save has counters but no history, so `history` is optional.
+- Decide: `stats.history` of `{round, sides}` points; `recordRound` before `g.round++`; strict validation on import (rising rounds, exact keys). UI: two fixed-height SVG line charts under the table, Red dashed so the lines differ by more than colour, each with a spoken label; a line naming layout and seed when the game has a generated map.
+- Act: engine, validation, UI, labels in English and German, tests, golden hashes updated with a note (draws unchanged; removing `history` restores the 0.12.9 hashes).
+
 ## Not done
 
-- No seed line or per-round history next to the statistics.
+- Only cities and units are charted; the nine counters have no per-round history.
 - No statistics shown in games with a human, by decision.

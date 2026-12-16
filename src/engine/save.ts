@@ -87,6 +87,22 @@ export function importSave(json:string):Game {
       if(Object.keys(counters).length!==STAT_KEYS.length||STAT_KEYS.some(key=>!finiteInt(counters[key])||(counters[key] as number)<0))
         throw new Error('Invalid match statistics.');
     }
+    if(stats.history!==undefined){
+      if(!Array.isArray(stats.history))throw new Error('Invalid match statistics.');
+      let last=0;
+      for(const point of stats.history as unknown[]){
+        const p=point as {round:number;sides?:unknown}|null;
+        // Rounds must rise, so a chart never draws backwards.
+        if(!p||typeof p!=='object'||Object.keys(p).length!==2||!finiteInt(p.round)||p.round<=last||!p.sides||typeof p.sides!=='object')
+          throw new Error('Invalid match statistics.');
+        last=p.round;
+        for(const [faction,held] of Object.entries(p.sides)){
+          const h=held as {cities:number;units:number}|null;
+          if(!validFaction(faction)||!h||typeof h!=='object'||Object.keys(h).length!==2||
+            !finiteInt(h.cities)||h.cities<0||!finiteInt(h.units)||h.units<0)throw new Error('Invalid match statistics.');
+        }
+      }
+    }
   }
   if(!finiteInt(g.round)||g.round!<1||!finiteInt(g.nextId)||g.nextId!<1||
     !finiteInt(g.nextEventId)||g.nextEventId!<1)throw new Error('Invalid counters.');

@@ -57,6 +57,16 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
       const after=await numbers(overview);
       assert.ok(after.every(row=>row.length===2&&row.every(Number.isInteger)));
       assert.ok(after.flat().some(value=>value>0),'ten rounds of play change at least one counter');
+      // Ten finished rounds give each chart a line for both sides, and the picture has a spoken summary.
+      const charts=page.locator('#spectatorStats .match-chart');
+      assert.equal(await charts.count(),2);
+      assert.equal(await charts.locator('polyline').count(),4);
+      for(const label of await charts.locator('svg').evaluateAll(nodes=>nodes.map(node=>[node.getAttribute('role'),node.getAttribute('aria-label')])))
+        assert.ok(label[0]==='img'&&label[1].length>0);
+      const height=await charts.first().locator('svg').evaluate(node=>node.getBoundingClientRect().height);
+      await page.locator('#advanceRounds').click();
+      await page.waitForFunction(()=>document.querySelector('#round').textContent==='21');
+      assert.equal(await charts.first().locator('svg').evaluate(node=>node.getBoundingClientRect().height),height,'more history does not change the chart height');
       assert.equal(await ending.isVisible(),false);
       if(process.env.EMPIRATA_SCREENSHOT_DIR){
         await mkdir(process.env.EMPIRATA_SCREENSHOT_DIR,{recursive:true});
@@ -70,6 +80,8 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
       await page.locator('#endgameDialog').waitFor({state:'visible'});
       await ending.waitFor({state:'visible'});
       assert.deepEqual(await numbers(ending.locator('table')),STAT_KEYS.map(key=>[blue[key],red[key]]));
+      assert.equal(await ending.locator('.match-chart').count(),2);
+      assert.equal(await ending.locator('.match-stats-seed').count(),1,'a campaign map names its seed');
       const box=await ending.boundingBox(),dialog=await page.locator('#endgameDialog').boundingBox();
       assert.ok(box.x>=dialog.x&&box.x+box.width<=dialog.x+dialog.width+0.5,'the table fits inside the dialog');
       if(process.env.EMPIRATA_SCREENSHOT_DIR)
