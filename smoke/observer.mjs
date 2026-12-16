@@ -62,6 +62,9 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
         // The last batch (rounds 62–162) takes 17–30 s in WebKit depending on the CI runner, so wait
         // longer than Playwright's 30 s default; a real hang still fails within the step's time limit.
         await page.waitForFunction(expected=>document.querySelector('#round').textContent===String(expected)&&document.querySelector('#stripBusy').hidden,before+count,{timeout:120000});
+        // The redraw is drawn on the next animation frame after the round number changes, so let two frames
+        // pass before counting: one could already be under way. Exactly one redraw is still required.
+        await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
         assert.equal(await page.evaluate(()=>window.observerPaints),1,'One map redraw per completed batch');
         assert.equal(await page.locator('#advanceRounds').isEnabled(),true);
         assert.equal(await page.locator('#nextRound').isEnabled(),true);
