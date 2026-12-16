@@ -1,4 +1,4 @@
-import {copyFileSync,mkdirSync,writeFileSync} from 'node:fs';
+import {copyFileSync,mkdirSync,readdirSync,writeFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 const {VENDOR,bundle}=createRequire(import.meta.url)('./vendor-bundles.cjs');
 mkdirSync('dist',{recursive:true});
@@ -12,6 +12,8 @@ copyFileSync('public/city-port-portraits.jpg','dist/city-port-portraits.jpg');
 copyFileSync('public/terrain-showcase.html','dist/terrain-showcase.html');
 mkdirSync('dist/fonts',{recursive:true});
 for(const file of ['Iosevka-Regular.woff2','Iosevka-Bold.woff2','IosevkaEtoile-Regular.woff2','IosevkaEtoile-Bold.woff2','OFL.txt'])copyFileSync(`public/fonts/${file}`,`dist/fonts/${file}`);
+mkdirSync('dist/sounds',{recursive:true});
+for(const file of readdirSync('public/sounds'))copyFileSync(`public/sounds/${file}`,`dist/sounds/${file}`);
 mkdirSync('dist/vendor',{recursive:true});
 for(const [name,file] of Object.entries(VENDOR))writeFileSync(`dist/${file}`,bundle(name,'esm'));
 console.log('Created standalone static site in dist/.');

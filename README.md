@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.14 — Recorded sounds replace the stand-ins
+
+- All nine game sounds now play recordings instead of synthesized stand-ins: thunder for combat, a heavy slam for a win, a sinking boom for a loss, a drum sting for a captured city, a bell for a lost one, a pick on rock for a finished unit, a knock for your turn, and a drum sting and a steel clang for the end of the game.
+- The recordings are public domain (CC0). Sources are listed in `public/sounds/CREDITS.txt`.
+- If a recording cannot be loaded, the stand-in for that sound plays instead. A sound that rings on is faded out when the same sound comes again.
+- Checked: every recording loads and decodes in Chromium. Not checked: Safari and iPad, and how the sounds sit together during play.
+
 ## Version 0.12.13 — The site is published as a folder of files
 
 - The live site is now the built folder (page, styles, scripts, art and fonts) instead of one large `index.html` with everything embedded. The game itself is unchanged.
