@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.17 — Fingerprinted file addresses
+
+- On the live site, every file except the page itself now sits in a folder named after a hash of the files (`v/<hash>/`). A new release gets a new folder.
+- Why: for about ten minutes after a release, a browser could run a mix of old and new files, some from its cache and some fetched fresh. Now the page names either the old set or the new set, never some of each.
+- Remaining limit: the page itself can still be cached for about ten minutes, so a browser may show the previous version, complete and consistent, for that long. If a browser holds the old page but not all of its files, those files are gone after the release; reloading fixes it.
+- Nothing changes for local use: `npm start` still serves `dist/` as before. `node scripts/publish-site.mjs <folder>` stages the published layout.
+
 ## Version 0.12.16 — Match statistics at the end of your own games
 
 - When a game against the computer ends, the game-over dialog now shows **Match statistics** for both sides, with the charts of cities held and units alive and the map seed. Before, only watched computer vs computer games showed them.
@@ -39,7 +46,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - Why: art and recorded sounds can now be added as ordinary files, and browsers cache the parts separately.
 - The single-file build and its script are removed. There is no longer a one-file copy to save and open from disk; to run the game locally use `npm run build` and `npm start`.
 - A check now confirms that everything the site refers to is published and addressed relatively, since the site lives in a subfolder.
-- Known limit: for up to about ten minutes after a release, a browser may mix cached old files with new ones. A reload fixes it.
+- Known limit: for up to about ten minutes after a release, a browser may mix cached old files with new ones. A reload fixes it. (Fixed in 0.12.17.)
 
 ## Version 0.12.12 — Sound in matches against another person
 

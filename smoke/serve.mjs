@@ -6,10 +6,11 @@ import {fileURLToPath} from 'node:url';
 
 /** Content types for every file kind in dist/. An SVG sent as anything else will not load in an <img>. */
 const TYPES={'.js':'text/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml',
-  '.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2'};
+  '.jpg':'image/jpeg','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg'};
 
-export function serve(){
-  const root=fileURLToPath(new URL('../dist/',import.meta.url));
+/** Serve `folder` (default: the built site in dist/). */
+export function serve(folder=new URL('../dist/',import.meta.url)){
+  const root=fileURLToPath(folder);
   const server=createServer(async(req,res)=>{
     try{
       const route=new URL(req.url??'/','http://localhost').pathname;

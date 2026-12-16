@@ -66,7 +66,8 @@ function ensureContext():AudioContext|null {
     for(let index=0;index<length;index++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;data[index]=((seed>>>0)/0x80000000)-1;}
     for(const cue of CUES){
       const url=RECORDINGS[cue];
-      if(url)void fetch(url).then(response=>response.arrayBuffer()).then(bytes=>context!.decodeAudioData(bytes)).then(buffer=>{buffers.set(cue,buffer);}).catch(()=>{/* the stand-in plays */});
+      // Addressed from this script, not from the page: the published page sits one folder above its files.
+      if(url)void fetch(new URL(`../${url}`,import.meta.url)).then(response=>response.arrayBuffer()).then(bytes=>context!.decodeAudioData(bytes)).then(buffer=>{buffers.set(cue,buffer);}).catch(()=>{/* the stand-in plays */});
     }
   }catch{context=null;master=null;}
   return context;

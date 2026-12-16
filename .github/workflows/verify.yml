@@ -48,11 +48,10 @@ jobs:
           node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs
       - name: Check the built site and its page logic
         run: node --test smoke/bundle.mjs smoke/observer-batching.mjs smoke/cvc-autoplay-classic.mjs smoke/ui-load.mjs
-      # The site is the dist/ folder as built and tested above: page, styles, scripts, art and fonts.
+      # The site is the dist/ folder as built and tested above, with every file but the page moved into a
+      # folder named after a hash of the files, so each release has fresh addresses (scripts/publish-site.mjs).
       - name: Stage verified site
-        run: |
-          mkdir -p _site
-          cp -R dist/. _site/
+        run: node scripts/publish-site.mjs _site
       - name: Package verified site for Pages
         uses: actions/upload-pages-artifact@v5
         with:
@@ -77,7 +76,7 @@ jobs:
         run: npm run build
       - name: Browser smoke on Chromium (observer, live match, layout, accessibility, behaviour, page structure)
         timeout-minutes: 6
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/match-stats.mjs smoke/sound.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/match-stats.mjs smoke/sound.mjs smoke/published-site.mjs
 
   # WebKit stands in for iPad Safari. It runs on main only and does not block deploy:
   # a failure here is a signal to look at, not a reason to hold a release.
