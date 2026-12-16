@@ -1621,9 +1621,11 @@ function refresh():void {
     el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':game.scenario==='ai-vs-ai'?`${outcome.winner}Wins`:outcome.winner==='blue'?'won':'lost'});
     el('gameResultDetail').textContent=t(outcome.winner===null?'result.detail.draw':'result.detail.win');
   }
-  // Both sides' statistics go in the game-over dialog only for a watched game; with a human they would leak.
-  el('endgameStats').hidden=!(finished&&game.scenario==='ai-vs-ai');
-  setHtmlIfChanged(el('endgameStats'),finished&&game.scenario==='ai-vs-ai'?matchStatsHtml(game):'');
+  // Both sides' statistics go in the game-over dialog of every game. Once a game is finished no more orders are
+  // given, so the other side's numbers no longer give anything away. While a game with a human is still running
+  // they would, so the Overview panel shows them only for a watched game.
+  el('endgameStats').hidden=!finished;
+  setHtmlIfChanged(el('endgameStats'),finished?matchStatsHtml(game):'');
   resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:game.round}));
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);
