@@ -18,6 +18,8 @@ export function ownerColor(owner:string|null|undefined):string {
 export const MAP={
   /** Unexplored ground and the map background. */
   void:'#08131b',
+  /** The chart sheet around a map smaller than the view: its paper, its hatching and its ruled lines. */
+  sheet:'#0f1b29',sheetHatch:'#1c2b3c',sheetInk:'#d9bd7a',
   /** Fallback tile fill while the atlas is loading. */
   voidTile:'#080e15',
   land:'#6f9746',

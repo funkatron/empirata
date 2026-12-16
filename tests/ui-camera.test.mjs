@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampTileSize,fitTileSize,isOverviewTileScale,maxTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
   assert.ok(fitTileSize(1024,768,100,60)<=768/60);
@@ -15,11 +16,25 @@ test('maxTileSize grows on large viewports instead of hard-capping at 45',()=>{
   assert.ok(maxTileSize(1194,834)>maxTileSize(1024,768));
 });
 
-test('clampTileSize never goes below fit or above max',()=>{
+test('the smallest scale leaves the frame margin on every side of the map',()=>{
+  for(const [w,h] of [[1024,768],[834,1194],[1800,700],[390,600],[320,300]]){
+    const ww=100,wh=60,min=minTileSize(w,h,ww,wh),margin=frameMargin(w,h);
+    assert.ok(min<fitTileSize(w,h,ww,wh),`${w}x${h}: one step out from Fit exists`);
+    assert.ok((w-ww*min)/2>=margin-1e-9,`${w}x${h}: margin beside`);
+    assert.ok((h-wh*min)/2>=margin-1e-9,`${w}x${h}: margin above and below`);
+    // The tighter direction has exactly the margin: the map is no smaller than it has to be.
+    assert.ok(Math.abs(Math.min((w-ww*min)/2,(h-wh*min)/2)-margin)<1e-9);
+  }
+  // A view too small to hold a margin keeps the plain fit.
+  assert.equal(minTileSize(100,100,100,60),fitTileSize(100,100,100,60));
+});
+
+test('clampTileSize never goes below the smallest scale or above max',()=>{
   const w=1024,h=768,ww=100,wh=60;
   const fit=fitTileSize(w,h,ww,wh);
   const max=maxTileSize(w,h);
-  assert.equal(clampTileSize(1,w,h,ww,wh),fit);
+  assert.equal(clampTileSize(1,w,h,ww,wh),minTileSize(w,h,ww,wh));
+  assert.equal(clampTileSize(fit,w,h,ww,wh),fit);
   assert.equal(clampTileSize(1000,w,h,ww,wh),max);
   const mid=(fit+max)/2;
   assert.equal(clampTileSize(mid,w,h,ww,wh),mid);
@@ -39,4 +54,44 @@ test('zoomInForMapTap lifts fit-world scale toward readable cells',()=>{
   assert.ok(next>fit);
   assert.ok(next>=22);
   assert.ok(!isOverviewTileScale(next,w,h,ww,wh));
+});
+
+test('a world narrower than the view is centred; a wider one stays inside it',()=>{
+  assert.equal(clampCameraAxis(0,600,1000),-200,'equal bands of 200 on each side');
+  assert.equal(clampCameraAxis(999,600,1000),-200,'panning cannot move a world that fits');
+  assert.equal(clampCameraAxis(-50,2000,1000),0);
+  assert.equal(clampCameraAxis(5000,2000,1000),1000);
+  assert.equal(clampCameraAxis(300,2000,1000),300);
+  assert.equal(clampCameraAxis(0,1000,1000),0,'an exact fit has no bands');
+});
+
+test('the chart frame takes no room from the map and appears only in empty bands',()=>{
+  const view=(viewWidth,viewHeight,zoom=1)=>{
+    const tileSize=fitTileSize(viewWidth,viewHeight,100,60)*zoom;
+    return {viewWidth,viewHeight,worldWidth:100,worldHeight:60,tileSize,
+      cameraX:clampCameraAxis(0,100*tileSize,viewWidth),cameraY:clampCameraAxis(0,60*tileSize,viewHeight)};
+  };
+  // Portrait: the map spans the full width; the bands are above and below.
+  const portrait=frameLayout(view(736,1200));
+  assert.equal(portrait.map.x,0);
+  assert.equal(portrait.map.width,736,'the map is as wide as the view');
+  assert.equal(portrait.side,0);
+  assert.ok(Math.abs(portrait.end-(1200-portrait.map.height)/2)<1e-9,'equal bands above and below');
+  assert.equal(portrait.ticksAcross,true);
+  assert.equal(portrait.ticksDown,false,'no room beside the map, so no ticks there');
+  assert.equal(portrait.title,'below');
+  // Very wide: the map spans the full height; the bands are at the sides.
+  const wide=frameLayout(view(1500,540));
+  assert.equal(wide.map.height,540,'the map is as tall as the view');
+  assert.equal(wide.end,0);
+  assert.equal(wide.title,'sides');
+  assert.equal(wide.ticksDown,true);
+  // Thin bands get the paper and border but no ticks or title.
+  const thin=frameLayout(view(1000,620));
+  assert.ok(thin.end>0&&thin.end<26);
+  assert.equal(thin.ticksAcross,false);
+  assert.equal(thin.title,'none');
+  // Zoomed in until the map covers the view: no frame at all.
+  assert.equal(frameLayout(view(736,1200,4)),null);
+  assert.equal(frameLayout(view(1000,600)),null,'an exact fit has no frame');
 });

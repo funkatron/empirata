@@ -330,6 +330,7 @@ export const UI_EN={
   'stats.chart.label':'{what, select, cities {Cities held} other {Units alive}} per round, rounds {first} to {last}. Blue now {blue}, highest {bluePeak}. Red now {red}, highest {redPeak}. Red is the dashed line.',
   'stats.chart.scale':'Rounds {first}–{last} · top {top}',
   'stats.chart.title':'{what, select, cities {Cities held} other {Units alive}}',
+  'frame.title':'Planetary Task Force Command · Sector Chart',
   'stats.seed':'Map: {layout, select, continents {Continents} islands {Islands} archipelago {Archipelago} other {{layout}}}, seed {seed}',
   'stats.citiesCaptured':'Cities captured',
   'stats.citiesLost':'Cities lost',

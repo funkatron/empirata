@@ -16,6 +16,24 @@ export function maxTileSize(viewWidth: number, viewHeight: number): number {
   return Math.max(45, side * 0.85);
 }
 
+/** Room kept on every side of the map at the smallest scale, so the chart frame shows all the way round. */
+export function frameMargin(viewWidth: number, viewHeight: number): number {
+  return Math.max(36, Math.min(64, Math.min(viewWidth, viewHeight) * 0.1));
+}
+
+/** Smallest tile size: one step out from Fit, where the whole map sits inside the chart frame. */
+export function minTileSize(
+  viewWidth: number,
+  viewHeight: number,
+  worldWidth: number,
+  worldHeight: number,
+): number {
+  const margin = frameMargin(viewWidth, viewHeight) * 2;
+  const fit = fitTileSize(viewWidth, viewHeight, worldWidth, worldHeight);
+  if (viewWidth <= margin * 2 || viewHeight <= margin * 2) return fit;
+  return fitTileSize(viewWidth - margin, viewHeight - margin, worldWidth, worldHeight);
+}
+
 export function clampTileSize(
   tileSize: number,
   viewWidth: number,
@@ -23,7 +41,7 @@ export function clampTileSize(
   worldWidth: number,
   worldHeight: number,
 ): number {
-  const min = fitTileSize(viewWidth, viewHeight, worldWidth, worldHeight);
+  const min = minTileSize(viewWidth, viewHeight, worldWidth, worldHeight);
   const max = maxTileSize(viewWidth, viewHeight);
   return Math.max(min, Math.min(max, tileSize));
 }
@@ -53,4 +71,14 @@ export function zoomInForMapTap(
   const fit = fitTileSize(viewWidth, viewHeight, worldWidth, worldHeight);
   const target = Math.max(tileSize * 2.5, fit * 2.2, 22);
   return clampTileSize(target, viewWidth, viewHeight, worldWidth, worldHeight);
+}
+
+/**
+ * Keep the camera on the world along one axis. `camera` is the world pixel at the view's left or top edge.
+ * A world wider than the view is held inside it. A narrower one is centred, which makes the camera negative:
+ * the empty bands on either side are equal, and the chart frame is drawn in them.
+ */
+export function clampCameraAxis(camera:number,worldPixels:number,viewPixels:number):number {
+  if(worldPixels<=viewPixels)return (worldPixels-viewPixels)/2;
+  return Math.max(0,Math.min(camera,worldPixels-viewPixels));
 }

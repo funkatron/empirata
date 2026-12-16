@@ -341,6 +341,7 @@ export const UI_DE={
   'stats.chart.label':'{what, select, cities {Gehaltene Städte} other {Lebende Einheiten}} pro Runde, Runden {first} bis {last}. Blau jetzt {blue}, Höchstwert {bluePeak}. Rot jetzt {red}, Höchstwert {redPeak}. Rot ist die gestrichelte Linie.',
   'stats.chart.scale':'Runden {first}–{last} · Maximum {top}',
   'stats.chart.title':'{what, select, cities {Gehaltene Städte} other {Lebende Einheiten}}',
+  'frame.title':'Planetares Einsatzkommando · Sektorkarte',
   'stats.seed':'Karte: {layout, select, continents {Kontinente} islands {Inseln} archipelago {Archipel} other {{layout}}}, Startwert {seed}',
   'stats.citiesCaptured':'Städte erobert',
   'stats.citiesLost':'Städte verloren',

@@ -5,6 +5,7 @@ import {unitAlpha} from './pick-dim.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
 import {drawOwnerMark} from './owner-mark.js';
+import {drawChartFrame} from './map-frame.js';
 
 export interface RenderParams {
   view: PlayerView;
@@ -22,6 +23,8 @@ export interface RenderParams {
   /** While an order is picking a unit (Escort), the ids it can take; every other unit is drawn dimmed. */
   pickable?: ReadonlySet<string>|null;
   postPaint: (() => void)|null;
+  /** Words for the chart frame drawn around a map smaller than the view: the sheet title and the map's name. */
+  frame?: {title:string;map:string};
 }
 
 
@@ -152,6 +155,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     const paintStarted=performance.now();
     const w=canvas.clientWidth,h=canvas.clientHeight;
     ctx.clearRect(0,0,w,h);ctx.fillStyle=MAP.void;ctx.fillRect(0,0,w,h);
+    drawChartFrame(ctx,{viewWidth:w,viewHeight:h,worldWidth:p.game.width,worldHeight:p.game.height,tileSize:p.tileSize,cameraX:p.cameraX,cameraY:p.cameraY},p.frame);
     const sx=Math.max(0,Math.floor(p.cameraX/p.tileSize)),ex=Math.min(p.game.width,Math.ceil((p.cameraX+w)/p.tileSize));
     const sy=Math.max(0,Math.floor(p.cameraY/p.tileSize)),ey=Math.min(p.game.height,Math.ceil((p.cameraY+h)/p.tileSize));
     const loadedShips=new Set(p.view.ownUnits.flatMap(u=>u.aboard?[u.aboard]:[]));
