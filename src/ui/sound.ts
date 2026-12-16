@@ -9,7 +9,11 @@ export const DEFAULT_VOLUME=30;
  * Recordings, by cue. An entry is a URL or a data URL of an audio file; a cue without one plays its stand-in.
  * To swap in a recording, add it here: nothing else changes.
  */
-export const RECORDINGS:Partial<Record<Cue,string>>={};
+export const RECORDINGS:Partial<Record<Cue,string>>={
+  combat:'sounds/combat.mp3',combatWon:'sounds/combat-won.mp3',combatLost:'sounds/combat-lost.mp3',
+  cityCaptured:'sounds/city-captured.mp3',cityLost:'sounds/city-lost.mp3',unitBuilt:'sounds/unit-built.mp3',
+  turnStart:'sounds/turn-start.mp3',victory:'sounds/victory.mp3',defeat:'sounds/defeat.mp3',
+};
 
 type Settings={enabled:boolean;volume:number};
 function stored():Settings {
@@ -30,6 +34,8 @@ const gainFor=(volume:number):number=>(volume/100)**2;
 
 let context:AudioContext|null=null,master:GainNode|null=null,noise:AudioBuffer|null=null;
 const buffers=new Map<Cue,AudioBuffer>();
+/** The recording still sounding for each cue, so a repeat replaces it instead of stacking on its tail. */
+const sounding=new Map<Cue,{source:AudioBufferSourceNode;gain:GainNode}>();
 /** When the last scheduled sound ends, in the audio clock. Sounds queue after it instead of piling up. */
 let busyUntil=0;
 /** How far ahead sounds may queue. Past this, new ones are dropped: during fast play the ear cannot follow more. */
@@ -79,7 +85,12 @@ export function playCues(cues:readonly Cue[]):void {
 function play(cue:Cue,at:number):number {
   const recording=buffers.get(cue);
   if(recording){
-    const source=context!.createBufferSource();source.buffer=recording;source.connect(master!);source.start(at);
+    const source=context!.createBufferSource(),gain=context!.createGain();
+    source.buffer=recording;gain.gain.setValueAtTime(1,at);source.connect(gain).connect(master!);source.start(at);
+    // Some recordings ring for seconds. When the same sound comes again, fade the earlier one out quickly.
+    const earlier=sounding.get(cue);
+    if(earlier){earlier.gain.gain.setValueAtTime(1,at);earlier.gain.gain.exponentialRampToValueAtTime(0.001,at+0.12);earlier.source.stop(at+0.14);}
+    sounding.set(cue,{source,gain});
     // A long recording does not hold the queue: the next sound may overlap its tail.
     return Math.min(recording.duration,0.5);
   }

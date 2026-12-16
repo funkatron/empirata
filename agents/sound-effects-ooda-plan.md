@@ -29,5 +29,5 @@
 ## Not done
 
 - Live matches (0.12.12): a seat has no game state, only its own recent reports and whose turn it is. `seatSoundCues` compares one server update with the next in `onMatchChange`; the first update is silent. No end-of-match sound, because a seat is not told the match is over.
-- No recordings yet. Since 0.12.13 the site is published as a folder, so a recording is an ordinary file: add it under `public/`, copy it in `scripts/copy-assets.mjs`, and name it in `RECORDINGS`.
+- Recordings (0.12.14): Edward chose one recording per cue from a listening page of CC0 candidates; files are in `public/sounds/` with `CREDITS.txt`, converted to MP3 (Safari does not reliably decode Ogg Vorbis) with peaks set to -3 dB. A repeat of a cue fades the earlier instance. No real gunfire or bugle recording was found under CC0. Since 0.12.13 the site is published as a folder, so a recording is an ordinary file: add it under `public/`, copy it in `scripts/copy-assets.mjs`, and name it in `RECORDINGS`.
 - Safari and iPad not tested.

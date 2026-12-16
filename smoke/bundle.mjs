@@ -184,3 +184,19 @@ test('City and port portraits use the correct ownership row and are published',a
   assert.ok(css.includes("url('./city-port-portraits.jpg')"));
   assert.ok(readFileSync(new URL('city-port-portraits.jpg',site)).equals(source));
 });
+
+test('Every recorded sound the game names is published, is an MP3 and has a credit line',()=>{
+  const named=[...readFileSync(new URL('ui/sound.js',site),'utf8').matchAll(/'(sounds\/[^']+)'/g)].map(match=>match[1]);
+  assert.ok(named.length>0,'the game names recordings');
+  const credits=readFileSync(new URL('sounds/CREDITS.txt',site),'utf8');
+  for(const address of named){
+    assert.ok(existsSync(new URL(address,site)),address);
+    const bytes=readFileSync(new URL(address,site));
+    // An MP3 starts with a frame sync (0xFFEx) or an ID3 tag.
+    assert.ok((bytes[0]===0xff&&(bytes[1]&0xe0)===0xe0)||bytes.subarray(0,3).toString()==='ID3',`${address} is an MP3`);
+    assert.ok(bytes.length<120_000,`${address} stays small`);
+    assert.ok(credits.includes(address.replace('sounds/','')),`${address} is credited`);
+  }
+  const published=readdirSync(new URL('sounds/',site)).filter(file=>file.endsWith('.mp3')).map(file=>`sounds/${file}`);
+  assert.deepEqual(published.sort(),[...named].sort(),'no unused recordings are published');
+});

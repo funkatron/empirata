@@ -1,0 +1,20 @@
+Sound recordings used by Empirata
+
+All files here are released under Creative Commons CC0 1.0 Universal
+(public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
+No credit is required; the sources are listed for the record. Each file was
+converted to MP3 and its level adjusted; nothing else was changed.
+
+From SFX Kit by Wyzowl (https://github.com/wyzowl/sfx-kit), CC0 1.0:
+  combat.mp3         sounds/cinematic-hits/cinematic-thunder-big.wav
+  combat-won.mp3     sounds/cinematic-hits/cinematic-slam-big.wav
+  combat-lost.mp3    sounds/booms-and-bass/boom-drop-strong.wav
+  city-captured.mp3  sounds/logo-stings/sting-bold-short.wav
+  turn-start.mp3     sounds/notifications/notification-attention-soft.wav
+  victory.mp3        sounds/logo-stings/sting-bold-long.wav
+  defeat.mp3         sounds/cinematic-hits/cinematic-metal-big.wav
+
+From Impact Sounds by Kenney (https://kenney.nl/assets/impact-sounds), CC0 1.0,
+obtained through https://github.com/Mcamento8/open-game-sfx-index:
+  city-lost.mp3      impactBell_heavy_000.ogg
+  unit-built.mp3     impactMining_000.ogg
