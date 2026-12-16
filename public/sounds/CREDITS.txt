@@ -3,7 +3,8 @@ Sound recordings used by Empirata
 All files here are released under Creative Commons CC0 1.0 Universal
 (public domain dedication): https://creativecommons.org/publicdomain/zero/1.0/
 No credit is required; the sources are listed for the record. Each file was
-converted to MP3 and its level adjusted; nothing else was changed.
+converted to MP3 and set to a common loudness (the loudest 400 ms of each
+at about -16 LUFS, peaks limited to -1 dB); nothing else was changed.
 
 From SFX Kit by Wyzowl (https://github.com/wyzowl/sfx-kit), CC0 1.0:
   combat.mp3         sounds/cinematic-hits/cinematic-thunder-big.wav
