@@ -212,7 +212,6 @@ export const UI_DE={
   'notice.terrainShown':'Unerkundetes Gelände ist zu 75 % schattiert, erkundetes, aber nicht gesehenes zu 52 %. Das Wissen der KI ändert sich nicht.',
   'notice.computerMoving':'Der Computer zieht. Bitte warte, bis er fertig ist.',
   'notice.turnEnded':'Dein Zug ist beendet. Zugende rückgängig, um weiterzuspielen.',
-  'notice.twoFingers':'Verschiebe die Karte mit zwei Fingern.',
   'notice.undid':'Rückgängig gemacht: {action}.',
   'notice.unloadHint':'Tippe auf angrenzendes Land, um eine Armee an Land zu bringen, oder auf ein freies angrenzendes Feld, um einen Jäger zu starten.',
   'notice.unloading':'{unit}: Wähle eine geladene Einheit, dann tippe auf ein erlaubtes Landefeld.',

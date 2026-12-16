@@ -5,7 +5,6 @@ import {
   pinchFrame,
   pinchGestureSample,
   pinchWorldAnchor,
-  dragPans,
   exceedsZoomThreshold,
   shouldBeginPinch,
   shouldEmitTap,
@@ -1685,10 +1684,7 @@ canvas.addEventListener('pointermove',ev=>{
   const dx=ev.clientX-down.x,dy=ev.clientY-down.y;
   const firstMove=!down.moved&&exceedsPanThreshold(dx,dy);
   if(firstMove)down.moved=true;
-  if(!dragPans(ev.pointerType)){
-    if(firstMove)uiMessage(t('notice.twoFingers'));
-    return;
-  }
+  // One finger, a mouse or a pen drags the map. A second finger turns the drag into a pinch.
   if(down.moved){const next=panCamera(down.cameraX,down.cameraY,dx,dy);cameraX=next.x;cameraY=next.y;clamp();schedulePaint();}
 });
 function finishPointer(ev:PointerEvent,cancelled:boolean):void {

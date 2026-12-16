@@ -201,7 +201,6 @@ export const UI_EN={
   'notice.terrainShown':'Unexplored terrain is shaded 75%; explored but unseen is shaded 52%. AI intelligence is unchanged.',
   'notice.computerMoving':'The computer is moving. Wait for it to finish.',
   'notice.turnEnded':'Your turn has ended. Undo end turn to keep playing.',
-  'notice.twoFingers':'Use two fingers to move the map.',
   'notice.undid':'Undid {action}.',
   'notice.unloadHint':'Tap adjacent land to disembark an army, or a free adjacent square to launch a fighter.',
   'notice.unloading':'{unit}: select a carried unit, then tap a legal landing square.',

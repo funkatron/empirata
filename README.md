@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.20 — One finger drags the map again
+
+- On a touch screen, one finger drags the map, as a mouse or pen already did. Two fingers still pinch to zoom and move.
+- A touch that does not move is still a tap. The "Use two fingers to move the map" message is gone.
+- Checked with real touch input in Chromium. Not checked: Safari and iPad.
+
 ## Version 0.12.19 — Tiny map and round limit
 
 - **City density** has a third choice, **Tiny · ~6 cities**: a small landmass (at most 24 × 16 squares) in the middle of the usual 100 × 60 grid, with open sea around it. The grid, saves and the computer opponents are unchanged. Coastlines is switched off for a Tiny map, which is always organic.
