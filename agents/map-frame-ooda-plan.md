@@ -26,3 +26,9 @@
 
 - Safari and iPad not checked.
 - The German title is unreviewed.
+
+## Follow-up: zoom out past Fit
+
+- Edward asked to be able to zoom out far enough to see the border all round.
+- `minTileSize` in `src/ui/camera.ts` is the new lower zoom limit: the fit of the view less a margin (10% of the shorter side, between 36 and 64 px) on every side. Fit itself is unchanged.
+- Unit test for the margin at five view sizes; the browser smoke zooms out past Fit, checks bands on all four sides and centring, and that Fit returns to full size.

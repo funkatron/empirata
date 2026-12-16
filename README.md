@@ -19,6 +19,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - When the whole map is smaller than the view (after **Fit**, or zoomed far out), it is now centred instead of pinned to the top-left corner.
 - The empty bands around it are drawn as a command chart sheet: hatched paper, a gold ruled border, coordinate ticks numbered every ten squares, and a title with the map's layout and seed where a band is deep enough.
 - The frame takes no room from the map: the map is exactly as large as before, and the frame only fills space that was empty. Zoomed in, there is no frame.
+- **Fit** still gives the largest map that fits. One step further out (Zoom −, the `-` key, the wheel or a pinch) now shrinks the map just enough to show the frame all the way round.
 - A tap on the frame does nothing. The frame is decoration in the manner of a printed command chart; it is an original design, not copied from the manual, and everything it says is also in the interface.
 - Checked in Chromium at portrait, landscape, very wide and phone sizes. Not checked: Safari and iPad.
 

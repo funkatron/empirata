@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampCameraAxis,clampTileSize,fitTileSize,isOverviewTileScale,maxTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
 import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
@@ -16,11 +16,25 @@ test('maxTileSize grows on large viewports instead of hard-capping at 45',()=>{
   assert.ok(maxTileSize(1194,834)>maxTileSize(1024,768));
 });
 
-test('clampTileSize never goes below fit or above max',()=>{
+test('the smallest scale leaves the frame margin on every side of the map',()=>{
+  for(const [w,h] of [[1024,768],[834,1194],[1800,700],[390,600],[320,300]]){
+    const ww=100,wh=60,min=minTileSize(w,h,ww,wh),margin=frameMargin(w,h);
+    assert.ok(min<fitTileSize(w,h,ww,wh),`${w}x${h}: one step out from Fit exists`);
+    assert.ok((w-ww*min)/2>=margin-1e-9,`${w}x${h}: margin beside`);
+    assert.ok((h-wh*min)/2>=margin-1e-9,`${w}x${h}: margin above and below`);
+    // The tighter direction has exactly the margin: the map is no smaller than it has to be.
+    assert.ok(Math.abs(Math.min((w-ww*min)/2,(h-wh*min)/2)-margin)<1e-9);
+  }
+  // A view too small to hold a margin keeps the plain fit.
+  assert.equal(minTileSize(100,100,100,60),fitTileSize(100,100,100,60));
+});
+
+test('clampTileSize never goes below the smallest scale or above max',()=>{
   const w=1024,h=768,ww=100,wh=60;
   const fit=fitTileSize(w,h,ww,wh);
   const max=maxTileSize(w,h);
-  assert.equal(clampTileSize(1,w,h,ww,wh),fit);
+  assert.equal(clampTileSize(1,w,h,ww,wh),minTileSize(w,h,ww,wh));
+  assert.equal(clampTileSize(fit,w,h,ww,wh),fit);
   assert.equal(clampTileSize(1000,w,h,ww,wh),max);
   const mid=(fit+max)/2;
   assert.equal(clampTileSize(mid,w,h,ww,wh),mid);

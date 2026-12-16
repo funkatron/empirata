@@ -387,6 +387,16 @@ test('Fit centres the map and frames the empty bands; zooming in removes the fra
   // A tap on the frame is not a tap on the map: it neither zooms nor selects.
   await page.mouse.click(box.x+inBand[0],box.y+inBand[1]);
   assert.equal((await camera()).tileSize,fitted.tileSize,'tapping the frame does not zoom');
+  // One step out from Fit, the frame shows all the way round and the map stays centred. Fit brings it back.
+  await map.focus();
+  for(let press=0;press<6;press++)await page.keyboard.press('-');
+  const out=await camera();
+  assert.ok(out.tileSize<fitted.tileSize,'the map can zoom out past Fit');
+  assert.ok((box.width-out.worldWidth*out.tileSize)/2>=30,'a band shows on the left and right');
+  assert.ok((box.height-out.worldHeight*out.tileSize)/2>=30,'a band shows above and below');
+  assert.ok(Math.abs(out.centerX-out.worldWidth/2)<0.01&&Math.abs(out.centerY-out.worldHeight/2)<0.01,'still centred');
+  await page.locator('#fitWorld').click();
+  assert.equal((await camera()).tileSize,fitted.tileSize,'Fit returns to the full-size map');
   // Zoomed in until the map covers the view, the same spot shows map, and the camera stays on the world.
   await map.focus();
   for(let press=0;press<12;press++)await page.keyboard.press('+');
