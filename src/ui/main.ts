@@ -16,6 +16,8 @@ import {createRenderer} from './render.js';
 import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
+import {soundCues} from './sound-cues.js';
+import {playCues,setSoundSettings,soundSettings,unlockSoundOnFirstGesture} from './sound.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
@@ -637,11 +639,13 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
   }
   if(gameOutcome(game).state==='finished'){uiMessage(t('notice.gameOver'));return false;}
   try {
-    const before=game.nextEventId;
+    const before=game.nextEventId,previous=game;
     const recordUndo=undoLabel!==null&&!deferObserverRefresh&&game.scenario!=='ai-vs-ai';
     const snapshot=recordUndo?structuredClone(game):null;
     const draws=recordUndo?game.rng.draws:0;
     game=operation();
+    // An observer of a computer vs computer game hears both sides; a player hears their own side's reports.
+    playCues(soundCues(previous,game,game.scenario==='ai-vs-ai'?null:viewerFaction()));
     if(snapshot){
       replacedGame=null;
       // Combat (an RNG draw) and scouting are final: what they showed cannot be taken back (plan 4.1).
@@ -1738,6 +1742,16 @@ document.addEventListener('keydown',ev=>{
 // Icons for controls that carry data-icon in the page.
 translatePage();
 initLanguageMenu(()=>location.reload(),uiMessage);
+// Sound: a switch and a volume slider under Settings. The slider keeps its place and is disabled while sound is off.
+{
+  const on=el('soundOn') as HTMLInputElement,volume=el('soundVolume') as HTMLInputElement;
+  const show=():void=>{const now=soundSettings();on.checked=now.enabled;volume.value=String(now.volume);volume.disabled=!now.enabled;};
+  show();
+  on.addEventListener('change',()=>{setSoundSettings({enabled:on.checked});show();if(on.checked)playCues(['unitBuilt']);});
+  // Let go of the slider to hear the new level.
+  volume.addEventListener('change',()=>{setSoundSettings({volume:Number(volume.value)});playCues(['unitBuilt']);});
+  unlockSoundOnFirstGesture();
+}
 initGameTabs();
 initLabTools(uiMessage);
 document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertAdjacentHTML('afterbegin',lineIcon(node.dataset.icon as LineIconName)));
