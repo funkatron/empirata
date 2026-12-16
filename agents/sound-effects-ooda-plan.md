@@ -28,6 +28,6 @@
 
 ## Not done
 
-- Live matches do not go through `dispatch`, so they are silent.
+- Live matches (0.12.12): a seat has no game state, only its own recent reports and whose turn it is. `seatSoundCues` compares one server update with the next in `onMatchChange`; the first update is silent. No end-of-match sound, because a seat is not told the match is over.
 - No recordings yet. When they come: embed them as data URLs, or change the deploy to publish files beside `index.html`.
 - Safari and iPad not tested.

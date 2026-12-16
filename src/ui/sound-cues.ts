@@ -1,5 +1,5 @@
 // Which sounds a change of game state calls for. Pure: no audio and no page, so it can be tested directly.
-import {gameOutcome,type FactionId,type Game} from '../engine/index.js';
+import {gameOutcome,type FactionId,type Game,type GameEvent} from '../engine/index.js';
 
 /** Every sound the game can make. A recording can replace any of them by name (sound.ts). */
 export const CUES=['combat','combatWon','combatLost','cityCaptured','cityLost','unitBuilt','turnStart','victory','defeat'] as const;
@@ -36,5 +36,24 @@ export function soundCues(before:Game,after:Game,listener:FactionId|null):Cue[] 
   if(outcome.state==='finished'&&gameOutcome(before).state!=='finished')
     heard.add(listener===null||outcome.winner===listener?'victory':'defeat');
   else if(listener!==null&&before.active!==listener&&after.active===listener)heard.add('turnStart');
+  return PRIORITY.filter(cue=>heard.has(cue)).slice(0,MAX_CUES_PER_CHANGE);
+}
+
+/** What a seat in a live match knows at one moment: its own side's recent reports, and whether it is its turn. */
+export type SeatMoment={events:readonly GameEvent[];yourTurn:boolean};
+/**
+ * The sounds for a live match going from one server update to the next. The server sends a seat only its own
+ * side's reports, so every new one is the listener's. `before` is null for the first update after opening or
+ * rejoining a match, which is silent: nothing just happened.
+ */
+export function seatSoundCues(before:SeatMoment|null,after:SeatMoment):Cue[] {
+  if(!before)return [];
+  const seen=before.events.reduce((latest,event)=>Math.max(latest,event.id),-1);
+  const heard=new Set<Cue>();
+  for(const event of after.events){
+    const cue=event.id>seen&&event.code?OWN[event.code]:undefined;
+    if(cue)heard.add(cue);
+  }
+  if(!before.yourTurn&&after.yourTurn)heard.add('turnStart');
   return PRIORITY.filter(cue=>heard.has(cue)).slice(0,MAX_CUES_PER_CHANGE);
 }

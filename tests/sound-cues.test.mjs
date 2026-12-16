@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {advanceLabRound,gameOutcome,makeCampaignMap} from '../dist/engine/index.js';
-import {CUES,MAX_CUES_PER_CHANGE,soundCues} from '../dist/ui/sound-cues.js';
+import {CUES,MAX_CUES_PER_CHANGE,seatSoundCues,soundCues} from '../dist/ui/sound-cues.js';
 
 const base=()=>makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
 /** `game` with these reports added after it, as the engine would add them. */
@@ -69,4 +69,22 @@ test('a real watched game produces only known cues, and some of them',()=>{
   for(let round=0;round<60;round++){const next=advanceLabRound(game);for(const cue of soundCues(game,next,null))heard.add(cue);game=next;}
   assert.ok(heard.has('unitBuilt'));
   assert.ok([...heard].every(cue=>CUES.includes(cue)));
+});
+
+const report=(id,code)=>({id,round:1,recipient:'red',kind:'combat',message:code,code,args:{}});
+
+test('a live match seat hears only reports newer than the last update',()=>{
+  const before={events:[report(4,'combat.won'),report(5,'city.captured')],yourTurn:true};
+  assert.deepEqual(seatSoundCues(before,before),[]);
+  assert.deepEqual(seatSoundCues(before,{events:[...before.events,report(6,'production.completed')],yourTurn:true}),['unitBuilt']);
+  // The server sends the latest reports only, so older ones drop off the front.
+  assert.deepEqual(seatSoundCues(before,{events:[report(5,'city.captured'),report(6,'combat.lost'),report(7,'city.lost')],yourTurn:true}),['cityLost','combatLost']);
+});
+
+test('opening or rejoining a live match is silent, and the turn arriving sounds the call',()=>{
+  const now={events:[report(1,'combat.won')],yourTurn:true};
+  assert.deepEqual(seatSoundCues(null,now),[]);
+  assert.deepEqual(seatSoundCues({events:now.events,yourTurn:false},now),['turnStart']);
+  assert.deepEqual(seatSoundCues(now,{events:now.events,yourTurn:false}),[]);
+  assert.deepEqual(seatSoundCues({events:[],yourTurn:false},{events:[report(0,'city.lost')],yourTurn:true}),['cityLost','turnStart']);
 });

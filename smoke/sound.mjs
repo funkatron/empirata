@@ -3,20 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {serve} from './serve.mjs';
-import {launchSmokeBrowser} from './browser.mjs';
-
-/** Stands in for AudioContext and counts every source that is started. */
-function fakeAudio(){
-  window.soundStarts=0;
-  const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});
-  const node=()=>({connect(next){return next;},gain:param(),frequency:param(),type:'',buffer:null,loop:false,start(){window.soundStarts++;},stop(){}});
-  window.AudioContext=class{
-    constructor(){this.currentTime=0;this.state='running';this.sampleRate=8000;this.destination=node();}
-    createGain(){return node();}createBiquadFilter(){return node();}createOscillator(){return node();}createBufferSource(){return node();}
-    createBuffer(channels,length){return {getChannelData:()=>new Float32Array(length),duration:1};}
-    resume(){return Promise.resolve();}
-  };
-}
+import {fakeAudio,launchSmokeBrowser} from './browser.mjs';
 
 test('Sound effects follow the Settings switch and play on game changes',async t=>{
   const server=await serve();
