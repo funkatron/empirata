@@ -17,11 +17,19 @@ export function cityName(id:string):string {
   return ROOTS[n%16]!+ENDS[Math.floor(n/16)%16]!;
 }
 
-export type GameOutcome = {state:'ongoing'} | {state:'finished';winner:FactionId|null;eliminated:FactionId[]};
+export type GameOutcome = {state:'ongoing'} | {state:'finished';winner:FactionId|null;eliminated:FactionId[];byRoundLimit?:true};
 /** Explicit lab elimination rule; unresolved DOS surrender heuristics are not guessed. */
 export function gameOutcome(game:Game):GameOutcome {
   const survivors=game.players.filter(p=>game.cities.some(c=>c.owner===p.id)||game.units.some(u=>u.owner===p.id));
-  if(survivors.length>1)return {state:'ongoing'};
+  if(survivors.length>1){
+    // Lab round limit (not an Interstel rule): once the last allowed round is over, more cities wins, then more
+    // units; level on both is a draw. Nobody is eliminated.
+    if(game.roundLimit===undefined||game.round<=game.roundLimit)return {state:'ongoing'};
+    const score=(id:FactionId)=>[game.cities.filter(c=>c.owner===id).length,game.units.filter(u=>u.owner===id).length] as const;
+    const ranked=survivors.map(p=>({id:p.id,score:score(p.id)})).sort((a,b)=>b.score[0]-a.score[0]||b.score[1]-a.score[1]);
+    const level=ranked[0]!.score[0]===ranked[1]!.score[0]&&ranked[0]!.score[1]===ranked[1]!.score[1];
+    return {state:'finished',winner:level?null:ranked[0]!.id,eliminated:[],byRoundLimit:true};
+  }
   return {state:'finished',winner:survivors[0]?.id??null,eliminated:game.players.filter(p=>p.id!==survivors[0]?.id).map(p=>p.id)};
 }
 /** Internal algorithm tags such as `(ALG-AI-003)` are for developers, not players. */

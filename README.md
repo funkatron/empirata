@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.19 — Tiny map and round limit
+
+- **City density** has a third choice, **Tiny · ~6 cities**: a small landmass (at most 24 × 16 squares) in the middle of the usual 100 × 60 grid, with open sea around it. The grid, saves and the computer opponents are unchanged. Coastlines is switched off for a Tiny map, which is always organic.
+- **Round limit** (More options): None, 100, 200 or 300 rounds. When the last round is over the game ends: more cities wins, then more units; level on both is a draw. The game-over dialog and its statistics appear as for any finished game. It applies to games against the computer and watched games, not to games against another player.
+- Both are lab settings for short games and are not Interstel 2.05 rules. Without them nothing changes.
+- Measured in the engine (3 seeds each, Continents and Islands): Tiny with a 100-round limit took 2–7 s a game, with 200 rounds 5–15 s. Before, most watched games on small land were still running after a minute.
+- Checked in Chromium. Not checked: Safari and iPad. The new German text has not been reviewed.
+
 ## Version 0.12.18 — Centred map with a chart frame
 
 - When the whole map is smaller than the view (after **Fit**, or zoomed far out), it is now centred instead of pinned to the top-left corner.

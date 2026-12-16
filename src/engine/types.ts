@@ -133,8 +133,10 @@ export type Game = {
     layout: 'continents' | 'islands' | 'archipelago';
     seed: number;
     algorithm?: 'ellipse-v1' | 'organic-v1';
-    density?: 'sparse' | 'standard';
+    density?: 'sparse' | 'standard' | 'tiny';
   };
+  /** Lab setting: after this many rounds the game ends and the side holding more cities wins. Absent: no limit. */
+  roundLimit?: number;
   width: number; height: number; tiles: Terrain[];
   players: Player[]; active: FactionId; round: number;
   cities: City[]; units: Unit[]; knowledge: Record<FactionId, Knowledge>;

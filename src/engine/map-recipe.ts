@@ -17,7 +17,7 @@ export type MapRecipe = {
 
 const LAYOUTS: ReadonlyArray<CampaignLayout> = ['continents', 'islands', 'archipelago'];
 const ALGORITHMS: ReadonlyArray<MapAlgorithm> = ['ellipse-v1', 'organic-v1'];
-const DENSITIES: ReadonlyArray<CityDensity> = ['sparse', 'standard'];
+const DENSITIES: ReadonlyArray<CityDensity> = ['sparse', 'standard', 'tiny'];
 
 export function isCampaignLayout(value: unknown): value is CampaignLayout {
   return typeof value === 'string' && (LAYOUTS as readonly string[]).includes(value);

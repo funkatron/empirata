@@ -15,6 +15,7 @@ import {
   applyCitiesToGame,
   generateEllipseCampaign,
   generateOrganicTerrain,
+  generateTinyCampaign,
   placeCampaignCities,
   oceanConnectedStarts,
   resolveMapgenOptions,
@@ -39,7 +40,10 @@ export function makeCampaignMap(
   let tiles;
   let positions;
   let pair: [number, number];
-  if (resolved.algorithm === 'organic-v1') {
+  if (resolved.density === 'tiny') {
+    resolved.algorithm = 'organic-v1';
+    ({tiles, positions, pair} = generateTinyCampaign(layout, seed, resolved.cityCount, resolved.minSpacing));
+  } else if (resolved.algorithm === 'organic-v1') {
     const generated = generateOrganicTerrain(layout, seed, resolved.cityCount);
     tiles = generated.tiles;
     ({positions, pair} = placeCampaignCities(tiles, layout, seed, {

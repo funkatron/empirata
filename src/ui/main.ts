@@ -30,7 +30,7 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
+import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
@@ -1621,14 +1621,14 @@ function refresh():void {
   el('gameResult').hidden=!finished;
   if(finished){
     el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':game.scenario==='ai-vs-ai'?`${outcome.winner}Wins`:outcome.winner==='blue'?'won':'lost'});
-    el('gameResultDetail').textContent=t(outcome.winner===null?'result.detail.draw':'result.detail.win');
+    el('gameResultDetail').textContent=t(outcome.byRoundLimit?(outcome.winner===null?'result.detail.limitDraw':'result.detail.limitWin'):outcome.winner===null?'result.detail.draw':'result.detail.win');
   }
   // Both sides' statistics go in the game-over dialog of every game. Once a game is finished no more orders are
   // given, so the other side's numbers no longer give anything away. While a game with a human is still running
   // they would, so the Overview panel shows them only for a watched game.
   el('endgameStats').hidden=!finished;
   setHtmlIfChanged(el('endgameStats'),finished?matchStatsHtml(game):'');
-  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:game.round}));
+  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:outcome.state==='finished'&&outcome.byRoundLimit?game.roundLimit??game.round:game.round}));
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);
   if(resignBlocked&&pendingComputer){
@@ -2038,7 +2038,7 @@ function syncCampaignEmailField():void{
 }
 document.querySelectorAll<HTMLInputElement>('input[name="campaignOpponent"]')
   .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();syncCurrentGameNote();}));
-for(const id of ['campaignClassicGrade','campaignDensity','campaignAlgorithm','campaignSeedSource','campaignSeed'])
+for(const id of ['campaignClassicGrade','campaignDensity','campaignAlgorithm','campaignRoundLimit','campaignSeedSource','campaignSeed'])
   el(id).addEventListener('change',()=>syncMoreOptionsSummary());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
 gameMenuDialog.addEventListener('close',()=>{
@@ -2107,6 +2107,8 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   applyAiPolicyToMenu(policy);
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
   game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,aiPolicy:policy});
+  const roundLimit=roundLimitChoice();
+  if(roundLimit!==null)game.roundLimit=roundLimit;
   selectedUnit=null;selectedCity=null;invalidateMapLayer();refresh();
   const home=game.cities.find(city=>city.owner==='blue');if(home)focus(home.position);
   selectFirstAwaiting();

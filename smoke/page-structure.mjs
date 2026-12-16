@@ -6,6 +6,7 @@ import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {firstVisitPage,launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
+import {advanceLabRound,exportSave,makeCampaignMap} from '../dist/engine/index.js';
 
 let server,browser;
 before(async()=>{server=await serve();browser=await launchSmokeBrowser('chromium');});
@@ -95,6 +96,46 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   // The one step left is Play, so the message names it first: a phone shows only its first line.
   const play=(await page.locator('#autoPlay').textContent()).trim();
   assert.ok((await page.locator('#toast').textContent()).split('.')[0].includes(play),'the message starts with the Play button');
+  assert.deepEqual(errors,[]);
+});
+
+test('Game menu: a Tiny map switches Coastlines off in place and starts a game on the small map',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  await page.locator('#campaignOpponentWatch').check();
+  await page.locator('#campaignMore summary').click();
+  const coast=page.locator('#campaignAlgorithm'),summary=page.locator('#campaignMoreSummary');
+  const before=await coast.boundingBox(),plain=await summary.textContent();
+  await page.locator('#campaignDensity').selectOption('tiny');
+  assert.ok(await coast.isDisabled(),'coastlines have no say on a Tiny map');
+  assert.deepEqual(await coast.boundingBox(),before,'the control keeps its place');
+  assert.notEqual(await summary.textContent(),plain,'the summary names the Tiny map');
+  await page.locator('#campaignRoundLimit').selectOption('200');
+  assert.ok((await summary.textContent()).includes('200'),'the summary names the round limit');
+  await page.locator('#campaignDensity').selectOption('standard');
+  assert.ok(await coast.isEnabled(),'another density gives coastlines back');
+  await page.locator('#campaignDensity').selectOption('tiny');
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
+  assert.match(await page.locator('#scenarioName').getAttribute('title'),/tiny/);
+  assert.deepEqual(errors,[]);
+});
+
+test('A watched game with a round limit ends when its last round is over and shows the result',async()=>{
+  const {page,errors}=await openPage();
+  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{density:'tiny',aiPolicy:{kind:'classic-dos',grade:2}});
+  game.roundLimit=3;
+  for(let round=0;round<2;round++)game=advanceLabRound(game);
+  assert.equal(game.round,3);
+  await page.locator('#saveFile').setInputFiles({name:'limit.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
+  assert.ok(await page.locator('#endgameDialog').isHidden(),'the last round is still to play');
+  assert.ok(await page.locator('#advanceRounds').isEnabled());
+  await page.locator('#advanceRounds').click();
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  assert.ok(await page.locator('#endgameStats table').isVisible(),'the statistics are there to read');
+  assert.equal(await page.locator('#round').textContent(),'4','play stopped when round 3 was over');
+  assert.ok(await page.locator('#advanceRounds').isDisabled(),'no more rounds after the limit');
   assert.deepEqual(errors,[]);
 });
 

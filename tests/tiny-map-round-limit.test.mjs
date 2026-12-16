@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {TINY_REGION,advanceLabRound,exportSave,gameOutcome,importSave,makeCampaignMap} from '../dist/engine/index.js';
+
+const LAYOUTS=['continents','islands','archipelago'];
+const SEEDS=[1,7,11,17,4242,99991,4294967295];
+const tiny=(layout,seed,mode='ai-vs-ai')=>makeCampaignMap(layout,seed,mode,false,{algorithm:'organic-v1',density:'tiny',aiPolicy:{kind:'classic-dos',grade:2}});
+
+test('a Tiny map keeps the usual grid and puts all its land in the small middle region',()=>{
+  for(const layout of LAYOUTS)for(const seed of SEEDS){
+    const game=tiny(layout,seed),label=`${layout}/${seed}`;
+    assert.equal(game.width,100,label);assert.equal(game.height,60,label);assert.equal(game.tiles.length,6000,label);
+    const left=(100-TINY_REGION.width)/2,top=(60-TINY_REGION.height)/2;
+    let land=0;
+    game.tiles.forEach((tile,index)=>{
+      if(tile!=='land')return;
+      land++;
+      const x=index%100,y=Math.floor(index/100);
+      assert.ok(x>=left&&x<left+TINY_REGION.width&&y>=top&&y<top+TINY_REGION.height,`${label}: land at ${x},${y} is inside the region`);
+    });
+    assert.ok(land>0,label);
+    assert.ok(game.cities.length>=4&&game.cities.length<=6,`${label}: ${game.cities.length} cities`);
+    for(const city of game.cities)assert.equal(game.tiles[city.position.y*100+city.position.x],'land',`${label}: city on land`);
+    for(const side of ['blue','red'])assert.equal(game.cities.filter(city=>city.owner===side).length,1,`${label}: ${side} starts with one city`);
+    assert.equal(game.campaignMap.density,'tiny',label);
+  }
+});
+
+test('a Tiny map is the same for the same seed, differs between seeds, and ignores the coastline setting',()=>{
+  assert.deepEqual(tiny('islands',7).tiles,tiny('islands',7).tiles);
+  assert.notDeepEqual(tiny('islands',7).tiles,tiny('islands',11).tiles);
+  const ellipse=makeCampaignMap('islands',7,'ai-vs-ai',false,{algorithm:'ellipse-v1',density:'tiny'});
+  assert.deepEqual(ellipse.tiles,tiny('islands',7).tiles);
+  assert.equal(ellipse.campaignMap.algorithm,'organic-v1');
+});
+
+test('a Tiny game saves, loads and plays on',()=>{
+  let game=tiny('continents',17);
+  game.roundLimit=5;
+  for(let round=0;round<3;round++)game=advanceLabRound(game);
+  const loaded=importSave(exportSave(game));
+  assert.equal(loaded.campaignMap.density,'tiny');
+  assert.equal(loaded.roundLimit,5);
+  assert.deepEqual(exportSave(advanceLabRound(loaded)),exportSave(advanceLabRound(game)),'play continues the same after loading');
+});
+
+/** A two-sided position with the given numbers of cities and units a side. */
+function position({blue,red,round,roundLimit}){
+  const game=tiny('continents',7);
+  game.round=round;
+  if(roundLimit!==undefined)game.roundLimit=roundLimit;
+  const owners=[...Array(blue[0]).fill('blue'),...Array(red[0]).fill('red')];
+  game.cities=game.cities.slice(0,owners.length).map((city,index)=>({...city,owner:owners[index]}));
+  assert.equal(game.cities.length,owners.length,'the map has enough cities for this position');
+  const unit=game.units[0];
+  game.units=[...Array(blue[1]).fill('blue'),...Array(red[1]).fill('red')].map((owner,index)=>({...unit,id:`t${index}`,owner}));
+  return game;
+}
+
+test('without a round limit a two-sided game never ends on rounds',()=>{
+  assert.deepEqual(gameOutcome(position({blue:[1,1],red:[2,3],round:100000})),{state:'ongoing'});
+});
+
+test('the round limit ends the game only once its last round is over',()=>{
+  assert.equal(gameOutcome(position({blue:[1,1],red:[2,1],round:99,roundLimit:100})).state,'ongoing');
+  assert.equal(gameOutcome(position({blue:[1,1],red:[2,1],round:100,roundLimit:100})).state,'ongoing','round 100 is still played');
+  assert.equal(gameOutcome(position({blue:[1,1],red:[2,1],round:101,roundLimit:100})).state,'finished');
+});
+
+test('at the round limit more cities wins, then more units, and level is a draw',()=>{
+  const at=(blue,red)=>gameOutcome(position({blue,red,round:11,roundLimit:10}));
+  assert.deepEqual(at([1,5],[2,1]),{state:'finished',winner:'red',eliminated:[],byRoundLimit:true},'cities come before units');
+  assert.deepEqual(at([2,1],[1,5]),{state:'finished',winner:'blue',eliminated:[],byRoundLimit:true});
+  assert.equal(at([2,3],[2,2]).winner,'blue','units settle level cities');
+  assert.equal(at([2,2],[2,2]).winner,null,'level on both is a draw');
+});
+
+test('elimination still decides a game that has a round limit',()=>{
+  const before=gameOutcome(position({blue:[2,1],red:[0,0],round:3,roundLimit:100}));
+  assert.equal(before.state,'finished');assert.equal(before.winner,'blue');assert.deepEqual(before.eliminated.includes('red'),true);
+  assert.equal(before.byRoundLimit,undefined);
+});
+
+test('a watched game with a round limit stops advancing at the limit',()=>{
+  let game=tiny('islands',7);
+  game.roundLimit=4;
+  for(let step=0;step<10;step++)game=advanceLabRound(game);
+  assert.equal(gameOutcome(game).state,'finished');
+  assert.equal(game.round,5,'play stops when round 4 is over');
+});
+
+test('a save with a round limit that is not a positive whole number is refused',()=>{
+  for(const bad of [0,-3,1.5,'100',null]){
+    const save=JSON.parse(exportSave(tiny('islands',7)));
+    save.roundLimit=bad;
+    assert.throws(()=>importSave(JSON.stringify(save)),/round limit/i,String(bad));
+  }
+});

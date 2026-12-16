@@ -9,7 +9,8 @@ import {directions, isCoastal, MAP_HEIGHT, MAP_WIDTH} from './world.js';
 
 export type CampaignLayout = 'continents' | 'islands' | 'archipelago';
 export type MapAlgorithm = 'ellipse-v1' | 'organic-v1';
-export type CityDensity = 'sparse' | 'standard';
+/** `tiny` is a small landmass with a handful of cities in the middle of the usual grid, for short games. */
+export type CityDensity = 'sparse' | 'standard' | 'tiny';
 
 import type { AiPolicy } from './ai/classic-grades.js';
 
@@ -77,6 +78,7 @@ const LAYOUT_NOISE: Record<CampaignLayout, LayoutNoise> = {
 const DENSITY_DEFAULTS: Record<CityDensity, {cityCount: number; minSpacing: number}> = {
   sparse: {cityCount: 12, minSpacing: 7},
   standard: {cityCount: 64, minSpacing: 3},
+  tiny: {cityCount: 6, minSpacing: 3},
 };
 
 /** Deterministic xorshift32 in [0, 1). */
@@ -584,6 +586,43 @@ export function placeCampaignCities(
   }
   if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing);
   return {positions, pair};
+}
+
+/** The land of a Tiny map fits in this many squares, centred in the full grid; the rest is open sea. */
+export const TINY_REGION = {width: 24, height: 16};
+const TINY_LAND_SHARE: Record<CampaignLayout, number> = {continents: 0.39, islands: 0.26, archipelago: 0.2};
+
+/**
+ * A Tiny map: organic terrain generated for a small region and set in the middle of the usual 100×60 grid.
+ * The grid itself does not change, so saves, the classic computer and the interface work as on any map.
+ * A lab setting for short games; not an Interstel 2.05 map size.
+ */
+export function generateTinyCampaign(
+  layout: CampaignLayout,
+  seed: number,
+  cityCount: number,
+  minSpacing: number,
+): {tiles: Terrain[]; positions: Coord[]; pair: [number, number]} {
+  const {width: w, height: h} = TINY_REGION;
+  const left = (MAP_WIDTH - w) >> 1, top = (MAP_HEIGHT - h) >> 1;
+  let failure: unknown = null;
+  for (const seedOffset of [0, 9973, 19727, 31469, 40009, 52361]) {
+    const field = generateOrganicHeight(layout, (seed + seedOffset) >>> 0 || 1, w, h);
+    const inner: number[] = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) inner.push(field[y * w + x]!);
+    inner.sort((a, b) => b - a);
+    const region = thresholdHeight(field, inner[Math.floor(inner.length * TINY_LAND_SHARE[layout])]!, w, h);
+    cleanupTerrain(region, layout, w, h);
+    const tiles: Terrain[] = Array.from({length: MAP_WIDTH * MAP_HEIGHT}, () => 'sea');
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) tiles[(y + top) * MAP_WIDTH + x + left] = region[y * w + x]!;
+    try {
+      const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true});
+      if (placed.positions.length >= Math.min(cityCount, 4)) return {tiles, ...placed};
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure instanceof Error ? failure : new Error(`Cannot build a tiny map: ${layout}/${seed}`);
 }
 
 export function resolveMapgenOptions(options: MapgenOptions = {}): {

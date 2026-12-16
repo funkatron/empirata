@@ -29,6 +29,7 @@ export function importSave(json:string):Game {
     typeof g.active!=='string'||!g.players.some(p=>p?.id===g.active)||
     !Number.isInteger(g.round)||!Number.isInteger(g.nextId)||!Number.isInteger(g.nextEventId)||
     !g.knowledge||!g.rng||!Array.isArray(g.events))throw new Error('Invalid game structure.');
+  if(g.roundLimit!==undefined&&(!Number.isInteger(g.roundLimit)||g.roundLimit<1))throw new Error('Invalid round limit.');
   if(g.aiPolicy!==undefined){
     const policy=g.aiPolicy;
     if(!policy||typeof policy!=='object'||
