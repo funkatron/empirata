@@ -148,10 +148,11 @@ test('Endgame dialog has accessible labels and reuses save and restart actions',
 });
 
 
-test('The terrain atlas is published unchanged and loaded from beside the page',()=>{
+test('The terrain atlas is published unchanged and addressed from the script that loads it',()=>{
   const source=readFileSync(new URL('../public/terrain-atlas.svg',import.meta.url),'utf8');
   assert.equal(readFileSync(new URL('terrain-atlas.svg',site),'utf8'),source);
-  assert.match(uiScripts(),/atlas\.src\s*=\s*["']\.\/terrain-atlas\.svg["']/);
+  // From the script, not the page: the published page sits one folder above its files (scripts/publish-site.mjs).
+  assert.match(uiScripts(),/atlas\.src\s*=\s*new URL\(["']\.\.\/terrain-atlas\.svg["'],\s*import\.meta\.url\)\.href/);
 });
 
 

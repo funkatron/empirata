@@ -32,7 +32,8 @@ atlas.onload=()=>{
   atlasSource=rasterizeAtlas(atlas);
   atlasReady=true;shoreCache.clear();window.dispatchEvent(new Event('empirata-terrain-ready'));
 };
-atlas.src='./terrain-atlas.svg';
+// Addressed from this script, not from the page: the published page sits one folder above its files.
+atlas.src=new URL('../terrain-atlas.svg',import.meta.url).href;
 function tileVariant(column:number,row:number):number {
   // The eight variants share matching perimeter pixels, allowing arbitrary
   // neighbors without visible seams while avoiding obvious periodic repeats.
