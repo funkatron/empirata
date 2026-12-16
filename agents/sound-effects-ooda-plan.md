@@ -1,0 +1,33 @@
+# Sound effects: OODA plan
+
+## Observe
+
+- Edward asked which would appeal more to players, sound or more statistics, and chose sound.
+- His choices: the core set of events; on and quiet by default; the same sounds in watched games; realistic sounds that convey what is happening; build now with stand-ins that recordings can replace.
+- The published site is the single-file build (`index.html` only), so sound must work with no extra files.
+- Browsers allow audio only after a user gesture. Safari on iPad cannot be tested here.
+
+## Orient
+
+- What to play is a pure question about two game states; how to play it is browser audio. Keep them apart so the first can be unit tested.
+- Every local game change goes through `dispatch` in `src/ui/main.ts`: moves, the computer's turn, watched rounds. Loading, undo and new game do not, which is right: they should be silent.
+- A player must not learn hidden information from sound: use only reports addressed to their side.
+- Watched play can produce hundreds of changes a second: cap per change and cap the queue.
+
+## Decide
+
+- `src/ui/sound-cues.ts`: `soundCues(before, after, listener)` returns up to three cues by priority.
+- `src/ui/sound.ts`: Web Audio stand-ins built from noise bursts and tones (shots, blasts, hammer, horn, drum); `RECORDINGS` map for later files; settings in localStorage; context created on first gesture; queue limit 0.6 s.
+- Settings: a switch and a volume slider under Game → Settings. The slider keeps its place and is disabled when sound is off.
+
+## Act
+
+- Code as above; English and German labels.
+- Tests: `tests/sound-cues.test.mjs`; `smoke/sound.mjs` with the browser's audio replaced by a counter.
+- Checked by hand: all nine stand-ins scheduled through real Chromium audio without errors. Nobody has listened to them.
+
+## Not done
+
+- Live matches do not go through `dispatch`, so they are silent.
+- No recordings yet. When they come: embed them as data URLs, or change the deploy to publish files beside `index.html`.
+- Safari and iPad not tested.

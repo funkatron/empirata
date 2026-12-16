@@ -14,6 +14,15 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.11 — Sound effects
+
+- The game now makes sounds: gunfire for combat, a blast when you lose a unit, a drum roll and horn when you take a city, a falling horn when you lose one, hammer strikes when a city finishes a unit, a bugle call when your turn starts, and a fanfare or lament when the game ends.
+- These are stand-in sounds made in the browser. Each can be replaced by a recording by adding it to `RECORDINGS` in `src/ui/sound.ts`; nothing else changes.
+- Sound is on and quiet the first time. **Game → Settings → Sound** has a switch and a volume slider; your choice is kept. Browsers stay silent until your first tap or key press.
+- You hear only reports addressed to your own side, so sound tells you nothing the Reports panel does not. When you watch computer vs computer you hear both sides, each fight once.
+- When much happens at once you hear the three most important sounds, and during fast play extra sounds are dropped rather than queued.
+- Not yet: sound in live matches against another person, and a "your turn" sound for a turn that starts while the tab is in the background.
+
 ## Version 0.12.10 — Seed and per-round history with match statistics
 
 - Under the match statistics, a watched computer vs computer game now shows two small charts: **Cities held** and **Units alive** for each round, Blue as a solid line and Red as a dashed line. Each chart names the rounds it covers and its highest value, and has a spoken summary for screen readers.

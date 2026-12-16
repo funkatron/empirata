@@ -570,6 +570,8 @@ body.cvc #turnStatus{visibility:hidden;pointer-events:none}
 .option-rows .option-row:last-child{border-bottom:0}
 .option-row>span{flex:1 1 auto;min-width:0}
 .option-row select,.option-row input{flex:0 1 auto;width:auto;max-width:60%}
+.option-row input[type=range]{flex:0 1 50%;min-height:var(--tap);accent-color:var(--highlight)}
+.option-row input[type=range]:disabled{opacity:.45}
 .option-row input[type=number]{width:9em}
 .switch-row{display:flex;align-items:center;gap:var(--space-3);min-height:var(--tap);cursor:pointer}
 .switch-text{flex:1 1 auto;display:flex;flex-direction:column;min-width:0;font-size:13px;color:var(--ink)}

@@ -16,6 +16,7 @@ function observer(count,finish=Infinity){
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),
  labRoundSteps:function*(g){return {...g,round:g.round+1};},performance:{now:()=>0},
+ soundCues:()=>[],playCues:()=>{},
  refresh:()=>{paints++;},saveLocally:g=>{saves.push(g.round);return Promise.resolve();},
  setTimeout:fn=>{timers.set(++id,fn);return id;},clearTimeout:key=>timers.delete(key)});
  vm.runInContext(source.slice(source.indexOf('let playback ='),source.indexOf('function resize()')),c);
