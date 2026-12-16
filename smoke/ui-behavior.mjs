@@ -406,6 +406,40 @@ test('Fit centres the map and frames the empty bands; zooming in removes the fra
   assert.deepEqual(errors,[]);
 });
 
+// Real touch input goes through the Chromium debugging protocol; other engines have no equivalent here.
+const touchSkip=(process.env.EMPIRATA_SMOKE_ENGINE??'chromium')==='chromium'?false:'touch input is driven through Chromium only';
+test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},async()=>{
+  const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  const camera=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera());
+  const map=page.locator('#map');
+  await map.focus();
+  for(let press=0;press<8;press++)await page.keyboard.press('+');
+  const box=await map.boundingBox(),start=await camera();
+  assert.ok(start.worldWidth*start.tileSize>box.width*1.5,'the map is larger than the view, so there is room to drag');
+  const cdp=await context.newCDPSession(page);
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:box.x+x,y:box.y+y,id:1}]});
+  // Drag right by 120 px: the map follows the finger, so the view's centre moves left by that much.
+  const y=box.height*0.75;
+  await touch('touchStart',300,y);
+  for(let step=1;step<=6;step++)await touch('touchMove',300+step*20,y);
+  await touch('touchEnd',0,0);
+  const dragged=await camera();
+  assert.ok(Math.abs((start.centerX-dragged.centerX)*start.tileSize-120)<2,'the map moved with the finger');
+  assert.ok(Math.abs(dragged.centerY-start.centerY)<0.01,'and only along the drag');
+  assert.equal(dragged.tileSize,start.tileSize,'a drag does not zoom');
+  // A touch that does not move is a tap, not a drag: the map stays put.
+  await touch('touchStart',300,y);
+  await touch('touchEnd',0,0);
+  const tapped=await camera();
+  assert.equal(tapped.centerX,dragged.centerX);assert.equal(tapped.centerY,dragged.centerY);
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
 test('observer controls show only while observing',async()=>{
   const {page,errors}=await openGame();
   assert.ok(await page.locator('#observerActions').isHidden(),'a player game has no Play or +N');
