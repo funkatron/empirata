@@ -69,3 +69,19 @@ export async function openLab(page) {
   await page.locator('#gameTabLab').click();
   await page.locator('#gamePanelLab').waitFor({state:'visible'});
 }
+
+/**
+ * Stands in for AudioContext and counts every source that is started (`window.soundStarts`).
+ * Pass to `context.addInitScript`: tests assert that sounds were scheduled, not how they sound.
+ */
+export function fakeAudio(){
+  window.soundStarts=0;
+  const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});
+  const node=()=>({connect(next){return next;},gain:param(),frequency:param(),type:'',buffer:null,loop:false,start(){window.soundStarts++;},stop(){}});
+  window.AudioContext=class{
+    constructor(){this.currentTime=0;this.state='running';this.sampleRate=8000;this.destination=node();}
+    createGain(){return node();}createBiquadFilter(){return node();}createOscillator(){return node();}createBufferSource(){return node();}
+    createBuffer(channels,length){return {getChannelData:()=>new Float32Array(length),duration:1};}
+    resume(){return Promise.resolve();}
+  };
+}

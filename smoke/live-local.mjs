@@ -5,7 +5,7 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
-import { skipFirstVisit, waitForAsync } from './browser.mjs';
+import { fakeAudio, skipFirstVisit, waitForAsync } from './browser.mjs';
 
 const { chromium } = await import(process.env.EMPIRATA_PLAYWRIGHT_MODULE ?? 'playwright');
 
@@ -281,12 +281,24 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await noticePage.keyboard.press('Control+z');
     await noticePage.waitForSelector('#undoEndTurn', { state: 'hidden' });
     assert.deepEqual(sent.filter(body => body.includes('endTurn')), [], 'an undone End turn is never sent');
+    // Red is waiting in another browser with sound on: Blue's End turn should reach it as a sound.
+    const listening = await browser.newContext();
+    await listening.addInitScript(fakeAudio);
+    const listener = await listening.newPage();
+    await listener.goto(redLink);
+    await listener.waitForSelector('body.live-match');
+    await listener.locator('#map').click();
+    assert.equal(await listener.evaluate(() => document.body.classList.contains('your-turn')), false, 'Red waits for Blue');
+    const heardBefore = await listener.evaluate(() => window.soundStarts);
     // When the grace period runs out, End turn is sent once.
     await noticePage.evaluate(() => { window.empirataEndTurnGraceMs = 50; });
     await noticePage.click('#nextRound');
     await noticePage.waitForFunction(() => document.getElementById('undoEndTurn').hidden);
     await noticePage.waitForFunction(() => !document.body.classList.contains('your-turn'));
     assert.equal(sent.filter(body => body.includes('endTurn')).length, 1, 'End turn is sent after the grace period');
+    await listener.waitForSelector('body.live-match.your-turn', { timeout: 30_000 });
+    assert.ok(await listener.evaluate(() => window.soundStarts) > heardBefore, 'the turn arriving plays a sound for the waiting seat');
+    await listening.close();
     // Waiting for the other side: the turn state takes End turn's slot, which keeps its size; Undo stays, off.
     const waiting = await noticePage.evaluate(() => {
       const end = document.getElementById('nextRound');

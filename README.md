@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.12 — Sound in matches against another person
+
+- A match against another person now plays the same sounds as a local game: combat, cities, finished units, and a bugle call when the turn comes to you.
+- You hear only your own side's reports, as the server sends your seat nothing else.
+- Opening or rejoining a match is silent; only what happens after that sounds.
+- Not yet: a sound for the end of a match. Browsers may also hold sound back in a tab you have not touched since opening it.
+
 ## Version 0.12.11 — Sound effects
 
 - The game now makes sounds: gunfire for combat, a blast when you lose a unit, a drum roll and horn when you take a city, a falling horn when you lose one, hammer strikes when a city finishes a unit, a bugle call when your turn starts, and a fanfare or lament when the game ends.
@@ -21,7 +28,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 - Sound is on and quiet the first time. **Game → Settings → Sound** has a switch and a volume slider; your choice is kept. Browsers stay silent until your first tap or key press.
 - You hear only reports addressed to your own side, so sound tells you nothing the Reports panel does not. When you watch computer vs computer you hear both sides, each fight once.
 - When much happens at once you hear the three most important sounds, and during fast play extra sounds are dropped rather than queued.
-- Not yet: sound in live matches against another person, and a "your turn" sound for a turn that starts while the tab is in the background.
+- Live matches against another person gained sound in 0.12.12.
 
 ## Version 0.12.10 — Seed and per-round history with match statistics
 

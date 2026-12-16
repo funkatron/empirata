@@ -16,7 +16,7 @@ import {createRenderer} from './render.js';
 import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
-import {soundCues} from './sound-cues.js';
+import {seatSoundCues,soundCues,type SeatMoment} from './sound-cues.js';
 import {playCues,setSoundSettings,soundSettings,unlockSoundOnFirstGesture} from './sound.js';
 import {resignModal} from './resign.js';
 import {combatSites,referenceTarget,reportsHtml} from './reports.js';
@@ -2287,8 +2287,13 @@ function syncSeatMode():void{
     setWaiting(null);
   }
 }
+/** The last server update this seat heard, so the next one sounds only what is new. Null outside a match. */
+let heardSeat:SeatMoment|null=null;
 function onMatchChange():void{
   const left=wasSeated&&!seated();
+  const seat=liveMatch?.status()??null,moment:SeatMoment|null=seat?{events:seat.view.events,yourTurn:seat.yourTurn}:null;
+  if(moment)playCues(seatSoundCues(heardSeat,moment));
+  heardSeat=moment;
   syncSeatMode();
   refresh();
   const invite=liveMatch?liveMatch.takeInvite():null;
