@@ -1,7 +1,6 @@
 node_modules/
 /data/
 dist/
-/index.html
 .DS_Store
 *.log
 docs/evaluation/mapgen-previews/*.txt

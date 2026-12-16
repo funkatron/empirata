@@ -30,8 +30,8 @@ On every PR and on `main` pushes that touch non-`docs/**` paths:
 1. `tests/ci-scope.test.mjs` + `scripts/ci-scope.mjs` — **focused** vs **full** verification (display-only diffs may skip full `npm test`).
 2. **Full scope:** `npm test` (build + engine tests + coverage gates).
 3. **Focused scope:** `npm run build` + `tests/unit-names`, `presentation`, `ui-camera`, `ui-structure`.
-4. `node scripts/build-single-file.cjs` → standalone `index.html`.
-5. `smoke/bundle.mjs`, `smoke/observer-batching.mjs`, and `smoke/ui-load.mjs` (HTML contract smoke; no browser download).
+4. The site is the built `dist/` folder; there is no separate single-file build (removed in 0.13.0).
+5. `smoke/bundle.mjs` (also checks that everything the site refers to is published, by a relative address), `smoke/observer-batching.mjs`, and `smoke/ui-load.mjs` (HTML contract smoke; no browser download).
 6. **`npm run evaluate:held-out-capture`** — opt-in held-out seeds (`104729`, `130363`); not default CI. P4 Playwright remains `workflow_dispatch`.
 7. **P4 UI (unit):** `tests/ui-camera.test.mjs`, `tests/ui-gestures.test.mjs`, `tests/ui-structure.test.mjs` cover fit-world and pinch; iPad browser audit opt-in (Q22).
 

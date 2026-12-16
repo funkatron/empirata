@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {Script} from 'node:vm';
+import {existsSync,readdirSync,readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import * as engine from '../dist/engine/index.js';
 
-const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+// The built site in dist/ is what GitHub Pages publishes, file for file.
+const site=new URL('../dist/',import.meta.url);
+const html=readFileSync(new URL('index.html',site),'utf8');
+const css=readFileSync(new URL('styles.css',site),'utf8');
 
 test('Inspection and cargo controls render stable names while retaining type and identity',async()=>{
   const {selectedUnitBlock,spectatorUnitBlock}=await import('../dist/ui/inspector-panel.js');
@@ -25,28 +27,58 @@ test('Inspection and cargo controls render stable names while retaining type and
   assert.ok(rendered.includes(`Select ${engine.unitName(cargo)}`));
 });
 
-test('Standalone browser build contains the map, styles and controls',()=>{
+test('The published page has the map and controls, and loads its styles and script from beside it',()=>{
   assert.match(html,/<canvas id="map"/);
-  assert.match(html,/<style>/);
-  assert.doesNotMatch(html,/src="\.\/ui\/main\.js"/);
-  assert.doesNotMatch(html,/href="\.\/styles\.css"/);
-  assert.match(html,/loadShipButton/);
-  assert.match(html,/unloadShipButton/);
+  assert.match(html,/href="\.\/styles\.css"/);
+  assert.match(html,/<script type="module" src="\.\/ui\/main\.js">/);
+  assert.match(uiScripts(),/loadShipButton/);
+  assert.match(uiScripts(),/unloadShipButton/);
 });
-test('Standalone browser build embeds the fonts and their licence',()=>{
-  assert.equal(html.match(/data:font\/woff2;base64,/g)?.length,4);
-  assert.doesNotMatch(html,/\.\/fonts\//);
-  assert.match(html,/SIL Open Font License/);
+test('The published site ships the fonts and their licence',()=>{
+  const fonts=[...css.matchAll(/url\('\.\/fonts\/([^']+\.woff2)'\)/g)].map(match=>match[1]);
+  assert.equal(fonts.length,4);
+  for(const font of fonts)assert.ok(existsSync(new URL(`fonts/${font}`,site)),font);
+  assert.match(readFileSync(new URL('fonts/OFL.txt',site),'utf8'),/SIL Open Font License/);
 });
-test('Bundled application JavaScript is syntactically valid and self-contained',()=>{
-  const match=html.match(/<script>\s*([\s\S]*?)<\/script>/);
-  assert.ok(match,'Expected embedded bundle script');
-  assert.doesNotThrow(()=>new Script(match[1],{filename:'empirata-standalone.js'}));
-  assert.match(match[1],/__modules\["engine\/game\.js"\]/);
-  assert.match(match[1],/__modules\["ui\/main\.js"\]/);
-  assert.match(match[1],/__load\('ui\/main\.js'\)/);
+/** Every file under `directory`, as paths relative to the site root. */
+function filesUnder(directory){
+  return readdirSync(new URL(directory,site),{withFileTypes:true}).flatMap(entry=>
+    entry.isDirectory()?filesUnder(`${directory}${entry.name}/`):[`${directory}${entry.name}`]);
+}
+/** The text of every script the page's interface is made of. */
+const uiScripts=()=>filesUnder('ui/').filter(file=>file.endsWith('.js')).map(file=>readFileSync(new URL(file,site),'utf8')).join('\n');
+test('Everything the published site refers to is in the site, by a relative address',()=>{
+  // The site lives in a subfolder on GitHub Pages, so an address starting with "/" would point outside it.
+  const missing=[],absolute=[];
+  const check=(from,reference)=>{
+    if(/^(data:|https?:|#|mailto:)/.test(reference))return;
+    if(reference.startsWith('/')){absolute.push(`${from} -> ${reference}`);return;}
+    const target=new URL(reference.split(/[?#]/)[0],new URL(from,site));
+    if(!existsSync(target))missing.push(`${from} -> ${reference}`);
+  };
+  for(const page of filesUnder('').filter(file=>file.endsWith('.html'))){
+    const text=readFileSync(new URL(page,site),'utf8');
+    for(const match of text.matchAll(/\b(?:src|href)="([^"]+)"/g))check(page,match[1]);
+    const map=text.match(/<script type="importmap">([^<]+)<\/script>/);
+    if(map)for(const target of Object.values(JSON.parse(map[1]).imports))check(page,target);
+  }
+  for(const sheet of filesUnder('').filter(file=>file.endsWith('.css')))
+    for(const match of readFileSync(new URL(sheet,site),'utf8').matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g))check(sheet,match[1]);
+  const mapped=new Set(Object.keys(JSON.parse(html.match(/<script type="importmap">([^<]+)<\/script>/)[1]).imports));
+  let modules=0;
+  for(const script of filesUnder('').filter(file=>file.endsWith('.js')&&!file.startsWith('vendor/'))){
+    modules++;
+    for(const match of readFileSync(new URL(script,site),'utf8').matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)['"]([^'"]+)['"]/g)){
+      // A bare package name is resolved by the page's import map; Node built-ins belong to server-side modules.
+      if(mapped.has(match[1])||match[1].startsWith('node:'))continue;
+      if(!match[1].startsWith('.')){missing.push(`${script} -> ${match[1]} (not in the import map)`);continue;}
+      check(script,match[1]);
+    }
+  }
+  assert.ok(modules>20,'the scan found the application modules');
+  assert.deepEqual(absolute,[]);
+  assert.deepEqual(missing,[]);
 });
-
 test('AI spectator controls support dual intelligence and scorecards',()=>{
   assert.match(html,/id="spectatorSide"/);
   assert.match(html,/<option value="both"[^>]*>Blue \+ Red intelligence<\/option>/);
@@ -67,14 +99,13 @@ test('AI spectator controls support dual intelligence and scorecards',()=>{
 });
 
 test('Touch map supports pinch gestures without dispatching accidental taps',()=>{
-  assert.match(html,/function beginPinch\(/);
+  assert.match(uiScripts(),/function beginPinch\(/);
   const mainSource=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
   assert.match(mainSource,/pinchFrame\(/);
   assert.match(mainSource,/from '\.\/gestures\.js'/);
-  assert.match(html,/__modules\["ui\/camera\.js"\]/);
-  assert.match(html,/__modules\["ui\/gestures\.js"\]/);
-  assert.match(html,/shouldEmitTap/);
-  assert.match(html,/if\s*\(pinch\s*\|\|\s*suppressTap\)/);
+  for(const module of ['ui/camera.js','ui/gestures.js'])assert.ok(existsSync(new URL(module,site)),module);
+  assert.match(uiScripts(),/shouldEmitTap/);
+  assert.match(uiScripts(),/if\s*\(pinch\s*\|\|\s*suppressTap\)/);
   assert.match(html,/id="fitWorld"/);
 });
 
@@ -117,32 +148,30 @@ test('Endgame dialog has accessible labels and reuses save and restart actions',
 });
 
 
-test('Standalone Pages bundle embeds the terrain atlas rather than requesting an absent file',()=>{
+test('The terrain atlas is published unchanged and loaded from beside the page',()=>{
   const source=readFileSync(new URL('../public/terrain-atlas.svg',import.meta.url),'utf8');
-  const embedded=html.match(/atlas\.src\s*=\s*["'](data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+))["']/);
-  assert.ok(embedded,'Standalone bundle must embed its terrain atlas as a data URL');
-  assert.equal(Buffer.from(embedded[2],'base64').toString('utf8'),source,'Embedded atlas must match the authored source asset');
-  assert.doesNotMatch(html,/atlas\.src\s*=\s*["']\.\/terrain-atlas\.svg["']/);
+  assert.equal(readFileSync(new URL('terrain-atlas.svg',site),'utf8'),source);
+  assert.match(uiScripts(),/atlas\.src\s*=\s*["']\.\/terrain-atlas\.svg["']/);
 });
 
 
-test('Every unit class has an inspector portrait in the offline Pages bundle',async()=>{
+test('Every unit class has an inspector portrait in the published site',async()=>{
   const {unitHeading}=await import('../dist/ui/inspector-panel.js');
   const positions=new Set();
   for(const kind of engine.UNIT_TYPES){
     const heading=unitHeading({id:'u1',owner:'blue',kind});
     assert.ok(heading.includes(`class="unit-portrait portrait-${kind} faction-blue"`));
-    const position=html.match(new RegExp(`\\.portrait-${kind}\\s*\\{\\s*background-position: ([^;]+);`))?.[1];
+    const position=css.match(new RegExp(`\\.portrait-${kind}\\s*\\{\\s*background-position: ([^;]+);`))?.[1];
     assert.ok(position,`Expected a portrait atlas position for ${kind}`);
     positions.add(position);
   }
   assert.equal(positions.size,engine.UNIT_TYPES.length);
   const source=readFileSync(new URL('../public/unit-portraits.webp',import.meta.url));
-  assert.ok(html.includes('data:image/webp;base64,'+source.toString('base64')));
-  assert.ok(!html.includes("url('./unit-portraits.webp')"));
+  assert.ok(css.includes("url('./unit-portraits.webp')"));
+  assert.ok(readFileSync(new URL('unit-portraits.webp',site)).equals(source));
 });
 
-test('City and port portraits use the correct ownership row in the offline inspector',async()=>{
+test('City and port portraits use the correct ownership row and are published',async()=>{
   const {cityHeading}=await import('../dist/ui/inspector-panel.js');
   for(const owner of ['blue','red','green',null]){
     for(const coastal of [false,true]){
@@ -152,6 +181,6 @@ test('City and port portraits use the correct ownership row in the offline inspe
     }
   }
   const source=readFileSync(new URL('../public/city-port-portraits.jpg',import.meta.url));
-  assert.ok(html.includes('data:image/jpeg;base64,'+source.toString('base64')));
-  assert.ok(!html.includes("url('./city-port-portraits.jpg')"));
+  assert.ok(css.includes("url('./city-port-portraits.jpg')"));
+  assert.ok(readFileSync(new URL('city-port-portraits.jpg',site)).equals(source));
 });

@@ -1,6 +1,5 @@
 // Third-party browser code the app imports by package name, bundled with esbuild.
-// dist/ serves it as an ES module through the import map in index.html; the single-file
-// build (build-single-file.cjs) embeds the CommonJS form in its module registry.
+// dist/ serves it as an ES module through the import map in index.html.
 const esbuild = require('esbuild');
 
 const VENDOR = {'intl-messageformat': 'vendor/intl-messageformat.js'};
