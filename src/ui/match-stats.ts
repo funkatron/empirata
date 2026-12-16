@@ -2,8 +2,8 @@ import {STAT_KEYS,sideStats,statsHistory,statsSince,type Game,type RoundPoint} f
 import {t} from './text.js';
 
 /**
- * Both sides' match statistics as a table, for a watched computer vs computer game. In a game with a human
- * these numbers would give away what the other side is doing, so the caller shows them only to an observer.
+ * Both sides' match statistics as a table. In a running game with a human these numbers would give away what the
+ * other side is doing, so the caller shows them only to an observer, or to anyone once the game is finished.
  */
 export function matchStatsHtml(game:Game):string {
   const blue=sideStats(game,'blue'),red=sideStats(game,'red');

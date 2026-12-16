@@ -1,4 +1,4 @@
-// Match statistics: shown for a watched computer vs computer game, in the Overview panel and the game-over dialog.
+// Match statistics: in the Overview panel for a watched computer vs computer game, and in the game-over dialog of every game.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
@@ -18,6 +18,18 @@ function finishedWatchSave(){
   for(const city of save.cities)if(city.owner==='red')city.owner=null;
   return {json:JSON.stringify(save),blue:sideStats(game,'blue'),red:sideStats(game,'red')};
 }
+/** A game against the computer that the human (Blue) has already won, with some rounds of counted play behind it. */
+function finishedOwnSave(){
+  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
+  for(let round=0;round<12;round++)game=advanceLabRound(game);
+  const blue=sideStats(game,'blue'),red=sideStats(game,'red');
+  const save=JSON.parse(exportSave(game));
+  const own=JSON.parse(exportSave(makeCampaignMap('islands',7)));
+  save.scenario=own.scenario;
+  save.units=save.units.filter(unit=>unit.owner!=='red');
+  for(const city of save.cities)if(city.owner==='red')city.owner=null;
+  return {json:JSON.stringify(save),scenario:own.scenario,blue,red};
+}
 /** The table as rows of [Blue, Red] numbers, by reading its cells. */
 const numbers=table=>table.locator('tbody tr').evaluateAll(rows=>rows.map(row=>[...row.querySelectorAll('td')].map(cell=>Number(cell.textContent))));
 
@@ -33,7 +45,7 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     const overview=page.locator('#spectatorStats table'),ending=page.locator('#endgameStats');
 
-    await t.test('a game with a human shows no statistics',async()=>{
+    await t.test('a running game with a human shows no statistics',async()=>{
       assert.equal(await overview.isVisible(),false);
       assert.equal(await ending.isVisible(),false);
     });
@@ -86,6 +98,21 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
       assert.ok(box.x>=dialog.x&&box.x+box.width<=dialog.x+dialog.width+0.5,'the table fits inside the dialog');
       if(process.env.EMPIRATA_SCREENSHOT_DIR)
         await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`match-stats-endgame-${locale}.png`)});
+    });
+    await t.test('a finished game against the computer shows both sides in the game-over dialog, not in the Overview panel',async()=>{
+      const {json,scenario,blue,red}=finishedOwnSave();
+      assert.notEqual(scenario,'ai-vs-ai');
+      if(await page.locator('#endgameDialog').isVisible())await page.keyboard.press('Escape');
+      await page.locator('#saveFile').setInputFiles({name:'won.json',mimeType:'application/json',buffer:Buffer.from(json)});
+      await page.locator('#endgameDialog').waitFor({state:'visible'});
+      await ending.waitFor({state:'visible'});
+      assert.deepEqual(await numbers(ending.locator('table')),STAT_KEYS.map(key=>[blue[key],red[key]]));
+      assert.equal(await ending.locator('.match-chart').count(),2);
+      assert.equal(await overview.isVisible(),false);
+      const box=await ending.boundingBox(),dialog=await page.locator('#endgameDialog').boundingBox();
+      assert.ok(box.x>=dialog.x&&box.x+box.width<=dialog.x+dialog.width+0.5,'the table fits inside the dialog');
+      if(process.env.EMPIRATA_SCREENSHOT_DIR)
+        await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`match-stats-own-endgame-${locale}.png`)});
     });
     assert.deepEqual(errors,[]);
   }finally{

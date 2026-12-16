@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.16 — Match statistics at the end of your own games
+
+- When a game against the computer ends, the game-over dialog now shows **Match statistics** for both sides, with the charts of cities held and units alive and the map seed. Before, only watched computer vs computer games showed them.
+- While your game is still running nothing changes: the other side's numbers stay hidden, because they would give away what it is doing. A finished game takes no more orders, so showing them then gives nothing away.
+- Not included: live matches against another person. A seat there receives only its own reports, so there are no numbers to show.
+
 ## Version 0.12.15 — Sounds set to a common loudness
 
 - The nine recordings were matched by peak level only, which left them up to 9 dB apart in perceived loudness: the bell, the pick and the knock were much quieter than the booms.
