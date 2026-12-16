@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.15 — Sounds set to a common loudness
+
+- The nine recordings were matched by peak level only, which left them up to 9 dB apart in perceived loudness: the bell, the pick and the knock were much quieter than the booms.
+- They are now matched by loudness (the loudest 400 ms of each), and sit within about 1 dB of each other. Short sharp sounds pass through a limiter so they do not clip.
+- Measured with ffmpeg. Nobody has yet judged the balance by ear.
+
 ## Version 0.12.14 — Recorded sounds replace the stand-ins
 
 - All nine game sounds now play recordings instead of synthesized stand-ins: thunder for combat, a heavy slam for a win, a sinking boom for a loss, a drum sting for a captured city, a bell for a lost one, a pick on rock for a finished unit, a knock for your turn, and a drum sting and a steel clang for the end of the game.
