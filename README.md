@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.10 — Seed and per-round history with match statistics
+
+- Under the match statistics, a watched computer vs computer game now shows two small charts: **Cities held** and **Units alive** for each round, Blue as a solid line and Red as a dashed line. Each chart names the rounds it covers and its highest value, and has a spoken summary for screen readers.
+- A line under the charts names the map layout and seed, so you can play the same game again. Lab fixtures without a generated map show no seed.
+- One point is recorded as each round ends and is saved with the game. Charts appear once two rounds are recorded. A game saved in 0.12.9 keeps its counters and starts its charts when you continue it.
+- The computer plays exactly as before.
+
 ## Version 0.12.9 — Match statistics for computer vs computer games
 
 - A watched computer vs computer game now shows **Match statistics** for Blue and Red: in the Overview panel while the game runs, and in the game-over dialog. Games with a human player show none, because the numbers would give away the other side.

@@ -595,7 +595,7 @@ export function endTurn(game:Game):Game {
   updateAllKnowledge(g);
   if(currentIndex<0)throw new Error('Invalid active player');
   const next=(currentIndex+1)%g.players.length;
-  if(next===0)g.round++;
+  if(next===0){recordRound(g);g.round++;}
   g.active=g.players[next]!.id;
   beginTurn(g);
   return executeStandingOrders(g);
@@ -624,7 +624,7 @@ export {
 import { createModernAiExecutor } from './ai/modern-executor.js';
 import { createClassicAiExecutor } from './ai/classic-executor.js';
 import { hasBlockingClassicResign } from './ai/classic-resign.js';
-import { countStat, ensureStats } from './stats.js';
+import { countStat, ensureStats, recordRound } from './stats.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
 
 const modernAi = createModernAiExecutor({
