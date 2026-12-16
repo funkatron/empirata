@@ -54,3 +54,13 @@ export function zoomInForMapTap(
   const target = Math.max(tileSize * 2.5, fit * 2.2, 22);
   return clampTileSize(target, viewWidth, viewHeight, worldWidth, worldHeight);
 }
+
+/**
+ * Keep the camera on the world along one axis. `camera` is the world pixel at the view's left or top edge.
+ * A world wider than the view is held inside it. A narrower one is centred, which makes the camera negative:
+ * the empty bands on either side are equal, and the chart frame is drawn in them.
+ */
+export function clampCameraAxis(camera:number,worldPixels:number,viewPixels:number):number {
+  if(worldPixels<=viewPixels)return (worldPixels-viewPixels)/2;
+  return Math.max(0,Math.min(camera,worldPixels-viewPixels));
+}

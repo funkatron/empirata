@@ -361,6 +361,41 @@ test('every key in the Help keyboard table does what it says',async()=>{
   assert.deepEqual(errors,[]);
 });
 
+test('Fit centres the map and frames the empty bands; zooming in removes the frame',async()=>{
+  const {page,errors}=await openGame();
+  const map=page.locator('#map');
+  const camera=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera());
+  /** The colour of one canvas pixel, given in CSS pixels from the map's top-left corner. */
+  const pixel=(x,y)=>map.evaluate((canvas,[px,py])=>{
+    const scale=canvas.width/canvas.clientWidth;
+    return Array.from(canvas.getContext('2d').getImageData(Math.round(px*scale),Math.round(py*scale),1,1).data).slice(0,3).join(',');
+  },[x,y]);
+  await page.locator('#fitWorld').click();
+  const fitted=await camera(),box=await map.boundingBox();
+  assert.ok(Math.abs(fitted.centerX-fitted.worldWidth/2)<0.01,'the map is centred across');
+  assert.ok(Math.abs(fitted.centerY-fitted.worldHeight/2)<0.01,'the map is centred down');
+  // The map still uses the full fit: it reaches the view's edge along the tighter direction.
+  const across=fitted.worldWidth*fitted.tileSize,down=fitted.worldHeight*fitted.tileSize;
+  assert.ok(Math.abs(across-box.width)<1||Math.abs(down-box.height)<1,'the frame takes no room from the map');
+  // Corners of the view lie in a band unless the map fills it exactly; the band is drawn, not left empty.
+  const bandBelow=(box.height-down)/2,bandBeside=(box.width-across)/2;
+  assert.ok(bandBelow>4||bandBeside>4,'this view has an empty band to frame');
+  const inBand=bandBelow>4?[box.width/2,bandBelow/2]:[bandBeside/2,box.height/2];
+  const colours=new Set();
+  for(let step=-3;step<=3;step++)colours.add(await pixel(inBand[0]+step,inBand[1]+step));
+  assert.ok(colours.size>1,'the band carries the chart hatching, not one flat colour');
+  // A tap on the frame is not a tap on the map: it neither zooms nor selects.
+  await page.mouse.click(box.x+inBand[0],box.y+inBand[1]);
+  assert.equal((await camera()).tileSize,fitted.tileSize,'tapping the frame does not zoom');
+  // Zoomed in until the map covers the view, the same spot shows map, and the camera stays on the world.
+  await map.focus();
+  for(let press=0;press<12;press++)await page.keyboard.press('+');
+  const zoomed=await camera();
+  assert.ok(zoomed.worldWidth*zoomed.tileSize>box.width&&zoomed.worldHeight*zoomed.tileSize>box.height);
+  assert.ok(zoomed.centerX*zoomed.tileSize>=box.width/2-1,'no band appears on the left once the map covers the view');
+  assert.deepEqual(errors,[]);
+});
+
 test('observer controls show only while observing',async()=>{
   const {page,errors}=await openGame();
   assert.ok(await page.locator('#observerActions').isHidden(),'a player game has no Play or +N');

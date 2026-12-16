@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampTileSize,fitTileSize,isOverviewTileScale,maxTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitTileSize,isOverviewTileScale,maxTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
   assert.ok(fitTileSize(1024,768,100,60)<=768/60);
@@ -39,4 +40,44 @@ test('zoomInForMapTap lifts fit-world scale toward readable cells',()=>{
   assert.ok(next>fit);
   assert.ok(next>=22);
   assert.ok(!isOverviewTileScale(next,w,h,ww,wh));
+});
+
+test('a world narrower than the view is centred; a wider one stays inside it',()=>{
+  assert.equal(clampCameraAxis(0,600,1000),-200,'equal bands of 200 on each side');
+  assert.equal(clampCameraAxis(999,600,1000),-200,'panning cannot move a world that fits');
+  assert.equal(clampCameraAxis(-50,2000,1000),0);
+  assert.equal(clampCameraAxis(5000,2000,1000),1000);
+  assert.equal(clampCameraAxis(300,2000,1000),300);
+  assert.equal(clampCameraAxis(0,1000,1000),0,'an exact fit has no bands');
+});
+
+test('the chart frame takes no room from the map and appears only in empty bands',()=>{
+  const view=(viewWidth,viewHeight,zoom=1)=>{
+    const tileSize=fitTileSize(viewWidth,viewHeight,100,60)*zoom;
+    return {viewWidth,viewHeight,worldWidth:100,worldHeight:60,tileSize,
+      cameraX:clampCameraAxis(0,100*tileSize,viewWidth),cameraY:clampCameraAxis(0,60*tileSize,viewHeight)};
+  };
+  // Portrait: the map spans the full width; the bands are above and below.
+  const portrait=frameLayout(view(736,1200));
+  assert.equal(portrait.map.x,0);
+  assert.equal(portrait.map.width,736,'the map is as wide as the view');
+  assert.equal(portrait.side,0);
+  assert.ok(Math.abs(portrait.end-(1200-portrait.map.height)/2)<1e-9,'equal bands above and below');
+  assert.equal(portrait.ticksAcross,true);
+  assert.equal(portrait.ticksDown,false,'no room beside the map, so no ticks there');
+  assert.equal(portrait.title,'below');
+  // Very wide: the map spans the full height; the bands are at the sides.
+  const wide=frameLayout(view(1500,540));
+  assert.equal(wide.map.height,540,'the map is as tall as the view');
+  assert.equal(wide.end,0);
+  assert.equal(wide.title,'sides');
+  assert.equal(wide.ticksDown,true);
+  // Thin bands get the paper and border but no ticks or title.
+  const thin=frameLayout(view(1000,620));
+  assert.ok(thin.end>0&&thin.end<26);
+  assert.equal(thin.ticksAcross,false);
+  assert.equal(thin.title,'none');
+  // Zoomed in until the map covers the view: no frame at all.
+  assert.equal(frameLayout(view(736,1200,4)),null);
+  assert.equal(frameLayout(view(1000,600)),null,'an exact fit has no frame');
 });

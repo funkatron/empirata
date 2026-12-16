@@ -1,4 +1,4 @@
-import {clampTileSize,fitTileSize,isOverviewTileScale,zoomInForMapTap} from './camera.js';
+import {clampCameraAxis,clampTileSize,fitTileSize,isOverviewTileScale,zoomInForMapTap} from './camera.js';
 import {
   exceedsPanThreshold,
   panCamera,
@@ -476,7 +476,9 @@ function paintPlayerMarkers():void {
 function buildRenderParams():RenderParams{
   const displayUnits=[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
-  return {view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),
+  const map=game.campaignMap;
+  const frame={title:t('frame.title'),map:map?t('stats.seed',{layout:map.layout,seed:String(map.seed)}):''};
+  return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),
     postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
@@ -941,8 +943,8 @@ function resize():void{
 let lastMapWidth=0,lastMapHeight=0;
 function clamp():void {
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  cameraX=Math.max(0,Math.min(cameraX,Math.max(0,view.width*tileSize-w)));
-  cameraY=Math.max(0,Math.min(cameraY,Math.max(0,view.height*tileSize-h)));
+  cameraX=clampCameraAxis(cameraX,view.width*tileSize,w);
+  cameraY=clampCameraAxis(cameraY,view.height*tileSize,h);
 }
 function focus(p:Coord):void{
   cameraX=p.x*tileSize-canvas.clientWidth/2;
@@ -1701,7 +1703,10 @@ function finishPointer(ev:PointerEvent,cancelled:boolean):void {
   }
   if(down?.id===ev.pointerId){
     const tapped=shouldEmitTap({cancelled,moved:down.moved,suppressTap:false,endingPinch:false});
-    down=null;if(tapped)tapTile(cellFromPointer(ev));
+    down=null;
+    // A tap on the chart frame around a centred map is not a tap on the map.
+    const cell=cellFromPointer(ev);
+    if(tapped&&cell.x>=0&&cell.y>=0&&cell.x<view.width&&cell.y<view.height)tapTile(cell);
   }
 }
 canvas.addEventListener('pointerup',ev=>finishPointer(ev,false));
