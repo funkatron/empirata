@@ -6,7 +6,7 @@ import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {firstVisitPage,launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
-import {advanceLabRound,exportSave,makeCampaignMap} from '../dist/engine/index.js';
+import {advanceLabRound,exportSave,importSave,makeCampaignMap} from '../dist/engine/index.js';
 
 let server,browser;
 before(async()=>{server=await serve();browser=await launchSmokeBrowser('chromium');});
@@ -142,6 +142,38 @@ test('A watched game with a round limit ends when its last round is over and sho
   assert.equal(await page.locator('#round').textContent(),'3','the status line shows the last round played, not the next one');
   assert.match(await page.locator('#endgameDialog').textContent(),/\b3\b/,'the result names the same round');
   assert.ok(await page.locator('#advanceRounds').isDisabled(),'no more rounds after the limit');
+  assert.deepEqual(errors,[]);
+});
+
+test('New game after a finished campaign keeps the map and rolls new dice',async()=>{
+  const {page,errors}=await openPage();
+  const seed=556771287;
+  let game=makeCampaignMap('continents',seed,'ai-vs-ai',false,{density:'tiny',aiPolicy:{kind:'classic-dos',grade:1}});
+  game.roundLimit=1;
+  game=advanceLabRound(game);
+  await page.locator('#saveFile').setInputFiles({name:'done.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  const exported=async()=>{
+    const [download]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>document.getElementById('exportSave').click())]);
+    const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  };
+  const dice=new Set();
+  for(let replay=0;replay<2;replay++){
+    await page.locator('#endgameNewGame').click();
+    await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
+    const next=await exported();
+    assert.deepEqual(next.campaignMap,game.campaignMap,'the same map');
+    assert.deepEqual(next.tiles,game.tiles);
+    assert.equal(next.rng.draws,0,'a fresh game');
+    assert.notEqual(next.rng.seed,makeCampaignMap('continents',seed,'ai-vs-ai',false,{density:'tiny'}).rng.seed,'dice not fixed by the map seed');
+    dice.add(next.rng.seed);
+    // Finish it again so the result dialog offers New game once more.
+    next.roundLimit=1;
+    await page.locator('#saveFile').setInputFiles({name:'again.json',mimeType:'application/json',buffer:Buffer.from(exportSave(advanceLabRound(importSave(JSON.stringify(next)))))});
+    await page.locator('#endgameDialog').waitFor({state:'visible'});
+  }
+  assert.equal(dice.size,2,'each New game rolls its own dice');
   assert.deepEqual(errors,[]);
 });
 

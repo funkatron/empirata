@@ -20,3 +20,9 @@
 - Engine, save check, menu, English and German text.
 - Unit tests: Tiny maps over 3 layouts × 7 seeds, determinism, save and load, outcome rules, stop at the limit, bad saves.
 - Browser tests: menu behaviour, and a watched game ending at its limit with statistics shown.
+
+## Follow-up: replays and start balance (0.12.23)
+- Edward saw Red win 10 of 10 on one Tiny seed. Cause 1: New game reused the seed, and the dice are seeded from it, so it was one game replayed. Cause 2: the old starts (farthest apart) left one side next to a neutral city.
+- New game from the result dialog now rolls new dice. A custom seed from the menu still reproduces the game exactly.
+- Tiny starts: `startImbalance` scores a pair; the most even pair that is sea-connected and at least half the widest separation is chosen.
+- Measured: mean win gap between starts over 12 maps × 10 games fell from 5.7 to 3.9 of 10 (chance about 2.5).

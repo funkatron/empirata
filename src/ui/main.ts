@@ -2063,7 +2063,8 @@ function startScenario(kind:'close-quarters'|'classic-lab'|'ai-invasion'|'ai-vs-
 function aiPolicyLabel(policy:AiPolicy):string {
   return policy.kind==='classic-dos'?t('policy.label',{modern:false,grade:policy.grade}):t('policy.label',{modern:true});
 }
-function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy):void{
+/** `freshDice`: keep the map but roll new dice, so playing the same map again is not the same game again. */
+function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy,freshDice=false):void{
   const source=seedSource();
   const chosenMode=mode??(opponentChoice()==='watch'?'ai-vs-ai':'user-vs-computer');
   const chosenAlgorithm=algorithm??(el('campaignAlgorithm') as HTMLSelectElement).value as MapAlgorithm;
@@ -2080,7 +2081,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   if(chosenSeed===undefined){uiMessage(t('menu.error.seed',{max:'4294967295'}));return;}
   closeGameMenu();
   if(seated()&&chosenMode!=='user-vs-computer'){
-    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy));
+    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy,freshDice));
     return;
   }
   if(liveMatch&&chosenMode==='user-vs-computer'){
@@ -2112,6 +2113,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   applyAiPolicyToMenu(policy);
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
   game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,aiPolicy:policy});
+  if(freshDice)game.rng={seed:randomCampaignSeed(),draws:0};
   const roundLimit=roundLimitChoice();
   if(roundLimit!==null)game.roundLimit=roundLimit;
   selectedUnit=null;selectedCity=null;invalidateMapLayer();refresh();
@@ -2182,7 +2184,7 @@ el('autoPlay').addEventListener('click',()=>{
   startRoundPlayback(true);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback();});
-el('resultNewGame').addEventListener('click',()=>game.campaignMap?startCampaign(game.campaignMap.layout,game.campaignMap.seed,game.scenario==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer',game.campaignMap.algorithm,game.campaignMap.density,game.aiPolicy):startScenario(game.scenario==='ai-vs-ai'?'ai-vs-ai':'close-quarters'));
+el('resultNewGame').addEventListener('click',()=>game.campaignMap?startCampaign(game.campaignMap.layout,game.campaignMap.seed,game.scenario==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer',game.campaignMap.algorithm,game.campaignMap.density,game.aiPolicy,true):startScenario(game.scenario==='ai-vs-ai'?'ai-vs-ai':'close-quarters'));
 el('resultReview').addEventListener('click',()=>resultModal.show());
 el('endgameExport').addEventListener('click',()=>el('exportSave').click());
 el('endgameNewGame').addEventListener('click',()=>el('resultNewGame').click());
