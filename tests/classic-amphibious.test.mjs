@@ -2,9 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   classicOffshoreObjectives,
-  classicTransportLandingChoice,
   classicTransportObjective,
-  disembarkArmy,
   getPlayerView,
   makeRulesLab,
   playBlueOpponent,
@@ -79,17 +77,11 @@ test('classicOffshoreObjectives lists charted neutrals unreachable by land armie
   assert.deepEqual(offshore[0], { x: 74, y: 29 });
 });
 
-test('loaded transport picks offshore objective and can land adjacent army', () => {
+test('loaded transport picks an offshore objective', () => {
   const { g } = classicSealiftFixture();
   const ship = g.units.find(u => u.id === 't1');
   const view = getPlayerView(g, 'blue');
   assert.ok(classicTransportObjective(g, view, 'blue', ship));
-  ship.position = { x: 72, y: 29 };
-  updateAllKnowledge(g);
-  const landing = classicTransportLandingChoice(g, getPlayerView(g, 'blue'), ship);
-  assert.equal(landing?.kind, 'disembark');
-  const after = disembarkArmy({ ...g, active: 'blue' }, landing.armyId, landing.to, false);
-  assert.equal(after.units.find(u => u.id === 'a1')?.aboard, null);
 });
 
 test('classic AI advances a loaded transport toward a charted offshore neutral', () => {

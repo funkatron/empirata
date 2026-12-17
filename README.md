@@ -14,6 +14,16 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.25 — Classic transports carry armies again
+
+- In long computer games on island maps, the classic computer's transports stopped carrying armies: they roamed empty while dozens of armies waited at home. Traced against the original DOS program.
+- The original program's path searches end on the goal square whatever it holds, so a ship can be routed to a land square and an army can walk onto a ship at sea. The classic computer now does the same. An army that has claimed a transport walks aboard, and an army can now set out for an enemy city it can reach on foot, as in the original.
+- A transport claimed by an army no longer sails toward that army's square. As in the original, it drops the claim and draws a new heading on its next move, and the army comes to it.
+- A transport no longer puts its army ashore by itself. The army decides on its own when to land, as in the original. This stops armies hopping on and off a transport at home.
+- The empty-transport search for an inland city is unchanged: the original also almost never finds one, so empty transports still wander.
+- Measured over 300 rounds on six maps: the pile-up of idle armies is gone, and the side that was behind now does better on some maps. Some island games are still unresolved at round 300.
+- Only the classic computer changes. Modern computer play and your own units are unchanged.
+
 ## Version 0.12.24 — Sound in Safari
 
 - Sound never played in Safari on iPad and iPhone. Safari only lets a page start sound from the end of a tap, a click or a key press, and the game only tried when a finger first touched down. It now also wakes sound on the end of a tap and on a click.

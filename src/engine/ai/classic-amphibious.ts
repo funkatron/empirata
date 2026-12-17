@@ -98,30 +98,6 @@ export function classicTransportSeaStep(
   return classicRouteStep(game, ship, target, grade);
 }
 
-export type ClassicLandingChoice =
-  | { kind: 'disembark'; armyId: string; to: Coord }
-  | { kind: 'step'; to: Coord };
-
-/** Land one army on a charted beach beside the transport, or keep approaching. */
-export function classicTransportLandingChoice(
-  game: Game,
-  view: PlayerView,
-  ship: Unit,
-): ClassicLandingChoice | null {
-  if (ship.kind !== 'transport' || ship.aboard) return null;
-  const cargo = game.units.filter(u => u.aboard === ship.id && u.kind === 'army');
-  if (!cargo.length) return null;
-  if (terrainAt(game, ship.position) !== 'sea') return null;
-  for (const d of directions) {
-    const beach = { x: ship.position.x + d.x, y: ship.position.y + d.y };
-    if (!playable(game, beach) || !classicChartedBeach(view, beach)) continue;
-    const army = cargo.sort((a, b) => a.id.localeCompare(b.id))[0]!;
-    if (army.spent > 0) continue;
-    return { kind: 'disembark', armyId: army.id, to: beach };
-  }
-  return null;
-}
-
 /**
  * `1E46:08E3` [D]. True when a remembered army is within 14 of the city and
  * the land path to it is 1 through 15 steps. `0x1D92C` then skips the city.
@@ -219,27 +195,13 @@ export function classicArmyPortEmbarkStep(
   }
   return null;
 }
-/**
- * Sea length of `1A9E:006C` to a city. A city square is not sea, so a charted
- * sea square beside it stands in and the length gains that last step. Zero
- * does not count.
- */
+/** Length of `1A9E:006C` to the city (`0x1B01A` reaches it whatever its glyph). Zero does not count. */
 function classicObjectivePathLength(
   pathCost: (destination: Coord) => number | null,
   city: Coord,
-  view: PlayerView,
 ): number | null {
   const direct = pathCost(city);
-  if (direct !== null && direct > 0) return direct;
-  let best: number | null = null;
-  for (const sea of seaApproachesForLand(view, city)) {
-    const cost = pathCost(sea);
-    if (cost === null) continue;
-    const via = cost + 1;
-    if (best === null || via < best) best = via;
-  }
-  if (best === null || best === 0) return null;
-  return best;
+  return direct === null || direct === 0 ? null : direct;
 }
 
 /**
@@ -282,7 +244,7 @@ export function classicTransportObjectivePick(
     if (best && cheb >= best.d) continue;
     // `1E46:0CBA`: the city needs at least one charted sea square beside it.
     if (!seaApproachesForLand(view, city).length) continue;
-    const path = classicObjectivePathLength(pathCost, city, view);
+    const path = classicObjectivePathLength(pathCost, city);
     if (path === null || path === 0) continue;
     if (best && path > best.d) continue;
     const tile = classicSealiftApproachTile(view, ship, city);

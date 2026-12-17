@@ -38,30 +38,12 @@ export function classicCityOrderKeeps(ship: Unit, city: Coord, owner: FactionId 
 }
 
 /**
- * Length of `1A9E:006C` to the city. An enemy city square is not enterable
- * here, so a charted sea square beside it stands in and the length gains the
- * last step onto the city. A zero-length path does not count.
+ * Length of `1A9E:006C` to the city. The search reaches the city square whatever
+ * its glyph (`0x1B01A` [D]). A zero-length path does not count.
  */
-function cityPathLength(
-  game: Game,
-  ship: Unit,
-  city: Coord,
-  grade: DosComputerGrade,
-  view: PlayerView,
-): number | null {
+function cityPathLength(game: Game, ship: Unit, city: Coord, grade: DosComputerGrade): number | null {
   const direct = classicChartPathCost(game, ship, city, grade);
-  if (direct !== null && direct > 0) return direct;
-  let best: number | null = null;
-  for (const direction of directions) {
-    const sea = { x: city.x + direction.x, y: city.y + direction.y };
-    if (!chartedSea(view, sea)) continue;
-    const cost = classicChartPathCost(game, ship, sea, grade);
-    if (cost === null) continue;
-    const via = cost + 1;
-    if (best === null || via < best) best = via;
-  }
-  if (best === null || best === 0) return null;
-  return best;
+  return direct === null || direct === 0 ? null : direct;
 }
 
 /**
@@ -89,7 +71,7 @@ export function classicShipCityOrder(
     const away = chebyshev(ship.position, city.position);
     if (away >= best) continue;
     if (!classicChartedSeaBeside(view, city.position)) continue;
-    const path = cityPathLength(game, ship, city.position, grade, view);
+    const path = cityPathLength(game, ship, city.position, grade);
     if (path === null || path > best) continue;
     best = path - 1;
     chosen = {
@@ -100,26 +82,12 @@ export function classicShipCityOrder(
   return chosen;
 }
 
-/** One step toward the city. A blocked city square uses the nearest charted sea beside it. */
+/** One step toward the city: `0x4714` reaches the city square whatever its glyph. */
 export function classicCitySailStep(
   game: Game,
   ship: Unit,
   city: Coord,
   grade: DosComputerGrade,
 ): Coord | null {
-  const direct = classicRouteStep(game, ship, city, grade);
-  if (direct) return direct;
-  const view = getPlayerViewShared(game, ship.owner);
-  let best: { cost: number; pos: Coord } | null = null;
-  for (const direction of directions) {
-    const sea = { x: city.x + direction.x, y: city.y + direction.y };
-    if (!chartedSea(view, sea)) continue;
-    if (sea.x === ship.position.x && sea.y === ship.position.y) continue;
-    const cost = classicChartPathCost(game, ship, sea, grade);
-    if (cost === null || cost === 0) continue;
-    if (best && cost >= best.cost) continue;
-    best = { cost, pos: sea };
-  }
-  if (!best) return null;
-  return classicRouteStep(game, ship, best.pos, grade);
+  return classicRouteStep(game, ship, city, grade);
 }

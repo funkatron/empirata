@@ -76,6 +76,7 @@ function chartSearch(
   goalIdx: number,
   budget: number,
   allowFriendlyOnGoal: boolean,
+  acceptGoal = true,
 ): ChartSearch {
   const cells = game.width * game.height;
   const depth = new Int16Array(cells).fill(-1);
@@ -100,8 +101,10 @@ function chartSearch(
       if (!playable(game, pos)) continue;
       const k = index(game, pos);
       if (depth[k] !== -1 || blocked[k]) continue;
+      // `0x1B01A` / `0x1AD18` [D]: the goal square is reached whatever its glyph.
+      const onGoal = k === goalIdx && acceptGoal;
       const goalSquare = allowFriendlyOnGoal && k === goalIdx;
-      if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly)) {
+      if (!onGoal && !classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly)) {
         blocked[k] = 1;
         continue;
       }
@@ -164,8 +167,19 @@ export function classicChartPathCosts(
     const goalIdx = index(game, destination);
     if (index(game, unit.position) === goalIdx) return 0;
     search ??= chartSearch(game, unit, grade, -1, MAX_PATH_BUDGET, false);
-    const found = search.depth[goalIdx]!;
-    if (found === -1 || found > classicPathBudget(unit.position, destination)) return null;
+    const budget = classicPathBudget(unit.position, destination);
+    let found = search.depth[goalIdx]!;
+    if (found === -1) {
+      // `0x1B01A` [D]: the goal square is reached from any square the search expanded.
+      for (const direction of directions) {
+        const pos = { x: destination.x + direction.x, y: destination.y + direction.y };
+        if (!playable(game, pos)) continue;
+        const d = search.depth[index(game, pos)]!;
+        if (d === -1 || d >= budget) continue;
+        if (found === -1 || d + 1 < found) found = d + 1;
+      }
+    }
+    if (found === -1 || found > budget) return null;
     return found;
   };
 }
@@ -212,7 +226,8 @@ export function classicRoutePath(
   const startIdx = index(game, unit.position);
   if (startIdx === goalIdx) return [{ ...unit.position }];
   const budget = classicPathBudget(unit.position, destination);
-  return chartPath(game, chartSearch(game, unit, grade, goalIdx, budget, false), startIdx, goalIdx);
+  // The route a person sees and follows keeps to squares the unit can enter.
+  return chartPath(game, chartSearch(game, unit, grade, goalIdx, budget, false, false), startIdx, goalIdx);
 }
 
 export type ClassicLegalDirectionResult = {

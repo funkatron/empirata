@@ -8,16 +8,18 @@ import {
 const GRADE=2;
 /** A late game: both sides have fleets, armies and stacked squares. */
 function lateGame(){
-  let g=makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:GRADE}});
-  for(let round=0;round<260;round++)for(const phase of labRoundPhases(g))g=phase(g);
+  let g=makeCampaignMap('continents',17,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:GRADE}});
+  for(let round=0;round<200;round++)for(const phase of labRoundPhases(g))g=phase(g);
   return g;
 }
 /**
  * The search as it was written before the shared one: a fresh walk per
  * question, asking `classicTilePassableChart` about a square every time it is
- * met, with the friendly-stack test done by scanning the units.
+ * met, with the friendly-stack test done by scanning the units. The goal square
+ * is reached whatever its glyph (DOS `0x1B01A`), unless `strict` (the route a
+ * person follows).
  */
-function reference(game,unit,destination,allowFriendlyOnGoal=false){
+function reference(game,unit,destination,allowFriendlyOnGoal=false,strict=false){
   const at=p=>p.y*game.width+p.x;
   const start=at(unit.position),goal=at(destination);
   if(start===goal)return {depth:0,path:[{...unit.position}]};
@@ -35,7 +37,8 @@ function reference(game,unit,destination,allowFriendlyOnGoal=false){
       if(pos.x<0||pos.y<0||pos.x>=game.width||pos.y>=game.height)continue;
       const k=at(pos);
       if(seen.has(k))continue;
-      if(!classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE,allowFriendlyOnGoal&&k===goal))continue;
+      const onGoal=k===goal&&!strict;
+      if(!onGoal&&!classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE,allowFriendlyOnGoal&&k===goal))continue;
       seen.add(k);parent.set(k,here);queue.push({idx:k,depth:depth+1});
     }
   }
@@ -79,7 +82,7 @@ test('path cost, reachability, route step and route path equal the per-question 
       const where=`${unit.kind} ${unit.id} to ${destination.x},${destination.y}`;
       assert.equal(classicChartPathCost(game,unit,destination,GRADE),want.depth,where);
       assert.equal(classicUnitReachableGoal(game,unit,destination,GRADE),want.depth!==null,where);
-      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),want.path,where);
+      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),reference(game,unit,destination,false,true).path,where);
       assert.deepEqual(classicRouteStep(game,unit,destination,GRADE),want.depth?want.path[1]:null,where);
       if(want.depth)reached++;else missed++;
     }
@@ -87,7 +90,7 @@ test('path cost, reachability, route step and route path equal the per-question 
   assert.ok(reached>50&&missed>50,`both outcomes were exercised (${reached} reached, ${missed} not)`);
 });
 
-test("a destination that is a friendly unit's square is reachable only when asked for",()=>{
+test("the computer reaches a goal square it cannot enter; a person's route does not",()=>{
   let differed=0;
   for(const unit of movers(game)){
     for(const other of game.units){
@@ -95,11 +98,12 @@ test("a destination that is a friendly unit's square is reachable only when aske
       const want=reference(game,unit,other.position,true);
       const where=`${unit.id} to ${other.id}`;
       assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE,true),want.depth!==null,where);
+      assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE),want.depth!==null,where);
       assert.deepEqual(classicRouteStep(game,unit,other.position,GRADE,true),want.depth?want.path[1]:null,where);
-      if((want.depth!==null)!==classicUnitReachableGoal(game,unit,other.position,GRADE))differed++;
+      if(want.depth!==null&&classicRoutePath(game,unit,other.position,GRADE)===null)differed++;
     }
   }
-  assert.ok(differed>0,'some friendly squares are reachable only with the allowance');
+  assert.ok(differed>0,'some friendly squares are reached only because the goal square is accepted');
 });
 
 test('one shared search gives the same cost as a search per destination',()=>{

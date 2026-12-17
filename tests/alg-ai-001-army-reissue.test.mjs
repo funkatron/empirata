@@ -62,7 +62,7 @@ test('2AD8 table: neutral city and unexplored pass; player cities and sea block'
   assert.equal(classicLandTable2AD8Passable(g, view, { x: unexplored % g.width, y: Math.floor(unexplored / g.width) }), true);
 });
 
-test('0x1F454 grade 1: radius 12, neutral and known only, one rand per call', () => {
+test('0x1F454 grade 1: radius 12, any known city, one rand per call', () => {
   const near = lab([{ id: 'n', position: { x: 20, y: 25 }, owner: null }]);
   chart(near, [{ x: 20, y: 25 }]);
   const draws = near.rng.draws;
@@ -76,9 +76,11 @@ test('0x1F454 grade 1: radius 12, neutral and known only, one rand per call', ()
   // Grade 2 (flag 62F6) widens the radius to 20.
   assert.deepEqual(classicArmyCityTask(far, getPlayerView(far, 'blue'), far.units[0], 2).destination, { x: 25, y: 25 });
 
+  // `0x1F454` has no owner test [D], and `1A9E:000C` reaches the goal square whatever
+  // its glyph (`0x1B01A`), so a charted enemy city the army can walk to is a target.
   const enemy = lab([{ id: 'r', position: { x: 20, y: 25 }, owner: 'red' }]);
   chart(enemy, [{ x: 20, y: 25 }]);
-  assert.equal(classicArmyCityTask(enemy, getPlayerView(enemy, 'blue'), enemy.units[0], 1).destination, null);
+  assert.deepEqual(classicArmyCityTask(enemy, getPlayerView(enemy, 'blue'), enemy.units[0], 1).destination, { x: 20, y: 25 });
 
   const unknown = lab([{ id: 'n', position: { x: 20, y: 25 }, owner: null }]);
   updateAllKnowledge(unknown);
@@ -92,7 +94,15 @@ test('0x4418: the city task ends when the city is ours or no longer reachable', 
   assert.equal(classicArmyCityTaskActive(g, getPlayerView(g, 'blue'), g.units[0], goal), true);
   g.cities.find(c => c.id === 'n').owner = 'red';
   chart(g, [goal]);
-  assert.equal(classicArmyCityTaskActive(g, getPlayerView(g, 'blue'), g.units[0], goal), false);
+  assert.equal(classicArmyCityTaskActive(g, getPlayerView(g, 'blue'), g.units[0], goal), true);
+  // Charted sea all round the city: no land square beside it is reachable.
+  const moat = structuredClone(g);
+  for (let y = 24; y <= 26; y++) for (let x = 19; x <= 21; x++) {
+    if (x === 20 && y === 25) continue;
+    moat.tiles[y * moat.width + x] = 'sea';
+    moat.knowledge.blue.terrain[y * moat.width + x] = 'sea';
+  }
+  assert.equal(classicArmyCityTaskActive(moat, getPlayerView(moat, 'blue'), moat.units[0], goal), false);
   g.cities.find(c => c.id === 'n').owner = 'blue';
   chart(g, [goal]);
   assert.equal(classicArmyCityTaskActive(g, getPlayerView(g, 'blue'), g.units[0], goal), false);

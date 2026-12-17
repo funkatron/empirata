@@ -103,12 +103,13 @@ export function classicLandTable2AD8Passable(game: Game, view: PlayerView, pos: 
 /**
  * `1A9E:000C` as a BFS on the player's chart with the DOS radius `min(2·dist + 25, 125)`.
  * Returns the first step of a shortest path (engine neighbour order), or null.
+ * The goal square is reached whatever its glyph (`0x1B01A`, `0x1AD18` [D]): a path
+ * may end on a ship at sea or on a city the table blocks.
  */
 export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, to: Coord): Coord | null | 'here' {
   const start = index(game, from);
   const goal = index(game, to);
   if (start === goal) return 'here';
-  if (!classicLandTable2AD8Passable(game, view, to)) return null;
   const budget = classicPathBudget(from, to);
   const parent = new Map<number, number>();
   const visited = new Set<number>([start]);
@@ -125,8 +126,9 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
     const y = Math.floor(here / game.width);
     for (const d of directions) {
       const pos = { x: x + d.x, y: y + d.y };
-      if (!classicLandTable2AD8Passable(game, view, pos)) continue;
+      if (!playable(game, pos)) continue;
       const k = index(game, pos);
+      if (k !== goal && !classicLandTable2AD8Passable(game, view, pos)) continue;
       if (visited.has(k)) continue;
       visited.add(k);
       parent.set(k, here);
@@ -136,7 +138,7 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
   return null;
 }
 
-/** Step count of `classicLandPath2AD8`, or null when that path does not exist. */
+/** Step count of `classicLandPath2AD8`, or null when that path does not exist. The goal square is reached whatever its glyph. */
 export function classicLandPathSteps(
   game: Game,
   view: PlayerView,
@@ -146,7 +148,6 @@ export function classicLandPathSteps(
   const start = index(game, from);
   const goal = index(game, to);
   if (start === goal) return 0;
-  if (!classicLandTable2AD8Passable(game, view, to)) return null;
   const budget = classicPathBudget(from, to);
   const visited = new Set<number>([start]);
   const queue: Array<{ idx: number; depth: number }> = [{ idx: start, depth: 0 }];
@@ -158,8 +159,9 @@ export function classicLandPathSteps(
     const y = Math.floor(here / game.width);
     for (const d of directions) {
       const pos = { x: x + d.x, y: y + d.y };
-      if (!classicLandTable2AD8Passable(game, view, pos)) continue;
+      if (!playable(game, pos)) continue;
       const k = index(game, pos);
+      if (k !== goal && !classicLandTable2AD8Passable(game, view, pos)) continue;
       if (visited.has(k)) continue;
       visited.add(k);
       queue.push({ idx: k, depth: depth + 1 });
@@ -317,6 +319,20 @@ export function classicBoardingSentryHolds(game: Game, army: Unit): boolean {
   return ship.order.kind === 'none';
 }
 
+/**
+ * `0x4418` [D], order `0xE` dispatch for a transport whose `24A` is a square (a boarding
+ * claim). Status 1, a reissue, when the square's chart glyph is the player's own
+ * (`6C82`), or when `1A9E:000C` finds no army-table path from the ship's square to it.
+ * The claim is the army's own square, so it holds only after the army has moved off it.
+ */
+export function classicBoardGoalHolds(game: Game, view: PlayerView, ship: Unit, goal: Coord): boolean {
+  const cell = view.cells[index(game, goal)];
+  if (cell?.city?.owner === ship.owner) return false;
+  const own = view.ownUnits.some(u => !u.aboard && u.position.x === goal.x && u.position.y === goal.y);
+  if (own) return false;
+  return classicLandPath2AD8(game, view, ship.position, goal) !== null;
+}
+
 /** Own empty transport that is free to take an army (DOS order 0xE, unit type 3). */
 export function classicWaitingTransport(game: Game, ship: Unit, faction: FactionId): boolean {
   if (ship.owner !== faction || ship.kind !== 'transport' || ship.aboard) return false;
@@ -464,8 +480,9 @@ export function classicArmyActivation(
       const ship = g.units.find(u => u.id === claimId);
       if (ship) ship.classicBoardGoal = { ...unit.position };
       // `0x45E4` pushes the transport's square into `0x4714`. The army mask
-      // does not cross charted sea. Already there stays. A failed path sets
-      // the order byte to 0 and `1E46:09C4` picks a fallback step.
+      // does not cross charted sea, but the path may end on the ship's square
+      // (`0x1AD18`). Already there stays. A failed path sets the order byte
+      // to 0 and `1E46:09C4` picks a fallback step.
       let path: Coord | null | 'here' = null;
       if (ship) path = classicLandPath2AD8(g, view, unit.position, ship.position);
       if (path === 'here') return { game: g, step: null, wandered: false };
