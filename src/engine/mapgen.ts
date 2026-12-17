@@ -598,6 +598,50 @@ export function tinyRegionBounds(): {left: number; top: number; width: number; h
 const TINY_LAND_SHARE: Record<CampaignLayout, number> = {continents: 0.39, islands: 0.26, archipelago: 0.2};
 
 /**
+ * How uneven a pair of starts is about the neutral cities: the gap between the two sides' nearest neutral city,
+ * plus twice the difference in how many neutral cities lie nearer to one side than the other. 0 is even.
+ * Distances are in squares (a diagonal step counts as one). With only a handful of cities on a Tiny map, one
+ * neutral city next to one start decides most games.
+ */
+export function startImbalance(positions: readonly Coord[], pair: readonly [number, number]): number {
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const [a, b] = [positions[pair[0]]!, positions[pair[1]]!];
+  const neutral = positions.filter((_, i) => i !== pair[0] && i !== pair[1]);
+  if (!neutral.length) return 0;
+  const nearest = (home: Coord) => Math.min(...neutral.map(p => distance(home, p)));
+  let nearerA = 0, nearerB = 0;
+  for (const p of neutral) {
+    const da = distance(a, p), db = distance(b, p);
+    if (da < db) nearerA++;
+    else if (db < da) nearerB++;
+  }
+  return Math.abs(nearest(a) - nearest(b)) + 2 * Math.abs(nearerA - nearerB);
+}
+
+/**
+ * Starts for a Tiny map: the most even pair (see startImbalance) among pairs that can reach each other by sea and
+ * are at least half as far apart as the farthest such pair; ties go to the pair farther apart. Falls back to the
+ * pair already chosen when no other qualifies.
+ */
+function fairTinyStarts(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
+): [number, number] {
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const usable: Array<{pair: [number, number]; separation: number; imbalance: number}> = [];
+  for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
+    const pair: [number, number] = [a, b];
+    const checked = oceanConnectedStarts(tiles, positions.slice(), pair, minSpacing);
+    if (checked[0] !== a || checked[1] !== b) continue;
+    usable.push({pair, separation: distance(positions[a]!, positions[b]!), imbalance: startImbalance(positions, pair)});
+  }
+  if (!usable.length) return chosen;
+  const widest = Math.max(...usable.map(u => u.separation));
+  const apart = usable.filter(u => u.separation * 2 >= widest);
+  apart.sort((p, q) => p.imbalance - q.imbalance || q.separation - p.separation);
+  return apart[0]!.pair;
+}
+
+/**
  * A Tiny map: organic terrain generated for a small region and set in the middle of the usual 100×60 grid.
  * The grid itself does not change, so saves, the classic computer and the interface work as on any map.
  * A lab setting for short games; not an Interstel 2.05 map size.
@@ -622,7 +666,9 @@ export function generateTinyCampaign(
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) tiles[(y + top) * MAP_WIDTH + x + left] = region[y * w + x]!;
     try {
       const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true});
-      if (placed.positions.length >= Math.min(cityCount, 4)) return {tiles, ...placed};
+      if (placed.positions.length >= Math.min(cityCount, 4)) {
+        return {tiles, positions: placed.positions, pair: fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing)};
+      }
     } catch (error) {
       failure = error;
     }

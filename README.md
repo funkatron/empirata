@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.23 — New dice on New game; fairer Tiny starts
+
+- **New game** in the result dialog now keeps the map but rolls new dice. Before, it replayed the identical game, because the dice were set by the map seed. Starting from the Game menu with a custom seed still reproduces the exact game.
+- **Tiny maps** now start the two sides on the most even pair of cities: neither side's nearest neutral city is much closer, and neither has more neutral cities nearer to it. The starts must still reach each other by sea and be at least half as far apart as the farthest such pair. This changes the starts of existing Tiny seeds.
+- Measured on 12 Tiny maps (Continents and Islands, 10 classic grade 1 games each, both side assignments): the average gap between the two starts' wins fell from 5.7 of 10 to 3.9 of 10. Chance alone gives about 2.5, so some maps still favour one start.
+
 ## Version 0.12.22 — Fit frames a Tiny map's land
 
 - On a Tiny map, **Fit** now shows the small land area (with two squares of sea round it) as large as it fits, centred, instead of the whole 100 × 60 grid.
