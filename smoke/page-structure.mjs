@@ -134,7 +134,8 @@ test('A watched game with a round limit ends when its last round is over and sho
   await page.locator('#advanceRounds').click();
   await page.locator('#endgameDialog').waitFor({state:'visible'});
   assert.ok(await page.locator('#endgameStats table').isVisible(),'the statistics are there to read');
-  assert.equal(await page.locator('#round').textContent(),'4','play stopped when round 3 was over');
+  assert.equal(await page.locator('#round').textContent(),'3','the status line shows the last round played, not the next one');
+  assert.match(await page.locator('#endgameDialog').textContent(),/\b3\b/,'the result names the same round');
   assert.ok(await page.locator('#advanceRounds').isDisabled(),'no more rounds after the limit');
   assert.deepEqual(errors,[]);
 });

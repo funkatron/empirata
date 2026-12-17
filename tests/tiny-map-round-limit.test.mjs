@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TINY_REGION,advanceLabRound,exportSave,gameOutcome,importSave,makeCampaignMap} from '../dist/engine/index.js';
+import {TINY_REGION,advanceLabRound,exportSave,gameOutcome,importSave,makeCampaignMap,shownRound} from '../dist/engine/index.js';
 
 const LAYOUTS=['continents','islands','archipelago'];
 const SEEDS=[1,7,11,17,4242,99991,4294967295];
@@ -87,6 +87,7 @@ test('a watched game with a round limit stops advancing at the limit',()=>{
   for(let step=0;step<10;step++)game=advanceLabRound(game);
   assert.equal(gameOutcome(game).state,'finished');
   assert.equal(game.round,5,'play stops when round 4 is over');
+  assert.equal(shownRound(game),4,'the player is shown the last round played');
 });
 
 test('a save with a round limit that is not a positive whole number is refused',()=>{
@@ -95,4 +96,12 @@ test('a save with a round limit that is not a positive whole number is refused',
     save.roundLimit=bad;
     assert.throws(()=>importSave(JSON.stringify(save)),/round limit/i,String(bad));
   }
+});
+
+test('the round shown is the engine round while a game runs or ends another way',()=>{
+  const running=position({blue:[1,1],red:[2,1],round:40,roundLimit:100});
+  assert.equal(shownRound(running),40);
+  const eliminated=position({blue:[2,1],red:[0,0],round:150,roundLimit:100});
+  assert.equal(shownRound(eliminated),150,'a game won outright shows its own round');
+  assert.equal(shownRound(position({blue:[1,1],red:[2,1],round:7})),7,'no limit');
 });
