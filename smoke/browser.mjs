@@ -76,12 +76,18 @@ export async function openLab(page) {
  */
 export function fakeAudio(){
   window.soundStarts=0;
+  // Like Safari: sound starts asleep, and resume() works only from the end of a tap, a click or a key press,
+  // never from a finger touching down.
+  const WAKING=new Set(['pointerup','touchend','click','keydown','mouseup']);
   const param=()=>({value:0,setValueAtTime(){},exponentialRampToValueAtTime(){}});
   const node=()=>({connect(next){return next;},gain:param(),frequency:param(),type:'',buffer:null,loop:false,start(){window.soundStarts++;},stop(){}});
   window.AudioContext=class{
-    constructor(){this.currentTime=0;this.state='running';this.sampleRate=8000;this.destination=node();}
+    constructor(){this.currentTime=0;this.state='suspended';this.sampleRate=8000;this.destination=node();}
     createGain(){return node();}createBiquadFilter(){return node();}createOscillator(){return node();}createBufferSource(){return node();}
     createBuffer(channels,length){return {getChannelData:()=>new Float32Array(length),duration:1};}
-    resume(){return Promise.resolve();}
+    resume(){
+      if(!WAKING.has(window.event?.type))return Promise.reject(new Error('not allowed outside a gesture'));
+      this.state='running';return Promise.resolve();
+    }
   };
 }

@@ -81,3 +81,33 @@ test('Sound effects follow the Settings switch and play on game changes',async t
     await new Promise(done=>server.close(done));
   }
 });
+
+test('On a touch screen, sound wakes from a tap the way Safari allows',async()=>{
+  const server=await serve();
+  let browser;
+  try{
+    browser=await launchSmokeBrowser('webkit');
+    // fakeAudio behaves like Safari: asleep until resumed from the end of a tap, a click or a key press.
+    const context=await browser.newContext({viewport:{width:1024,height:1366},hasTouch:true});
+    await context.addInitScript(fakeAudio);
+    const page=await context.newPage();
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+    const starts=()=>page.evaluate(()=>window.soundStarts);
+    const endTurn=async()=>{
+      const round=Number(await page.locator('#round').textContent());
+      await page.locator('#nextRound').tap();
+      await page.waitForFunction(next=>document.querySelector('#round').textContent===String(next),round+1);
+    };
+    // The first-visit Game menu is closed by its own button, tapped: no key press, which would wake sound by itself.
+    if(await page.locator('#gameMenuDialog').isVisible())await page.locator('#gameMenuDialog .game-dialog-dismiss').tap();
+    await page.locator('#gameMenuDialog').waitFor({state:'hidden'});
+    await endTurn();
+    assert.ok(await starts()>0,'tapping End turn woke sound, and the returning turn was heard');
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser?.close();
+    await new Promise(done=>server.close(done));
+  }
+});

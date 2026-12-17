@@ -42,15 +42,22 @@ let busyUntil=0;
 const MAX_QUEUE_SECONDS=0.6;
 
 /**
- * Browsers allow sound only after the player has touched the page. Call once at start-up: the first tap or key
- * creates the audio context, and later ones wake it if the browser put it to sleep.
+ * The events a browser lets a page start sound from. Safari counts the end of a tap (touchend, pointerup, click)
+ * and a key press, but not a finger touching down: waking sound only on pointerdown leaves it silent on iPad and
+ * iPhone. The others are listened to as well so every browser gets its chance.
+ */
+export const SOUND_GESTURES=['pointerdown','pointerup','touchend','click','keydown'] as const;
+/**
+ * Browsers allow sound only after the player has touched the page. Call once at start-up: the first gesture
+ * creates the audio context, and later ones wake it whenever the browser has put it to sleep (Safari reports
+ * "interrupted" after a call or when the page was in the background, as well as "suspended").
  */
 export function unlockSoundOnFirstGesture():void {
   const unlock=():void=>{
     const audio=ensureContext();
-    if(audio&&audio.state==='suspended')void audio.resume().catch(()=>{/* stays silent */});
+    if(audio&&audio.state!=='running'&&audio.state!=='closed')void audio.resume().catch(()=>{/* stays silent until the next gesture */});
   };
-  for(const type of ['pointerdown','keydown'] as const)window.addEventListener(type,unlock,{capture:true,passive:true});
+  for(const type of SOUND_GESTURES)window.addEventListener(type,unlock,{capture:true,passive:true});
 }
 function ensureContext():AudioContext|null {
   if(context)return context;
@@ -75,7 +82,9 @@ function ensureContext():AudioContext|null {
 
 /** Play these cues one after another. Silent when sound is off, before the first tap, or when too much is queued. */
 export function playCues(cues:readonly Cue[]):void {
-  if(!settings.enabled||settings.volume===0||!context||!master||context.state==='closed')return;
+  // While the browser holds sound asleep its clock stands still, so queued sounds would pile up and play in a
+  // burst later. Drop them instead: they belong to moments that have passed.
+  if(!settings.enabled||settings.volume===0||!context||!master||context.state!=='running')return;
   for(const cue of cues){
     const now=context.currentTime,start=Math.max(now+0.01,busyUntil);
     if(start-now>MAX_QUEUE_SECONDS)return;
