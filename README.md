@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.22 — Fit frames a Tiny map's land
+
+- On a Tiny map, **Fit** now shows the small land area (with two squares of sea round it) as large as it fits, centred, instead of the whole 100 × 60 grid.
+- Zoom − still goes out to the whole grid and its chart frame. Other maps are unchanged.
+
 ## Version 0.12.21 — Round shown after a round limit
 
 - When a game ends by its round limit, the status line, the Overview and the saved-game note now show the last round played (for example 100), not the next one (101). The result dialog already said 100.

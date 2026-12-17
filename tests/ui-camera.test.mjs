@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampCameraAxis,clampTileSize,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
 import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
@@ -94,4 +94,17 @@ test('the chart frame takes no room from the map and appears only in empty bands
   // Zoomed in until the map covers the view: no frame at all.
   assert.equal(frameLayout(view(736,1200,4)),null);
   assert.equal(frameLayout(view(1000,600)),null,'an exact fit has no frame');
+});
+
+test('fitRegion shows the whole region as large as it fits, centred',()=>{
+  const region={left:36,top:20,width:28,height:20};
+  for(const [w,h] of [[1024,1366],[1366,1024],[390,844]]){
+    const {tileSize,cameraX,cameraY}=fitRegion(w,h,region);
+    assert.ok(region.width*tileSize<=w+1e-9&&region.height*tileSize<=h+1e-9,`${w}x${h}: the region fits`);
+    assert.ok(Math.abs(Math.max(region.width*tileSize/w,region.height*tileSize/h)-1)<1e-9||tileSize===maxTileSize(w,h),`${w}x${h}: as large as it fits`);
+    assert.ok(Math.abs((cameraX+w/2)/tileSize-(region.left+region.width/2))<1e-9,`${w}x${h}: centred across`);
+    assert.ok(Math.abs((cameraY+h/2)/tileSize-(region.top+region.height/2))<1e-9,`${w}x${h}: centred down`);
+  }
+  // A tiny region on a big view stops at the largest zoom.
+  assert.equal(fitRegion(2000,2000,{left:0,top:0,width:1,height:1}).tileSize,maxTileSize(2000,2000));
 });

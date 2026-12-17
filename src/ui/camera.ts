@@ -82,3 +82,23 @@ export function clampCameraAxis(camera:number,worldPixels:number,viewPixels:numb
   if(worldPixels<=viewPixels)return (worldPixels-viewPixels)/2;
   return Math.max(0,Math.min(camera,worldPixels-viewPixels));
 }
+
+/** A rectangle of squares on the map. */
+export type TileRect = {left: number; top: number; width: number; height: number};
+
+/**
+ * Scale and camera that show one part of the map as large as it fits, centred. Used by Fit on a Tiny map, whose
+ * land lies in a small area of the full grid. The scale never goes past the largest zoom.
+ */
+export function fitRegion(
+  viewWidth: number,
+  viewHeight: number,
+  region: TileRect,
+): {tileSize: number; cameraX: number; cameraY: number} {
+  const tileSize = Math.min(maxTileSize(viewWidth, viewHeight), fitTileSize(viewWidth, viewHeight, region.width, region.height));
+  return {
+    tileSize,
+    cameraX: (region.left + region.width / 2) * tileSize - viewWidth / 2,
+    cameraY: (region.top + region.height / 2) * tileSize - viewHeight / 2,
+  };
+}

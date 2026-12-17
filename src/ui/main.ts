@@ -1,4 +1,4 @@
-import {clampCameraAxis,clampTileSize,fitTileSize,isOverviewTileScale,zoomInForMapTap} from './camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,zoomInForMapTap} from './camera.js';
 import {
   exceedsPanThreshold,
   panCamera,
@@ -34,7 +34,7 @@ import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,make
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
-  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
+  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
@@ -971,7 +971,16 @@ function zoom(change:number):void {
   cameraY=(cameraY+h/2)*(tileSize/old)-h/2;
   clamp();schedulePaint();
 }
+/** Squares of open sea kept round a Tiny map's land area when Fit frames it. */
+const TINY_FIT_MARGIN=2;
 function fitWorld():void {
+  // A Tiny map's land lies in a small area in the middle of the grid: Fit frames that area, not the empty sea.
+  if(game.campaignMap?.density==='tiny'){
+    const land=tinyRegionBounds();
+    const frame=fitRegion(canvas.clientWidth,canvas.clientHeight,{left:land.left-TINY_FIT_MARGIN,top:land.top-TINY_FIT_MARGIN,width:land.width+TINY_FIT_MARGIN*2,height:land.height+TINY_FIT_MARGIN*2});
+    tileSize=frame.tileSize;cameraX=frame.cameraX;cameraY=frame.cameraY;
+    clamp();paint();return;
+  }
   tileSize=fitTileSize(canvas.clientWidth,canvas.clientHeight,view.width,view.height);
   cameraX=(view.width*tileSize-canvas.clientWidth)/2;
   cameraY=(view.height*tileSize-canvas.clientHeight)/2;
