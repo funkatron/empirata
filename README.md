@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.24 — Sound in Safari
+
+- Sound never played in Safari on iPad and iPhone. Safari only lets a page start sound from the end of a tap, a click or a key press, and the game only tried when a finger first touched down. It now also wakes sound on the end of a tap and on a click.
+- Sound also wakes again after Safari puts it to sleep (a call, or the page in the background).
+- While sound is asleep, sounds are skipped rather than saved up to play in a burst later.
+- The test stand-in for the browser's audio now behaves like Safari. Not checked on a real iPad or Mac. On iPhone, the ring/silent switch still silences game sound.
+
 ## Version 0.12.23 — New dice on New game; fairer Tiny starts
 
 - **New game** in the result dialog now keeps the map but rolls new dice. Before, it replayed the identical game, because the dice were set by the map seed. Starting from the Game menu with a custom seed still reproduces the exact game.
