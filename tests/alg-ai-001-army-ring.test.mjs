@@ -97,22 +97,39 @@ test('0x1F5F4 sends the army to the first slot within 12 that has a land path', 
   assert.ok(Math.abs(moved.position.x - 10) + Math.abs(moved.position.y - 25) > 0);
 });
 
-test('a sea square and the army\'s own square are not orders', () => {
-  const g = lab();
-  g.units = [army('a', 'blue', 10, 25)];
-  const sea = 25 * g.width + 14;
-  g.tiles[sea] = 'sea';
-  g.knowledge.blue.terrain[sea] = 'sea';
-  g.classicArmyRing = { blue: Array.from({ length: 20 }, () => null) };
-  g.classicArmyRing.blue[0] = { x: 14, y: 25 };
-  g.classicArmyRing.blue[1] = { x: 10, y: 25 };
-  const act = classicArmyActivation(
+test('the army\'s own square is not an order; a sea square is one only with land beside it', () => {
+  // `1A9E:004C` reaches the goal square whatever its glyph (`0x1B01A` [D]).
+  const ring = (g, slots) => {
+    g.classicArmyRing = { blue: Array.from({ length: 20 }, () => null) };
+    slots.forEach((slot, i) => { g.classicArmyRing.blue[i] = slot; });
+  };
+  const activate = g => classicArmyActivation(
     g, 'blue', 'a', 1,
     (gg, order) => setOrder(gg, 'a', order, true),
     () => null,
   );
-  assert.equal(act.game.units.find(u => u.id === 'a').order.kind, 'none');
-  assert.equal(act.game.classicArmyRing.blue[1], null);
+  const shore = lab();
+  shore.units = [army('a', 'blue', 10, 25)];
+  const sea = 25 * shore.width + 14;
+  shore.tiles[sea] = 'sea';
+  shore.knowledge.blue.terrain[sea] = 'sea';
+  ring(shore, [{ x: 14, y: 25 }, { x: 10, y: 25 }]);
+  const toShore = activate(shore);
+  const walker = toShore.game.units.find(u => u.id === 'a');
+  assert.equal(walker.order.kind, 'move-to');
+  assert.deepEqual(walker.order.destination, { x: 14, y: 25 });
+  assert.equal(toShore.game.classicArmyRing.blue[1], null);
+
+  const open = lab();
+  open.units = [army('a', 'blue', 10, 25)];
+  for (let y = 24; y <= 26; y++) for (let x = 13; x <= 15; x++) {
+    open.tiles[y * open.width + x] = 'sea';
+    open.knowledge.blue.terrain[y * open.width + x] = 'sea';
+  }
+  ring(open, [{ x: 14, y: 25 }, { x: 10, y: 25 }]);
+  const stays = activate(open);
+  assert.equal(stays.game.units.find(u => u.id === 'a').order.kind, 'none');
+  assert.equal(stays.game.classicArmyRing.blue[1], null);
 });
 
 test('the ring round-trips and a short list is rejected', () => {

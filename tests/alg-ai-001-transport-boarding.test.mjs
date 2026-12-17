@@ -4,6 +4,7 @@ import {
   classicArmyActivation,
   classicArmyBoardingClaim,
   classicArmyOnTransportGlyph,
+  classicBoardGoalHolds,
   classicBoardingSentryHolds,
   classicGoalFallbackStep,
   classicWaitingTransport,
@@ -80,22 +81,43 @@ test('an army on open sea beside its transport stays, and does not claim it agai
   assert.equal(army.classicBoardClaim, undefined);
 });
 
-test('0x45E4 drops the wait when the ship is charted sea', () => {
+/** Open sea, charted, in a Chebyshev ring of `r` around `center`: no land beside the ship. */
+function seaAround(g, center, r) {
+  for (let y = center.y - r; y <= center.y + r; y++) {
+    for (let x = center.x - r; x <= center.x + r; x++) {
+      g.tiles[y * g.width + x] = 'sea';
+      g.knowledge.blue.terrain[y * g.width + x] = 'sea';
+    }
+  }
+}
+
+test('0x45E4 reaches a ship at sea: the goal square is accepted whatever its glyph', () => {
   const sea = lab([{ position: { x: 10, y: 24 } }]);
   sea.tiles[24 * sea.width + 10] = 'sea';
   const claimed = classicArmyBoardingClaim(sea, 'blue', sea.units[0], set).game;
-  const dropped = activate(claimed);
-  assert.equal(dropped.step, null);
-  assert.equal(dropped.game.units.find(u => u.id === 'a').order.kind, 'none');
-  assert.equal(dropped.game.units.find(u => u.id === 'a').classicBoardClaim, undefined);
-  assert.equal(dropped.game.rng.draws, claimed.rng.draws);
+  const boarding = activate(claimed);
+  assert.deepEqual(boarding.step, { x: 10, y: 24 });
+  assert.equal(boarding.game.units.find(u => u.id === 'a').order.kind, 'sentry');
+  assert.equal(boarding.game.units.find(u => u.id === 'a').classicBoardClaim, 't0');
+  assert.equal(boarding.game.rng.draws, claimed.rng.draws);
 });
 
-test('1E46:09C4 steps onto the land square toward a charted-sea ship', () => {
+test('0x45E4 walks along the land toward a ship beyond the next square', () => {
   const far = lab([{ position: { x: 10, y: 23 } }]);
   far.tiles[23 * far.width + 10] = 'sea';
   const claimed = classicArmyBoardingClaim(far, 'blue', far.units[0], set).game;
   claimed.knowledge.blue.terrain[23 * far.width + 10] = 'sea';
+  const walking = activate(claimed);
+  // A land square beside the ship: the next step can be the ship.
+  assert.equal(walking.step.y, 24);
+  assert.ok(Math.abs(walking.step.x - 10) <= 1);
+  assert.equal(walking.game.units.find(u => u.id === 'a').order.kind, 'sentry');
+});
+
+test('1E46:09C4 steps onto the land square toward a ship with no land beside it', () => {
+  const far = lab([{ position: { x: 10, y: 21 } }]);
+  const claimed = classicArmyBoardingClaim(far, 'blue', far.units[0], set).game;
+  seaAround(claimed, { x: 10, y: 21 }, 1);
   const before = claimed.rng.draws;
   const stepped = activate(claimed);
   assert.deepEqual(stepped.step, { x: 10, y: 24 });
@@ -105,11 +127,11 @@ test('1E46:09C4 steps onto the land square toward a charted-sea ship', () => {
 });
 
 test('1E46:09C4 rolls one coin when the straight step is charted sea', () => {
-  const blocked = lab([{ position: { x: 10, y: 22 } }]);
-  blocked.tiles[24 * blocked.width + 10] = 'sea';
-  blocked.tiles[22 * blocked.width + 10] = 'sea';
+  const blocked = lab([{ position: { x: 10, y: 21 } }]);
   const claimed = classicArmyBoardingClaim(blocked, 'blue', blocked.units[0], set).game;
-  claimed.knowledge.blue.terrain[22 * blocked.width + 10] = 'sea';
+  seaAround(claimed, { x: 10, y: 21 }, 1);
+  claimed.tiles[24 * claimed.width + 10] = 'sea';
+  claimed.knowledge.blue.terrain[24 * claimed.width + 10] = 'sea';
   const before = claimed.rng.draws;
   const stepped = activate(claimed);
   assert.equal(stepped.step.y, 24);
@@ -349,6 +371,8 @@ test('an embarked army beside uncharted land steps off', () => {
   }
   g.tiles[39 * g.width + 50] = 'land';
   g.tiles[38 * g.width + 50] = 'land';
+  // The transport has a lower slot and would sail first; with no moves left it stays beside the land.
+  g.units.find(u => u.id === 't0').spent = 99;
   const act = activate(g);
   assert.deepEqual(act.step, { x: 50, y: 39 });
   assert.equal(act.wandered, true);
@@ -356,6 +380,46 @@ test('an embarked army beside uncharted land steps off', () => {
   const landed = played.units.find(u => u.id === 'a');
   assert.equal(landed.aboard, null);
   assert.deepEqual(landed.position, { x: 50, y: 39 });
+});
+
+test('0x4418 drops a claim on the army\'s own square, or with no land path from the ship', () => {
+  const g = lab([{ position: { x: 10, y: 23 } }]);
+  g.tiles[23 * g.width + 10] = 'sea';
+  updateAllKnowledge(g);
+  const ship = g.units.find(u => u.id === 't0');
+  const view = () => getPlayerView(g, 'blue');
+  // The claim is the army's square, whose glyph is the player's own (6C82).
+  assert.equal(classicBoardGoalHolds(g, view(), ship, { x: 10, y: 25 }), false);
+  // Once the army has left that square, a land path from the ship keeps the order.
+  g.units.find(u => u.id === 'a').position = { x: 11, y: 25 };
+  updateAllKnowledge(g);
+  assert.equal(classicBoardGoalHolds(g, view(), ship, { x: 10, y: 25 }), true);
+  seaAround(g, { x: 10, y: 23 }, 1);
+  assert.equal(classicBoardGoalHolds(g, view(), ship, { x: 10, y: 25 }), false);
+});
+
+test('a claimed transport draws a fresh heading instead of sailing to its army', () => {
+  const g = lab([{ position: { x: 10, y: 22 } }]);
+  seaAround(g, { x: 10, y: 22 }, 1);
+  const claimed = classicArmyBoardingClaim(g, 'blue', g.units[0], set).game;
+  updateAllKnowledge(claimed);
+  const ship = claimed.units.find(u => u.id === 't0');
+  assert.deepEqual(ship.classicBoardGoal, { x: 10, y: 25 });
+  const played = playBlueOpponent(claimed);
+  const sailed = played.units.find(u => u.id === 't0');
+  assert.equal(sailed.classicSailOrder, 0xe);
+  assert.ok(played.rng.draws > claimed.rng.draws);
+});
+
+test('a boarding sentry walks onto its transport', () => {
+  const g = lab([{ position: { x: 10, y: 24 } }]);
+  g.tiles[24 * g.width + 10] = 'sea';
+  const claimed = classicArmyBoardingClaim(g, 'blue', g.units[0], set).game;
+  // The ship has a lower slot; with no moves left it waits beside the army.
+  claimed.units.find(u => u.id === 't0').spent = 99;
+  updateAllKnowledge(claimed);
+  const played = playBlueOpponent(claimed);
+  assert.equal(played.units.find(u => u.id === 'a').aboard, 't0');
 });
 
 test('boarding claim and sailing order survive a save and reject bad values', () => {

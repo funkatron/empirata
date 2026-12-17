@@ -34,15 +34,15 @@ function fleet(units, seed = 3) {
 
 test('0x1DD44 takes the first sea-reachable own transport in slot order, not the nearest', () => {
   // seed 3 draws 48, and 48 % 4 === 0, so the scan starts at the land transport.
+  // `1A9E:006C` reaches the goal square whatever its glyph (`0x1B01A`), so the land
+  // transport sits inland, with no sea square beside it that a path could end next to.
   // Sight is one square, so both sea transports sit where the ships chart a path around each other.
   const g = fleet([
-    unit('land', 'blue', 'transport', 40, 29),
+    unit('land', 'blue', 'transport', 40, 25),
     unit('far', 'blue', 'transport', 42, 30),
     unit('near', 'blue', 'transport', 41, 30),
     unit('dd', 'blue', 'destroyer', 40, 30),
   ]);
-  g.tiles[29 * g.width + 40] = 'land';
-  updateAllKnowledge(g);
   const hit = classicWarshipAttachTransport(g, g.units[3], 1);
   assert.equal(hit.targetId, 'far');
   assert.equal(hit.game.rng.draws, 1);

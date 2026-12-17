@@ -38,11 +38,10 @@ import {
 } from './classic-move.js';
 import {
   classicEmptyTransportReissue,
-  classicTransportLandingChoice,
   classicLoadedTransportReissue,
 } from './classic-amphibious.js';
 import { classicTacticalReissueOrder } from './classic-reissue.js';
-import { classicArmyActivation, classicArmyBoardingClaim } from './classic-army.js';
+import { classicArmyActivation, classicArmyBoardingClaim, classicBoardGoalHolds } from './classic-army.js';
 import { classicForgetArmyRingSquare } from './classic-army-ring.js';
 import { classicResolveLegalDirection, classicRouteStep } from './classic-path.js';
 import { classicShipContactStep, classicShipHasContactStep } from './classic-contact.js';
@@ -269,16 +268,6 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         ? (!reissue && cachedView ? cachedView : getPlayerViewShared(g, faction))
         : null;
       const view = (): PlayerView => viewAtStart ?? getPlayerViewShared(g, faction);
-      const landing = current.kind === 'transport' ? classicTransportLandingChoice(g, view(), current) : null;
-      if (landing?.kind === 'disembark') {
-        try {
-          g = ops.disembarkArmy(g, landing.armyId, landing.to, true);
-          endedOnStay = false;
-          break;
-        } catch {
-          /* Try sea movement this activation. */
-        }
-      }
       let step: Coord | null = null;
       let wandered = false;
       let armyHandled = false;
@@ -475,18 +464,17 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
             armyHandled = true;
           } else if (!escortSettled && current.kind === 'transport') {
             const cargo = embarkedCargoCount(g, current.id);
-            const claimDest = cargo === 0 ? current.classicBoardGoal ?? null : null;
+            let claimDest = cargo === 0 ? current.classicBoardGoal ?? null : null;
             if (cargo > 0 && current.classicBoardGoal) delete current.classicBoardGoal;
+            if (claimDest && !classicBoardGoalHolds(g, view(), current, claimDest)) {
+              // `0x4418` returns status 1: the reissue below overwrites `24A`.
+              delete current.classicBoardGoal;
+              claimDest = null;
+            }
             if (claimDest) {
-              // `0x1F6AA` claim: sail to the army; once beside it, load (Load Ship).
-              const near = Math.max(Math.abs(current.position.x - claimDest.x), Math.abs(current.position.y - claimDest.y)) <= 1;
-              if (near) {
-                const ship = g.units.find(u => u.id === activationUnitId);
-                if (ship) delete ship.classicBoardGoal;
-                g = ops.setOrder(g, activationUnitId, { kind: 'load-ship' }, true);
-                // The transport sails with what it loaded; it does not wait to fill.
-                g = ops.setOrder(g, activationUnitId, { kind: 'none' }, true);
-              } else step = classicRouteStep(g, current, claimDest, grade);
+              // `0x46FC` / `0x4714`: sail toward the square. The army boards by moving
+              // onto the ship; `0x1DF56` is skipped on order `0xE` (`0x1D5A7`).
+              step = classicRouteStep(g, current, claimDest, grade);
             } else if (cargo > 0) {
               // `0x1D114`: sailing orders (0xB/0xD) persist as Move To until reached or blocked.
               // `0x1D0E4` assigns escorts only when this reissue runs, grade 2, cargo != 0, limit 2.
@@ -828,12 +816,22 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
         }
       };
       let movedOne = false;
+      // `0x45E4`: a boarding sentry walks toward its ship and keeps order 1.
+      const walker = g.units.find(u => u.id === unit.id);
+      const boardClaim = walker?.kind === 'army' && walker.order.kind === 'sentry' ? walker.classicBoardClaim : undefined;
+      if (boardClaim) g = ops.setOrder(g, unit.id, { kind: 'none' }, true);
       try {
         g = ops.moveUnit(g, unit.id, step, protectedCargo, true);
         movedOne = true;
         restoreAfterStep();
       } catch {
         /* Illegal classic step — leave bearing for standing-order phase. */
+      }
+      // Once aboard (or gone) the claim is spent; `0x3E7C` would reissue it next time.
+      if (boardClaim && g.units.some(u => u.id === unit.id && !u.aboard)) {
+        g = ops.setOrder(g, unit.id, { kind: 'sentry' }, true);
+        const sentry = g.units.find(u => u.id === unit.id);
+        if (sentry) sentry.classicBoardClaim = boardClaim;
       }
       if (movedOne) {
         endedOnStay = false;

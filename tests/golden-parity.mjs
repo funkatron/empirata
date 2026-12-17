@@ -109,8 +109,13 @@ export const GOLDEN = {
     // v0.12.10: statistics also store one history point per round (`stats.history`).
     // Counters only: the draw counts stay, and removing `history` restores the previous
     // hashes exactly (fef4c883defa6a88, 9673f8c33d663282).
-    continents: { hash: '0504daa71b3e584c', draws: 23168 },
-    islands: { hash: 'f0c2ca7f1df885f0', draws: 2308 },
+    // v0.12.25: the DOS path searches reach the goal square whatever its glyph (0x1B01A,
+    // 0x1AD18), so an army walks onto its transport and a city task can name an enemy
+    // city. An empty transport drops a boarding claim on its own army's square (0x4418)
+    // and draws a fresh heading. A transport no longer puts its army ashore; the army
+    // leaves on its own class-3 chain. Continents uses 3867 more draws. Islands uses 56 more.
+    continents: { hash: '03f48e728eaa5bb9', draws: 27035 },
+    islands: { hash: '47f973849aad7454', draws: 2364 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
