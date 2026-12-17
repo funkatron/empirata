@@ -590,6 +590,11 @@ export function placeCampaignCities(
 
 /** The land of a Tiny map fits in this many squares, centred in the full grid; the rest is open sea. */
 export const TINY_REGION = {width: 24, height: 16};
+
+/** Where a Tiny map's land can lie, in squares of the full grid. */
+export function tinyRegionBounds(): {left: number; top: number; width: number; height: number} {
+  return {left: (MAP_WIDTH - TINY_REGION.width) >> 1, top: (MAP_HEIGHT - TINY_REGION.height) >> 1, ...TINY_REGION};
+}
 const TINY_LAND_SHARE: Record<CampaignLayout, number> = {continents: 0.39, islands: 0.26, archipelago: 0.2};
 
 /**
@@ -604,7 +609,7 @@ export function generateTinyCampaign(
   minSpacing: number,
 ): {tiles: Terrain[]; positions: Coord[]; pair: [number, number]} {
   const {width: w, height: h} = TINY_REGION;
-  const left = (MAP_WIDTH - w) >> 1, top = (MAP_HEIGHT - h) >> 1;
+  const {left, top} = tinyRegionBounds();
   let failure: unknown = null;
   for (const seedOffset of [0, 9973, 19727, 31469, 40009, 52361]) {
     const field = generateOrganicHeight(layout, (seed + seedOffset) >>> 0 || 1, w, h);

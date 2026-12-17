@@ -118,6 +118,11 @@ test('Game menu: a Tiny map switches Coastlines off in place and starts a game o
   await page.locator('#startCampaign').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.match(await page.locator('#scenarioName').getAttribute('title'),/tiny/);
+  // Fit frames the small land area, not the whole grid: the map is zoomed well past the full-grid fit.
+  await page.locator('#fitWorld').click();
+  const camera=await page.evaluate(()=>window.empirataMapPaintProbe.camera()),box=await page.locator('#map').boundingBox();
+  assert.ok(camera.tileSize>2.5*Math.min(box.width/100,box.height/60),'Fit zooms in on a Tiny map');
+  assert.ok(Math.abs(camera.centerX-50)<0.5&&Math.abs(camera.centerY-30)<0.5,'and centres the land area');
   assert.deepEqual(errors,[]);
 });
 
