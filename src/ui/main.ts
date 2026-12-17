@@ -32,7 +32,7 @@ import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newS
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
-  combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,readableEvent,movementAllowance,
+  combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
@@ -622,7 +622,7 @@ function startRoundPlayback(repeat:boolean):void {
     if(completed===target){
       observerRefreshPending=true;
       flushObserverBatch();
-      if(!repeat){pausePlayback();uiMessage(`Advanced ${completed} ${completed===1?'round':'rounds'} to round ${game.round}.`);return;}
+      if(!repeat){pausePlayback();uiMessage(`Advanced ${completed} ${completed===1?'round':'rounds'} to round ${shownRound(game)}.`);return;}
       completed=0;
       progress();
       playback=setTimeout(tick,750);
@@ -706,7 +706,7 @@ function syncEndTurnGrace():void {
   el('undoEndTurn').hidden=!pending;
   if(pending)showTurnSlot(playerTurnHtml(endTurnGraceOpponent),t('turn.title',{faction:endTurnGraceOpponent}));
   else if(!seated()&&game.scenario!=='ai-vs-ai')clearTurnSlot();
-  if(!seated()&&game.scenario!=='ai-vs-ai')setStripTurn(game.round,graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
+  if(!seated()&&game.scenario!=='ai-vs-ai')setStripTurn(shownRound(game),graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   else if(pending&&seated())setStripTurn(view.round,graceStrip()!);
   applyEndTurn();syncUndoButton();
   // A live seat redraws its own header and buttons from the latest status.
@@ -1550,15 +1550,15 @@ function refresh():void {
   if(game.scenario==='ai-vs-ai'){
     el('spectatorNow').textContent=
       spectatorMode==='both'
-        ?t('spectator.now.both',{round:game.round})
-        :t('spectator.now.one',{side:spectatorMode,round:game.round});
+        ?t('spectator.now.both',{round:shownRound(game)})
+        :t('spectator.now.one',{side:spectatorMode,round:shownRound(game)});
     // Own totals only; never build full PlayerViews just for scorecards.
     const blue=factionTotals('blue'),red=factionTotals('red');
     el('spectatorBlue').textContent=t('spectator.totals',{cities:blue.cities,units:blue.units});
     el('spectatorRed').textContent=t('spectator.totals',{cities:red.cities,units:red.units});
     setHtmlIfChanged(el('spectatorStats'),matchStatsHtml(game));
   }
-  setStripTurn(game.round,game.scenario==='ai-vs-ai'?t('strip.observing'):graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
+  setStripTurn(shownRound(game),game.scenario==='ai-vs-ai'?t('strip.observing'):graceStrip()??stripPlayer(game.active==='red'?'red':'blue'));
   document.body.classList.toggle('cvc',game.scenario==='ai-vs-ai');
   el('observerActions').hidden=game.scenario!=='ai-vs-ai';
   clearTurnSlot();
@@ -1627,7 +1627,7 @@ function refresh():void {
   // they would, so the Overview panel shows them only for a watched game.
   el('endgameStats').hidden=!finished;
   setHtmlIfChanged(el('endgameStats'),finished?matchStatsHtml(game):'');
-  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:outcome.state==='finished'&&outcome.byRoundLimit?game.roundLimit??game.round:game.round}));
+  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:shownRound(game)}));
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);
   if(resignBlocked&&pendingComputer){
@@ -2026,7 +2026,7 @@ function closeGameMenu():void{if(gameMenuDialog.open)gameMenuDialog.close();}
 function syncCurrentGameNote():void{
   // Computer vs computer is always a game on this device, even with a match server.
   const serverStart=liveMatch!==null&&opponentChoice()!=='watch';
-  el('currentGameNote').textContent=currentGameNote(seated()?view.round:game.round,seated()?'server':serverStart?'device':shouldKeep(game,currentSlot)?'saved':'undo');
+  el('currentGameNote').textContent=currentGameNote(seated()?view.round:shownRound(game),seated()?'server':serverStart?'device':shouldKeep(game,currentSlot)?'saved':'undo');
 }
 /** Email for your turn matters only against another player, or to change it in a match already joined. */
 function syncCampaignEmailField():void{
@@ -2169,7 +2169,7 @@ el('roundSpeed').addEventListener('change',()=>{
 });
 el('advanceRounds').addEventListener('click',()=>startRoundPlayback(false));
 el('autoPlay').addEventListener('click',()=>{
-  if(playback!==null){pausePlayback();uiMessage(t('notice.paused',{round:game.round}));return;}
+  if(playback!==null){pausePlayback();uiMessage(t('notice.paused',{round:shownRound(game)}));return;}
   startRoundPlayback(true);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback();});

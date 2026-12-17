@@ -12,7 +12,7 @@ function observer(count,finish=Infinity){
  // One mocked step-free round keeps coordinator assertions stable; in the browser
  // the UI takes real labRoundSteps in time slices.
  const c=vm.createContext({t,game:{scenario:'ai-vs-ai',round:1,nextEventId:0},liveMatch:null,observer:'blue',spectatorMode:'blue',
- gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
+ gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),shownRound:g=>g.round,el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),
  labRoundSteps:function*(g){return {...g,round:g.round+1};},performance:{now:()=>0},

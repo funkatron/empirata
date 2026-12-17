@@ -32,6 +32,14 @@ export function gameOutcome(game:Game):GameOutcome {
   }
   return {state:'finished',winner:survivors[0]?.id??null,eliminated:game.players.filter(p=>p.id!==survivors[0]?.id).map(p=>p.id)};
 }
+/**
+ * The round to show the player. A game ended by the round limit is over once the last allowed round is played,
+ * and the engine's counter has moved on by one; the player is shown the round that was played last.
+ */
+export function shownRound(game:Game):number {
+  const outcome=gameOutcome(game);
+  return outcome.state==='finished'&&outcome.byRoundLimit&&game.roundLimit!==undefined?game.roundLimit:game.round;
+}
 /** Internal algorithm tags such as `(ALG-AI-003)` are for developers, not players. */
 const ALGORITHM_TAG=/\s*\(ALG-[A-Z0-9-]+\)/g;
 /** One piece of a player-facing report: plain text, or a named unit/city reference. */

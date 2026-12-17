@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.21 — Round shown after a round limit
+
+- When a game ends by its round limit, the status line, the Overview and the saved-game note now show the last round played (for example 100), not the next one (101). The result dialog already said 100.
+- A game that ends another way, or is still running, shows its round as before.
+
 ## Version 0.12.20 — One finger drags the map again
 
 - On a touch screen, one finger drags the map, as a mouse or pen already did. Two fingers still pinch to zoom and move.
