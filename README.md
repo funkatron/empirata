@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.28 — Smaller maps
+
+- **Map size** is now its own setting under Game → More options: Normal (100×60, the size of the original game), Medium (70×42), Small (50×30) and Tiny (30×18). The original game always used 100×60; the smaller sizes are an Empirata lab setting for shorter games.
+- **City density** now means cities per area, so a smaller map gets fewer cities: Tiny has 4–5, Small up to 15, Medium up to 31. The old Tiny density, which squeezed land into the middle of a 100×60 map, is gone; old saves and map recipes with it still load.
+- On smaller maps land keeps a band of sea inside the edge of the map, as on a 100×60 map.
+- Coastlines and live matches stay at the normal size.
+- Tiny computer-against-computer games run about twice as fast as on the old Tiny map and end as often: 20–22 of 36 before round 300. Small ends 8–12 of 36 and Medium 2 of 36 before round 300; the round limit still gives statistics for those.
+
 ## Version 0.12.27 — Classic cities build as in the original
 
 - The classic computer's choice of what each city builds was a sketch. It now follows the original DOS program, traced step by step (`agents/production-tree-3490-trace-2026-12-18.md`).

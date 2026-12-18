@@ -99,30 +99,30 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   assert.deepEqual(errors,[]);
 });
 
-test('Game menu: a Tiny map switches Coastlines off in place and starts a game on the small map',async()=>{
+test('Game menu: a smaller map size switches Coastlines off in place and starts a game on that grid',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);
   await page.locator('#campaignOpponentWatch').check();
   await page.locator('#campaignMore summary').click();
   const coast=page.locator('#campaignAlgorithm'),summary=page.locator('#campaignMoreSummary');
   const before=await coast.boundingBox(),plain=await summary.textContent();
-  await page.locator('#campaignDensity').selectOption('tiny');
-  assert.ok(await coast.isDisabled(),'coastlines have no say on a Tiny map');
+  await page.locator('#campaignSize').selectOption('tiny');
+  assert.ok(await coast.isDisabled(),'coastlines have no say on a smaller map');
   assert.deepEqual(await coast.boundingBox(),before,'the control keeps its place');
-  assert.notEqual(await summary.textContent(),plain,'the summary names the Tiny map');
+  assert.notEqual(await summary.textContent(),plain,'the summary names the map size');
   await page.locator('#campaignRoundLimit').selectOption('200');
   assert.ok((await summary.textContent()).includes('200'),'the summary names the round limit');
-  await page.locator('#campaignDensity').selectOption('standard');
-  assert.ok(await coast.isEnabled(),'another density gives coastlines back');
-  await page.locator('#campaignDensity').selectOption('tiny');
+  await page.locator('#campaignSize').selectOption('standard');
+  assert.ok(await coast.isEnabled(),'the standard size gives coastlines back');
+  await page.locator('#campaignSize').selectOption('tiny');
   await page.locator('#startCampaign').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
-  assert.match(await page.locator('#scenarioName').getAttribute('title'),/tiny/);
-  // Fit frames the small land area, not the whole grid: the map is zoomed well past the full-grid fit.
+  assert.match(await page.locator('#scenarioName').getAttribute('title'),/30×18/);
+  // Fit frames the whole smaller grid.
   await page.locator('#fitWorld').click();
   const camera=await page.evaluate(()=>window.empirataMapPaintProbe.camera()),box=await page.locator('#map').boundingBox();
-  assert.ok(camera.tileSize>2.5*Math.min(box.width/100,box.height/60),'Fit zooms in on a Tiny map');
-  assert.ok(Math.abs(camera.centerX-50)<0.5&&Math.abs(camera.centerY-30)<0.5,'and centres the land area');
+  assert.ok(camera.tileSize>2.5*Math.min(box.width/100,box.height/60),'Fit zooms in on a Tiny grid');
+  assert.ok(Math.abs(camera.centerX-15)<0.5&&Math.abs(camera.centerY-9)<0.5,'and centres it');
   assert.deepEqual(errors,[]);
 });
 

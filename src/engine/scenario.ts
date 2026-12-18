@@ -16,10 +16,13 @@ import {
   generateEllipseCampaign,
   generateOrganicTerrain,
   generateTinyCampaign,
+  generateSizedCampaign,
+  cityCountForSize,
   placeCampaignCities,
   oceanConnectedStarts,
   resolveMapgenOptions,
   type CampaignLayout,
+  MAP_SIZES,
   type MapgenOptions,
 } from './mapgen.js';
 
@@ -40,7 +43,17 @@ export function makeCampaignMap(
   let tiles;
   let positions;
   let pair: [number, number];
-  if (resolved.density === 'tiny') {
+  const size = options.size ?? 'standard';
+  if (size !== 'standard') {
+    resolved.algorithm = 'organic-v1';
+    if (resolved.density === 'tiny') resolved.density = 'sparse';
+    const scaled = cityCountForSize(resolved.density === 'sparse' ? 'sparse' : 'standard', size);
+    ({tiles, positions, pair} = generateSizedCampaign(
+      layout, seed, options.cityCount ?? scaled.cityCount, options.minSpacing ?? scaled.minSpacing, size,
+    ));
+    g.width = MAP_SIZES[size].width;
+    g.height = MAP_SIZES[size].height;
+  } else if (resolved.density === 'tiny') {
     resolved.algorithm = 'organic-v1';
     ({tiles, positions, pair} = generateTinyCampaign(layout, seed, resolved.cityCount, resolved.minSpacing));
   } else if (resolved.algorithm === 'organic-v1') {
@@ -65,6 +78,7 @@ export function makeCampaignMap(
     seed,
     algorithm: resolved.algorithm,
     density: resolved.density,
+    ...(size !== 'standard' ? {size} : {}),
   };
   g.aiPolicy = options.aiPolicy ?? DEFAULT_AI_POLICY;
   g.rng = {seed: (seed ^ 0x9e3779b9) >>> 0, draws: 0};

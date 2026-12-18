@@ -134,6 +134,8 @@ export type Game = {
     seed: number;
     algorithm?: 'ellipse-v1' | 'organic-v1';
     density?: 'sparse' | 'standard' | 'tiny';
+    /** Empirata lab grid size; absent means the standard 100×60. */
+    size?: 'tiny' | 'small' | 'medium';
   };
   /** Lab setting: after this many rounds the game ends and the side holding more cities wins. Absent: no limit. */
   roundLimit?: number;
