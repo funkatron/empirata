@@ -122,8 +122,11 @@ export const GOLDEN = {
     // a unit, start a fresh decision from an army, and count producing cities (1810)
     // rather than living units. Continents uses 13072 fewer draws (it ends sooner).
     // Islands uses 7749 more.
-    continents: { hash: 'f99ee7876b6f87f1', draws: 14633 },
-    islands: { hash: '10811b272fac3adb', draws: 10121 },
+    // v0.12.29: each turn 0x30EB sets every nonzero city tally back to 1 (0x31A4 loop) before
+    // the standing scan adds live commitments. Same draws and moves on both seeds; only the
+    // stored tallies differ (they never neared the cap in 150 rounds).
+    continents: { hash: '332f23d6294c16fb', draws: 14633 },
+    islands: { hash: '133bda71ddc84722', draws: 10121 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

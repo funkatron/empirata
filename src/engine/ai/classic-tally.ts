@@ -100,15 +100,26 @@ export function classicCommitTransportCityTally(game: Game, ship: Unit, cityId: 
 }
 
 /**
- * Tail of `0x30EB` (`0x3303`). Once per classic turn, before production.
- * An army already on order `0xF` adds 1 when the city word is nonzero.
- * A transport already on order `0xB` adds its cargo. The cap is not applied
- * here; the next assignment is what the cap rejects.
+ * `0x30EB`, once per classic turn, before production. First the city loop at `0x31A4` [D]
+ * sets every nonzero city word back to 1 (`0x31D0`), so the word counts only what is
+ * committed now. Then the tail (`0x3303`) adds: an army already on order `0xF` adds 1 when
+ * the city word is nonzero, and a transport already on order `0xB` adds its cargo. The cap
+ * is not applied here; the next assignment is what the cap rejects.
  */
 export function classicAccountStandingTallies(game: Game, faction: FactionId): void {
+  classicResetCityTallies(game, faction);
   for (const unit of game.units) {
     if (unit.owner !== faction || unit.aboard) continue;
     accountStandingUnit(game, faction, unit);
+  }
+}
+
+/** `0x31A4`–`0x31D0` [D]: a nonzero city word becomes 1; a zero word (city not yet charted, or just captured) stays 0. */
+export function classicResetCityTallies(game: Game, faction: FactionId): void {
+  const tally = game.knowledge[faction]?.classicCityTally;
+  if (!tally) return;
+  for (const id of Object.keys(tally)) {
+    if (tally[id] !== 0) tally[id] = 1;
   }
 }
 

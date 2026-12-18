@@ -204,6 +204,25 @@ test('a standing army order adds 1 and a standing transport order adds cargo', (
   assert.equal(classicCityTallyOf(turned, 'blue', 'n'), 2);
 });
 
+test('0x31A4: each turn a nonzero city word goes back to 1 before the standing adds, so it does not pile up', () => {
+  const g = makeAiVsAiLab();
+  g.aiPolicy = { kind: 'classic-dos', grade: 2 };
+  g.cities.push({
+    id: 'n', position: { x: 20, y: 25 }, owner: 'red', production: null, progress: 0, firstCycle: true,
+  });
+  g.units = [army('u', 10, 25, { kind: 'move-to', destination: { x: 20, y: 25 } })];
+  g.active = 'blue';
+  chart(g, [{ x: 20, y: 25 }]);
+  g.knowledge.blue.classicCityTally.n = 176;
+  classicAccountStandingTallies(g, 'blue');
+  assert.equal(classicCityTallyOf(g, 'blue', 'n'), 2);
+  classicAccountStandingTallies(g, 'blue');
+  assert.equal(classicCityTallyOf(g, 'blue', 'n'), 2);
+  g.units = [];
+  classicAccountStandingTallies(g, 'blue');
+  assert.equal(classicCityTallyOf(g, 'blue', 'n'), 1);
+});
+
 test('a legacy save seeds known foreign cities without resetting, and a 0 survives', () => {
   const g = makeAiVsAiLab();
   g.aiPolicy = { kind: 'classic-dos', grade: 1 };
