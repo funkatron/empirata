@@ -114,8 +114,12 @@ export const GOLDEN = {
     // city. An empty transport drops a boarding claim on its own army's square (0x4418)
     // and draws a fresh heading. A transport no longer puts its army ashore; the army
     // leaves on its own class-3 chain. Continents uses 3867 more draws. Islands uses 56 more.
-    continents: { hash: '03f48e728eaa5bb9', draws: 27035 },
-    islands: { hash: '47f973849aad7454', draws: 2364 },
+    // v0.12.26: the computer's 006C and 014A searches read the real DOS tables
+    // (DS:2B3E and the masks at DS:0618) on the chart glyph alone, so uncharted
+    // squares pass and grade-1 ships pass their own ships. Continents uses 670
+    // more draws. Islands uses 8 more.
+    continents: { hash: '00917b2db0f8bbdb', draws: 27705 },
+    islands: { hash: 'e5dc53c7feae3424', draws: 2372 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

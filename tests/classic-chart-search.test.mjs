@@ -1,25 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classicChartPathCost,classicChartPathCosts,classicPathBudget,classicRoutePath,classicRouteStep,classicTilePassableChart,
-  classicUnitReachableGoal,directions,getPlayerViewShared,labRoundPhases,makeCampaignMap,
+  classicChartGlyphs,classicChartPathCost,classicChartPathCosts,classicChartTable,classicPathBudget,classicRoutePath,classicRouteStep,classicTilePassableChart,
+  classicUnitReachableGoal,directions,getPlayerViewShared,labRoundPhases,makeCampaignMap,playable,
 } from '../dist/engine/index.js';
 
 const GRADE=2;
 /** A late game: both sides have fleets, armies and stacked squares. */
-function lateGame(){
+function lateGame(rounds=200){
   let g=makeCampaignMap('continents',17,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:GRADE}});
-  for(let round=0;round<200;round++)for(const phase of labRoundPhases(g))g=phase(g);
+  for(let round=0;round<rounds;round++)for(const phase of labRoundPhases(g))g=phase(g);
   return g;
 }
 /**
- * The search as it was written before the shared one: a fresh walk per
- * question, asking `classicTilePassableChart` about a square every time it is
- * met, with the friendly-stack test done by scanning the units. The goal square
- * is reached whatever its glyph (DOS `0x1B01A`), unless `strict` (the route a
- * person follows).
+ * A fresh walk per question. The computer's searches test the DOS table on the
+ * chart glyph: `which` is 'sea-2b3e' for the `006C` cost and reach (whatever
+ * the unit), and 'unit-mask' for the `014A` route step. The goal
+ * square is reached whatever its glyph (DOS `0x1B01A`). `which` null is the
+ * route a person follows: `classicTilePassableChart`, goal included.
  */
-function reference(game,unit,destination,allowFriendlyOnGoal=false,strict=false){
+function reference(game,unit,destination,allowFriendlyOnGoal=false,which='sea-2b3e'){
+  const strict=which===null;
+  const glyphs=strict?null:classicChartGlyphs(game,getPlayerViewShared(game,unit.owner),unit.owner);
+  const table=strict?null:classicChartTable(game,unit,GRADE,which);
   const at=p=>p.y*game.width+p.x;
   const start=at(unit.position),goal=at(destination);
   if(start===goal)return {depth:0,path:[{...unit.position}]};
@@ -38,7 +41,10 @@ function reference(game,unit,destination,allowFriendlyOnGoal=false,strict=false)
       const k=at(pos);
       if(seen.has(k))continue;
       const onGoal=k===goal&&!strict;
-      if(!onGoal&&!classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE,allowFriendlyOnGoal&&k===goal))continue;
+      const open=strict
+        ?classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE,allowFriendlyOnGoal&&k===goal)
+        :playable(game,pos)&&table[glyphs[k]]===1;
+      if(!onGoal&&!open)continue;
       seen.add(k);parent.set(k,here);queue.push({idx:k,depth:depth+1});
     }
   }
@@ -82,8 +88,9 @@ test('path cost, reachability, route step and route path equal the per-question 
       const where=`${unit.kind} ${unit.id} to ${destination.x},${destination.y}`;
       assert.equal(classicChartPathCost(game,unit,destination,GRADE),want.depth,where);
       assert.equal(classicUnitReachableGoal(game,unit,destination,GRADE),want.depth!==null,where);
-      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),reference(game,unit,destination,false,true).path,where);
-      assert.deepEqual(classicRouteStep(game,unit,destination,GRADE),want.depth?want.path[1]:null,where);
+      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),reference(game,unit,destination,false,null).path,where);
+      const step=reference(game,unit,destination,false,'unit-mask');
+      assert.deepEqual(classicRouteStep(game,unit,destination,GRADE),step.depth?step.path[1]:null,where);
       if(want.depth)reached++;else missed++;
     }
   }
@@ -96,10 +103,11 @@ test("the computer reaches a goal square it cannot enter; a person's route does 
     for(const other of game.units){
       if(other.owner!==unit.owner||other.aboard||other.id===unit.id)continue;
       const want=reference(game,unit,other.position,true);
+      const step=reference(game,unit,other.position,true,'unit-mask');
       const where=`${unit.id} to ${other.id}`;
       assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE,true),want.depth!==null,where);
       assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE),want.depth!==null,where);
-      assert.deepEqual(classicRouteStep(game,unit,other.position,GRADE,true),want.depth?want.path[1]:null,where);
+      assert.deepEqual(classicRouteStep(game,unit,other.position,GRADE,true),step.depth?step.path[1]:null,where);
       if(want.depth!==null&&classicRoutePath(game,unit,other.position,GRADE)===null)differed++;
     }
   }
@@ -120,12 +128,16 @@ test('one shared search gives the same cost as a search per destination',()=>{
 });
 
 test('a winding path longer than the destination\'s own budget does not count',()=>{
+  // Later the charts are open enough that no sea path winds; round 60 still has many.
+  const game=lateGame(60);
   // Depths with the deepest budget and no goal, by the per-square rule.
   const at=p=>p.y*game.width+p.x;
   let winding=0;
   for(const unit of game.units){
     if(unit.aboard)continue;
     const view=getPlayerViewShared(game,unit.owner);
+    const glyphs=classicChartGlyphs(game,view,unit.owner);
+    const table=classicChartTable(game,unit,GRADE,'sea-2b3e');
     const depth=new Map([[at(unit.position),0]]),queue=[unit.position];
     for(let head=0;head<queue.length;head++){
       const here=queue[head],d=depth.get(at(here));
@@ -133,7 +145,7 @@ test('a winding path longer than the destination\'s own budget does not count',(
       for(const step of directions){
         const pos={x:here.x+step.x,y:here.y+step.y};
         if(pos.x<0||pos.y<0||pos.x>=game.width||pos.y>=game.height||depth.has(at(pos)))continue;
-        if(!classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE))continue;
+        if(!playable(game,pos)||table[glyphs[at(pos)]]!==1)continue;
         depth.set(at(pos),d+1);queue.push(pos);
       }
     }
