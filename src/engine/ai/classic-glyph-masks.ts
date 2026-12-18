@@ -1,4 +1,10 @@
-/** [D] Passability mask bytes from unpacked image @0x2E410 (Raiden dump). Nonzero = passable glyph. */
+/**
+ * [?] NOT the DOS masks. These rows are 136 bytes at image `0x2E410` (`DS:00F0`),
+ * which `0x4714` does not read; the real masks are in `classic-chart-mask.ts`
+ * (`DS:0618`, image `0x2E938`; trace `agents/uncharted-squares-trace-2026-12-17.md`).
+ * Only the one-step probes in `classic-passability.ts` (`0x4C52` legalize, wander,
+ * a person's route overlay) still read them, pending a trace of `12C2:099C`.
+ */
 import type { ClassicMaskProfile } from './classic-mask.js';
 
 export const CLASSIC_MASK_IMAGE_BASE = 0x2E410;

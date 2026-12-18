@@ -14,6 +14,17 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.26 — Classic paths use the original tables
+
+- The classic computer decides where its units may go when it plans a path. Those passability tables had been copied from the wrong place in the original DOS program, and extra rules covered for them. The classic computer now plans with the original tables.
+- Computer ships and armies now plan through squares they have not explored yet, as in the original.
+- On a path, an army may pass through neutral and enemy cities but not its own. A ship passes no city.
+- Ships no longer avoid water next to land when they plan a path; the original has no such rule.
+- On the harder grade (2), all computer ships, transports included, keep clear of their own ships. On grade 1 they may pass them.
+- The army's own land path search was checked against the original table and already matched.
+- This is a faithfulness fix. It is not a fix for slow games: over 108 short computer games, about as many ended early as before, and some island games are still unresolved at round 300.
+- Your own units, the route a unit shows you, and modern computer play are unchanged.
+
 ## Version 0.12.25 — Classic transports carry armies again
 
 - In long computer games on island maps, the classic computer's transports stopped carrying armies: they roamed empty while dozens of armies waited at home. Traced against the original DOS program.

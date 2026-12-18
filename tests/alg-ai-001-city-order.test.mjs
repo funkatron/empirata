@@ -125,10 +125,9 @@ test('an odd reissue coin sends a warship to the city, and an even coin escorts'
   assert.deepEqual(city.destination, { x: 48, y: 30 });
   assert.equal(city.game.rng.draws, 1);
 
-  // Grade 2 ships will not enter the coastal square beside the city, so the
-  // call runs and the coin is spent, and the city is not taken.
+  // Grade 2 reads ship mask B (`0x74A`). It has no coastal rule, so the city is taken too.
   const grade2 = classicWarshipComputerEscort(odd, odd.units[1], 2);
-  assert.equal(grade2.kind, 'skip');
+  assert.equal(grade2.kind, 'city');
   assert.equal(grade2.game.rng.draws, 1);
 
   const even = lab(units, [enemy], 3);

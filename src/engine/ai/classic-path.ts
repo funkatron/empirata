@@ -4,6 +4,7 @@ import type { DosComputerGrade } from './classic-grades.js';
 import { classicFriendlySquares, classicPathBudget, classicTilePassableChart } from './classic-passability.js';
 import { classicRandomRotationBias, classicRotateDirectionIndex } from './classic-order-tick.js';
 import { getPlayerViewShared } from '../knowledge.js';
+import { classicChartGlyphs, classicChartTable, type ClassicChartTable } from './classic-chart-mask.js';
 import { index, playable } from '../world.js';
 
 /** ALG-AI-002 `0x3ADC` army passability on charted PlayerView cells (ES:234 analogue). */
@@ -63,7 +64,7 @@ type ChartSearch = {
 };
 
 /**
- * The one breadth-first search behind `1A9E:006C` / `0x400E`: from the unit's
+ * The one breadth-first search behind `1A9E:006C` and `1A9E:014A`: from the unit's
  * square over chart-passable squares, eight neighbours in `directions` order,
  * not expanding a square at `budget` depth. It stops when `goalIdx` comes off
  * the queue; pass -1 to search everything in reach. Passability of a square
@@ -77,6 +78,12 @@ function chartSearch(
   budget: number,
   allowFriendlyOnGoal: boolean,
   acceptGoal = true,
+  /**
+   * [D] The computer's searches test only `table[chart glyph]` (`0x1ACE0`): the
+   * fixed sea table for `006C`, the unit's mask for `014A`. No terrain, city or
+   * friendly-stack rule, and an uncharted square passes. Null: a person's route.
+   */
+  dos: ClassicChartTable | null = null,
 ): ChartSearch {
   const cells = game.width * game.height;
   const depth = new Int16Array(cells).fill(-1);
@@ -84,6 +91,8 @@ function chartSearch(
   const blocked = new Uint8Array(cells);
   const view = getPlayerViewShared(game, unit.owner);
   const friendly = classicFriendlySquares(game, view, unit);
+  const glyphs = dos ? classicChartGlyphs(game, view, unit.owner) : null;
+  const table = dos ? classicChartTable(game, unit, grade, dos) : null;
   const startIdx = index(game, unit.position);
   const queue = new Int32Array(cells);
   let tail = 0;
@@ -104,7 +113,10 @@ function chartSearch(
       // `0x1B01A` / `0x1AD18` [D]: the goal square is reached whatever its glyph.
       const onGoal = k === goalIdx && acceptGoal;
       const goalSquare = allowFriendlyOnGoal && k === goalIdx;
-      if (!onGoal && !classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly)) {
+      const open = glyphs && table
+        ? table[glyphs[k]!] === 1
+        : classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly);
+      if (!onGoal && !open) {
         blocked[k] = 1;
         continue;
       }
@@ -119,7 +131,7 @@ function chartSearch(
 /**
  * ALG-AI-001 `1A9E:006C` / `0x400E`: goal reachable within DOS path budget on chart masks.
  * `allowFriendlyOnGoal` is for a destination that is another unit's square (`0x1DD44`).
- * DOS passability there is the chart glyph. Movement still refuses to path onto a friend.
+ * The DOS search reaches the goal whatever it holds, so here it does not change the answer.
  */
 export function classicUnitReachableGoal(
   game: Game,
@@ -131,7 +143,7 @@ export function classicUnitReachableGoal(
   const goalIdx = index(game, destination);
   if (index(game, unit.position) === goalIdx) return true;
   const budget = classicPathBudget(unit.position, destination);
-  return chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal).depth[goalIdx] !== -1;
+  return chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal, true, 'sea-2b3e').depth[goalIdx] !== -1;
 }
 
 /**
@@ -147,7 +159,7 @@ export function classicChartPathCost(
   const goalIdx = index(game, destination);
   if (index(game, unit.position) === goalIdx) return 0;
   const budget = classicPathBudget(unit.position, destination);
-  const found = chartSearch(game, unit, grade, goalIdx, budget, false).depth[goalIdx]!;
+  const found = chartSearch(game, unit, grade, goalIdx, budget, false, true, 'sea-2b3e').depth[goalIdx]!;
   return found === -1 ? null : found;
 }
 
@@ -166,7 +178,7 @@ export function classicChartPathCosts(
   return destination => {
     const goalIdx = index(game, destination);
     if (index(game, unit.position) === goalIdx) return 0;
-    search ??= chartSearch(game, unit, grade, -1, MAX_PATH_BUDGET, false);
+    search ??= chartSearch(game, unit, grade, -1, MAX_PATH_BUDGET, false, true, 'sea-2b3e');
     const budget = classicPathBudget(unit.position, destination);
     let found = search.depth[goalIdx]!;
     if (found === -1) {
@@ -199,7 +211,7 @@ function chartPath(game: Game, search: ChartSearch, startIdx: number, goalIdx: n
   return path;
 }
 
-/** ALG-AI-001 goal step: BFS toward goal with DOS depth budget. */
+/** ALG-AI-001 goal step `0x4714` → `1A9E:014A`: BFS toward goal with DOS depth budget on the unit's mask. */
 export function classicRouteStep(
   game: Game,
   unit: Unit,
@@ -211,7 +223,7 @@ export function classicRouteStep(
   const startIdx = index(game, unit.position);
   if (startIdx === goalIdx) return null;
   const budget = classicPathBudget(unit.position, destination);
-  const search = chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal);
+  const search = chartSearch(game, unit, grade, goalIdx, budget, allowFriendlyOnGoal, true, 'unit-mask');
   return chartPath(game, search, startIdx, goalIdx)?.[1] ?? null;
 }
 
