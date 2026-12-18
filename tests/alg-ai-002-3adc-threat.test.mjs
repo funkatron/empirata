@@ -144,9 +144,9 @@ test('Path invasion threat commissions army before fighter pressure', () => {
   assert.equal(chooseClassicCityProduction(game, 'red', city, 1), 'army');
 });
 
-test('Destroyer gate still outranks 0x3ADC on grade B', () => {
+test('0x3ADC also forces an army on grade B: the ship mix runs after it', () => {
   const { game, city } = landCorridorGame();
-  assert.equal(chooseClassicCityProduction(game, 'red', city, 2), 'destroyer');
+  assert.equal(chooseClassicCityProduction(game, 'red', city, 2), 'army');
 });
 
 test('0x356A switches a long non-army build when a remembered army would finish first', () => {
@@ -178,7 +178,7 @@ test('0x356A leaves a build that finishes before a fresh army, and leaves an arm
   assert.equal(chooseClassicCityProduction(empty.game, 'red', empty.city, 1), 'fighter');
 });
 
-test('Without path threat, transport-adjacent pressure prefers army on coastal 0x3B45 [D]', () => {
+test('Without a path threat, 0x3B45 picks an army when empty land is beside the city [D]', () => {
   const { game, city } = landCorridorGame({ blockApproach: true });
   const pick = chooseClassicCityProduction(game, 'red', city, 1);
   assert.equal(pick, 'army');

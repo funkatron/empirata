@@ -118,8 +118,12 @@ export const GOLDEN = {
     // (DS:2B3E and the masks at DS:0618) on the chart glyph alone, so uncharted
     // squares pass and grade-1 ships pass their own ships. Continents uses 670
     // more draws. Islands uses 8 more.
-    continents: { hash: '00917b2db0f8bbdb', draws: 27705 },
-    islands: { hash: 'e5dc53c7feae3424', draws: 2372 },
+    // v0.12.27: city production follows the traced 0x3490 tree. Cities decide only after
+    // a unit, start a fresh decision from an army, and count producing cities (1810)
+    // rather than living units. Continents uses 13072 fewer draws (it ends sooner).
+    // Islands uses 7749 more.
+    continents: { hash: 'f99ee7876b6f87f1', draws: 14633 },
+    islands: { hash: '10811b272fac3adb', draws: 10121 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

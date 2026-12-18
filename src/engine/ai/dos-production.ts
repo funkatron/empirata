@@ -1,35 +1,34 @@
 import type {UnitType} from '../types.js';
 import type {DosComputerGrade} from './classic-grades.js';
 
-/** ALG-AI-002, recovered ship-mix pass at image 0x39A9.
- * A deliberately narrow, pure policy primitive. This is NOT the complete
- * city production chooser and must not be used as a substitute for it.
- * Inventory counts include living owned units, including embarked units.
+/** ALG-AI-002 ship mix `0x39A9` [D].
+ * Counts are producers (`ES:1810`): owned cities building each type, not living units.
+ * Every check overwrites the pick, so a later check wins over an earlier one.
  */
 const TYPES:readonly UnitType[]=['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'];
 export type DosUnitInventory = Readonly<Record<UnitType,number>>;
 
-export function dosShipMixChoice(inventory:DosUnitInventory,grade:DosComputerGrade):UnitType {
+export function dosShipMixChoice(producers:DosUnitInventory,grade:DosComputerGrade):UnitType {
   if(grade!==1&&grade!==2)throw new Error('Unsupported DOS computer grade.');
   for(const kind of TYPES){
-    if(!Number.isSafeInteger(inventory[kind])||inventory[kind]<0)
+    if(!Number.isSafeInteger(producers[kind])||producers[kind]<0)
       throw new Error('Invalid DOS unit inventory.');
   }
-  // The disassembly first defaults to battleship, then scans 6 down to 2,
-  // replacing the candidate when the lower-index count is smaller.
-  let candidate:UnitType='battleship';
+  // `62F0` is set on grade 2.
+  const gradeB=grade===2;
+  let pick:UnitType='battleship';
+  // 6 down to 2: take T when the next type up has at least as many producers.
   for(let type=6;type>=2;type--){
-    if(inventory[TYPES[type]!] < inventory[TYPES[type+1]!])candidate=TYPES[type]!;
+    if(producers[TYPES[type+1]!]>=producers[TYPES[type]!])pick=TYPES[type]!;
   }
-  // Remaining branch priorities follow the recovered 0x39A9 sketch.
-  if(inventory.battleship===0&&grade===2)return 'battleship';
-  if(inventory.carrier===0)return 'carrier';
-  if(inventory.transport<2)return 'transport';
-  if(inventory.destroyer===0&&grade===2)return 'destroyer';
-  return candidate;
+  if(producers.battleship===0&&gradeB)pick='battleship';
+  if(producers.carrier===0)pick='carrier';
+  if(producers.transport<2)pick='transport';
+  if(gradeB&&producers.transport!==0&&producers.destroyer===0)pick='destroyer';
+  return pick;
 }
 
-/** ALG-AI-002 inventory block ES:1810, derived solely from the acting
+/** ALG-AI-002 living-unit block ES:15DA (`0x30EB`), derived solely from the acting
  * player's own units in PlayerView. Embarked units remain living inventory.
  * This does not inspect enemy units, undiscovered terrain or hidden cities.
  */
