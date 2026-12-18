@@ -506,32 +506,42 @@ So computer movement is **order-driven pathing toward a stored goal** over these
 
 **Per-city pass [D]** (`0x3490`…`0x383A`): walk cities high→low (`ES:6384` count). For each city owned by `ES:6CB4`:
 
-1. `1E46:0D1F` → coastal neighbor counts into `DS:8AC4` / `DS:8AC6` (8-neighbor land vs sea via `6CD6[terrain]`).
+1. `1E46:0D1F` → neighbour counts on the **true** map (rim skipped): `8AC4` = land (anything not sea class), `8AC6` = sea class (`6CD6[glyph] ≠ 0`).
 2. Load current production type `+0xE06` → `8ACA`.
-3. `0x38F0` → `8AC8`: **0** if any Chebyshev-1 neighbor cell holds unit type **3** (transport), else **1**.
-4. Heuristic tree writes a new type into `+0xE06` (types match ALG-003 / ALG-006: `0` army … `7` battleship). If the type changes, recompute city deadline `+0x18F4 = 6D8E + cost` via `0xDE3:259D` and call `0x30EB` to refresh the per-player inventory block at `ES:1810`.
+3. `0x38F0` → `8AC8`: **0** if any neighbour is true glyph **3** (empty land: no city, no unit), else **1**. (Earlier notes read this as "transport adjacent"; that was wrong.)
+4. The tree below writes a new type into `+0xE06`. If the type changes, the deadline becomes `18F4 = 6D8E + cost` and `0x30EB` recounts.
 
-**Inventory block [D]:** `ES:1810[player*16 + type*2]` = living count for that type. Helper `0x30EB` zeroes then recounts all eight types for the current player (live recount only — no optimistic increment; called from `0x3829` after production type change and deadline recompute).
+**Counts [D] (`0x30EB`):** `ES:1810[p*16 + t*2]` = number of the player's cities **producing** type `t` (one per owned city at its `E06`). `ES:15DA[p*0x12 + t*2]` = **living** units of type `t`. `ES:1AA0[p]` = cities owned. Earlier notes called `1810` the living inventory; that was wrong.
 
-**`0x3B45` call chain [D]:** invoked from `0x3785` only when `0x3ADC` returns false. If `0x3B45` returns zero, caller falls through to **`0x39A9`** ship-mix (`0x378D`). Coastal path uses `0x383D` `>2` nearby-enemy army branch; inland uses `3×fighters` vs armies and `8AC8` transport-adjacency before the `fighters vs cityCount/2` gate at `0x3BE4`.
+**Tree [D]** (full trace: `agents/production-tree-3490-trace-2026-12-18.md`):
 
-**Core selection behaviors [D]** (priority sketch; flags `ES:62E8` / `ES:62F0` gate several branches — see ALG-AI-003):
+- Unset type → DECIDE.
+- `0x356A`: a non-army build switches to army when `6D8E + armyCost < 18F4` and `1E46:08E3` finds a remembered army (Empirata v0.7.24 rule kept).
+- `6D8E + cost(type) ≠ 18F4` → next city. A city decides only on the turn it finishes a unit.
+- No land neighbour → `0x393A`.
+- Grade 2, a ship type, and `1810[army] < 1810[transport]` → army.
+- Fighter: grade 2 → army when no city builds armies and a fighter lives, or when transport producers exceed army producers; else TAIL. Grade 1 → DECIDE when a fighter lives and the player has one city; else TAIL.
+- Any other ship keeps its type.
+- Army: grade 2, coastal, no transport producer and more than one army producer → transport. Otherwise keep the army while `0x383D ≤ 5`. If more are near, DECIDE when no empty land is beside or more than one city builds armies.
+- **DECIDE (`0x3736`)**: set army. No land neighbour → `0x393A`. Grade 2 with transport producers > army producers → army. `0x3ADC` threat → army, TAIL. `0x3B45` settled → its pick, TAIL. Else `0x39A9`, TAIL.
+- **TAIL (`0x3790`)**: a coastal city adds a transport when no city builds one and the player has more than one city.
 
-| Condition | Sets `+0xE06` to |
+**`0x393A` [D]:** one city → transport if no transport is alive (`15E0`), else army. More cities → an army city takes `0x39A9`; any other type stays.
+
+**`0x3B45` [D]:** inland → fighter while `3 × fighters < armies` (living); else army if empty land is beside, else fighter. Coastal → army if `0x383D ≤ 2` and empty land is beside; else fighter, settled only while `cityCount / 2 > fighters` (otherwise the ship mix runs).
+
+**`0x383D` [D]:** the player's **own** armies within Chebyshev 6, not aboard a transport, with a `1A9E:004C` land path to the city. It counts no enemies.
+
+**`0x39A9` ship mix [D]** (producer counts; each check overwrites):
+
+| Step | Sets `+0xE06` to |
 |---|---|
-| Progress incomplete (`0x356A`): non-army build, `6D8E + armyCost < 18F4`, and `1E46:08E3` | `0` (army). Empirata **v0.7.24** switches when remaining turns exceed a first-cycle army and a remembered army is within 14 with a land path of 1–15 steps. An army build, and a build whose clock has not ticked, stay |
-| Inland / no-sea path needing sealift (`0x37CE`) | `3` (transport) |
-| `0x39A9` ship-mix pass: default | `7` (battleship) |
-| …then for type `T = 6…2`, if `count[T] < count[T+1]` | `T` |
-| no battleships (`181E==0`) and `62F0≠0` | `7` |
-| no carriers (`181C==0`) | `6` |
-| transports `< 2` | `3` |
-| has transports, no destroyers, `62F0≠0` | `2` (destroyer) |
-| `0x3ADC`: any remembered army-ring slot path-reachable | `0` (army) — “threat / invasion” |
-| `0x3B45`: fighter pressure — if `3*fighters < armies` or transport-adjacent (`8AC8==0`), else army; coastal branches compare fighter count vs `cityCount/2` | `1` (fighter) or `0` |
-| `0x393A` early branch (`0x35B9`, only when `8AC4==0` land-neighbors): `cityCount>1` → transport if `15E0==0` else army; `cityCount<=1` → `0x39A9` ship-mix (`0x3966`) |
-
-Nearby-enemy scout `0x383D` counts owned units within distance `<= 6` of the city (with terrain/type filters); production uses thresholds `> 5` and `> 2` as gates.
+| default | `7` (battleship) |
+| for `T = 6…2`: `1810[T+1] ≥ 1810[T]` | `T` (the last write, lowest `T`, wins) |
+| `1810[battleship] == 0` and `62F0` | `7` |
+| `1810[carrier] == 0` | `6` |
+| `1810[transport] < 2` | `3` |
+| `62F0`, `1810[transport] ≠ 0`, `1810[destroyer] == 0` | `2` |
 
 **`0x3ADC` invasion threat detail [D]:**
 
@@ -541,7 +551,7 @@ Nearby-enemy scout `0x383D` counts owned units within distance `<= 6` of the cit
 - **Empirata v0.7.23:** `classicCityPathInvasionThreat` walks `classicArmyRing` from slot 0 and forces army production on the first land path to the city. A charted ship or fighter is not a slot. A ring square still counts after the army leaves, until the slot is cleared.
 - **Optional [T]:** DOSBox Cases A/B in the slot-trace doc for runtime corroboration.
 
-**Empirata:** experimental AI production is separate; do not treat current Empirata build orders as DOS-accurate.
+**Empirata v0.12.27:** `chooseClassicCityProduction` follows this tree; `dosShipMixChoice` is `0x39A9`.
 
 ---
 
@@ -610,7 +620,7 @@ cities[p] + [bp-0xe] < ES:6384 >> 2
 | ALG-012 detection | `src/engine/knowledge.ts`, `tests/alg-012-*.test.mjs` | matrix + sentry/patrol/skip wake (v0.6.15); sub-only gaps per tests |
 | ALG-013 docking | `stayUnit`, `dockShip`, `tests/alg-013-docking.test.mjs` | stay and arrival repair are tested. v0.7.42 also repairs a ship that ends the phase in an owned coastal city with move points left. There is no separate begin-turn repair loop |
 | ALG-AI-001 move/order | `classicEscortStationCandidates`, `classicResolveLegalDirection`, `classicEscortCloseRangeGoal`, `classicWarshipComputerEscort`, `classicAssignShipEscorts`, `classicShipHunt`, `classicNearestRepairCity`; `agents/alg-ai-001-4c52-empirata-parity-2026-11-18.md` | **staged partial**: chart (v0.6.9); rim/`0x4C52` (v0.6.10); escort `0x4600` (v0.6.12); station `1D09:03C2` 20× random `(2n+1)²` probe (v0.6.17); DOS ring rotation + rim heuristic removed; None = type reissue / wander / garrison (v0.6.18); grade-1 warship `0x1DD44` (v0.7.9); warship hunt `0x1DE2A` and 5-slot sighting memory (v0.7.10); ship repair order 8 pins the nearest own city and stays until HP is full (v0.7.11); grade-2 `0x1D6AA` escort assignment (v0.7.12). Carrier order `0xA` stations near a fighter city (v0.7.13). Later slices through v0.7.24 cover fighter homing, station release, remembered armies, empty-transport search, loaded-transport wander, city tallies, sentry paths, order 9 hold, a fallback step around a blocked ship, production from the army ring, and the mid-build army interrupt. v0.7.40 calls `0x3BFC` again after each successful step while move points remain. v0.7.41 starts every movement scan at `rand() % 6D9E`. v0.7.39 activates a stayed computer unit once more (`0xF880`) |
-| ALG-AI-002 production | `classic-production.ts` + `chooseClassicCityProduction`; `tests/alg-ai-002-*.test.mjs` | **staged partial**: `0x3ADC` stale+fresh **[D]**; `0x30EB` live recount **[D]**; `0x393A`/`0x3B45` tree order **[D]** Raiden trace |
+| ALG-AI-002 production | `classic-production.ts` + `chooseClassicCityProduction`; `tests/alg-ai-002-*.test.mjs` | **[D] v0.12.27**: full `0x3490` tree with producer counts `1810`, living counts `15DA`, `0x393A`, `0x3B45`, `0x383D`, `0x38F0`, `0x39A9`, `0x3ADC` |
 | ALG-AI-003 setup grades | `classic-grades.ts`, `combat.ts` (`dosAiCombatFactor`); `tests/alg-ai-003-grades.test.mjs` | grade A/B selectable; **combat `840` factor [D]** when `aiPolicy.kind==='classic-dos'` |
 | ALG-AI-004 resign offer | `classic-resign.ts`, `respondClassicResign`, `gameOutcome`; `agents/alg-ai-004-df58-crush-order-trace-2026-11-24.md` | crush-vs-resign order **[D]**; accept = immediate crush and game over in DOS, matching Empirata's outcome; city tally `(computer + neutral) < cityCount >> 2` **matches** (v0.7.2) |
 

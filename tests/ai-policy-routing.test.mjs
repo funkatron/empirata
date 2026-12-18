@@ -16,7 +16,8 @@ test('Classic DOS policy routes to the classic executor without modern productio
   const city = before.cities.find(c => c.id === 'c-red');
   before.units.find(u => u.owner === 'red').position = { ...city.position };
   const after = playRedOpponent(structuredClone(before));
-  assert.equal(after.cities.find(c => c.id === 'c-red').production, 'transport');
+  // `0x3490` [D]: a fresh decision starts from an army; empty land beside and few armies near keep it.
+  assert.equal(after.cities.find(c => c.id === 'c-red').production, 'army');
   assert.ok(after.events.some(e => e.kind === 'system' && e.message.includes('ALG-AI-002')));
   assert.deepEqual(playRedOpponent(importSave(exportSave(before))), after);
 });

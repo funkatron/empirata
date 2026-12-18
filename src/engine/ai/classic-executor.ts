@@ -3,7 +3,6 @@ import type { AiPolicy } from './classic-grades.js';
 import type { ReportArgs, ReportCode } from '../reports.js';
 import {
   chooseClassicCityProduction,
-  classicInventoryBlock0x30EB,
   legalizeClassicProductionForCity,
 } from './classic-production.js';
 import {
@@ -112,11 +111,10 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
     classicAccountStandingTallies(g, faction);
     const owned = g.cities.filter(c => c.owner === faction).sort((a, b) => b.id.localeCompare(a.id));
     for (const city of owned) {
-      const inventory = classicInventoryBlock0x30EB(g, faction);
       const pick = legalizeClassicProductionForCity(
         g,
         city,
-        chooseClassicCityProduction(g, faction, city, policy.grade, inventory),
+        chooseClassicCityProduction(g, faction, city, policy.grade),
       );
       if (city.production !== pick) g = ops.selectProduction(g, city.id, pick, true);
     }

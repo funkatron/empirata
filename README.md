@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.27 — Classic cities build as in the original
+
+- The classic computer's choice of what each city builds was a sketch. It now follows the original DOS program, traced step by step (`agents/production-tree-3490-trace-2026-12-18.md`).
+- A city chooses again only after it finishes a unit. A fresh choice starts from an army.
+- An army city keeps making armies until more than five of its own armies are nearby.
+- Ship choices count how many cities build each ship type, not how many ships are alive. A city building a ship keeps building it.
+- On island maps the computer now builds many more armies and takes neutral cities sooner. In 108 Tiny computer-against-computer games with a 150-round limit, 63 now end before the limit, against 33 before.
+
 ## Version 0.12.26 — Classic paths use the original tables
 
 - The classic computer decides where its units may go when it plans a path. Those passability tables had been copied from the wrong place in the original DOS program, and extra rules covered for them. The classic computer now plans with the original tables.
