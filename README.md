@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.29 — Classic computer: two missing rules
+
+- Each turn the original program resets its count of how much force is already heading for each foreign city, before it adds what is still on its way. Empirata only ever added, so after a while the classic computer treated every known enemy city as fully covered and its loaded transports just wandered. The count now resets each turn as in the original.
+- A computer fighter that is wandering now turns for home when its fuel runs low (10, or 14 when it belongs to a carrier), as in the original. Before, it flew on until it crashed. In four Small computer-against-computer games, fighters lost to empty tanks fell from 468 to 111.
+- In computer-against-computer games with a 300-round limit, Small standard maps now end before the limit in 17 of 36 games (12 before) and Tiny in 23 of 36 (20 before). Medium games still rarely end before the limit.
+- Trace: `agents/small-map-stalls-trace-2026-12-18.md`.
+
 ## Version 0.12.28 — Smaller maps
 
 - **Map size** is now its own setting under Game → More options: Normal (100×60, the size of the original game), Medium (70×42), Small (50×30) and Tiny (30×18). The original game always used 100×60; the smaller sizes are an Empirata lab setting for shorter games.

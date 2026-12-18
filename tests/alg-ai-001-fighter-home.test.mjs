@@ -310,6 +310,24 @@ test('a wandering fighter whose heading is still on the map is not reissued', ()
   assert.ok(moved.classicWander);
 });
 
+test('0x3F64: a wandering fighter at or below its fuel threshold is tasked again and heads for an own city', () => {
+  const at = fuel => {
+    const g = lab([fighter(40, 30, fuel)], [city('home', 34, 30)]);
+    g.units[0].classicWander = { direction: 2 };
+    return g;
+  };
+  assert.equal(classicFighterHandledThisActivation(at(11), at(11).units[0]), false);
+  const low = at(10);
+  assert.equal(classicFighterHandledThisActivation(low, low.units[0]), true);
+  const turned = playAiOpponent(low, 'blue');
+  const moved = turned.units.find(unit => unit.id === 'aa');
+  assert.ok(moved, 'the fighter is still flying');
+  assert.ok(Math.max(Math.abs(moved.position.x - 34), Math.abs(moved.position.y - 30)) < 6, 'it closed on the city');
+  const homed = at(14);
+  homed.units[0].classicHomeCarrierId = 'cv';
+  assert.equal(classicFighterHandledThisActivation(homed, homed.units[0]), true);
+});
+
 test('a reissued fighter flies to the carrier and boards in the same activation', () => {
   const g = lab(
     [fighter(40, 30, 19), carrier('zz', 42, 30)],

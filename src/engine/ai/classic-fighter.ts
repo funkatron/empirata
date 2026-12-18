@@ -108,8 +108,19 @@ export function classicFighterListOrderHolds(fighter: Unit): boolean {
 }
 
 /**
+ * Order 3 dispatch `0x3F64` for a fighter [D] (`0x3F65`–`0x3F93`): when the fuel is at or
+ * below 14 (homed, `180C >= 0`) or 10 (not homed), return status 1 without the random
+ * turn, so the activation goes to the type reissue (`0x4462` → `0x1F7B8`).
+ */
+export function classicFighterWanderLowFuel(unit: Unit): boolean {
+  if (unit.kind !== 'fighter' || unit.aboard) return false;
+  const threshold = unit.classicHomeCarrierId ? 14 : 10;
+  return (unit.fuel ?? 0) <= threshold;
+}
+
+/**
  * A fighter activation runs `0x1F7B8` when its order has ended.
- * Order 3 with the heading still on the map stays a wander.
+ * Order 3 with the heading still on the map stays a wander, unless the fuel is low (`0x3F64`).
  * Order 6 and order 7 are handled every activation so the dispatch can reissue.
  */
 export function classicFighterHandledThisActivation(game: Game, unit: Unit): boolean {
@@ -117,7 +128,7 @@ export function classicFighterHandledThisActivation(game: Game, unit: Unit): boo
   if (unit.classicFighterListOrder && unit.order.kind === 'move-to') return true;
   if (unit.classicHomeCarrierId && unit.order.kind === 'move-to' && !unit.classicFighterCityOrder) return true;
   if (unit.classicFighterCityOrder && unit.order.kind === 'move-to') return true;
-  if (unit.classicWander && !classicShipReissues(game, unit)) return false;
+  if (unit.classicWander && !classicShipReissues(game, unit) && !classicFighterWanderLowFuel(unit)) return false;
   if (unit.order.kind === 'none' || unit.order.kind === 'random') return true;
   if (unit.classicWander) return true;
   return false;
