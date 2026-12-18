@@ -23,7 +23,8 @@ export function importSave(json:string):Game {
   const raw=migrateSchema(data as Record<string,unknown>);
   const g=raw as Partial<Game>;
   if(g.schema!==1||g.ruleset!=='interstel-2.05'||g.mode!=='rules-lab')throw new Error('Save version or ruleset is not supported.');
-  if(g.width!==100||g.height!==60||!Array.isArray(g.tiles)||g.tiles.length!==6000||
+  const sizeOk=(g.width===100&&g.height===60)||[[30,18],[50,30],[70,42]].some(([w,h])=>g.width===w&&g.height===h);
+  if(!sizeOk||!Array.isArray(g.tiles)||g.tiles.length!==g.width!*g.height!||
     !g.tiles.every(t=>t==='land'||t==='sea'))throw new Error('Invalid world dimensions or terrain.');
   if(!Array.isArray(g.players)||!Array.isArray(g.units)||!Array.isArray(g.cities)||
     typeof g.active!=='string'||!g.players.some(p=>p?.id===g.active)||
@@ -155,7 +156,7 @@ export function importSave(json:string):Game {
     }
     if(u.classicBoardGoal!==undefined){
       const b=u.classicBoardGoal;
-      if(u.kind!=='transport'||!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||b.x<0||b.y<0||b.x>=g.width||b.y>=g.height)
+      if(u.kind!=='transport'||!b||!Number.isInteger(b.x)||!Number.isInteger(b.y)||b.x<0||b.y<0||b.x>=g.width!||b.y>=g.height!)
         throw new Error('Invalid classic boarding goal.');
     }
     if(u.dosSlot!==undefined){
@@ -251,7 +252,7 @@ export function importSave(json:string):Game {
   }
   for(const faction of playerIds){
     const k=g.knowledge?.[faction as keyof Game['knowledge']];
-    if(!k||!Array.isArray(k.terrain)||k.terrain.length!==6000||
+    if(!k||!Array.isArray(k.terrain)||k.terrain.length!==g.tiles.length||
       !k.terrain.every(t=>t===null||t==='land'||t==='sea')||
       !Array.isArray(k.visible)||!Array.isArray(k.sightings)||!Array.isArray(k.freshEnemies)||
       !k.cities||typeof k.cities!=='object')throw new Error('Invalid faction knowledge.');

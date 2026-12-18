@@ -2,7 +2,7 @@
  * Empirata map recipe: enough fields to regenerate a campaign start.
  * Not a mid-game save; full games still use exportSave / importSave.
  */
-import type {CityDensity, CampaignLayout, MapAlgorithm} from './mapgen.js';
+import type {CityDensity, CampaignLayout, MapAlgorithm, MapSize} from './mapgen.js';
 
 export const MAP_RECIPE_KIND = 'empirata-map-recipe' as const;
 
@@ -13,11 +13,18 @@ export type MapRecipe = {
   seed: number;
   algorithm: MapAlgorithm;
   density: CityDensity;
+  /** Grid size; absent means the standard 100×60. */
+  size?: MapSize;
 };
 
 const LAYOUTS: ReadonlyArray<CampaignLayout> = ['continents', 'islands', 'archipelago'];
 const ALGORITHMS: ReadonlyArray<MapAlgorithm> = ['ellipse-v1', 'organic-v1'];
 const DENSITIES: ReadonlyArray<CityDensity> = ['sparse', 'standard', 'tiny'];
+const SIZES: ReadonlyArray<MapSize> = ['tiny', 'small', 'medium', 'standard'];
+
+export function isMapSize(value: unknown): value is MapSize {
+  return typeof value === 'string' && (SIZES as readonly string[]).includes(value);
+}
 
 export function isCampaignLayout(value: unknown): value is CampaignLayout {
   return typeof value === 'string' && (LAYOUTS as readonly string[]).includes(value);
@@ -83,6 +90,7 @@ export function parseMapRecipe(json: string): MapRecipe {
   if (!isCityDensity(raw.density)) throw new Error('Map recipe has an invalid density.');
   const seed = parseCampaignSeed(raw.seed);
   if (seed === null) throw new Error('Map recipe has an invalid seed.');
+  if (raw.size !== undefined && !isMapSize(raw.size)) throw new Error('Map recipe has an invalid size.');
   return {
     kind: MAP_RECIPE_KIND,
     version: 1,
@@ -90,6 +98,7 @@ export function parseMapRecipe(json: string): MapRecipe {
     seed,
     algorithm: raw.algorithm,
     density: raw.density,
+    ...(raw.size !== undefined && raw.size !== 'standard' ? {size: raw.size} : {}),
   };
 }
 
@@ -98,6 +107,7 @@ export function mapRecipeFromCampaign(campaign: {
   seed: number;
   algorithm?: MapAlgorithm;
   density?: CityDensity;
+  size?: MapSize;
 }): MapRecipe {
   return {
     kind: MAP_RECIPE_KIND,
@@ -106,5 +116,6 @@ export function mapRecipeFromCampaign(campaign: {
     seed: campaign.seed,
     algorithm: campaign.algorithm ?? 'ellipse-v1',
     density: campaign.density ?? 'sparse',
+    ...(campaign.size && campaign.size !== 'standard' ? {size: campaign.size} : {}),
   };
 }

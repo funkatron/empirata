@@ -34,8 +34,8 @@ import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,make
   listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
-  isCampaignLayout,isMapAlgorithm,isCityDensity,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
-import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
+  isCampaignLayout,isMapAlgorithm,isCityDensity,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
+import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,MapSize,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
@@ -1581,7 +1581,7 @@ function refresh():void {
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
   const policyBanner=game.campaignMap?` · ${aiPolicyLabel(resolveAiPolicy(game)).toLocaleUpperCase(uiLocale())}`:'';
-  el('scenarioName').title=game.campaignMap?t('scenario.tooltip',{layout:game.campaignMap.layout,algorithm:game.campaignMap.algorithm??'ellipse-v1',density:game.campaignMap.density??'sparse',seed:String(game.campaignMap.seed),policy:policyBanner}):'';
+  el('scenarioName').title=game.campaignMap?t('scenario.tooltip',{layout:game.campaignMap.layout,algorithm:game.campaignMap.algorithm??'ellipse-v1',density:game.campaignMap.density??'sparse',size:`${game.width}×${game.height}`,seed:String(game.campaignMap.seed),policy:policyBanner}):'';
   el('scenarioName').textContent=game.campaignMap?t('scenario.campaign',{cvc:game.scenario==='ai-vs-ai',layout:game.campaignMap.layout,seed:String(game.campaignMap.seed),policy:policyBanner}):t('scenario.lab',{scenario:selectKey(game.scenario??'classic-lab')});
   el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
   const unit=view.ownUnits.find(u=>u.id===selectedUnit);
@@ -2043,7 +2043,7 @@ function syncCampaignEmailField():void{
 }
 document.querySelectorAll<HTMLInputElement>('input[name="campaignOpponent"]')
   .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();syncCurrentGameNote();}));
-for(const id of ['campaignClassicGrade','campaignDensity','campaignAlgorithm','campaignRoundLimit','campaignSeedSource','campaignSeed'])
+for(const id of ['campaignClassicGrade','campaignSize','campaignDensity','campaignAlgorithm','campaignRoundLimit','campaignSeedSource','campaignSeed'])
   el(id).addEventListener('change',()=>syncMoreOptionsSummary());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
 gameMenuDialog.addEventListener('close',()=>{
@@ -2064,13 +2064,14 @@ function aiPolicyLabel(policy:AiPolicy):string {
   return policy.kind==='classic-dos'?t('policy.label',{modern:false,grade:policy.grade}):t('policy.label',{modern:true});
 }
 /** `freshDice`: keep the map but roll new dice, so playing the same map again is not the same game again. */
-function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy,freshDice=false):void{
+function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy,freshDice=false,size?:MapSize):void{
   const source=seedSource();
   const chosenMode=mode??(opponentChoice()==='watch'?'ai-vs-ai':'user-vs-computer');
   const chosenAlgorithm=algorithm??(el('campaignAlgorithm') as HTMLSelectElement).value as MapAlgorithm;
   const chosenDensity=density??(el('campaignDensity') as HTMLSelectElement).value as CityDensity;
+  const chosenSize=size??(el('campaignSize') as HTMLSelectElement).value as MapSize;
   const layoutRaw=layout??layoutChoice();
-  if(!isCampaignLayout(layoutRaw)||!isMapAlgorithm(chosenAlgorithm)||!isCityDensity(chosenDensity)){
+  if(!isCampaignLayout(layoutRaw)||!isMapAlgorithm(chosenAlgorithm)||!isCityDensity(chosenDensity)||!isMapSize(chosenSize)){
     uiMessage(t('error.campaignOptions'));return;
   }
   let chosenSeed=seed;
@@ -2081,7 +2082,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   if(chosenSeed===undefined){uiMessage(t('menu.error.seed',{max:'4294967295'}));return;}
   closeGameMenu();
   if(seated()&&chosenMode!=='user-vs-computer'){
-    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy,freshDice));
+    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy,freshDice,chosenSize));
     return;
   }
   if(liveMatch&&chosenMode==='user-vs-computer'){
@@ -2106,13 +2107,14 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   setLayoutChoice(layoutRaw);
   (el('campaignAlgorithm') as HTMLSelectElement).value=chosenAlgorithm;
   (el('campaignDensity') as HTMLSelectElement).value=chosenDensity;
+  (el('campaignSize') as HTMLSelectElement).value=chosenSize;
   (el('campaignSeed') as HTMLInputElement).value=String(chosenSeed);
   if(source!=='random')(el('campaignSeedSource') as HTMLSelectElement).value='custom';
   syncCampaignSeedControls();
   const policy=aiPolicy??readCampaignAiPolicy();
   applyAiPolicyToMenu(policy);
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
-  game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,aiPolicy:policy});
+  game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:chosenAlgorithm,density:chosenDensity,size:chosenSize,aiPolicy:policy});
   if(freshDice)game.rng={seed:randomCampaignSeed(),draws:0};
   const roundLimit=roundLimitChoice();
   if(roundLimit!==null)game.roundLimit=roundLimit;
@@ -2184,7 +2186,7 @@ el('autoPlay').addEventListener('click',()=>{
   startRoundPlayback(true);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback();});
-el('resultNewGame').addEventListener('click',()=>game.campaignMap?startCampaign(game.campaignMap.layout,game.campaignMap.seed,game.scenario==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer',game.campaignMap.algorithm,game.campaignMap.density,game.aiPolicy,true):startScenario(game.scenario==='ai-vs-ai'?'ai-vs-ai':'close-quarters'));
+el('resultNewGame').addEventListener('click',()=>game.campaignMap?startCampaign(game.campaignMap.layout,game.campaignMap.seed,game.scenario==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer',game.campaignMap.algorithm,game.campaignMap.density,game.aiPolicy,true,game.campaignMap.size??'standard'):startScenario(game.scenario==='ai-vs-ai'?'ai-vs-ai':'close-quarters'));
 el('resultReview').addEventListener('click',()=>resultModal.show());
 el('endgameExport').addEventListener('click',()=>el('exportSave').click());
 el('endgameNewGame').addEventListener('click',()=>el('resultNewGame').click());

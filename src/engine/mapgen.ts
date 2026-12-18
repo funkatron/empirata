@@ -12,11 +12,39 @@ export type MapAlgorithm = 'ellipse-v1' | 'organic-v1';
 /** `tiny` is a small landmass with a handful of cities in the middle of the usual grid, for short games. */
 export type CityDensity = 'sparse' | 'standard' | 'tiny';
 
+/**
+ * Grid sizes. `standard` is the Interstel 100×60 map (manual p. 19); the others are an
+ * Empirata lab addition for shorter games, not something the original offered.
+ */
+export type MapSize = 'tiny' | 'small' | 'medium' | 'standard';
+export const MAP_SIZES: Readonly<Record<MapSize, {width: number; height: number}>> = {
+  tiny: {width: 30, height: 18},
+  small: {width: 50, height: 30},
+  medium: {width: 70, height: 42},
+  standard: {width: MAP_WIDTH, height: MAP_HEIGHT},
+};
+
+/**
+ * City count and spacing for a density on a grid: density is cities per area, so a smaller
+ * grid gets proportionally fewer cities (never fewer than 4) and spacing shrinks with the side.
+ */
+export function cityCountForSize(density: 'sparse' | 'standard', size: MapSize): {cityCount: number; minSpacing: number} {
+  const base = DENSITY_DEFAULTS[density];
+  const {width, height} = MAP_SIZES[size];
+  const ratio = ((width - 2) * (height - 2)) / ((MAP_WIDTH - 2) * (MAP_HEIGHT - 2));
+  return {
+    cityCount: Math.max(4, Math.round(base.cityCount * ratio)),
+    minSpacing: Math.max(3, Math.round(base.minSpacing * Math.sqrt(ratio))),
+  };
+}
+
 import type { AiPolicy } from './ai/classic-grades.js';
 
 export type MapgenOptions = {
   algorithm?: MapAlgorithm;
   density?: CityDensity;
+  /** Grid size. Absent or `standard`: the original 100×60. */
+  size?: MapSize;
   cityCount?: number;
   minSpacing?: number;
   requireStartPortOpportunity?: boolean;
@@ -460,8 +488,8 @@ export function generateEllipseTerrain(
 /** Choose starts using actual city sites and movement through playable squares. */
 export function oceanConnectedStarts(
   tiles: Terrain[], positions: Coord[], preferred: [number, number], minSpacing: number,
+  width = MAP_WIDTH, height = MAP_HEIGHT,
 ): [number, number] {
-  const width = MAP_WIDTH, height = MAP_HEIGHT;
   const index = (p: Coord) => p.y * width + p.x;
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y));
   // The sea-colored outer frame cannot be sailed through.
@@ -543,10 +571,12 @@ export function placeCampaignCities(
     minSpacing: number;
     requireOceanPorts?: boolean;
     random?: () => number;
+    width?: number;
+    height?: number;
   },
 ): {positions: Coord[]; pair: [number, number]} {
-  const width = MAP_WIDTH;
-  const height = MAP_HEIGHT;
+  const width = options.width ?? MAP_WIDTH;
+  const height = options.height ?? MAP_HEIGHT;
   const random = options.random ?? makeMapRandom(seed ^ 0xC0FFEE);
   const world = {width, height, tiles};
   const ocean = mainOceanLabel(tiles, width, height);
@@ -584,7 +614,7 @@ export function placeCampaignCities(
       }
     }
   }
-  if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing);
+  if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing, width, height);
   return {positions, pair};
 }
 
@@ -625,12 +655,13 @@ export function startImbalance(positions: readonly Coord[], pair: readonly [numb
  */
 function fairTinyStarts(
   tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
+  width = MAP_WIDTH, height = MAP_HEIGHT,
 ): [number, number] {
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   const usable: Array<{pair: [number, number]; separation: number; imbalance: number}> = [];
   for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
     const pair: [number, number] = [a, b];
-    const checked = oceanConnectedStarts(tiles, positions.slice(), pair, minSpacing);
+    const checked = oceanConnectedStarts(tiles, positions.slice(), pair, minSpacing, width, height);
     if (checked[0] !== a || checked[1] !== b) continue;
     usable.push({pair, separation: distance(positions[a]!, positions[b]!), imbalance: startImbalance(positions, pair)});
   }
@@ -674,6 +705,38 @@ export function generateTinyCampaign(
     }
   }
   throw failure instanceof Error ? failure : new Error(`Cannot build a tiny map: ${layout}/${seed}`);
+}
+
+/**
+ * A whole campaign on a smaller grid (Empirata lab sizes): organic terrain at the grid's own
+ * size, land share as on a Tiny map, starts chosen as on a Tiny map.
+ */
+export function generateSizedCampaign(
+  layout: CampaignLayout,
+  seed: number,
+  cityCount: number,
+  minSpacing: number,
+  size: MapSize,
+): {tiles: Terrain[]; positions: Coord[]; pair: [number, number]} {
+  const {width: w, height: h} = MAP_SIZES[size];
+  let failure: unknown = null;
+  for (const seedOffset of [0, 9973, 19727, 31469, 40009, 52361]) {
+    const field = generateOrganicHeight(layout, (seed + seedOffset) >>> 0 || 1, w, h);
+    const inner: number[] = [];
+    for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) inner.push(field[y * w + x]!);
+    inner.sort((a, b) => b - a);
+    const tiles = thresholdHeight(field, inner[Math.floor(inner.length * TINY_LAND_SHARE[layout])]!, w, h);
+    cleanupTerrain(tiles, layout, w, h);
+    try {
+      const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, width: w, height: h});
+      if (placed.positions.length >= Math.min(cityCount, 4)) {
+        return {tiles, positions: placed.positions, pair: fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h)};
+      }
+    } catch (error) {
+      failure = error;
+    }
+  }
+  throw failure instanceof Error ? failure : new Error(`Cannot build a ${size} map: ${layout}/${seed}`);
 }
 
 export function resolveMapgenOptions(options: MapgenOptions = {}): {
