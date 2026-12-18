@@ -58,3 +58,19 @@ test('A map recipe keeps a smaller size, and an older recipe reads as standard',
   assert.equal('size' in parseMapRecipe(serializeMapRecipe(older)), false);
   assert.throws(() => parseMapRecipe(JSON.stringify({ ...older, size: 'huge' })));
 });
+
+test('On a smaller grid, land keeps away from the edge of the map', () => {
+  // Measured: without the edge taper, squares within two of the frame were land as often as anywhere (20-42%).
+  for (const size of ['tiny', 'small', 'medium']) for (const layout of ['continents', 'islands', 'archipelago']) {
+    let edgeLand = 0, edge = 0, land = 0, all = 0;
+    for (const seed of [7, 11, 2024, 556771287]) {
+      const g = makeCampaignMap(layout, seed, 'ai-vs-ai', false, { size, density: 'standard' });
+      for (let y = 1; y < g.height - 1; y++) for (let x = 1; x < g.width - 1; x++) {
+        const isLand = g.tiles[y * g.width + x] === 'land';
+        all++; if (isLand) land++;
+        if (Math.min(x, y, g.width - 1 - x, g.height - 1 - y) <= 2) { edge++; if (isLand) edgeLand++; }
+      }
+    }
+    assert.ok(edgeLand / edge < 0.5 * (land / all), `${size} ${layout}: edge ${edgeLand}/${edge}, all ${land}/${all}`);
+  }
+});

@@ -707,6 +707,23 @@ export function generateTinyCampaign(
   throw failure instanceof Error ? failure : new Error(`Cannot build a tiny map: ${layout}/${seed}`);
 }
 
+/** How many squares in from the frame the edge taper of a smaller grid reaches, and how hard it pulls the height down. */
+const EDGE_TAPER = {reach: 4, drop: 0.45};
+
+/**
+ * Lowers the height near the frame of a smaller grid, so land gathers away from the edge as on a 100×60 map.
+ * The radial bias alone is too weak there: on a small grid the land share comes from a quantile, and the
+ * noise varies little across so few squares.
+ */
+function taperEdges(field: Float64Array, width: number, height: number): void {
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    const d = Math.min(x, y, width - 1 - x, height - 1 - y);
+    if (d >= EDGE_TAPER.reach) continue;
+    const t = (EDGE_TAPER.reach - d) / EDGE_TAPER.reach;
+    field[y * width + x]! -= EDGE_TAPER.drop * t * t;
+  }
+}
+
 /**
  * A whole campaign on a smaller grid (Empirata lab sizes): organic terrain at the grid's own
  * size, land share as on a Tiny map, starts chosen as on a Tiny map.
@@ -722,6 +739,7 @@ export function generateSizedCampaign(
   let failure: unknown = null;
   for (const seedOffset of [0, 9973, 19727, 31469, 40009, 52361]) {
     const field = generateOrganicHeight(layout, (seed + seedOffset) >>> 0 || 1, w, h);
+    taperEdges(field, w, h);
     const inner: number[] = [];
     for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) inner.push(field[y * w + x]!);
     inner.sort((a, b) => b - a);
