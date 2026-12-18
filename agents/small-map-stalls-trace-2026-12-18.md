@@ -31,6 +31,19 @@
 
 Diagnostic on the same 9 Small standard games: 4 decided (was 2); armies landed 7–33 per side (was 3–16).
 
+## Transports and losses
+- Transports built per side over 300 rounds: 8–12, from 1–2 producing cities at a time (0x3490 ship mix, traced for 0.12.27). Half are lost. That matches the traced tree.
+- Unit losses by cause, 4 Small games (`stall/loss.mjs`): fighters out of fuel 468, armies in combat 291, fighters in combat 81, transports in combat 69. Up to 9 of 11 cities build fighters (0x3B45 fighter pressure, traced).
+- The fuel losses: fighters with no order fly a fixed heading from fuel 20 to 0. 239 of 247 sampled crashes had no order; 110 were more than 10 squares from an own city.
+
+## Fighter low fuel (`0x3F64`)
+- Binary (`0x3F65`–`0x3F93`): `cmp word [8AD0],1; jne → 0x3F0C`; threshold 14 when `180C[unit] >= 0`, else 10; `cmp threshold, [8ACE]` (fuel); `jl → 0x3F0C`; else `mov ax,1; retf`. Status 1 sends the unit to its type reissue. `agents/alg-ai-001-order3-45a2-trace-2026-11-24.md` already had this [D].
+- Empirata reissued a wandering fighter only when its heading left the map (`classicShipReissues`). The low-fuel gate only skipped the random turn and kept the heading.
+- Fix: `classicFighterWanderLowFuel` in `classicFighterHandledThisActivation`. Tasking (`0x1F7B8`) then finds a carrier or own city within the fuel (order 6 or 7).
+- Fighter fuel losses in the same 4 games: 468 → 111.
+- Test in `tests/alg-ai-001-fighter-home.test.mjs` fails without the gate, passes with it.
+- Classic goldens: continents 14633 → 14685 draws, islands 10121 → 12071. Modern unchanged.
+
 ## What remains
 - Each side builds only 1–3 transports (0x3490 ship mix: a transport only while fewer than 2 cities produce one, traced for 0.12.27), against 30–76 armies.
 - A transport lands 4–6 armies onto an island held by about 30, and the attack fails. That is the original's pace on a two-island map, not a fault found.

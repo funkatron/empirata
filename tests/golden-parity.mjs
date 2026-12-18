@@ -125,8 +125,11 @@ export const GOLDEN = {
     // v0.12.29: each turn 0x30EB sets every nonzero city tally back to 1 (0x31A4 loop) before
     // the standing scan adds live commitments. Same draws and moves on both seeds; only the
     // stored tallies differ (they never neared the cap in 150 rounds).
-    continents: { hash: '332f23d6294c16fb', draws: 14633 },
-    islands: { hash: '133bda71ddc84722', draws: 10121 },
+    // v0.12.29: a wandering fighter at or below its fuel threshold (10, or 14 when homed)
+    // returns status 1 from 0x3F64 and is tasked again, so it heads for an own city.
+    // Continents uses 52 more draws. Islands uses 1950 more.
+    continents: { hash: 'c9ac340e57bf7e42', draws: 14685 },
+    islands: { hash: 'cb0639211e7f7ceb', draws: 12071 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
