@@ -44,6 +44,14 @@ Diagnostic on the same 9 Small standard games: 4 decided (was 2); armies landed 
 - Test in `tests/alg-ai-001-fighter-home.test.mjs` fails without the gate, passes with it.
 - Classic goldens: continents 14633 → 14685 draws, islands 10121 → 12071. Modern unchanged.
 
+## Both fixes (36 games each, classic grade B, limit 300)
+| Map | 0.12.28 | + tally reset | + fighter low fuel |
+|---|---|---|---|
+| Tiny standard | 20/36 | 21/36 | 23/36 |
+| Small standard | 12/36 | 15/36 | 17/36 |
+| Small sparse | 8/36 | 8/36 | 8/36 |
+| Medium standard | 2/36 | – | 1/36 |
+
 ## What remains
 - Each side builds only 1–3 transports (0x3490 ship mix: a transport only while fewer than 2 cities produce one, traced for 0.12.27), against 30–76 armies.
 - A transport lands 4–6 armies onto an island held by about 30, and the attack fails. That is the original's pace on a two-island map, not a fault found.
