@@ -12,8 +12,8 @@ after(async()=>{await browser?.close();server?.close();});
 
 /** RGBA at (x,y) of a north coast and of a sea tile (variant 0), both drawn by the page's own map-art module. */
 const sample=(page,[x,y])=>page.evaluate(async([x,y])=>{
-  const {drawCoast,drawTerrain}=await import('./ui/map-art.js');
-  const {COAST}=await import('./ui/coast-shape.js');
+  const {drawCoast,drawTerrain}=await import('../ui/map-art.js');
+  const {COAST}=await import('../ui/coast-shape.js');
   const pixel=draw=>{
     const canvas=document.createElement('canvas');canvas.width=canvas.height=33;
     const ctx=canvas.getContext('2d');draw(ctx);
@@ -27,15 +27,15 @@ test('coast water is the sea artwork, also when the atlas arrives after the firs
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const atlas=Promise.withResolvers();
   await page.route('**/terrain-atlas.svg',async route=>{await atlas.promise;await route.continue();});
-  await page.goto(`http://127.0.0.1:${server.address().port}/`,{waitUntil:'domcontentloaded'});
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`,{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#map');
-  const ready=()=>page.evaluate(async()=>(await import('./ui/map-art.js')).isTerrainAtlasReady());
+  const ready=()=>page.evaluate(async()=>(await import('../ui/map-art.js')).isTerrainAtlasReady());
   // (16,1) is water in a north coast: every column is at least 3 pixels deep.
   const point=[16,1];
   assert.equal(await ready(),false,'sanity: the atlas is held back');
   const early=await sample(page,point);
   atlas.resolve();
-  await waitForAsync(page,async()=>(await import('./ui/map-art.js')).isTerrainAtlasReady(),undefined,{timeout:5000,what:'the terrain atlas'});
+  await waitForAsync(page,async()=>(await import('../ui/map-art.js')).isTerrainAtlasReady(),undefined,{timeout:5000,what:'the terrain atlas'});
   const late=await sample(page,point);
   assert.equal(late.coast[3],255,'the coast pixel is opaque water');
   assert.deepEqual(late.coast,late.sea,'coast water matches the sea tile under it');

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.0 — A webpage, and the game at /play/
+
+- The site root (https://funkatron.github.io/empirata/, and empirata.com) is now a webpage: what Empirata is, a screenshot, and a Play button. It shows in English or German, following the same language choice as the game, and has a switch to the other language.
+- The game itself moved to `/play/`.
+- Old links still work. An address of the root with a `#seat=` or a query, such as a seat link in an earlier email, goes straight on to the game. New seat links and emails name `/play/`.
+
 ## Version 0.12.33 — Trails fade by age
 
 - While you watch computers, trails now cover the last three rounds instead of one. Last round's line is the brightest; the two before it are fainter each round back, so you can read which way a unit is going and how fast.

@@ -20,7 +20,7 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     await page.locator('#gameMenu').click();
     await page.locator('#gameMenuDialog').waitFor({state:'visible'});
@@ -30,7 +30,7 @@ test('CvC map paint: warm reveal-on refresh skips geography rebuild',async()=>{
     await page.waitForFunction(()=>window.empirataMapPaintProbe&&document.querySelector('#spectatorTerrain'));
     // Atlas load rebuilds the layer once, in the same task that marks it ready; wait for it so cold/warm samples are stable.
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0,{timeout:15_000});
-    await waitForAsync(page,async()=>(await import('./ui/map-art.js')).isTerrainAtlasReady(),undefined,{timeout:15_000,what:'the terrain atlas'});
+    await waitForAsync(page,async()=>(await import('../ui/map-art.js')).isTerrainAtlasReady(),undefined,{timeout:15_000,what:'the terrain atlas'});
 
     const sample=async(label,action)=>{
       await page.evaluate(async name=>{

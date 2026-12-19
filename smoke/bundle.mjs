@@ -6,7 +6,9 @@ import * as engine from '../dist/engine/index.js';
 
 // The built site in dist/ is what GitHub Pages publishes, file for file.
 const site=new URL('../dist/',import.meta.url);
-const html=readFileSync(new URL('index.html',site),'utf8');
+// The game is at play/; the site root is the webpage.
+const html=readFileSync(new URL('play/index.html',site),'utf8');
+const webpage=readFileSync(new URL('index.html',site),'utf8');
 const css=readFileSync(new URL('styles.css',site),'utf8');
 
 test('Inspection and cargo controls render stable names while retaining type and identity',async()=>{
@@ -27,12 +29,23 @@ test('Inspection and cargo controls render stable names while retaining type and
   assert.ok(rendered.includes(`Select ${engine.unitName(cargo)}`));
 });
 
-test('The published page has the map and controls, and loads its styles and script from beside it',()=>{
+test('The published game has the map and controls, and loads its styles and script from the site root',()=>{
   assert.match(html,/<canvas id="map"/);
-  assert.match(html,/href="\.\/styles\.css"/);
-  assert.match(html,/<script type="module" src="\.\/ui\/main\.js">/);
+  assert.match(html,/href="\.\.\/styles\.css"/);
+  assert.match(html,/<script type="module" src="\.\.\/ui\/main\.js">/);
   assert.match(uiScripts(),/loadShipButton/);
   assert.match(uiScripts(),/unloadShipButton/);
+});
+test('The webpage at the site root leads to the game and forwards old game links there',()=>{
+  assert.ok(!/<canvas id="map"/.test(webpage),'the game is not at the root');
+  assert.match(webpage,/<a class="site-action site-play" href="\.\/play\/">/);
+  // Seat links mailed before v0.13.0 are /#seat=…: anything with a query or hash goes on to the game, before the page draws.
+  const forward=webpage.match(/<script>([^<]+)<\/script>/);
+  assert.ok(forward&&webpage.indexOf(forward[0])<webpage.indexOf('<link rel="stylesheet"'),'the forward runs first');
+  const go=address=>{let to=null;const location={...address,replace:url=>{to=url;}};vm.runInNewContext(forward[1],{location});return to;};
+  assert.equal(go({search:'',hash:'#seat=abc'}),'play/#seat=abc');
+  assert.equal(go({search:'?x=1',hash:''}),'play/?x=1');
+  assert.equal(go({search:'',hash:''}),null,'the plain address shows the webpage');
 });
 test('The published site ships the fonts and their licence',()=>{
   const fonts=[...css.matchAll(/url\('\.\/fonts\/([^']+\.woff2)'\)/g)].map(match=>match[1]);

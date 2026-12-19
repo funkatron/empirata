@@ -316,7 +316,7 @@ test('a computer seat records no notice', { timeout: 120000 }, () => {
 test("a human opponent's join path carries red's token in the hash, and a computer opponent has no red seat", () => {
   const human = humanMatch();
   assert.equal(human.created.token, human.tokens.blue);
-  assert.equal(human.created.joinPath, '/#seat=red-seat');
+  assert.equal(human.created.joinPath, '/play/#seat=red-seat');
   assert.equal(human.created.matchId, 'match-1');
   assert.ok(human.session.red);
   assert.equal(human.session.red.token, 'red-seat');

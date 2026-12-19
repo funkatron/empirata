@@ -268,7 +268,7 @@ export function createSession(
   }
   const you = seatView(session, 'blue');
   let joinPath: string | null = null;
-  if (session.red) joinPath = `/#seat=${session.red.token}`;
+  if (session.red) joinPath = `/play/#seat=${session.red.token}`;
   return {
     session,
     created: { matchId: id, token: tokens.blue, you, joinPath },

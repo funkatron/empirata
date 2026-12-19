@@ -135,7 +135,7 @@ test('a stale revision is rejected and the reloaded snapshot has the old revisio
 test('a view hides an enemy unit that seat has not sighted', async (t) => {
   const { base } = await start(t);
   const created = await postMatch(base, campaign());
-  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const redToken = created.body.joinPath.slice('/play/#seat='.length);
   const view = await getView(base, redToken);
   assert.equal(view.status, 200);
   const keys = keysOf(view.body);
@@ -148,7 +148,7 @@ test('a view hides an enemy unit that seat has not sighted', async (t) => {
 test('a failed snapshot write leaves the turn unchanged and permits an identical retry', async (t) => {
   const { directory, base } = await start(t);
   const { body: { matchId, token, joinPath } } = await postMatch(base, campaign());
-  const redToken = joinPath.slice('/#seat='.length);
+  const redToken = joinPath.slice('/play/#seat='.length);
   const snapshot = join(directory, `${matchId}.json`);
   const blockedWrite = `${snapshot}.tmp`;
   const command = { commandId: 'end-blue-turn', revision: 0, command: { op: 'endTurn' } };
@@ -264,7 +264,7 @@ test("one human turn with mail configured sends one notice, and the link hash ho
   const sent = [];
   const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
   const created = await postMatch(base, campaign());
-  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const redToken = created.body.joinPath.slice('/play/#seat='.length);
   const joined = await fetch(`${base}/match/join`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...bearer(redToken) },
@@ -280,7 +280,7 @@ test("one human turn with mail configured sends one notice, and the link hash ho
   assert.equal(sent.length, 1);
   assert.equal(sent[0].to, 'red@example.com');
   assert.equal(sent[0].round, ended.body.view.round);
-  assert.equal(sent[0].link.endsWith(`/#seat=${redToken}`), true);
+  assert.equal(sent[0].link.endsWith(`/play/#seat=${redToken}`), true);
   const replay = await postCommand(base, created.body.token, {
     commandId: 'end-mail',
     revision: 0,
@@ -333,14 +333,14 @@ test('developer mode prints both seat links, and the normal mode does not print 
   const dev = await start(t, { dev: true, log: (line) => { devLines.push(line); } });
   assert.equal(devLines[0], `Empirata match server ready at ${dev.base}/`);
   const created = await postMatch(dev.base, campaign());
-  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const redToken = created.body.joinPath.slice('/play/#seat='.length);
   assert.equal(devLines.some(line => line.includes(created.body.token)), true);
   assert.equal(devLines.some(line => line.includes(redToken)), true);
 
   const quietLines = [];
   const quiet = await start(t, { dev: false, log: (line) => { quietLines.push(line); } });
   const hidden = await postMatch(quiet.base, campaign({ email: 'blue@example.com' }));
-  const hiddenRed = hidden.body.joinPath.slice('/#seat='.length);
+  const hiddenRed = hidden.body.joinPath.slice('/play/#seat='.length);
   const quietText = quietLines.join('\n');
   assert.equal(quietText.includes(hiddenRed), false);
   assert.equal(quietText.includes(hidden.body.token), false);
@@ -364,7 +364,7 @@ for (const dev of [false, true]) {
       opponent: 'human', grade: 1, email: 'blue@example.test',
     });
     const token = created.body.token;
-    const redToken = created.body.joinPath.slice('/#seat='.length);
+    const redToken = created.body.joinPath.slice('/play/#seat='.length);
     const controller = new AbortController();
     await fetch(`${base}/match/events`, { headers: { ...bearer(token), 'x-empirata-connection': 'abc123' }, signal: controller.signal });
     await postCommand(base, token, { commandId: 'diag-end', revision: 0, command: { op: 'endTurn' } });
@@ -397,7 +397,7 @@ test('a seat link is mailed on create and on a newly saved address, with the pub
   const sent = [];
   const { base } = await start(t, { mail: (notice) => { sent.push(notice); }, publicUrl: 'https://play.example/' });
   const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
-  const redToken = created.body.joinPath.slice('/#seat='.length);
+  const redToken = created.body.joinPath.slice('/play/#seat='.length);
   const save = () => fetch(`${base}/match/join`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...bearer(redToken) },
@@ -406,8 +406,8 @@ test('a seat link is mailed on create and on a newly saved address, with the pub
   await save();
   await save();
   assert.deepEqual(sent.map((notice) => [notice.kind, notice.to, notice.link]), [
-    ['seat', 'blue@example.com', `https://play.example/#seat=${created.body.token}`],
-    ['seat', 'red@example.com', `https://play.example/#seat=${redToken}`],
+    ['seat', 'blue@example.com', `https://play.example/play/#seat=${created.body.token}`],
+    ['seat', 'red@example.com', `https://play.example/play/#seat=${redToken}`],
   ]);
 });
 
@@ -521,13 +521,19 @@ test('inbound mail stops at the daily forward cap, and the route is closed when 
   assert.equal(await postInbound(closed.base, received('e1')), 404);
 });
 
-test('the server marks the page it serves, and only the page', async (t) => {
+test('the server marks the game page it serves, and only that page', async (t) => {
   const { base } = await start(t);
-  const page = await (await fetch(`${base}/`)).text();
+  const page = await (await fetch(`${base}/play/`)).text();
   assert.match(page, /<head><meta name="empirata-match-server" content="1"\/>/);
   assert.equal(page.match(/empirata-match-server/g).length, 1);
+  const webpage = await (await fetch(`${base}/`)).text();
+  assert.match(webpage, /href="\.\/play\/"/, 'the site root is the webpage');
+  assert.doesNotMatch(webpage, /empirata-match-server/);
+  const bare = await fetch(`${base}/play`, { redirect: 'manual' });
+  assert.equal(bare.status, 301, 'the game folder without its slash is sent to it with one');
+  assert.equal(bare.headers.get('location'), '/play/');
   const css = await (await fetch(`${base}/styles.css`)).text();
   assert.doesNotMatch(css, /empirata-match-server/);
-  const source = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('../public/play/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /empirata-match-server/);
 });

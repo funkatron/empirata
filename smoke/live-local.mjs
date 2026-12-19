@@ -13,7 +13,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
   const directory = await mkdtemp(join(tmpdir(), 'empirata-live-local-'));
   const running = await listen({ port: 0, host: '127.0.0.1', directory });
   const server = running.server ?? running;
-  const base = `http://127.0.0.1:${server.address().port}/`;
+  const base = `http://127.0.0.1:${server.address().port}/play/`;
   const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   let browser;
   try {
@@ -126,7 +126,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await loadLocalGame();
     await page.waitForSelector('#leaveDialog[open]');
     const link = await page.inputValue('#leaveLink');
-    assert.match(link, /\/#seat=./);
+    assert.match(link, /\/play\/#seat=./);
     await page.click('#leaveCancel');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
 
@@ -156,8 +156,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     assert.equal(await page.locator('body.live-match').count(), 0);
 
-    // The seat link pasted into the open page rejoins.
-    await page.goto(link);
+    // A seat link from before v0.13.0 names the site root: the webpage there forwards it to the game, which rejoins.
+    await page.goto(link.replace('/play/#seat=', '/#seat='));
     await page.waitForSelector('body.live-match');
     await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
 
@@ -187,7 +187,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     // The invite sheet opens with Red's link, focused on Copy; Copy answers in the reserved status line.
     await noticePage.waitForSelector('#inviteDialog[open]');
     const redLink = await noticePage.inputValue('#inviteLink');
-    assert.match(redLink, /\/#seat=./);
+    assert.match(redLink, /\/play\/#seat=./);
     assert.equal(await noticePage.evaluate(() => document.activeElement?.id), 'inviteCopy');
     const statusBox = await noticePage.locator('#inviteStatus').boundingBox();
     await noticePage.click('#inviteCopy');

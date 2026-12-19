@@ -88,7 +88,7 @@ try{
     page.on('requestfailed',request=>errors.push('request: '+request.url()+' '+request.failure()?.errorText));
     page.on('pageerror',error=>errors.push(error.message));
     page.on('dialog',dialog=>dialog.accept());
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     const shots=await captureScenario(page,profile.prefix);
     assert.deepEqual(errors,[],`Browser must not report uncaught errors (${name})`);
     allShots.push(...shots);

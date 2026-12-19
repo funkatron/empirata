@@ -41,7 +41,7 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
     const page=await browser.newPage({viewport:{width:1024,height:1366},locale});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     const overview=page.locator('#spectatorStats table'),ending=page.locator('#endgameStats');
 

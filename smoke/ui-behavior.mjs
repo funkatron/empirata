@@ -18,7 +18,7 @@ async function openGame(){
   const page=await browser.newPage({viewport:{width:1194,height:834}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.clock.install();
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
   await page.clock.pauseAt(Date.now()+60_000);
   return {page,errors};
@@ -412,7 +412,7 @@ test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},a
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
   const camera=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera());
   const map=page.locator('#map');
@@ -456,7 +456,7 @@ test('the status-line spinner turns, with Reduce Motion too',async()=>{
     // No fake clock here: CSS animations run on the real document timeline.
     const page=await browser.newPage({viewport:{width:1194,height:834},reducedMotion});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     await page.evaluate(()=>{window.empirataEndTurnGraceMs=600000;});
     await endTurn(page);

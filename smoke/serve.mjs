@@ -14,7 +14,7 @@ export function serve(folder=new URL('../dist/',import.meta.url)){
   const server=createServer(async(req,res)=>{
     try{
       const route=new URL(req.url??'/','http://localhost').pathname;
-      const path=resolve(root,`.${route==='/'?'/index.html':route}`);
+      const path=resolve(root,`.${route.endsWith('/')?`${route}index.html`:route}`);
       if(!path.startsWith(root.endsWith(sep)?root:root+sep))throw new Error('Invalid path');
       res.setHeader('Content-Type',TYPES[extname(path)]??'application/octet-stream');
       res.end(await readFile(path));

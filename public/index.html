@@ -1,211 +1,47 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="theme-color" content="#101b24"/>
+<!-- Links from before v0.13.0 (seat links in mail, bookmarks) named this address with a query or #hash: they are for the game. -->
+<script>if(location.search||location.hash)location.replace('play/'+location.search+location.hash);</script>
+<meta name="theme-color" content="#0f1d28"/>
 <link rel="icon" type="image/png" sizes="64x64" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAYFBMVEUiSTsIECseQUitmWiHe1cNGiR/dFTgxX4NGSMuWTsWN0zqyoEAAAASIyj41Ya5p3MkRUoJLkhHWVkpUkEACxsLFyIJGSNwaE3MtHgMGCIMGCMMGCNZc0wNGx1KakbexH2jtE6ZAAAAIHRSTlP/Kv///97///7///8A//////////9LGv//cYy5/xL//y0T87QAAAHISURBVHhe7ZfbdoMgEEVJ0gskGs3N1ETb///LLmAmA4gwyltXz0vywNlzEViMqKy6/ikX6Nl3YBTmd3wsMIMeo7EawG25XeuGgJV+SxCr40MOourW5W81VqJa0T/SoxJFCUjZib6kAil74eyf+rTnqaagT0H/a55byyEQYIHfJRCAm7/VK3EC8AtYBGjbOJidQfMVJ3ABzfEYJzABzfFwiBN4AO2fIbAA1h8ncADojxIYAMgfqgg/Zh4A/mZnCU1AyAKwf7VEkk/IAcgv44QMAKPaYxvLIQ1AB66KEFKAFtbv6K7BTtK5SAHOsH3uV1x1vcOWOmMn29edFLkPTiGB/HjpXFQKEBIm/lapNIAIb1c59V9UFuASwvg6fB6wFwN08uPVP1u/CZ8F6ChIwP4bP4RPA7YQ5PvHJmFk/Rg+BdhCikq5BOOn8PMAbw0RBrH1ws8BfDvlMCilnOznmjixI0H7J5ruxDq2TH1/xv1sgBqi8RcA5sQt4R+Q0J9sohSpkkPRZe48NMMDl9CFnqruU5dNcPzSe2wzqxDeY9t77tcsuQNCXz5wFI881Vgysuiha/3YKOXGTq6lg+dawvumggzKh++S8f8XOwCZBp8fjhgAAAAASUVORK5CYII="/>
-<title>Empirata · Rules Laboratory v0.12.33</title>
-<link rel="stylesheet" href="./styles.css"/></head>
-<body><div class="app">
-  <header class="topbar"><div class="brand"><span class="brand-mark" data-icon="brand" aria-hidden="true"></span><div><h1 class="brand-name"><strong>EMPIRATA</strong></h1><small><span data-i18n="page.classicRulesLab">CLASSIC RULES LAB</span> · v0.12.33</small></div></div>
-   <button type="button" class="game-menu-trigger hdr-btn" id="gameMenu" data-icon="game" aria-haspopup="dialog" aria-controls="gameMenuDialog" aria-label="Game menu, campaigns and saved games" data-i18n="gameMenu.game" data-i18n-attr="aria-label=gameMenu.gameMenuCampaignsAnd">Game</button>
-   <button type="button" class="hdr-btn" id="helpButton" data-icon="help" aria-controls="helpCard" aria-expanded="false" data-i18n="helpButton.help">Help</button>
-   <span class="turn-slot"><button id="nextRound" type="button" class="primary hdr-btn" data-icon="endTurn" data-i18n="nextRound.endTurn">End turn <span id="endTurnCount" class="count"></span></button><span id="turnStatus" class="hdr-btn slot-state" role="status" aria-live="polite"></span><span id="observerActions" class="observer-actions" role="group" aria-label="Observer playback" hidden data-i18n-attr="aria-label=observerActions.observerPlayback"><button id="autoPlay" type="button" class="primary hdr-btn" aria-pressed="false" aria-label="Play" data-i18n-attr="aria-label=autoPlay.play"><span class="ico-play" data-icon="play" aria-hidden="true"></span><span class="ico-pause" data-icon="pause" aria-hidden="true"></span><span id="autoPlayLabel" class="lbl" data-i18n="autoPlay.play">Play</span></button><button id="advanceRounds" type="button" class="hdr-btn" data-icon="fastForward" aria-label="Advance 1 round" data-i18n-attr="aria-label=advanceRounds.advance1Round"><span id="advanceRoundsLabel" class="lbl">+1</span></button></span></span>
-  </header>
-  <main class="content">
-    <section class="map-area" aria-label="Game map" data-i18n-attr="aria-label=page.gameMap">
-       <div class="canvas-holder"><canvas id="map" tabindex="0" role="application" aria-label="Game map" aria-describedby="mapHint" data-i18n-attr="aria-label=map.gameMap"></canvas><p id="mapHint" class="visually-hidden" data-i18n="mapHint.tapOrClickA">Tap or click a square to select a unit or city. Use two fingers or a mouse drag to pan. Keyboard: Tab selects the next unit or city awaiting orders, arrow keys move the selected unit, Escape cancels, Shift+Tab leaves the map. Shift plus arrow keys move a cursor; Enter acts on the cursor square like a tap.</p><div id="mapCursorText" class="visually-hidden" role="status" aria-live="polite"></div>
-       <div id="panels" class="panels">
-         <div class="dock-head" role="group" aria-label="Dock" data-i18n-attr="aria-label=panels.dock"><span class="dock-label" aria-hidden="true" data-i18n="panels.dock">Dock</span><button type="button" id="hideDock" data-icon="hideDock" title="Close Overview and Reports" data-i18n="hideDock.hideDock" data-i18n-attr="title=hideDock.closeOverviewAndReports">Hide dock</button></div>
-         <section class="panel" id="selectionCard" aria-labelledby="selectionCardTitle"><header class="panel-head"><h2 id="selectionCardTitle" data-i18n="selectionCardTitle.selection"><span data-icon="selection" aria-hidden="true"></span>Selection</h2><button type="button" class="panel-close" data-icon="close" data-panel="selectionCard" aria-label="Close Selection" title="Close Selection" data-i18n-attr="aria-label=selectionCard.closeSelection,title=selectionCard.closeSelection"></button></header><div class="panel-scroll"><div class="panel-body"><div id="inspector" aria-live="polite"></div></div><div class="fade fade-top" aria-hidden="true"></div><div class="fade fade-bottom" aria-hidden="true"></div></div></section>
-         <section class="panel" id="reportsCard" aria-labelledby="reportsCardTitle"><header class="panel-head"><h2 id="reportsCardTitle" data-i18n="reportsCardTitle.reports"><span data-icon="reports" aria-hidden="true"></span>Reports</h2><button type="button" class="panel-close" data-icon="close" data-panel="reportsCard" aria-label="Close Reports" title="Close Reports" data-i18n-attr="aria-label=reportsCard.closeReports,title=reportsCard.closeReports"></button></header><div class="panel-scroll"><div class="panel-body"><label class="lab-toggle" data-i18n="page.includeLabMessages"><input type="checkbox" id="labMessages"/> Include lab messages</label><div id="events"></div></div><div class="fade fade-top" aria-hidden="true"></div><div class="fade fade-bottom" aria-hidden="true"></div></div></section>
-         <section class="panel help-panel" id="helpCard" aria-labelledby="helpCardTitle" hidden><header class="panel-head"><h2 id="helpCardTitle" tabindex="-1"><span data-icon="help" aria-hidden="true"></span><span id="helpTitle">Help</span></h2><button type="button" class="panel-close" id="helpClose" data-icon="close" aria-label="Close Help" title="Close Help" data-i18n-attr="aria-label=helpClose.closeHelp,title=helpClose.closeHelp"></button></header><div class="panel-scroll"><div class="panel-body" id="helpBody"></div><div class="fade fade-top" aria-hidden="true"></div><div class="fade fade-bottom" aria-hidden="true"></div></div></section>
-         <section class="panel" id="overviewCard" aria-labelledby="overviewCardTitle"><header class="panel-head"><h2 id="overviewCardTitle" data-i18n="overviewCardTitle.overview"><span data-icon="overview" aria-hidden="true"></span>Overview</h2><button type="button" class="panel-close" data-icon="close" data-panel="overviewCard" aria-label="Close Overview" title="Close Overview" data-i18n-attr="aria-label=overviewCard.closeOverview,title=overviewCard.closeOverview"></button></header><div class="panel-scroll"><div class="panel-body"><section class="panel-section" id="gameResult" role="status" hidden><h3 id="gameResultTitle" data-i18n="gameResultTitle.gameOver">Game over</h3><p id="gameResultDetail"></p><div class="actions"><button id="resultReview" type="button" data-i18n="resultReview.viewResult">View result</button><button id="resultExport" type="button" data-i18n="resultExport.exportFinalGame">Export final game</button><button id="resultNewGame" type="button" data-i18n="resultNewGame.newGame">New game</button></div></section><section class="spectator panel-section" id="spectatorCard" hidden><h3 data-i18n="spectatorCard.computerVsComputer">Computer vs computer</h3><div class="ai-spectator" id="aiSpectator" hidden><label for="spectatorSide" data-i18n="aiSpectator.observe">Observe</label><select id="spectatorSide"><option value="both" data-i18n="spectatorSide.blueRedIntelligence">Blue + Red intelligence</option><option value="blue" data-i18n="spectatorSide.blueIntelligenceOnly">Blue intelligence only</option><option value="red" data-i18n="spectatorSide.redIntelligenceOnly">Red intelligence only</option></select><label class="spectator-fog-toggle" for="spectatorTerrain" data-i18n="spectatorTerrain.showEntireMap"><input type="checkbox" id="spectatorTerrain" checked/> Show entire map beneath fog (75%)</label><label class="spectator-fog-toggle" for="spectatorOrderGoals" data-i18n="spectatorOrderGoals.showOrderDestinations" title="Draws every visible unit's order destination and route; watching computers, also where each unit moved in the last three rounds, fading with age. The selected unit's route stays when this is off." data-i18n-attr="title=page.drawsEveryVisibleUnit"><input type="checkbox" id="spectatorOrderGoals" checked/> Show order destinations and routes on map</label><p class="spectator-fog-note" data-i18n="page.unexploredTerrainHas75">Unexplored terrain has 75% fog; explored but unseen terrain has 52%. City ownership and unit details follow the union of both sides when Blue + Red is selected, otherwise the chosen faction’s chart.</p><p id="spectatorNow" aria-live="off">Currently viewing Blue</p><div class="spectator-scores" aria-label="Both player totals" data-i18n-attr="aria-label=page.bothPlayerTotals"><div><strong data-i18n="page.blue">Blue</strong><span id="spectatorBlue">—</span></div><div><strong data-i18n="page.red">Red</strong><span id="spectatorRed">—</span></div></div><div id="spectatorStats"></div><label for="roundSpeed" data-i18n="page.roundsPerAdvance">Rounds per advance</label><select id="roundSpeed"><option value="1" data-i18n="roundSpeed.1Round">1 round</option><option value="10" data-i18n="roundSpeed.10Rounds">10 rounds</option><option value="50" data-i18n="roundSpeed.50Rounds">50 rounds</option><option value="100" data-i18n="roundSpeed.100Rounds">100 rounds</option></select><p data-i18n="page.theMapRevealIs">The map reveal is for you only; both computer players keep their own fog of war.</p></div></section><div class="kv-list readouts"><div class="kv"><span data-i18n="page.controlledCities">Controlled cities</span><b id="cityCount">1</b></div><div class="kv"><span data-i18n="page.activeUnits">Active units</span><b id="unitCount">2</b></div><div class="kv"><span data-i18n="page.visibleEnemies">Visible enemies</span><b id="threatCount">0</b></div><div class="kv kv-player"><span data-i18n="page.awaitingOrders">Awaiting orders</span><b id="awaitingCount">0</b></div><div class="kv kv-cvc"><span data-i18n="page.currentView">Current view</span><b id="viewFaction">Blue</b></div><label class="check-row paths-toggle" for="labOrderGoals" data-i18n="labOrderGoals.showOrderPaths"><input id="labOrderGoals" type="checkbox" checked/>Show order paths</label></div></div><div class="fade fade-top" aria-hidden="true"></div><div class="fade fade-bottom" aria-hidden="true"></div></div></section>
-       </div>
-       <div id="statusLine" class="status-line" role="status" aria-live="polite">
-         <span id="mapBusy" class="status-part status-busy" hidden><span class="spin" aria-hidden="true"></span><span class="status-text"><strong id="mapBusyText">Working</strong> <span id="mapBusyDetail" class="prose"></span></span><progress id="mapBusyMeter" class="meter" max="1" value="0" aria-label="Progress" hidden data-i18n-attr="aria-label=mapBusyMeter.progress"></progress><span class="status-actions"><button id="undoEndTurn" type="button" data-icon="undo" hidden data-i18n="undoEndTurn.undoEndTurn">Undo end turn</button></span></span>
-         <span id="orderBanner" class="status-part status-order" hidden><span class="status-text"><strong id="orderBannerTitle"></strong> <span id="orderBannerText" class="prose"></span></span><span class="status-actions"><button id="orderCancel" type="button" data-icon="close" data-i18n="orderCancel.cancel">Cancel</button></span></span>
-         <span id="statusMessage" class="status-part status-message"><span id="toast" class="status-text prose"></span></span>
-       </div>
-       <div id="targetCard" class="target-card" role="group" aria-labelledby="targetCardHead" hidden><div class="tc-head" id="targetCardHead"></div><div class="tc-sub" id="targetCardSub"></div><p class="tc-odds" id="targetCardOdds" hidden></p><div class="tc-sides" id="targetCardSides" hidden></div><p class="tc-note prose" id="targetCardNote" hidden></p><div class="tc-row"><button id="orderConfirm" type="button" class="primary" data-icon="confirm" disabled data-i18n="orderConfirm.confirm">Confirm</button><button id="attackConfirm" type="button" class="attack" data-icon="attack" hidden data-i18n="attackConfirm.attack">Attack</button><button id="targetCancel" type="button" data-icon="close" data-i18n="targetCancel.cancel">Cancel</button></div><p class="tc-hint prose" id="targetCardHint" data-i18n="targetCardHint.tapTheMarkerAgain">Tap the marker again to confirm. Tap elsewhere to move the target.</p></div>
-       <div id="directionRing" class="direction-ring" role="group" aria-label="Direction" hidden data-i18n-attr="aria-label=directionRing.direction"></div><div id="patrolPin" class="patrol-pin" data-icon="target" aria-hidden="true" hidden></div></div>
-    </section>
-  </main>
-  <section class="strip" aria-label="Map key and turn" data-i18n-attr="aria-label=page.mapKeyAndTurn"><span class="strip-key" data-i18n="page.land"><i class="key-land"></i>Land</span><span class="strip-key" data-i18n="page.sea"><i class="key-sea"></i>Sea</span><span class="strip-key strip-fog" data-i18n="page.unexplored"><i class="key-fog"></i>Unexplored</span><span class="strip-key strip-owner" data-i18n="page.opponent"><i class="key-opponent"></i>Opponent</span><span id="stripSide" class="strip-side"><span id="stripBusy" class="strip-busy" hidden><span class="spin" aria-hidden="true"></span><span id="stripBusyText" class="strip-busy-text"></span><span id="stripBusyDetail" class="strip-count"></span></span><span id="round" class="strip-round" data-label="Round" data-short="R" data-i18n-attr="data-label=strip.round,data-short=strip.roundShort">1</span> <span id="stripTurn"><b class="pl pl-blue">Blue</b><span class="strip-long"> turn</span></span></span></section>
-  <nav class="bottombar" aria-label="Map and turn controls" data-i18n-attr="aria-label=page.mapAndTurnControls">
-    <div class="bb-row bb-tools">
-      <button type="button" class="bb-btn" id="fitWorld" data-icon="fit" aria-label="Fit entire world" title="Fit entire world" data-i18n="fitWorld.fit" data-i18n-attr="aria-label=fitWorld.fitEntireWorld,title=fitWorld.fitEntireWorld">Fit</button>
-      <div class="bb-seg" role="group" aria-label="Zoom" data-i18n-attr="aria-label=page.zoom"><button type="button" class="bb-btn" id="zoomOut" data-icon="zoomOut" aria-label="Zoom out" title="Zoom out" data-i18n-attr="aria-label=zoomOut.zoomOut,title=zoomOut.zoomOut"><span class="bb-phone" data-i18n="zoomOut.zoom">Zoom&nbsp;−</span></button><span class="bb-seg-label" aria-hidden="true" data-i18n="page.zoom">Zoom</span><button type="button" class="bb-btn" id="zoomIn" data-icon="zoomIn" aria-label="Zoom in" title="Zoom in" data-i18n-attr="aria-label=zoomIn.zoomIn,title=zoomIn.zoomIn"><span class="bb-phone" data-i18n="zoomIn.zoom">Zoom&nbsp;+</span></button></div>
-      <button type="button" class="bb-btn" id="recenter" data-icon="center" title="Center on the selection or your city" data-i18n="recenter.center" data-i18n-attr="title=recenter.centerOnTheSelection">Center</button>
-      <span class="bb-grow"></span>
-      <button type="button" class="bb-btn" id="undoButton" data-icon="undo" aria-label="Undo unavailable: nothing to undo" title="Undo unavailable: nothing to undo" disabled data-i18n="undoButton.undo" data-i18n-attr="aria-label=undoButton.undoUnavailableNothingTo,title=undoButton.undoUnavailableNothingTo">Undo</button>
-      <button type="button" class="bb-btn" id="nextUnit" data-icon="next" title="Next unit or city awaiting orders (Tab or N)" data-i18n-attr="title=nextUnit.nextUnitOrCity"><span data-i18n="nextUnit.next">Next&nbsp;<span id="nextCount" class="bb-count"></span></span></button>
-    </div>
-    <div class="bb-row bb-panels">
-      <button type="button" class="bb-btn tog" id="toggleSelection" data-icon="selection" data-panel="selectionCard" aria-controls="selectionCard" aria-pressed="true" data-i18n="toggleSelection.selection">Selection</button>
-      <button type="button" class="bb-btn tog" id="toggleReports" data-icon="reports" data-panel="reportsCard" aria-controls="reportsCard" aria-pressed="true" data-i18n="toggleReports.reports">Reports</button>
-      <button type="button" class="bb-btn tog" id="toggleOverview" data-icon="overview" data-panel="overviewCard" aria-controls="overviewCard" aria-pressed="true" data-i18n="toggleOverview.overview">Overview</button>
-    </div>
+<title data-i18n="site.title">Empirata · Classic turn-based wargame</title>
+<meta name="description" content="A turn-based wargame with the classic rules of Interstel's Empire 2.05, free in your browser." data-i18n-attr="content=site.description"/>
+<link rel="stylesheet" href="./site.css"/>
+</head><body>
+<header class="site-bar">
+  <a class="site-brand" href="./" aria-label="Empirata" data-i18n-attr="aria-label=site.home"><svg class="site-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14 10 22 12 14 14 12 22 10 14 2 12 10 10z"/></svg><span class="site-wordmark">EMPIRATA</span></a>
+  <nav class="site-nav" aria-label="Site" data-i18n-attr="aria-label=site.navigation">
+    <a href="https://github.com/funkatron/empirata">GitHub</a>
+    <button type="button" id="siteLanguage" class="site-language" lang="de" data-i18n="site.otherLanguage">Deutsch</button>
+    <a class="site-action" href="./play/" data-i18n="site.play">Play</a>
   </nav>
-</div>
-<dialog id="gameMenuDialog" class="game-dialog" aria-labelledby="gameMenuTitle">
-  <div class="game-dialog-layout">
-    <header class="game-dialog-header">
-      <h2 id="gameMenuTitle" data-i18n="gameMenuTitle.game">Game</h2>
-      <form method="dialog"><button type="submit" class="game-dialog-dismiss" data-icon="close" aria-label="Close game menu" data-i18n-attr="aria-label=gameMenuDialog.closeGameMenu"></button></form>
-    </header>
-    <div class="game-tabs" role="tablist" aria-label="Game menu sections" data-i18n-attr="aria-label=gameTabs.sections">
-      <button type="button" class="game-tab" role="tab" id="gameTabPlay" aria-controls="gamePanelPlay" aria-selected="true" data-icon="play"><span data-i18n="gameTabs.play">Play</span></button>
-      <button type="button" class="game-tab" role="tab" id="gameTabSaved" aria-controls="gamePanelSaved" aria-selected="false" tabindex="-1" data-icon="saved"><span data-i18n="gameTabs.saved">Saved</span></button>
-      <button type="button" class="game-tab" role="tab" id="gameTabSettings" aria-controls="gamePanelSettings" aria-selected="false" tabindex="-1" data-icon="settings"><span data-i18n="gameTabs.settings">Settings</span></button>
-      <button type="button" class="game-tab" role="tab" id="gameTabLab" aria-controls="gamePanelLab" aria-selected="false" tabindex="-1" data-icon="lab" hidden><span data-i18n="gameTabs.lab">Lab</span></button>
-    </div>
-    <div class="game-panel" role="tabpanel" id="gamePanelPlay" aria-labelledby="gameTabPlay">
-      <div class="game-dialog-body">
-        <div class="current-game-box" id="currentGameCallout">
-          <span class="game-dialog-section" data-i18n="currentGameCallout.currentGame">Current game</span>
-          <b class="current-game" id="scenarioName">CLOSE QUARTERS · PLAYABLE</b>
-          <span class="current-game-note" id="currentGameNote"></span>
-        </div>
-        <button class="primary" id="startCampaign" type="button" data-icon="endTurn"><span data-i18n="startCampaign.startNewCampaign">Start new campaign</span></button>
-        <fieldset class="choice-field">
-          <legend data-i18n="gameMenuDialog.opponent">Opponent</legend>
-          <div class="choice-group">
-            <label class="choice"><input type="radio" name="campaignOpponent" id="campaignOpponentComputer" value="computer" checked/><span data-i18n="campaignOpponent.computer">Computer</span></label>
-            <label class="choice"><input type="radio" name="campaignOpponent" id="campaignOpponentHuman" value="human" disabled aria-describedby="campaignOpponentHint"/><span data-i18n="campaignOpponent.anotherPlayer">Another player</span></label>
-            <label class="choice"><input type="radio" name="campaignOpponent" id="campaignOpponentWatch" value="watch"/><span data-i18n="campaignOpponent.watchComputers">Watch computers</span></label>
-          </div>
-          <p class="menu-hint" id="campaignOpponentHint" data-i18n="campaignOpponentHint.needsServer">Another player needs the match server.</p>
-        </fieldset>
-        <fieldset class="choice-field">
-          <legend data-i18n="gameMenuDialog.map">Map</legend>
-          <div class="choice-group">
-            <label class="choice"><input type="radio" name="campaignLayout" value="continents" checked/><span data-i18n="campaignLayout.continents">Continents</span></label>
-            <label class="choice"><input type="radio" name="campaignLayout" value="islands"/><span data-i18n="campaignLayout.islands">Islands</span></label>
-            <label class="choice"><input type="radio" name="campaignLayout" value="archipelago"/><span data-i18n="campaignLayout.archipelago">Archipelago</span></label>
-          </div>
-        </fieldset>
-        <div class="game-dialog-field" id="campaignEmailField" hidden>
-          <label for="campaignEmail" data-i18n="gameMenuDialog.emailForYourTurn">Email for your turn (optional)</label>
-          <input id="campaignEmail" type="email" autocomplete="email" spellcheck="false" placeholder="name@example.com"/>
-        </div>
-        <details class="more-options" id="campaignMore">
-          <summary data-icon="chevron"><span class="more-options-text"><span data-i18n="campaignMore.moreOptions">More options</span><small id="campaignMoreSummary"></small></span></summary>
-          <div class="option-rows">
-            <label class="option-row" id="campaignGradeRow"><span data-i18n="gameMenuDialog.computerGrade">Computer grade</span><select id="campaignClassicGrade" aria-describedby="campaignAiPolicyHint"><option value="1" selected data-i18n="campaignClassicGrade.grade1">Grade 1</option><option value="2" data-i18n="campaignClassicGrade.grade2">Grade 2</option></select></label>
-            <label class="option-row"><span data-i18n="gameMenuDialog.mapSize">Map size</span><select id="campaignSize"><option value="standard" selected data-i18n="campaignSize.standard">Standard · 100×60</option><option value="medium" data-i18n="campaignSize.medium">Medium · 70×42</option><option value="small" data-i18n="campaignSize.small">Small · 50×30</option><option value="tiny" data-i18n="campaignSize.tiny">Tiny · 30×18</option></select></label>
-            <label class="option-row"><span data-i18n="gameMenuDialog.cityDensity">City density</span><select id="campaignDensity"><option value="sparse" data-i18n="campaignDensity.sparse">Sparse</option><option value="standard" selected data-i18n="campaignDensity.standard">Standard</option></select></label>
-            <label class="option-row"><span data-i18n="gameMenuDialog.coastlines">Coastlines</span><select id="campaignAlgorithm"><option value="organic-v1" selected data-i18n="campaignAlgorithm.organic">Organic</option><option value="ellipse-v1" data-i18n="campaignAlgorithm.ellipse">Ellipse · study</option></select></label>
-            <label class="option-row"><span data-i18n="gameMenuDialog.roundLimit">Round limit</span><select id="campaignRoundLimit" aria-describedby="campaignRoundLimitHint"><option value="none" selected data-i18n="campaignRoundLimit.none">None</option><option value="100" data-i18n="campaignRoundLimit.rounds100">100 rounds</option><option value="200" data-i18n="campaignRoundLimit.rounds200">200 rounds</option><option value="300" data-i18n="campaignRoundLimit.rounds300">300 rounds</option></select></label>
-            <label class="option-row"><span data-i18n="page.seedSource">Seed</span><select id="campaignSeedSource"><option value="random" data-i18n="campaignSeedSource.randomOnStart">Random</option><option value="custom" data-i18n="campaignSeedSource.customSeed">Custom</option></select></label>
-            <label class="option-row" id="campaignSeedRow"><span data-i18n="page.seedValue">Seed value</span><input id="campaignSeed" type="number" inputmode="numeric" min="1" max="4294967295" step="1" value="17" aria-describedby="campaignSeedHint"/></label>
-          </div>
-          <p id="campaignRoundLimitHint" class="menu-hint" data-i18n="campaignRoundLimitHint.text">With a round limit, the game ends after that round and the side holding more cities wins. Not used in games against another player.</p>
-          <p id="campaignSeedHint" class="menu-hint" data-i18n="campaignSeedHint.randomPicksANew">Random picks a new seed each time you start.</p>
-          <p id="campaignAiPolicyHint" class="menu-hint" data-i18n="campaignAiPolicyHint.classicDosFollowsThe">The computer plays like the original Interstel 2.05 opponent. Its rules are still being completed.</p>
-        </details>
+</header>
+<main>
+  <section class="site-hero" aria-labelledby="siteHeadline">
+    <div class="site-inner site-hero-copy">
+      <p class="site-eyebrow" data-i18n="site.eyebrow">Turn-based wargame · Free in your browser</p>
+      <h1 id="siteHeadline" data-i18n="site.headline">Explore the map. Build cities into an army. Take the world.</h1>
+      <p class="site-lead" data-i18n="site.lead">Empirata plays by the classic rules of Empire: Wargame of the Century, Interstel DOS 2.05. Start on one city in the fog, find the rest, and outbuild your rival on land, at sea and in the air.</p>
+      <div class="site-start">
+        <a class="site-action site-play" href="./play/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg><span data-i18n="site.playNow">Play now</span></a>
+        <span class="site-note" data-i18n="site.noInstall">No install, no account. iPad and desktop.</span>
       </div>
     </div>
-    <div class="game-panel" role="tabpanel" id="gamePanelSaved" aria-labelledby="gameTabSaved" hidden>
-      <div class="game-dialog-body">
-        <h3 class="game-dialog-section" id="savedGamesHeading"><span data-i18n="savedGamesHeading.onThisDevice">On this device ·</span> <span id="savedGamesCount">1</span></h3>
-        <ul class="saved-games-list" id="savedGamesList" aria-labelledby="savedGamesHeading"></ul>
-        <p class="menu-hint" id="savedGamesHint" data-i18n="savedGamesHint.thisDeviceKeepsThe">This device keeps the 12 most recent games. Load keeps the current game here too. The ⋯ menu has Rename, Keep copy and Delete.</p>
-      </div>
-      <div class="game-dialog-footer saved-games-files"><button id="exportSave" type="button" data-icon="download"><span data-i18n="exportSave.exportJson">Export JSON</span></button><button id="importSave" type="button" data-icon="upload"><span data-i18n="importSave.importJson">Import JSON</span></button></div>
-    </div>
-    <div class="game-panel" role="tabpanel" id="gamePanelSettings" aria-labelledby="gameTabSettings" hidden>
-      <div class="game-dialog-body">
-        <h3 class="game-dialog-section" id="languageSection" data-i18n="languageSection.language">Language</h3>
-        <label class="option-row"><span data-i18n="interfaceLanguage.interfaceLanguage">Interface language</span><select id="interfaceLanguage" aria-describedby="languagePreview"><option value="auto" data-i18n="interfaceLanguage.automaticBrowser">Automatic (browser)</option><option value="en" lang="en">English</option><option value="de" lang="de">Deutsch</option></select></label>
-        <p id="languagePreview" class="menu-hint" hidden data-i18n="languagePreview.previewTranslation">Preview translation: a draft still awaiting review by a fluent speaker.</p>
-        <h3 class="game-dialog-section" id="soundSection" data-i18n="soundSection.sound">Sound</h3>
-        <label class="switch-row"><span class="switch-text"><span data-i18n="soundOn.sound">Sound effects</span><small data-i18n="soundOn.detail">Combat, cities, new units and your turn.</small></span><input type="checkbox" role="switch" id="soundOn" checked/></label>
-        <label class="option-row"><span data-i18n="soundVolume.volume">Volume</span><input type="range" id="soundVolume" min="0" max="100" step="5" value="30"/></label>
-        <h3 class="game-dialog-section" id="thisMapHeading" data-i18n="page.thisMap">This map</h3>
-        <div class="button-pair" id="thisMapButtons"><button id="copyMapSeed" type="button" data-icon="copy"><span data-i18n="copyMapSeed.copyMapSeed">Copy seed</span><span id="copyMapSeedValue"></span></button><button id="exportMapRecipe" type="button" data-icon="download"><span data-i18n="exportMapRecipe.exportMapRecipe">Export recipe</span></button></div>
-        <button id="importMapRecipe" type="button" class="start-aligned" data-icon="upload"><span data-i18n="importMapRecipe.importMapRecipe">Import map recipe</span></button>
-        <input id="recipeFile" type="file" accept="application/json,.json" hidden/>
-        <input id="saveFile" type="file" accept="application/json,.json" hidden/>
-        <div class="match-settings" id="matchSettings">
-          <h3 class="game-dialog-section" data-i18n="page.thisMatch">This match</h3>
-          <ul class="match-links" id="matchLinks">
-            <li class="match-link" id="inviteRow"><span class="match-link-text"><b data-i18n="matchLinks.linkForRed">Link for Red</b><small id="inviteRowLink"></small></span><button id="copyInviteLink" type="button" data-icon="copy" aria-label="Copy link for Red" data-i18n-attr="aria-label=copyInviteLink.copyLinkForRed"><span data-i18n="copyInviteLink.copy">Copy</span></button></li>
-            <li class="match-link"><span class="match-link-text"><b id="seatRowTitle" data-i18n="matchLinks.yourLink">Your link</b><small id="seatRowDetail" data-i18n="matchLinks.opensThisSeat">Opens this seat on another device</small></span><button id="copySeatLink" type="button" data-icon="copy" aria-label="Copy your link" data-i18n-attr="aria-label=copySeatLink.copyYourLink"><span data-i18n="copySeatLink.copy">Copy</span></button></li>
-          </ul>
-          <p class="match-link-status" id="matchLinkStatus" role="status">&nbsp;</p>
-          <div class="button-pair"><button id="copyDiagnostics" type="button" data-icon="copy"><span data-i18n="copyDiagnostics.copyDiagnostics">Copy diagnostics</span></button><button id="leaveMatch" type="button" class="danger" data-icon="leave"><span data-i18n="leaveMatch.leaveMatch">Leave match</span></button></div>
-          <p class="menu-hint" id="leaveNote" data-i18n="leaveNote.notResigning">Leaving is not resigning. The match stays on the server.</p>
-        </div>
-        <h3 class="game-dialog-section" data-i18n="page.advanced">Advanced</h3>
-        <label class="switch-row"><span class="switch-text"><span data-i18n="showLabTools.showLabTools">Show lab tools</span><small data-i18n="showLabTools.detail">Test scenarios, study maps and computer vs computer.</small></span><input type="checkbox" role="switch" id="showLabTools"/></label>
-      </div>
-    </div>
-    <div class="game-panel" role="tabpanel" id="gamePanelLab" aria-labelledby="gameTabLab" hidden>
-      <div class="game-dialog-body">
-        <p class="menu-hint" data-i18n="testScenariosMenu.theseStartAGame">These start a game as soon as you tap them. Undo restores your current game.</p>
-        <h3 class="game-dialog-section" data-i18n="testScenariosMenu.labFixtures">Scenarios</h3>
-        <div class="lab-grid">
-          <button id="newGame" type="button" data-i18n="newGame.closeQuarters">Close Quarters</button>
-          <button id="invasionGame" type="button" data-i18n="invasionGame.aiInvasion">AI Invasion</button>
-          <button id="classicGame" type="button" data-i18n="classicGame.originalTestMap">Original test map</button>
-          <button id="aiSkirmishGame" type="button" data-i18n="aiSkirmishGame.computerSkirmishStagedTest">Computer skirmish</button>
-          <button id="aiVsAiGame" type="button" class="lab-wide" data-i18n="aiVsAiGame.computerVsComputerClean">Computer vs computer · clean start</button>
-        </div>
-        <h3 class="game-dialog-section" data-i18n="testScenariosMenu.studyMapsEllipseSparse">Study maps · ellipse · sparse</h3>
-        <label class="option-row"><span data-i18n="gameMenuDialog.layout">Layout</span><select id="studyLayout"><option value="continents" data-i18n="campaignLayout.continents">Continents</option><option value="islands" data-i18n="campaignLayout.islands">Islands</option><option value="archipelago" data-i18n="campaignLayout.archipelago">Archipelago</option></select></label>
-        <label class="option-row"><span data-i18n="studySeed.seed">Seed</span><select id="studySeed"><option value="17">17</option><option value="83">83</option><option value="211">211</option></select></label>
-        <label class="option-row"><span data-i18n="gameMenuDialog.players">Players</span><select id="studyMode"><option value="user-vs-computer" data-i18n="campaignMode.userVsComputer">You vs computer</option><option value="ai-vs-ai" data-i18n="campaignMode.computerVsComputer">Computer vs computer</option></select></label>
-        <button id="studyStart" type="button" class="start-aligned" data-icon="play"><span data-i18n="studyStart.startStudyMap">Start study map</span></button>
-      </div>
-    </div>
-  </div>
-</dialog>
-<dialog id="diagnosticsDialog" class="endgame-dialog" aria-labelledby="diagnosticsTitle">
-  <h2 id="diagnosticsTitle" data-i18n="diagnosticsTitle.connectionDiagnostics">Connection diagnostics</h2>
-  <textarea id="diagnosticsText" readonly rows="14" spellcheck="false" aria-label="Diagnostic report" data-i18n-attr="aria-label=diagnosticsText.diagnosticReport"></textarea>
-  <p id="diagnosticsStatus" aria-live="polite">&nbsp;</p>
-  <button id="diagnosticsCopy" type="button" data-i18n="diagnosticsCopy.copy">Copy</button>
-  <form method="dialog"><button type="submit" data-i18n="diagnosticsDialog.close">Close</button></form>
-</dialog>
-<dialog id="inviteDialog" class="endgame-dialog invite-dialog" aria-labelledby="inviteTitle" aria-describedby="inviteDetail">
-  <h2 id="inviteTitle" data-i18n="inviteTitle.inviteRed">Invite Red</h2>
-  <p id="inviteDetail" data-i18n="inviteDetail.sendThisLink">Send this link to the other player. It opens Red’s seat in this match, so share it only with them.</p>
-  <input id="inviteLink" type="text" readonly aria-label="Link for Red" data-i18n-attr="aria-label=inviteLink.linkForRed"/>
-  <button id="inviteCopy" type="button" class="primary" data-icon="copy" autofocus><span data-i18n="inviteCopy.copyLink">Copy link</span></button>
-  <p id="inviteStatus" class="invite-status" role="status">&nbsp;</p>
-  <div class="invite-actions"><button id="inviteShare" type="button" data-icon="share" hidden><span data-i18n="inviteShare.share">Share…</span></button><button id="inviteDone" type="button" data-i18n="inviteDone.done">Done</button></div>
-  <p class="invite-later" data-i18n="inviteLater.settings">You can copy it again from Game › Settings › This match.</p>
-</dialog>
-<dialog id="leaveDialog" class="endgame-dialog" aria-labelledby="leaveTitle" aria-describedby="leaveDetail">
-  <h2 id="leaveTitle" data-i18n="leaveTitle.leaveMatch">Leave match?</h2>
-  <p id="leaveDetail" data-i18n="leaveDetail.leavingIsNotResigning">Leaving is not resigning. The match stays on the server. Keep this seat link to return.</p>
-  <input id="leaveLink" type="text" readonly aria-label="Your seat link" data-i18n-attr="aria-label=leaveLink.yourSeatLink"/>
-  <p id="leaveStatus" aria-live="polite">&nbsp;</p>
-  <button id="leaveCopy" type="button" data-i18n="leaveCopy.copySeatLink">Copy seat link</button>
-  <button id="leaveConfirm" type="button" data-i18n="leaveConfirm.leaveMatch">Leave match</button>
-  <button id="leaveCancel" type="button" data-i18n="leaveCancel.cancel">Cancel</button>
-</dialog>
-<dialog id="stackDialog" class="stack-dialog" aria-labelledby="stackTitle">
-  <h2 id="stackTitle"></h2>
-  <div id="stackChoices"></div>
-</dialog>
-<dialog id="resignDialog" class="endgame-dialog resign-dialog" aria-labelledby="resignTitle" aria-describedby="resignDetail">
-  <p class="endgame-eyebrow" data-i18n="resignDialog.computerResignation">Computer resignation</p>
-  <h1 id="resignTitle" data-i18n="resignTitle.theComputerWishesTo">The computer wishes to resign</h1>
-  <p id="resignDetail" data-i18n="resignDetail.doYouAcceptAccepting">Do you accept? Accepting transfers all of that faction’s cities to you and removes their units from play. Declining keeps the offer closed for the rest of this game.</p>
-  <div class="endgame-actions">
-    <button id="resignAccept" class="primary" type="button" data-i18n="resignAccept.acceptResignation">Accept resignation</button>
-    <button id="resignDecline" type="button" data-i18n="resignDecline.continueFighting">Continue fighting</button>
-  </div>
-</dialog>
-<dialog id="endgameDialog" class="endgame-dialog" aria-labelledby="endgameTitle" aria-describedby="endgameDetail">
-  <p class="endgame-eyebrow" data-i18n="endgameDialog.campaignComplete">Campaign complete</p>
-  <h1 id="endgameTitle" data-i18n="endgameTitle.gameOver">Game over</h1>
-  <p id="endgameDetail"></p>
-  <div id="endgameStats" hidden></div>
-  <div class="endgame-actions">
-    <button id="endgameInspect" class="primary" type="button" autofocus data-i18n="endgameInspect.inspectFinalMap">Inspect final map</button>
-    <button id="endgameExport" type="button" data-i18n="endgameExport.exportFinalGame">Export final game</button>
-    <button id="endgameNewGame" type="button" data-i18n="endgameNewGame.newGame">New game</button>
-  </div>
-</dialog>
-<script type="importmap">{"imports":{"intl-messageformat":"./vendor/intl-messageformat.js"}}</script><script type="module" src="./ui/main.js"></script></body></html>
+  </section>
+  <section class="site-inner site-features" aria-label="What you can play" data-i18n-attr="aria-label=site.features">
+    <div class="site-feature site-blue"><h2 data-i18n="site.computerTitle">You against the computer</h2><p data-i18n="site.computerText">Two difficulty levels that follow the original program's own decisions.</p></div>
+    <div class="site-feature site-red"><h2 data-i18n="site.friendTitle">A friend, turn by turn</h2><p data-i18n="site.friendText">On empirata.com, send a friend a link and take turns whenever you both have a minute.</p></div>
+    <div class="site-feature site-white"><h2 data-i18n="site.watchTitle">Watch two computers</h2><p data-i18n="site.watchText">Follow every route and trail as two computer generals fight it out.</p></div>
+    <div class="site-feature site-sand"><h2 data-i18n="site.sizesTitle">Four map sizes</h2><p data-i18n="site.sizesText">From a quick Tiny 30 × 18 skirmish to the full 100 × 60 world.</p></div>
+  </section>
+  <figure class="site-inner site-shot">
+    <img src="./site/desktop.webp" width="1920" height="1200" loading="lazy" alt="Empirata on a desktop: a computer-versus-computer game at round 151, with Blue's armies spread across a continent and the Overview and Reports panels open." data-i18n-attr="alt=site.screenshotAlt"/>
+    <figcaption data-i18n="site.screenshotCaption">Round 151 of a computer-versus-computer game, with routes drawn on the map.</figcaption>
+  </figure>
+</main>
+<footer class="site-footer"><div class="site-inner">
+  <span>v0.13.0</span>
+  <span data-i18n="site.disclaimer">A fan project. Not affiliated with Interstel or the original authors.</span>
+</div></footer>
+<script type="importmap">{"imports":{"intl-messageformat":"./vendor/intl-messageformat.js"}}</script><script type="module" src="./ui/site.js"></script>
+</body></html>

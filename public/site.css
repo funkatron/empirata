@@ -1,0 +1,60 @@
+/* The webpage at the site root (public/index.html). Colours and type follow the game's rev 7 tokens (styles.css). */
+@font-face{font-family:'Iosevka';font-weight:400;font-style:normal;font-display:swap;src:url('./fonts/Iosevka-Regular.woff2') format('woff2')}
+@font-face{font-family:'Iosevka';font-weight:700;font-style:normal;font-display:swap;src:url('./fonts/Iosevka-Bold.woff2') format('woff2')}
+@font-face{font-family:'Iosevka Etoile';font-weight:400;font-style:normal;font-display:swap;src:url('./fonts/IosevkaEtoile-Regular.woff2') format('woff2')}
+:root{
+  --bg:#0d1923;--chrome:#0f1d28;--line:#3b5263;--ink:#e6eef3;--muted:#aac1cf;--link:#a9c3d6;
+  --action:#ebcb82;--action-tint:#2c2717;--control-on:#2c4a5e;
+  --player-blue:#68c4f1;--player-red:#f47c73;--neutral:#e2c37c;
+  --tap:44px;--radius-2:8px;--radius-3:12px;
+  --font-mono:"Iosevka",ui-monospace,'SFMono-Regular',Menlo,Consolas,monospace;
+  --font-prose:"Iosevka Etoile",Georgia,serif;
+  --font-serif:Georgia,"Times New Roman",serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font-family:var(--font-mono);font-synthesis:none}
+a{color:var(--link)}a:hover{color:var(--ink)}
+:where(a,button):focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.site-inner{width:100%;max-width:1200px;margin-inline:auto;padding-inline:24px}
+.site-bar{display:flex;align-items:center;gap:12px;padding:12px max(24px,env(safe-area-inset-right)) 12px max(24px,env(safe-area-inset-left));background:var(--chrome);border-bottom:1px solid var(--line)}
+.site-brand{display:flex;align-items:center;gap:12px;min-height:var(--tap);margin-inline-end:auto;text-decoration:none;color:var(--action)}
+.site-mark{width:44px;height:44px;padding:9px;border:1px solid var(--action);border-radius:var(--radius-2);fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.site-wordmark{font-family:var(--font-serif);font-weight:700;font-size:22px;letter-spacing:.22em}
+.site-nav{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.site-nav>a:not(.site-action),.site-language{min-height:var(--tap);min-width:var(--tap);display:inline-flex;align-items:center;justify-content:center;padding:0 12px;font:inherit;font-size:13px}
+.site-language{background:none;border:0;color:var(--link);text-decoration:underline;cursor:pointer}
+.site-language:hover{color:var(--ink)}
+.site-action{min-height:var(--tap);display:inline-flex;align-items:center;gap:10px;padding:0 16px;border:1px solid var(--action);border-radius:var(--radius-2);background:var(--action-tint);color:var(--action);font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}
+.site-action:hover{background:var(--control-on);color:var(--action)}
+.site-action svg{width:18px;height:18px;fill:currentColor}
+.site-hero{padding-block:120px 140px;border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(13,25,35,.96) 0%,rgba(13,25,35,.86) 42%,rgba(13,25,35,.25) 100%),url('./site/hero-map.webp') center/cover var(--bg)}
+.site-hero-copy{display:flex;flex-direction:column;gap:24px}
+.site-eyebrow{margin:0;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--action)}
+.site-hero h1{margin:0;max-width:680px;font-family:var(--font-serif);font-size:clamp(38px,6vw,64px);line-height:1.05;font-weight:700;text-wrap:balance}
+.site-lead{margin:0;max-width:560px;font-family:var(--font-prose);font-size:18px;line-height:1.6;color:var(--muted)}
+.site-start{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center}
+.site-play{min-height:56px;padding:0 28px;font-size:18px}
+.site-note{font-size:13px;color:var(--muted)}
+.site-features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;padding-block:64px}
+@media(max-width:1100px){.site-features{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.site-feature{display:flex;flex-direction:column;gap:8px;padding-top:16px;border-top:2px solid var(--ink)}
+.site-feature h2{margin:0;font-size:15px}
+.site-feature p{margin:0;font-family:var(--font-prose);font-size:15px;line-height:1.6;color:var(--muted)}
+.site-blue{border-top-color:var(--player-blue)}.site-red{border-top-color:var(--player-red)}.site-sand{border-top-color:var(--neutral)}
+.site-shot{display:flex;flex-direction:column;gap:12px;margin-block:0 64px}
+.site-shot img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:var(--radius-3)}
+.site-shot figcaption{font-size:12px;color:var(--muted)}
+.site-footer{margin-top:auto;padding-block:24px;border-top:1px solid var(--line);background:var(--chrome)}
+.site-footer .site-inner{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;font-size:12px;color:var(--muted)}
+@media(max-width:600px){
+  .site-features{grid-template-columns:minmax(0,1fr)}
+  .site-bar{padding-inline:12px;gap:4px}
+  .site-wordmark{font-size:17px;letter-spacing:.16em}
+  .site-nav{gap:4px}
+  .site-nav>a:not(.site-action),.site-language{padding:0 8px}
+  .site-hero{padding-block:64px 72px;background:linear-gradient(rgba(13,25,35,.9),rgba(13,25,35,.82)),url('./site/hero-map.webp') center/cover var(--bg)}
+  .site-inner{padding-inline:16px}
+}
+@media(max-width:400px){.site-wordmark{display:none}}

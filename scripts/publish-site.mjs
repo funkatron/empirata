@@ -11,8 +11,8 @@ import {cpSync,mkdirSync,readdirSync,readFileSync,rmSync,statSync,writeFileSync}
 import {join,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
-/** Pages stay at the top with stable addresses; they are the only files a visitor asks for by name. */
-export const PAGES=['index.html','terrain-showcase.html'];
+/** Pages keep stable addresses; they are the only files a visitor asks for by name. The game is at play/. */
+export const PAGES=['index.html','play/index.html','terrain-showcase.html'];
 
 function files(folder,root=folder){
   return readdirSync(folder).sort().flatMap(name=>{
@@ -29,19 +29,35 @@ export function fingerprint(source){
   }
   return hash.digest('hex').slice(0,12);
 }
-/** Point a page's own-site addresses (`./…` in src, href and the import map) into the fingerprinted folder. */
-export function rewritePage(html,folder){
+/**
+ * Point a page's addresses of moved files (`./…` or `../…` in src, href and the import map) into the fingerprinted
+ * folder. `page` is the page's path in the site and `moved` tells whether a site path is a moved file, so links
+ * to other pages (`./play/`, `../`) stay as they are.
+ */
+export function rewritePage(html,folder,page='index.html',moved=()=>true){
+  const depth=page.split('/').length-1;
   let count=0;
-  const moved=html.replace(/(["'])\.\/(?!\.)/g,(_,quote)=>{count++;return `${quote}./${folder}/`;});
-  if(count===0)throw new Error('The page names no files of its own; nothing was fingerprinted.');
-  return moved;
+  const result=html.replace(/(["'])((?:\.\.\/)+|\.\/)([^"'?#]*)/g,(match,quote,up,path)=>{
+    const ups=up==='./'?0:up.length/3;
+    if(ups!==depth||!path||!moved(path))return match;
+    count++;
+    return `${quote}${up}${folder}/${path}`;
+  });
+  if(count===0)throw new Error(`${page} names no files of its own; nothing was fingerprinted.`);
+  return result;
 }
 export function publish(source,output){
   const folder=`v/${fingerprint(source)}`;
   rmSync(output,{recursive:true,force:true});
   mkdirSync(join(output,folder),{recursive:true});
-  cpSync(source,join(output,folder),{recursive:true,filter:path=>!PAGES.includes(relative(source,path))});
-  for(const page of PAGES)writeFileSync(join(output,page),rewritePage(readFileSync(join(source,page),'utf8'),folder));
+  const isPage=path=>PAGES.includes(relative(source,path).split(sep).join('/'));
+  cpSync(source,join(output,folder),{recursive:true,filter:path=>!isPage(path)});
+  rmSync(join(output,folder,'play'),{recursive:true,force:true});
+  const kept=new Set(files(source).filter(file=>!PAGES.includes(file)));
+  for(const page of PAGES){
+    mkdirSync(join(output,page,'..'),{recursive:true});
+    writeFileSync(join(output,page),rewritePage(readFileSync(join(source,page),'utf8'),folder,page,path=>kept.has(path)));
+  }
   return folder;
 }
 

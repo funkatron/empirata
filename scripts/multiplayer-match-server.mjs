@@ -24,7 +24,12 @@ const mime = {
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
+  '.mp3': 'audio/mpeg',
 };
+/** The game's page, which the server marks; the site root is the webpage. */
+const GAME_PAGE = resolve(root, 'play/index.html');
 
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body);
@@ -154,7 +159,7 @@ export async function listen(options = {}) {
   function identity(session, token) {
     const email = session[seatOf(session, token)].email;
     return {
-      link: dev ? `http://${urlHost}:${boundPort}/#seat=${token}` : `#seat=${mask(token)}`,
+      link: dev ? `http://${urlHost}:${boundPort}/play/#seat=${token}` : `#seat=${mask(token)}`,
       email: email ? (dev ? email : mask(email)) : 'none',
     };
   }
@@ -276,7 +281,7 @@ export async function listen(options = {}) {
         recordIdentity(session, token, `${label} skipped, daily limit`);
         return;
       }
-      await mail({ kind, to, round, link: `${publicUrl || origin}/#seat=${token}` });
+      await mail({ kind, to, round, link: `${publicUrl || origin}/play/#seat=${token}` });
       recordIdentity(session, token, `${label} handed to relay`);
     } catch (error) {
       log(`match ${session.id} mail failed`);
@@ -293,24 +298,31 @@ export async function listen(options = {}) {
   function logCreated(session) {
     log(`match ${session.id}`);
     if (!dev) return;
-    log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.blue.token}`);
-    if (session.red) log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.red.token}`);
+    log(`match ${session.id} http://${urlHost}:${boundPort}/play/#seat=${session.blue.token}`);
+    if (session.red) log(`match ${session.id} http://${urlHost}:${boundPort}/play/#seat=${session.red.token}`);
   }
 
   async function serveFile(res, pathname) {
     try {
-      const filePath = resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
+      const filePath = resolve(root, `.${pathname.endsWith('/') ? `${pathname}index.html` : pathname}`);
       if (filePath !== root && !filePath.startsWith(root + sep)) {
         res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Forbidden');
         return;
       }
-      if (!(await stat(filePath)).isFile()) throw new Error('Not a file');
+      const found = await stat(filePath);
+      // A folder (the game at /play) is served at its address with a slash, so the page's relative links resolve there.
+      if (found.isDirectory()) {
+        res.writeHead(301, { Location: `${pathname}/` });
+        res.end();
+        return;
+      }
+      if (!found.isFile()) throw new Error('Not a file');
       const type = mime[extname(filePath)] ?? 'application/octet-stream';
       res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' });
       const body = await readFile(filePath);
       // The page probes /match/health only when this mark is present, so static hosting logs no 404.
-      res.end(extname(filePath) === '.html' && filePath === resolve(root, 'index.html')
+      res.end(filePath === GAME_PAGE
         ? body.toString('utf8').replace('<head>', `<head>${MATCH_MARK}`)
         : body);
     } catch {
