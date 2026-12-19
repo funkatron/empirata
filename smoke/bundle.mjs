@@ -47,6 +47,9 @@ test('The webpage at the site root leads to the game and forwards old game links
   assert.equal(go({search:'?x=1',hash:''}),'play/?x=1');
   assert.equal(go({search:'',hash:''}),null,'the plain address shows the webpage');
 });
+test('The game links back to the webpage from Settings',()=>{
+  assert.match(html,/<a class="menu-link start-aligned" id="siteLink" href="\.\.\/"/);
+});
 test('The published site ships the fonts and their licence',()=>{
   const fonts=[...css.matchAll(/url\('\.\/fonts\/([^']+\.woff2)'\)/g)].map(match=>match[1]);
   assert.equal(fonts.length,4);

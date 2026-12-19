@@ -78,6 +78,9 @@
 .endgame-dialog #endgameDetail{font-size:13px;line-height:1.7;color:var(--muted)}
 .endgame-actions{display:grid;gap:10px;margin-top:var(--space-5)}
 .endgame-actions button{min-height:var(--tap);white-space:normal}
+/* The actions stay at the foot of the dialog while the statistics scroll above them. On a short screen they would
+   cover most of it, so there they scroll with the rest. 28px is the dialog's padding. */
+@media(min-height:560px){.endgame-actions{position:sticky;bottom:-28px;margin-bottom:-28px;padding:var(--space-3) 0 28px;border-top:1px solid var(--line-soft);background:var(--panel)}}
 
 /* Rev 7 stack picker (Picker artboard): things to inspect only, then Cancel. */
 .stack-dialog{width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-3);background:var(--panel);color:var(--ink);box-shadow:0 14px 40px color-mix(in srgb,var(--shadow) 50%,transparent)}
@@ -537,6 +540,9 @@ body.cvc #turnStatus{visibility:hidden;pointer-events:none}
 .game-dialog button svg{flex:none}
 .game-dialog button.danger{border-color:var(--warn);color:var(--warn)}
 .start-aligned{align-self:flex-start}
+/* A link that leaves the game (Settings › About): a control, so it has a border and fill like the menu's buttons. */
+.menu-link{display:inline-flex;align-items:center;gap:var(--space-2);min-height:var(--tap);padding:9px var(--space-3);background:var(--control);color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:12px;font-weight:700;text-decoration:none}
+.menu-link:hover{background:var(--control-on)}
 .button-pair{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .button-pair[hidden],.game-dialog-section[hidden]{display:none}
 .current-game-box{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-3) var(--space-4);border:1px solid var(--line-soft);border-radius:var(--radius-2);background:var(--bg)}

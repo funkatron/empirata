@@ -205,6 +205,8 @@ export const PAGE_DE={
   'languagePreview.previewTranslation':'Vorschau-Übersetzung: ein Entwurf, den noch niemand mit Deutsch als Muttersprache geprüft hat.',
   'strip.round':'Runde',
   'strip.roundShort':'R',
+  'page.about':'Über Empirata',
+  'siteLink.empirataWebsite':'Empirata-Website',
   'page.classicRulesLab':'CLASSIC-REGELLABOR',
   // The webpage at the site root (public/index.html).
   'site.title':'Empirata · Klassisches rundenbasiertes Kriegsspiel',

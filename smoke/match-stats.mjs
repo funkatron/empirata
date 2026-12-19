@@ -114,6 +114,25 @@ for(const locale of locales)test(`Match statistics for a watched game${locale===
       if(process.env.EMPIRATA_SCREENSHOT_DIR)
         await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`match-stats-own-endgame-${locale}.png`)});
     });
+    await t.test('when the dialog is taller than the screen it opens at the top, and the focused button is in view',async()=>{
+      if(await page.locator('#endgameDialog').isVisible())await page.keyboard.press('Escape');
+      await page.setViewportSize({width:1180,height:700});
+      try{
+        const {json}=finishedWatchSave();
+        await page.locator('#saveFile').setInputFiles({name:'short.json',mimeType:'application/json',buffer:Buffer.from(json)});
+        const dialog=page.locator('#endgameDialog');
+        await dialog.waitFor({state:'visible'});
+        await ending.waitFor({state:'visible'});
+        assert.ok(await dialog.evaluate(d=>d.scrollHeight>d.clientHeight),'the statistics make the dialog scroll at this size');
+        const frame=await dialog.boundingBox();
+        const inside=box=>box.y>=frame.y-0.5&&box.y+box.height<=frame.y+frame.height+0.5;
+        assert.ok(inside(await page.locator('#endgameTitle').boundingBox()),'the winner is announced in view');
+        assert.equal(await page.evaluate(()=>document.activeElement?.id),'endgameInspect');
+        assert.ok(inside(await page.locator('#endgameInspect').boundingBox()),'the focused button is in view');
+        if(process.env.EMPIRATA_SCREENSHOT_DIR)
+          await page.screenshot({path:resolve(process.env.EMPIRATA_SCREENSHOT_DIR,`match-stats-endgame-short-${locale}.png`)});
+      }finally{await page.setViewportSize({width:1024,height:1366});}
+    });
     assert.deepEqual(errors,[]);
   }finally{
     await browser?.close();
