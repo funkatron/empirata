@@ -7,3 +7,9 @@
 5. Untick the box: the faint lines and markers go away; a selected unit's route stays.
 6. Pan and pinch-zoom with the routes on: the map stays smooth.
 7. Switch the language to German: the box reads "Befehlsziele und -wege auf der Karte zeigen".
+
+## v0.12.32: last-round trails
+
+8. Watching computers with the box ticked, press +1. Thin solid lines run from where units started the round to where they are now. Dashed lines are routes ahead.
+9. Set Observe to "Blue intelligence only": only blue units have trails.
+10. Untick the box: the trails go away.

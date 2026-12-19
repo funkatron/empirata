@@ -171,7 +171,7 @@ export function embarkArmy(game:Game,armyId:string,transportId:string,mutable=fa
   return g;
 }
 /** Release an army from a transport into an adjacent legal land square. */
-export function disembarkArmy(game:Game,armyId:string,to:Coord,mutable=false):Game {
+function disembarkArmyRules(game:Game,armyId:string,to:Coord,mutable=false):Game {
   const g=own(game,mutable),army=g.units.find(u=>u.id===armyId);
   if(!army||army.owner!==g.active||army.kind!=='army'||!army.aboard)
     throw new Error('Select an embarked friendly army.');
@@ -210,7 +210,7 @@ export function boardFighter(game:Game,fighterId:string,carrierId:string,mutable
   updateAllKnowledge(g);return g;
 }
 /** Launch a fighter from a carrier into an adjacent legal square. */
-export function launchFighter(game:Game,fighterId:string,to:Coord,mutable=false):Game {
+function launchFighterRules(game:Game,fighterId:string,to:Coord,mutable=false):Game {
   const g=own(game,mutable),fighter=g.units.find(u=>u.id===fighterId);
   if(!fighter||fighter.owner!==g.active||fighter.kind!=='fighter'||!fighter.aboard)
     throw new Error('Select an embarked friendly fighter.');
@@ -272,7 +272,7 @@ export function stayUnit(game:Game,id:string,mutable=false):Game {
   updateAllKnowledge(g);
   return g;
 }
-export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<string>=new Set(),mutable=false):Game {
+function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<string>=new Set(),mutable=false):Game {
   const g=own(game,mutable),unit=g.units.find(u=>u.id===id);
   if(!unit||unit.owner!==g.active) throw new Error('That unit cannot be moved this turn.');
   if(unit.aboard) throw new Error(unit.kind==='army'?
@@ -627,6 +627,37 @@ import { hasBlockingClassicResign } from './ai/classic-resign.js';
 import { countStat, ensureStats, recordRound } from './stats.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
 
+/**
+ * A listener told of each square a unit steps to (computer-vs-computer route trails). It is not part of the game:
+ * nothing is saved and no rule reads it, so play is the same with or without one.
+ */
+export type MoveTracer = (unitId: string, from: Coord, to: Coord) => void;
+let moveTracer: MoveTracer | null = null;
+/** Set the step listener, or clear it with null. Returns the one it replaced. */
+export function setMoveTracer(tracer: MoveTracer | null): MoveTracer | null {
+  const before = moveTracer;
+  moveTracer = tracer;
+  return before;
+}
+function traced(game: Game, id: string, step: () => Game): Game {
+  const tracer = moveTracer;
+  if (!tracer) return step();
+  const start = game.units.find(u => u.id === id)?.position;
+  const from = start && { ...start };
+  const g = step();
+  const after = g.units.find(u => u.id === id);
+  if (from && after && !equal(after.position, from)) tracer(id, from, { ...after.position });
+  return g;
+}
+export function moveUnit(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<string>=new Set(),mutable=false):Game {
+  return traced(game,id,()=>moveUnitRules(game,id,to,protectedCargo,mutable));
+}
+export function disembarkArmy(game:Game,armyId:string,to:Coord,mutable=false):Game {
+  return traced(game,armyId,()=>disembarkArmyRules(game,armyId,to,mutable));
+}
+export function launchFighter(game:Game,fighterId:string,to:Coord,mutable=false):Game {
+  return traced(game,fighterId,()=>launchFighterRules(game,fighterId,to,mutable));
+}
 const modernAi = createModernAiExecutor({
   moveUnit,
   selectProduction,

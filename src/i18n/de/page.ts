@@ -36,7 +36,7 @@ export const PAGE_DE={
   'spectatorSide.blueRedIntelligence':'Aufklärung Blau + Rot',
   'spectatorSide.blueIntelligenceOnly':'Nur Aufklärung Blau',
   'spectatorSide.redIntelligenceOnly':'Nur Aufklärung Rot',
-  'page.drawsEveryVisibleUnit':'Zeigt Befehlsziel und Weg jeder sichtbaren Einheit. Der Weg der gewählten Einheit bleibt sichtbar, wenn dies aus ist.',
+  'page.drawsEveryVisibleUnit':'Zeigt Befehlsziel und Weg jeder sichtbaren Einheit; beim Zuschauen auch, wohin jede Einheit in der letzten Runde zog. Der Weg der gewählten Einheit bleibt sichtbar, wenn dies aus ist.',
   'page.unexploredTerrainHas75':'Unerkundetes Gelände hat 75 % Nebel, erkundetes, aber nicht gesehenes 52 %. Stadtbesitz und Einheitendetails folgen bei Blau + Rot dem Wissen beider Seiten, sonst der Karte der gewählten Partei.',
   'page.bothPlayerTotals':'Summen beider Spieler',
   'soundSection.sound':'Ton',

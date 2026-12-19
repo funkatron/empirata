@@ -15,7 +15,7 @@ function observer(count,finish=Infinity){
  gameOutcome:g=>({state:g.round>=finish?'finished':'ongoing'}),shownRound:g=>g.round,el,document:{getElementById:el},getPlayerView:()=>({ownUnits:[],events:[]}),
  mergeSpectatorPlayerViews:(blue,red)=>({ownUnits:[...blue.ownUnits,...red.ownUnits],events:[...blue.events,...red.events]}),
  advanceLabRound:g=>({...g,round:g.round+1}),
- labRoundSteps:function*(g){return {...g,round:g.round+1};},performance:{now:()=>0},
+ labRoundSteps:function*(g){return {...g,round:g.round+1};},setMoveTracer:()=>null,performance:{now:()=>0},
  soundCues:()=>[],playCues:()=>{},
  refresh:()=>{paints++;},saveLocally:g=>{saves.push(g.round);return Promise.resolve();},
  setTimeout:fn=>{timers.set(++id,fn);return id;},clearTimeout:key=>timers.delete(key)});
