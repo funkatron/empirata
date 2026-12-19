@@ -55,3 +55,31 @@ Diagnostic on the same 9 Small standard games: 4 decided (was 2); armies landed 
 ## What remains
 - Each side builds only 1–3 transports (0x3490 ship mix: a transport only while fewer than 2 cities produce one, traced for 0.12.27), against 30–76 armies.
 - A transport lands 4–6 armies onto an island held by about 30, and the attack fails. That is the original's pace on a two-island map, not a fault found.
+
+## Medium (70×42) after 0.12.29: 9 games, classic grade B, limit 300
+Diagnostic `stall/diag.mjs` (3 layouts × 3 seeds), then `land.mjs`, `wander.mjs`, `gone.mjs` on continents 11.
+- None of the 9 ended before round 300.
+- Islands and archipelago: the same sea bottleneck as Small. 1–3 transports per side carry 4–6 armies each; 10–19 neutral cities are still untaken at round 300 on two archipelago maps; 30–150 armies per side stand on land with no foreign city.
+- Continents 11: one landmass. Red holds 25 cities and 296 armies; Blue holds 6 cities on a peninsula in the south-west whose neck is about 8 squares wide.
+  - Blue defends the neck with about 10 armies around its city at (4,18).
+  - Red armies reach the neck one or two at a time (some on Move To a remembered square, most wandering) and die there: about 2 a round.
+  - Red never charts the peninsula's interior, so its armies cannot take a city task there (`0x1F55C` needs a nonzero tally, set only by a chart).
+  - 146 of Red's 194 armies wander more than 20 squares away; grade 2 tasks an army only to a city within 20 and at most about 6 per city.
+- Nothing here contradicts a traced DOS rule. The computer does not mass an attack: each army picks its own target, and there is no gathering step in the traced code.
+- Open: the one-step move check `12C2:099C` (prototype shelved as `proto-move-check.patch`) changes which squares an army may step onto (own-army squares, enemy units). It may change the neck fight; not yet measured on Medium.
+
+## Move-check prototype (`12C2:099C` + `0x4B52`) on 0.12.29
+Shelved patch `proto-move-check.patch` (git `stash@{0}`), applied without commit and measured against 0.12.29. 36 games per row, classic grade B, limit 300; per-game figures are both sides together.
+
+| Map | Build | Decided | Mean round | Landed | Cities captured | Units lost |
+|---|---|---|---|---|---|---|
+| Tiny | 0.12.29 | 23/36 | 162 | 5.1 | 5.7 | 43 |
+| Tiny | prototype | 27/36 | 154 | 6.8 | 6.4 | 46 |
+| Small | 0.12.29 | 17/36 | 237 | 24.9 | 19.8 | 131 |
+| Small | prototype | 15/36 | 246 | 30.3 | 22.8 | 159 |
+| Medium | 0.12.29 | 1/36 | 296 | 60.2 | 35.6 | 262 |
+| Medium | prototype | 3/36 | 296 | 78.4 | 38.5 | 297 |
+
+- More armies land and more cities fall on every size; more units are lost.
+- Decided counts move both ways (Tiny +4, Small −2, Medium +2): within noise at 36 games.
+- Medium continents 11 still runs to round 300 in both builds. The neck fight is unchanged.

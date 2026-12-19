@@ -128,8 +128,11 @@ export const GOLDEN = {
     // v0.12.29: a wandering fighter at or below its fuel threshold (10, or 14 when homed)
     // returns status 1 from 0x3F64 and is tasked again, so it heads for an own city.
     // Continents uses 52 more draws. Islands uses 1950 more.
-    continents: { hash: 'c9ac340e57bf7e42', draws: 14685 },
-    islands: { hash: 'cb0639211e7f7ceb', draws: 12071 },
+    // v0.12.30: the computer's one-step probes (0x4C52, wander 0x4542, explore 0x485E,
+    // 09C4) use the game's own move test 12C2:099C on the true map, and grade 2 adds the
+    // ship danger probe 0x4B52. Continents uses 2963 more draws. Islands uses 466 fewer.
+    continents: { hash: 'bfec0afbbd04070f', draws: 17648 },
+    islands: { hash: '44cfa1f0a0285eb0', draws: 11605 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

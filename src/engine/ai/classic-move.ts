@@ -1,3 +1,4 @@
+import { classicMoveCheck } from './classic-move-check.js';
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import {
@@ -13,7 +14,6 @@ import {
   classicWanderHeadingRoll,
 } from './classic-order-tick.js';
 import { nextRandom15 } from '../rng.js';
-import { classicTilePassableChart } from './classic-passability.js';
 import { getPlayerViewShared } from '../knowledge.js';
 import { directions, index, playable } from '../world.js';
 
@@ -184,12 +184,12 @@ const CITY_EXPLORE_DOS_ORDER: ReadonlyArray<number> = Object.freeze([1, 3, 5, 7,
  * first step whose tile two steps out is on the map and still uncharted (chart glyph 0)?
  * DOS uses this only as a gate; the direction it finds is discarded.
  */
-export function classicCityArmyExploreProbe(game: Game, unit: Unit, grade: DosComputerGrade): boolean {
+export function classicCityArmyExploreProbe(game: Game, unit: Unit, _grade: DosComputerGrade): boolean {
   const view = getPlayerViewShared(game, unit.owner);
   for (const dos of CITY_EXPLORE_DOS_ORDER) {
     const d = directions[CLASSIC_DOS_DIRECTION_ORDER[dos]!]!;
     const first = { x: unit.position.x + d.x, y: unit.position.y + d.y };
-    if (!playable(game, first) || !classicTilePassableChart(game, view, unit.owner, unit, first, grade)) continue;
+    if (!classicMoveCheck(game, unit, first)) continue;
     const second = { x: unit.position.x + 2 * d.x, y: unit.position.y + 2 * d.y };
     if (!playable(game, second)) continue;
     if (view.cells[second.y * game.width + second.x]?.terrain === null) return true;

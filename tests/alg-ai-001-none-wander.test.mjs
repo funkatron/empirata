@@ -115,7 +115,10 @@ test('city explore probe (0x485E) needs uncharted land two steps out past a lega
   assert.equal(classicCityArmyExploreProbe(g, a, 1), false);
   g.knowledge.red.terrain[28 * g.width + 52] = null; // NE, two steps out
   assert.equal(classicCityArmyExploreProbe(g, a, 1), true);
-  g.knowledge.red.terrain[29 * g.width + 51] = null; // first NE step uncharted: not a legal chart step
+  // `099C` reads the true map, so an uncharted first step onto real land is still legal.
+  g.knowledge.red.terrain[29 * g.width + 51] = null;
+  assert.equal(classicCityArmyExploreProbe(g, a, 1), true);
+  g.tiles[29 * g.width + 51] = 'sea'; // the first step is really sea: not legal for an army
   assert.equal(classicCityArmyExploreProbe(g, a, 1), false);
 });
 

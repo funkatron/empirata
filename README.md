@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.30 — Classic computer steps as the original did
+
+- When the classic computer tries a single step (turning a heading into a legal move, wandering, or looking for unexplored land), it now uses the original program's own move test. That test reads the real map, so a unit can step onto land or sea it has not seen yet. An army can step onto its own transport when there is room, and the computer never steps onto an enemy unit this way; its attacks come from separate code.
+- On level 2, a computer ship no longer avoids water next to the coast. Instead it refuses a square next to enemy units it should fear, as in the original: a transport avoids any enemy but a transport, and a destroyer avoids cruisers, carriers, battleships and armies.
+- In computer-against-computer games, more armies land and more cities change hands on every map size. How many games end before round 300 barely changes (Tiny 27 of 36, Small 15, Medium 3).
+- Trace: `agents/move-check-099c-trace-2026-12-18.md`.
+
 ## Version 0.12.29 — Classic computer: two missing rules
 
 - Each turn the original program resets its count of how much force is already heading for each foreign city, before it adds what is still on its way. Empirata only ever added, so after a while the classic computer treated every known enemy city as fully covered and its loaded transports just wandered. The count now resets each turn as in the original.
