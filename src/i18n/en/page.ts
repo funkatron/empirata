@@ -1,4 +1,4 @@
-// English text of the page shell (public/index.html), ICU MessageFormat.
+// English text of the page shell (public/play/index.html, and the webpage public/index.html), ICU MessageFormat.
 // Keys are `<id of the nearest element with one>.<first words>`; index.html marks each
 // element with data-i18n (its own text) or data-i18n-attr (aria-label, title …).
 export const PAGE_EN={
@@ -201,4 +201,28 @@ export const PAGE_EN={
   'strip.round':'Round',
   'strip.roundShort':'R',
   'page.classicRulesLab':'CLASSIC RULES LAB',
+  // The webpage at the site root (public/index.html).
+  'site.title':'Empirata · Classic turn-based wargame',
+  'site.description':'A turn-based wargame with the classic rules of Interstel\'s Empire 2.05, free in your browser.',
+  'site.home':'Empirata',
+  'site.navigation':'Site',
+  'site.otherLanguage':'Deutsch',
+  'site.play':'Play',
+  'site.eyebrow':'Turn-based wargame · Free in your browser',
+  'site.headline':'Explore the map. Build cities into an army. Take the world.',
+  'site.lead':'Empirata plays by the classic rules of Empire: Wargame of the Century, Interstel DOS 2.05. Start on one city in the fog, find the rest, and outbuild your rival on land, at sea and in the air.',
+  'site.playNow':'Play now',
+  'site.noInstall':'No install, no account. iPad and desktop.',
+  'site.features':'What you can play',
+  'site.computerTitle':'You against the computer',
+  'site.computerText':'Two difficulty levels that follow the original program\'s own decisions.',
+  'site.friendTitle':'A friend, turn by turn',
+  'site.friendText':'On empirata.com, send a friend a link and take turns whenever you both have a minute.',
+  'site.watchTitle':'Watch two computers',
+  'site.watchText':'Follow every route and trail as two computer generals fight it out.',
+  'site.sizesTitle':'Four map sizes',
+  'site.sizesText':'From a quick Tiny 30 × 18 skirmish to the full 100 × 60 world.',
+  'site.screenshotAlt':'Empirata on a desktop: a computer-versus-computer game at round 151, with Blue\'s armies spread across a continent and the Overview and Reports panels open.',
+  'site.screenshotCaption':'Round 151 of a computer-versus-computer game, with routes drawn on the map.',
+  'site.disclaimer':'A fan project. Not affiliated with Interstel or the original authors.',
 } as const;

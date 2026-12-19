@@ -255,7 +255,7 @@ serial('a waiting player catches up on foreground and reconnects after a server 
   globalThis.location = { origin: `http://127.0.0.1:${port}`, hash: '', pathname: '/', search: '' };
   globalThis.sessionStorage = memoryStorage();
   const created = await createMatch(campaign());
-  const redToken = created.joinPath.slice('/#seat='.length);
+  const redToken = created.joinPath.slice('/play/#seat='.length);
   const snapshots = [];
   globalThis.document = page;
   const stop = openEvents(redToken, event => {
@@ -421,7 +421,7 @@ serial('a match for two players hands the page the link for Red once, and keeps 
     assert.equal(live.inviteLink(), null, 'no seat, no link');
     await live.begin(campaign());
     const link = live.takeInvite();
-    assert.match(link, new RegExp(`^${origin}/#seat=.+`));
+    assert.match(link, new RegExp(`^${origin}/play/#seat=.+`));
     assert.equal(live.takeInvite(), null, 'the sheet opens once');
     assert.equal(live.inviteLink(), link);
     assert.notEqual(link, live.seatLink(), 'Red gets a different seat');

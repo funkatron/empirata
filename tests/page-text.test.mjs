@@ -1,4 +1,5 @@
-// The page's own English (public/index.html) and the English page catalog must say the same thing:
+// The pages' own English (the webpage, public/index.html, and the game, public/play/index.html) and the
+// English page catalog must say the same thing:
 // translatePage() replaces each marked text with the catalog's, so a drift would change the English page.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,13 +9,16 @@ import {UI_EN} from '../dist/i18n/en/ui.js';
 import {formatMessage} from '../dist/i18n/format.js';
 import {IntlMessageFormat} from 'intl-messageformat';
 
-const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');
+const PAGES=['../public/index.html','../public/play/index.html'].map(path=>readFileSync(new URL(path,import.meta.url),'utf8'));
 const VOID=new Set(['area','base','br','col','embed','hr','img','input','link','meta','source','track','wbr']);
 const decode=s=>s.replace(/&nbsp;/g,' ').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&amp;/g,'&');
 const attributes=tag=>Object.fromEntries([...tag.matchAll(/([\w-]+)="([^"]*)"/g)].map(m=>[m[1],decode(m[2])]));
 
 /** Each marked element: its key, its first non-blank own text (as translatePage finds it), its attributes. */
 function marked(){
+  return PAGES.flatMap(markedIn);
+}
+function markedIn(html){
   const out=[];
   const tags=/<(\/?)([a-zA-Z][\w-]*)([^>]*)>/g;
   for(const m of html.matchAll(tags)){

@@ -145,7 +145,7 @@ try{
     page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
     page.on('requestfailed',request=>errors.push(request.url()+' '+request.failure()?.errorText));
     page.on('dialog',dialog=>dialog.accept());
-    await page.goto('http://127.0.0.1:'+server.address().port+'/');
+    await page.goto('http://127.0.0.1:'+server.address().port+'/play/');
     await page.waitForFunction(()=>document.querySelector('#toast')?.textContent?.length>0);
     for(const side of ['blue','red'])await testComputer(page,profileName,side);
     await testHuman(page,profileName);

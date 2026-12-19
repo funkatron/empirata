@@ -1,5 +1,5 @@
 // Page structure smoke: the controls a player and a screen reader find, by role and name, and what the
-// stylesheet does in the states it is for. It replaces regexes on public/index.html and public/styles.css
+// stylesheet does in the states it is for. It replaces regexes on public/play/index.html and public/styles.css
 // (agents/brittle-ui-tests-ooda-plan.md, PR D). Run after `npm run build`.
 // EMPIRATA_SMOKE_ENGINE=chromium|webkit (default chromium).
 import test,{after,before} from 'node:test';
@@ -15,7 +15,7 @@ after(async()=>{await browser?.close();server?.close();});
 async function openPage(width=1194,height=834){
   const page=await browser.newPage({viewport:{width,height}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
   return {page,errors};
 }
@@ -69,7 +69,7 @@ test('Game menu: Play, Saved and Settings tabs, and the note on the current game
 test('first visit: the Game menu opens on Play by itself, once',async()=>{
   const page=await firstVisitPage(browser,{viewport:{width:390,height:844}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
   assert.equal(await page.locator('#gameTabPlay').getAttribute('aria-selected'),'true','it opens on Play');
   assert.ok(await page.locator('#startCampaign').isVisible(),'Start is in view');
@@ -363,7 +363,7 @@ test('stack picker: cargo follows its ship, indented, and long German names stay
   await context.addInitScript(()=>localStorage.setItem('empirata.locale','de'));
   const page=await context.newPage();
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(`http://127.0.0.1:${server.address().port}/`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
   await page.evaluate(async()=>{
     const e=await import('/engine/index.js');const g=e.makeRulesLab();

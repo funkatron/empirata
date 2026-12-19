@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 
-/** Minimal default-CI smoke: the built page (`dist/index.html`, after `npm run build`) exposes the Priority 1 shell ids. No browser. */
-const distHtml=new URL('../dist/index.html',import.meta.url);
-const publicHtml=new URL('../public/index.html',import.meta.url);
+/** Minimal default-CI smoke: the built page (`dist/play/index.html`, after `npm run build`) exposes the Priority 1 shell ids. No browser. */
+const distHtml=new URL('../dist/play/index.html',import.meta.url);
+const publicHtml=new URL('../public/play/index.html',import.meta.url);
 const source=existsSync(distHtml)?distHtml:publicHtml;
 const html=readFileSync(source,'utf8');
 

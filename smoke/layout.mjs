@@ -156,7 +156,7 @@ for(const engine of engines)for(const locale of locales){
           const page=await browser.newPage({viewport:{width,height},locale});
           if(locale!=='en')await page.addInitScript(choice=>localStorage.setItem('empirata.locale',choice),locale);
           const errors=[];page.on('pageerror',e=>errors.push(e.message));
-          await page.goto(`http://127.0.0.1:${server.address().port}`);
+          await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
           await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
           await page.evaluate(()=>document.fonts.ready);
           const label=`${engine} ${locale} ${width}px`;

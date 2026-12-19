@@ -1,4 +1,4 @@
-// German text of the page shell (public/index.html). DRAFT: awaiting review by a native speaker.
+// German text of the page shell (public/play/index.html, and the webpage public/index.html). DRAFT: awaiting review by a native speaker.
 // Translator notes:
 // - Keys mirror PAGE_EN; the key's second half is the English wording it came from.
 // - Button labels share narrow toolbars: keep them short ("Weiter", "Zoom −").
@@ -206,4 +206,28 @@ export const PAGE_DE={
   'strip.round':'Runde',
   'strip.roundShort':'R',
   'page.classicRulesLab':'CLASSIC-REGELLABOR',
+  // The webpage at the site root (public/index.html).
+  'site.title':'Empirata · Klassisches rundenbasiertes Kriegsspiel',
+  'site.description':'Ein rundenbasiertes Kriegsspiel nach den klassischen Regeln von Interstels Empire 2.05, kostenlos im Browser.',
+  'site.home':'Empirata',
+  'site.navigation':'Website',
+  'site.otherLanguage':'English',
+  'site.play':'Spielen',
+  'site.eyebrow':'Rundenbasiertes Kriegsspiel · Kostenlos im Browser',
+  'site.headline':'Erkunde die Karte. Mach aus Städten eine Armee. Erobere die Welt.',
+  'site.lead':'Empirata folgt den klassischen Regeln von Empire: Wargame of the Century, Interstel DOS 2.05. Du beginnst mit einer Stadt im Nebel, findest die übrigen und baust mehr als dein Gegner – zu Land, zu Wasser und in der Luft.',
+  'site.playNow':'Jetzt spielen',
+  'site.noInstall':'Ohne Installation, ohne Konto. Für iPad und Desktop.',
+  'site.features':'Spielarten',
+  'site.computerTitle':'Du gegen den Computer',
+  'site.computerText':'Zwei Schwierigkeitsstufen, die den Entscheidungen des Originalprogramms folgen.',
+  'site.friendTitle':'Gegen Freunde, Zug um Zug',
+  'site.friendText':'Auf empirata.com schickst du einen Link, und ihr zieht abwechselnd, wann immer ihr beide Zeit habt.',
+  'site.watchTitle':'Zwei Computern zusehen',
+  'site.watchText':'Verfolge jede Route und jede Spur, während zwei Computer-Generäle gegeneinander kämpfen.',
+  'site.sizesTitle':'Vier Kartengrößen',
+  'site.sizesText':'Vom schnellen Gefecht auf Winzig (30 × 18) bis zur ganzen Welt mit 100 × 60.',
+  'site.screenshotAlt':'Empirata auf einem Desktop: ein Spiel Computer gegen Computer in Runde 151, mit Blaus Armeen auf einem Kontinent und geöffneten Bereichen Übersicht und Berichte.',
+  'site.screenshotCaption':'Runde 151 eines Spiels Computer gegen Computer, mit eingezeichneten Routen.',
+  'site.disclaimer':'Ein Fanprojekt. Nicht mit Interstel oder den ursprünglichen Autoren verbunden.',
 } as const satisfies Record<PageKey,string>;

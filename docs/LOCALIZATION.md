@@ -35,7 +35,7 @@ in English after switching to German. New reports follow the current language.
 | --- | --- | --- |
 | Reports | `src/i18n/<code>/reports.ts` | Engine reports (combat, production, cargo …), keyed by report code. |
 | Names | `src/i18n/<code>/names.ts` | Faction names, unit types, unit names. Squadron and ship names are proper names and never change. |
-| Page | `src/i18n/<code>/page.ts` | The page shell, `public/index.html`. Elements carry `data-i18n` (own text) or `data-i18n-attr` (`aria-label`, `title` …). |
+| Page | `src/i18n/<code>/page.ts` | The page shells: the game, `public/play/index.html`, and the webpage at the site root, `public/index.html` (keys `site.*`). Elements carry `data-i18n` (own text) or `data-i18n-attr` (`aria-label`, `title` …). |
 | Interface | `src/i18n/<code>/ui.ts` | Everything the interface scripts write: cards, notices, Help, menus. |
 
 Messages use ICU MessageFormat through FormatJS (`intl-messageformat`):
@@ -58,7 +58,7 @@ Messages use ICU MessageFormat through FormatJS (`intl-messageformat`):
 4. Register the catalog in `CATALOGS` in `src/i18n/catalog.ts`, and add the code to
    `PREVIEW_LOCALES` until a fluent reviewer has signed it off.
 5. Add an `<option value="<code>" lang="<code>">` with the language's own name to
-   `#interfaceLanguage` in `public/index.html`.
+   `#interfaceLanguage` in `public/play/index.html`.
 6. Run the checks:
    - `npm run build` (types: same keys as English);
    - `npm test`, including `tests/i18n-parity.test.mjs` (same arguments and select cases,

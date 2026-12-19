@@ -14,7 +14,7 @@ export function selectKey(id:string):string {
   return id.replace(/-([a-z])/g,(_,letter:string)=>letter.toUpperCase());
 }
 
-/** The page message `key` (public/index.html). */
+/** The page message `key` (public/play/index.html, or the webpage public/index.html). */
 function pageText(key:string):string|null {
   const locale=uiLocale(),page=catalogFor(locale).page;
   return Object.hasOwn(page,key)?formatMessage(locale,page[key as PageKey]):null;

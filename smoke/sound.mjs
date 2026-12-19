@@ -16,7 +16,7 @@ test('Sound effects follow the Settings switch and play on game changes',async t
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
     const open=async()=>{
-      await page.goto(`http://127.0.0.1:${server.address().port}`);
+      await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
       await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     };
     const settings=async()=>{
@@ -92,7 +92,7 @@ test('On a touch screen, sound wakes from a tap the way Safari allows',async()=>
     await context.addInitScript(fakeAudio);
     const page=await context.newPage();
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     const starts=()=>page.evaluate(()=>window.soundStarts);
     const endTurn=async()=>{

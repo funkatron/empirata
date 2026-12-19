@@ -15,7 +15,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
     const page=await browser.newPage({viewport:{width:1024,height:1366}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     page.on('dialog',dialog=>dialog.accept());
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     const start=async()=>{
       await page.locator('#gameMenu').click();
@@ -147,7 +147,7 @@ test('Watching computers, order destinations also draw every shown unit\'s route
     browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>window.empirataMapPaintProbe);
     await page.locator('#gameMenu').click();
     await page.locator('#campaignOpponentWatch').check();
@@ -198,7 +198,7 @@ test('Close Quarters toggles order paths and inspects visible enemy contacts',as
     browser=await launchSmokeBrowser('webkit');
     const page=await browser.newPage({viewport:{width:1280,height:800}});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#moveToButton')&&window.empirataMapPaintProbe);
     assert.equal(await page.locator('#labOrderGoals').isChecked(),true);
     assert.equal(await page.locator('#spectatorCard').isHidden(),true);

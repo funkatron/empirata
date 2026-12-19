@@ -33,7 +33,7 @@ for(const [width,height] of VIEWPORTS){
     const browser=await launchSmokeBrowser('chromium');
     try{
       const page=await browser.newPage({viewport:{width,height}});
-      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
       await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
       await assertNoViolations(page,`${width} default`);
 
@@ -74,7 +74,7 @@ test('accessible names start with the visible text of their controls',async()=>{
   const browser=await launchSmokeBrowser('chromium');
   try{
     const page=await browser.newPage({viewport:{width:1194,height:834}});
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
     const names=await page.evaluate(()=>Object.fromEntries(['nextUnit','undoButton'].map(id=>{
       const button=document.getElementById(id);
@@ -92,7 +92,7 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
   const browser=await launchSmokeBrowser('chromium');
   try{
     const page=await browser.newPage({viewport:{width:1194,height:834}});
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
     const focused=()=>page.evaluate(()=>{
       const style=getComputedStyle(document.activeElement);
@@ -133,7 +133,7 @@ test('a keyboard-only player can give a Move To order with the map cursor',async
   const browser=await launchSmokeBrowser('chromium');
   try{
     const page=await browser.newPage({viewport:{width:1194,height:834}});
-    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
     const readout=page.locator('#mapCursorText');
     await page.locator('#map').focus();
@@ -163,4 +163,45 @@ test('a keyboard-only player can give a Move To order with the map cursor',async
     await browser.close();
     server.close();
   }
+});
+
+// The webpage at the site root: accessible, no sideways scroll, controls big enough to tap, at phone, iPad and desktop widths.
+for(const [width,height] of [[390,844],[1024,1366],[1440,900]]){
+  test(`the webpage has no WCAG A or AA violations and fits at ${width} px`,async()=>{
+    const server=await serve();
+    const browser=await launchSmokeBrowser('chromium');
+    try{
+      const page=await browser.newPage({viewport:{width,height}});
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      await page.waitForFunction(()=>document.fonts.status==='loaded'&&document.documentElement.lang==='en');
+      await assertNoViolations(page,`webpage ${width}`);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),'no sideways scroll');
+      const small=await page.locator('a:visible, button:visible').evaluateAll((nodes,tap)=>nodes
+        .filter(node=>!node.closest('.site-footer'))
+        .map(node=>({name:node.textContent.trim()||node.getAttribute('aria-label'),box:node.getBoundingClientRect()}))
+        .filter(({box})=>box.height<tap||box.width<tap).map(({name})=>name),TAP);
+      assert.deepEqual(small,[],'every control outside the footer is at least 44 px');
+      assert.equal(new URL(await page.getByRole('link',{name:'Play now'}).evaluate(a=>a.href)).pathname,'/play/');
+    }finally{await browser.close();await new Promise(done=>server.close(done));}
+  });
+}
+
+test('the webpage switches language, and the game opens in the same language',async()=>{
+  const server=await serve();
+  const browser=await launchSmokeBrowser('chromium');
+  try{
+    const page=await browser.newPage({viewport:{width:1024,height:1366},locale:'en-US'});
+    const origin=`http://127.0.0.1:${server.address().port}`;
+    await page.goto(`${origin}/`);
+    await page.waitForFunction(()=>document.documentElement.lang==='en');
+    const swap=page.locator('#siteLanguage');
+    assert.equal(await swap.getAttribute('lang'),'de','the switch is labelled in the language it offers');
+    await swap.click();
+    await page.waitForFunction(()=>document.documentElement.lang==='de');
+    assert.equal(await page.locator('#siteLanguage').getAttribute('lang'),'en');
+    assert.notEqual(await page.locator('h1').textContent(),'Explore the map. Build cities into an army. Take the world.');
+    await assertNoViolations(page,'webpage de');
+    await page.goto(`${origin}/play/`);
+    await page.waitForFunction(()=>document.documentElement.lang==='de');
+  }finally{await browser.close();await new Promise(done=>server.close(done));}
 });

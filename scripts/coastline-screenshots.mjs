@@ -63,7 +63,7 @@ const browser=await chromium.launch({headless:true});
 try{
   const page=await browser.newPage({viewport:{width:1280,height:960},deviceScaleFactor:1});
   page.on('pageerror',e=>{throw e;});
-  await page.goto('http://127.0.0.1:'+server.address().port+'/');
+  await page.goto('http://127.0.0.1:'+server.address().port+'/play/');
   await page.locator('body[data-ready="true"]').waitFor({timeout:10000});
   await page.screenshot({path:'coastline-screenshots/corner-fixture.png',fullPage:true});
   await page.close();
