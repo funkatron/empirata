@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.1 — A way back to the webpage; the winner stays in view
+
+- The game's Game menu has a new last section in Settings, About, with a link to the Empirata webpage at the site root. Nothing else in the menu moves.
+- When a game ends, the result dialog opens at the top, so the winner is in view. Before, the dialog's first button was focused at the bottom and, with the match statistics making the dialog taller than the screen, the dialog opened scrolled down past the announcement. The three buttons now stay at the foot of the dialog while the statistics scroll above them (except on very short screens, where they scroll with the rest).
+
 ## Version 0.13.0 — A webpage, and the game at /play/
 
 - The site root (https://funkatron.github.io/empirata/, and empirata.com) is now a webpage: what Empirata is, a screenshot, and a Play button. It shows in English or German, following the same language choice as the game, and has a switch to the other language.

@@ -200,6 +200,8 @@ export const PAGE_EN={
   'languagePreview.previewTranslation':'Preview translation: a draft still awaiting review by a fluent speaker.',
   'strip.round':'Round',
   'strip.roundShort':'R',
+  'page.about':'About',
+  'siteLink.empirataWebsite':'Empirata website',
   'page.classicRulesLab':'CLASSIC RULES LAB',
   // The webpage at the site root (public/index.html).
   'site.title':'Empirata · Classic turn-based wargame',

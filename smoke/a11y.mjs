@@ -205,3 +205,23 @@ test('the webpage switches language, and the game opens in the same language',as
     await page.waitForFunction(()=>document.documentElement.lang==='de');
   }finally{await browser.close();await new Promise(done=>server.close(done));}
 });
+
+test('Settings › About in the game leads to the webpage',async()=>{
+  const server=await serve();
+  const browser=await launchSmokeBrowser('chromium');
+  try{
+    const page=await browser.newPage({viewport:{width:1024,height:1366}});
+    const origin=`http://127.0.0.1:${server.address().port}`;
+    await page.goto(`${origin}/play/`);
+    await page.waitForFunction(()=>document.querySelector('#inspector').children.length>0);
+    await page.locator('#gameMenu').click();
+    await page.locator('#gameTabSettings').click();
+    const link=page.getByRole('link',{name:'Empirata website'});
+    const box=await link.boundingBox();
+    assert.ok(box.height>=TAP&&box.width>=TAP,'the link is at least 44 px');
+    await assertNoViolations(page,'Settings with the About link');
+    await link.click();
+    await page.waitForURL(`${origin}/`);
+    await page.getByRole('link',{name:'Play now'}).waitFor();
+  }finally{await browser.close();await new Promise(done=>server.close(done));}
+});
