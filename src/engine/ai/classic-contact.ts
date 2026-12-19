@@ -1,9 +1,9 @@
+import { classicMoveCheck } from './classic-move-check.js';
 import type { Coord, Game, PlayerView, Unit, UnitType } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { dosAiModeFlags } from './classic-grades.js';
 import { classicCarrierLink } from './classic-carrier.js';
 import { CLASSIC_DOS_DIRECTION_ORDER } from './classic-order-tick.js';
-import { classicTilePassableChart } from './classic-passability.js';
 import { classicResolveLegalDirection } from './classic-path.js';
 import { nextRandom15 } from '../rng.js';
 import { directions, index, playable } from '../world.js';
@@ -104,9 +104,7 @@ function classicShipExploreStep(
   while (counter > 0) {
     const dos = heading & 7;
     const first = neighbour(ship.position, dos);
-    const passable =
-      playable(game, first) &&
-      classicTilePassableChart(game, view, ship.owner, ship, first, grade);
+    const passable = classicMoveCheck(game, ship, first);
     if (passable) {
       const delta = directions[CLASSIC_DOS_DIRECTION_ORDER[dos]!]!;
       const second = { x: ship.position.x + 2 * delta.x, y: ship.position.y + 2 * delta.y };

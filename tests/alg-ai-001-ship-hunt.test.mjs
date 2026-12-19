@@ -137,10 +137,12 @@ test('a reissued warship hunts before it escorts, on grade 1 and grade 2', () =>
 
   const next = playAiOpponent(g, 'blue');
   const moved = next.units.find(u => u.id === 'dd');
-  // The hunt is two steps east. Later squares call the order tick again and
-  // spend the destroyer's allowance.
-  assert.deepEqual(moved.position, { x: 42, y: 31 });
-  assert.equal(moved.order.kind, 'none');
+  // The hunt is two steps east. On the second square the order tick's random
+  // ring step (`0x3F0C`) turns it north onto coastal water at 42,28, which the
+  // move check `099C` and the grade-2 danger probe `0x4B52` allow, and it
+  // spends its allowance before reaching the hunt square.
+  assert.deepEqual(moved.position, { x: 41, y: 29 });
+  assert.deepEqual(moved.order, { kind: 'move-to', destination: { x: 42, y: 30 } });
   assert.equal(moved.spent, 3);
 });
 

@@ -4,6 +4,7 @@ import type { DosComputerGrade } from './classic-grades.js';
 import { classicFriendlySquares, classicPathBudget, classicTilePassableChart } from './classic-passability.js';
 import { classicRandomRotationBias, classicRotateDirectionIndex } from './classic-order-tick.js';
 import { getPlayerViewShared } from '../knowledge.js';
+import { classicDangerProbe, classicMoveCheck } from './classic-move-check.js';
 import { classicChartGlyphs, classicChartTable, type ClassicChartTable } from './classic-chart-mask.js';
 import { index, playable } from '../world.js';
 
@@ -260,11 +261,10 @@ export function classicArmyWanderStep(
   heading: number,
   grade: DosComputerGrade,
 ): ClassicLegalDirectionResult {
-  const view = getPlayerViewShared(game, unit.owner);
   const back = classicRotateDirectionIndex(heading, -3 * classicRandomRotationBias(unit));
   const d = directions[back]!;
   const side = { x: unit.position.x + d.x, y: unit.position.y + d.y };
-  const sideOpen = playable(game, side) && classicTilePassableChart(game, view, unit.owner, unit, side, grade);
+  const sideOpen = classicMoveCheck(game, unit, side);
   return classicResolveLegalDirection(game, unit, sideOpen ? heading : back, grade);
 }
 
@@ -283,7 +283,8 @@ export function classicResolveLegalDirection(
     const idx = classicRotateDirectionIndex(preferredIndex, attempt * bias);
     const dir = directions[idx]!;
     const step = { x: unit.position.x + dir.x, y: unit.position.y + dir.y };
-    if (classicTilePassableChart(game, view, unit.owner, unit, step, grade)) {
+    // `0x4C52` [D]: the move check `12C2:099C`, then the danger probe `0x4B52`.
+    if (classicMoveCheck(game, unit, step) && classicDangerProbe(game, view, unit, step, grade)) {
       return { step, directionIndex: idx };
     }
   }

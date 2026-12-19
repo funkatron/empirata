@@ -22,6 +22,7 @@
  * 4. Type step `0x1F376`: adjacent non-own city (`12C2:115F`), explore probe
  *    (`03BF:0C6E`), attack mask 0xF0 (`0x4A2A`), else legalize the picker direction (`0x4C52`).
  */
+import { classicMoveCheck } from './classic-move-check.js';
 import type { Coord, FactionId, Game, PlayerView, Unit, UnitOrder, UnitType } from '../types.js';
 import { directions, index, playable } from '../world.js';
 import { nextRandom15 } from '../rng.js';
@@ -34,7 +35,7 @@ import {
   classicCityTallyOf,
   classicPlayerCombat,
 } from './classic-tally.js';
-import { classicPathBudget, classicTilePassableChart } from './classic-passability.js';
+import { classicPathBudget } from './classic-passability.js';
 import { classicCityArmyExploreProbe } from './classic-move.js';
 import { classicArmyWanderStep, classicResolveLegalDirection } from './classic-path.js';
 import {
@@ -243,10 +244,10 @@ export function classicAdjacentForeignCityStep(game: Game, view: PlayerView, uni
 }
 
 /** `03BF:0C6E` (`0x485E`): first legal step whose tile two steps out is uncharted. */
-export function classicArmyExploreStep(game: Game, view: PlayerView, unit: Unit, grade: DosComputerGrade): Coord | null {
+export function classicArmyExploreStep(game: Game, view: PlayerView, unit: Unit, _grade: DosComputerGrade): Coord | null {
   for (const dos of EXPLORE_DOS_ORDER) {
     const first = neighbour(unit.position, dos);
-    if (!playable(game, first) || !classicTilePassableChart(game, view, unit.owner, unit, first, grade)) continue;
+    if (!classicMoveCheck(game, unit, first)) continue;
     const second = neighbour(first, dos);
     if (!playable(game, second)) continue;
     if (view.cells[index(game, second)]?.terrain === null) return first;
@@ -392,7 +393,7 @@ function dosNeighbor(
   if (!delta) return null;
   const pos = { x: unit.position.x + delta.x, y: unit.position.y + delta.y };
   if (!playable(game, pos)) return null;
-  if (!classicTilePassableChart(game, view, unit.owner, unit, pos, grade)) return null;
+  if (!classicMoveCheck(game, unit, pos)) return null;
   return pos;
 }
 

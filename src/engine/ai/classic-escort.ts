@@ -2,9 +2,7 @@ import type { Coord, Game, Unit } from '../types.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
 import { classicShipHunt } from './classic-hunt.js';
 import { classicCityOrderKeeps, classicShipCityOrder } from './classic-city-order.js';
-import { classicTilePassableChart } from './classic-passability.js';
 import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
-import { getPlayerViewShared } from '../knowledge.js';
 import { nextRandom15 } from '../rng.js';
 import { STATS } from '../units.js';
 import { directions, playable } from '../world.js';
@@ -111,7 +109,6 @@ export function classicStationWindowGoal(
   grade: DosComputerGrade,
   radius: number = CLASSIC_ESCORT_STATION_RADIUS,
 ): { game: Game; goal: Coord | null } {
-  const view = getPlayerViewShared(game, unit.owner);
   const span = 2 * radius + 1;
   const baseY = center.y - radius;
   const baseX = center.x - radius;
@@ -128,7 +125,6 @@ export function classicStationWindowGoal(
 
     const p = { x, y };
     if (!playable(game, p)) continue;
-    if (!classicTilePassableChart(game, view, unit.owner, unit, p, grade)) continue;
     if (!classicUnitReachableGoal(game, unit, p, grade)) continue;
     return { game: { ...game, rng }, goal: p };
   }
