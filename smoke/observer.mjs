@@ -173,11 +173,17 @@ test('Watching computers, order destinations also draw every shown unit\'s route
     assert.equal(on,expected);
     // Every shown unit that moved last round also leaves a trail.
     const trails=await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn());
+    assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailRounds()),3);
     assert.ok(trails>expected,`expected more last-round trails than routes, saw ${trails} trails and ${expected} routes`);
     await toggle.click();
     const off=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
     assert.ok(off<=1,`only a selected unit's route may stay with destinations off, saw ${off}`);
     assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn()),0);
+    // Undo goes back a round another way than playing it, so the kept trails no longer fit and are dropped.
+    await toggle.click();
+    await page.locator('#undoButton').click();
+    await page.waitForFunction(()=>document.querySelector('#round').textContent!=='101');
+    assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailRounds()),0);
     assert.deepEqual(errors,[]);
   }finally{
     if(browser)await browser.close();

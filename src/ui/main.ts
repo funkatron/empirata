@@ -88,7 +88,10 @@ let playback:ReturnType<typeof setTimeout>|null=null;
 let playbackGeneration=0,roundsPerAdvance=1;
 // Computer vs computer: the squares each unit stepped through in the round being worked, and in the last finished round.
 let roundTrailsBuilding=new Map<string,Coord[]>();
-let lastRoundTrails=new Map<string,Coord[]>();
+// The last TRAIL_ROUNDS finished rounds, oldest first. They belong to `lastRoundTrailsGame`; once the game changes
+// any other way (Undo, Load, a new game), they are dropped.
+const TRAIL_ROUNDS=3;
+let recentTrails:Array<Map<string,Coord[]>>=[];
 let lastRoundTrailsGame:object|null=null;
 let trailsDrawn=0;
 function recordTrailStep(id:string,from:Coord,to:Coord):void {
@@ -368,13 +371,13 @@ function pathForSelection():Coord[]|null {
   if(key!==pathOverlayKey){pathOverlayKey=key;pathOverlay=unitOrderPath(game,unit);}
   return pathOverlay;
 }
-/** Where a unit went last round: a thin solid line, under the dashed routes ahead. */
-function drawTrail(trail:Coord[],color:string):void {
+/** Where a unit went in a recent round: a thin solid line, under the dashed routes ahead. Age 0 is last round. */
+function drawTrail(trail:Coord[],color:string,age=0):void {
   if(trail.length<2)return;
   trailsDrawn++;
   ctx.save();
   ctx.strokeStyle=color;
-  ctx.globalAlpha=.55;
+  ctx.globalAlpha=[.6,.32,.16][age]??.16;
   ctx.lineWidth=Math.max(1.5,tileSize*.05);
   ctx.lineJoin='round';ctx.lineCap='round';
   ctx.setLineDash([]);
@@ -445,11 +448,15 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   const pathId=overlayUnitId();
   if(goalsOn&&game.scenario==='ai-vs-ai'&&lastRoundTrailsGame===game){
     // Only the watched side's own units: where an enemy went last round was not seen.
-    for(const unit of view.ownUnits){
-      if(unit.aboard)continue;
-      const trail=lastRoundTrails.get(unit.id);
-      if(trail)drawTrail(trail,ownerColor(unit.owner));
-    }
+    // Oldest first, so last round's line lies on top.
+    recentTrails.forEach((trails,i)=>{
+      const age=recentTrails.length-1-i;
+      for(const unit of view.ownUnits){
+        if(unit.aboard)continue;
+        const trail=trails.get(unit.id);
+        if(trail)drawTrail(trail,ownerColor(unit.owner),age);
+      }
+    });
   }
   if(goalsOn){
     const shown=new Set(displayUnits.map(seen=>seen.id));
@@ -594,6 +601,8 @@ function publishMapPaintProbe():void {
     pathsDrawn(){paint();return pathsDrawn;},
     /** Last-round trails drawn by a fresh paint. */
     trailsDrawn(){paint();return trailsDrawn;},
+    /** How many finished rounds of trails are kept. */
+    trailRounds(){return lastRoundTrailsGame===game?recentTrails.length:0;},
     countPathStrokes(){
       let strokes=0;
       const stroke=ctx.stroke.bind(ctx);
@@ -683,13 +692,14 @@ function startRoundPlayback(repeat:boolean):void {
     }
     openRound=null;
     const after=step.value;
-    const trails=roundTrailsBuilding;roundTrailsBuilding=new Map();
+    const trails=roundTrailsBuilding,before=game;roundTrailsBuilding=new Map();
     if(!dispatch(()=>after,true)){
       uiMessage(t('notice.playbackFailed'));
       pausePlayback();
       return;
     }
-    lastRoundTrails=trails;lastRoundTrailsGame=game;
+    if(lastRoundTrailsGame!==before)recentTrails=[];
+    recentTrails=[...recentTrails,trails].slice(-TRAIL_ROUNDS);lastRoundTrailsGame=game;
     completed++;progress();
     if(gameOutcome(game).state==='finished'){pausePlayback();return;}
     if(completed===target){
