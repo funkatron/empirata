@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.32 — Last-round trails while you watch
+
+- When you watch computers play, "Show order destinations and routes on map" now also draws a thin solid line along the squares each unit of the watched side moved through in the last round. Every unit that moved gets one, including the many the classic computer moves without a standing order. Dashed lines are still the routes ahead.
+- In "Blue only" or "Red only" view, only that side's own units get trails, since where the other side went was not seen.
+- Recording the steps does not change play: a game with trails on plays move for move as one without.
+
 ## Version 0.12.31 — Routes for every unit while you watch
 
 - When you watch computers play (or use the Lab), "Show order destinations and routes on map" now draws the planned route of every shown unit that has a standing order, in its side's colour, not just the route of the unit you picked. The selected unit's route stays brighter on top. Turn the box off to hide them.

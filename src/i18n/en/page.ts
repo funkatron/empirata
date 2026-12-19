@@ -31,7 +31,7 @@ export const PAGE_EN={
   'spectatorSide.blueRedIntelligence':'Blue + Red intelligence',
   'spectatorSide.blueIntelligenceOnly':'Blue intelligence only',
   'spectatorSide.redIntelligenceOnly':'Red intelligence only',
-  'page.drawsEveryVisibleUnit':'Draws every visible unit\'s order destination and route. The selected unit\'s route stays when this is off.',
+  'page.drawsEveryVisibleUnit':'Draws every visible unit\'s order destination and route; watching computers, also where each unit moved last round. The selected unit\'s route stays when this is off.',
   'page.unexploredTerrainHas75':'Unexplored terrain has 75% fog; explored but unseen terrain has 52%. City ownership and unit details follow the union of both sides when Blue + Red is selected, otherwise the chosen faction’s chart.',
   'page.bothPlayerTotals':'Both player totals',
   'soundSection.sound':'Sound',

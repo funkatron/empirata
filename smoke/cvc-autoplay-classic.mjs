@@ -12,6 +12,7 @@ import {
   labRoundPhases,
   labRoundSteps,
   makeCampaignMap,
+  setMoveTracer,
   mergeSpectatorPlayerViews,
 } from '../dist/engine/index.js';
 import { soundCues } from '../dist/ui/sound-cues.js';
@@ -52,6 +53,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, 
     advanceLabRound,
     labRoundPhases,
     labRoundSteps,
+    setMoveTracer,
     // The real cue choice runs on every change; the audio itself is not part of this harness.
     soundCues,
     playCues: () => {},

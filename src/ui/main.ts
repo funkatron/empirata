@@ -31,7 +31,7 @@ import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitNa
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  listSavedGames,loadSavedGame,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
@@ -86,6 +86,18 @@ let unitPathCacheGame:object|null=null;
 let pathsDrawn=0;
 let playback:ReturnType<typeof setTimeout>|null=null;
 let playbackGeneration=0,roundsPerAdvance=1;
+// Computer vs computer: the squares each unit stepped through in the round being worked, and in the last finished round.
+let roundTrailsBuilding=new Map<string,Coord[]>();
+let lastRoundTrails=new Map<string,Coord[]>();
+let lastRoundTrailsGame:object|null=null;
+let trailsDrawn=0;
+function recordTrailStep(id:string,from:Coord,to:Coord):void {
+  const trail=roundTrailsBuilding.get(id);
+  if(!trail){roundTrailsBuilding.set(id,[from,to]);return;}
+  const last=trail[trail.length-1]!;
+  if(last.x!==from.x||last.y!==from.y)trail.push(from);
+  trail.push(to);
+}
 let observerRefreshPending=false;
 /** The round being computed, in steps. `game` changes only when it finishes, so dropping it loses nothing. */
 let openRound:Generator<number,Game>|null=null;
@@ -356,6 +368,24 @@ function pathForSelection():Coord[]|null {
   if(key!==pathOverlayKey){pathOverlayKey=key;pathOverlay=unitOrderPath(game,unit);}
   return pathOverlay;
 }
+/** Where a unit went last round: a thin solid line, under the dashed routes ahead. */
+function drawTrail(trail:Coord[],color:string):void {
+  if(trail.length<2)return;
+  trailsDrawn++;
+  ctx.save();
+  ctx.strokeStyle=color;
+  ctx.globalAlpha=.55;
+  ctx.lineWidth=Math.max(1.5,tileSize*.05);
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  trail.forEach((p,i)=>{
+    const x=p.x*tileSize-cameraX+tileSize/2,y=p.y*tileSize-cameraY+tileSize/2;
+    if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.restore();
+}
 /** A faint route is one of many drawn at once; the selected unit's route is drawn full strength on top. */
 function drawPathOverlay(path:Coord[],color:string,faint=false):void {
   if(path.length<2)return;
@@ -396,7 +426,7 @@ function drawCandidate(pos:Coord):void {
   ctx.restore();
 }
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
-  pathsDrawn=0;
+  pathsDrawn=0;trailsDrawn=0;
   const seat=seatedNow();
   if(seat){
     if(!showSpectatorOrderGoals)return;
@@ -413,6 +443,14 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   if(game.scenario!=='ai-vs-ai'&&!goalsOn)return;
   const path=pathForSelection();
   const pathId=overlayUnitId();
+  if(goalsOn&&game.scenario==='ai-vs-ai'&&lastRoundTrailsGame===game){
+    // Only the watched side's own units: where an enemy went last round was not seen.
+    for(const unit of view.ownUnits){
+      if(unit.aboard)continue;
+      const trail=lastRoundTrails.get(unit.id);
+      if(trail)drawTrail(trail,ownerColor(unit.owner));
+    }
+  }
   if(goalsOn){
     const shown=new Set(displayUnits.map(seen=>seen.id));
     for(const id of [...unitPathCache.keys()])if(!shown.has(id))unitPathCache.delete(id);
@@ -554,6 +592,8 @@ function publishMapPaintProbe():void {
     selectionPathLength(){const path=pathForSelection();return path?path.length:0;},
     /** Unit routes drawn by the last paint. */
     pathsDrawn(){paint();return pathsDrawn;},
+    /** Last-round trails drawn by a fresh paint. */
+    trailsDrawn(){paint();return trailsDrawn;},
     countPathStrokes(){
       let strokes=0;
       const stroke=ctx.stroke.bind(ctx);
@@ -626,12 +666,16 @@ function startRoundPlayback(repeat:boolean):void {
     // Run the round in slices: between slices the page draws and Pause is heard.
     const deadline=performance.now()+ROUND_SLICE_MS;
     let step:IteratorResult<number,Game>;
+    const previousTracer=setMoveTracer(recordTrailStep);
     try{do step=openRound.next();while(!step.done&&performance.now()<deadline);}
     catch(error){
+      setMoveTracer(previousTracer);
+      roundTrailsBuilding=new Map();
       uiMessage(error instanceof Error?error.message:t('notice.advanceFailed'));
       pausePlayback();
       return;
     }
+    setMoveTracer(previousTracer);
     if(!step.done){
       setObserverProgress(spectatorPhaseMessage(step.value),t('playback.progressRound',{done:completed+1,target,round:game.round}));
       playback=setTimeout(tick,0);
@@ -639,11 +683,13 @@ function startRoundPlayback(repeat:boolean):void {
     }
     openRound=null;
     const after=step.value;
+    const trails=roundTrailsBuilding;roundTrailsBuilding=new Map();
     if(!dispatch(()=>after,true)){
       uiMessage(t('notice.playbackFailed'));
       pausePlayback();
       return;
     }
+    lastRoundTrails=trails;lastRoundTrailsGame=game;
     completed++;progress();
     if(gameOutcome(game).state==='finished'){pausePlayback();return;}
     if(completed===target){

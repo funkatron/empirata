@@ -140,7 +140,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
   }
 });
 
-test('Watching computers, order destinations also draw every shown unit\'s route',async()=>{
+test('Watching computers, order destinations also draw every shown unit\'s route and last-round trail',async()=>{
   const server=await serve();
   let browser;
   try{
@@ -171,9 +171,13 @@ test('Watching computers, order destinations also draw every shown unit\'s route
     assert.ok(expected>1,`the fixture needs several routes, the engine has ${expected}`);
     const on=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
     assert.equal(on,expected);
+    // Every shown unit that moved last round also leaves a trail.
+    const trails=await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn());
+    assert.ok(trails>expected,`expected more last-round trails than routes, saw ${trails} trails and ${expected} routes`);
     await toggle.click();
     const off=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
     assert.ok(off<=1,`only a selected unit's route may stay with destinations off, saw ${off}`);
+    assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn()),0);
     assert.deepEqual(errors,[]);
   }finally{
     if(browser)await browser.close();
