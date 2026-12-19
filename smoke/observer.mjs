@@ -140,6 +140,47 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
   }
 });
 
+test('Watching computers, order destinations also draw every shown unit\'s route',async()=>{
+  const server=await serve();
+  let browser;
+  try{
+    browser=await launchSmokeBrowser('webkit');
+    const page=await browser.newPage({viewport:{width:1280,height:800}});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}`);
+    await page.waitForFunction(()=>window.empirataMapPaintProbe);
+    await page.locator('#gameMenu').click();
+    await page.locator('#campaignOpponentWatch').check();
+    await page.locator('#campaignMore summary').click();
+    await page.locator('#campaignSeedSource').selectOption('custom');
+    await page.locator('#campaignSeed').fill('4242');
+    await page.locator('#startCampaign').click();
+    await page.waitForSelector('body.cvc');
+    await page.locator('#roundSpeed').selectOption('100');
+    await page.locator('#advanceRounds').click();
+    await page.waitForFunction(()=>document.querySelector('#round').textContent==='101'&&document.querySelector('#stripBusy').hidden,null,{timeout:120000});
+    const toggle=page.locator('#spectatorOrderGoals');
+    assert.equal(await toggle.isChecked(),true);
+    // Only units with a standing order have a route; the engine says how many there are.
+    await waitForAsync(page,async()=>(await (await import('/engine/index.js')).loadLocal())?.round===101,null,{what:'the saved game at round 101'});
+    const expected=await page.evaluate(async()=>{
+      const engine=await import('/engine/index.js');
+      const game=await engine.loadLocal();
+      return game.units.filter(u=>!u.aboard&&(engine.unitOrderPath(game,u)?.length??0)>1).length;
+    });
+    assert.ok(expected>1,`the fixture needs several routes, the engine has ${expected}`);
+    const on=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
+    assert.equal(on,expected);
+    await toggle.click();
+    const off=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
+    assert.ok(off<=1,`only a selected unit's route may stay with destinations off, saw ${off}`);
+    assert.deepEqual(errors,[]);
+  }finally{
+    if(browser)await browser.close();
+    await new Promise(done=>server.close(done));
+  }
+});
+
 test('Close Quarters toggles order paths and inspects visible enemy contacts',async()=>{
   const server=await serve();
   let browser;

@@ -80,6 +80,10 @@ let revealSpectatorTerrain=true;
 let showSpectatorOrderGoals=true;
 let pathOverlayKey='';
 let pathOverlay:Coord[]|null=null;
+// Every shown unit's route while order destinations are on: one search per unit when its round, square or order changes.
+const unitPathCache=new Map<string,{key:string;path:Coord[]|null}>();
+let unitPathCacheGame:object|null=null;
+let pathsDrawn=0;
 let playback:ReturnType<typeof setTimeout>|null=null;
 let playbackGeneration=0,roundsPerAdvance=1;
 let observerRefreshPending=false;
@@ -279,6 +283,16 @@ function overlayUnitId():string|null {
 function clearOrderPath():void {
   pathOverlayKey='';
   pathOverlay=null;
+  unitPathCache.clear();
+}
+function cachedUnitPath(unit:Unit):Coord[]|null {
+  if(unitPathCacheGame!==game){unitPathCache.clear();unitPathCacheGame=game;}
+  const key=`${game.round}|${unit.position.x},${unit.position.y}|${JSON.stringify(unit.order)}`;
+  const hit=unitPathCache.get(unit.id);
+  if(hit&&hit.key===key)return hit.path;
+  const path=unitOrderPath(game,unit);
+  unitPathCache.set(unit.id,{key,path});
+  return path;
 }
 /** Live mode means holding a seat. A server that only answers leaves play local. */
 function seated():boolean {
@@ -342,12 +356,14 @@ function pathForSelection():Coord[]|null {
   if(key!==pathOverlayKey){pathOverlayKey=key;pathOverlay=unitOrderPath(game,unit);}
   return pathOverlay;
 }
-function drawPathOverlay(path:Coord[],color:string):void {
+/** A faint route is one of many drawn at once; the selected unit's route is drawn full strength on top. */
+function drawPathOverlay(path:Coord[],color:string,faint=false):void {
   if(path.length<2)return;
+  pathsDrawn++;
   ctx.save();
   ctx.strokeStyle=color;
-  ctx.globalAlpha=.88;
-  ctx.lineWidth=Math.max(2,tileSize*.08);
+  ctx.globalAlpha=faint?.65:.88;
+  ctx.lineWidth=Math.max(faint?1.5:2,tileSize*(faint?.05:.08));
   ctx.setLineDash([Math.max(4,tileSize*.14),Math.max(3,tileSize*.1)]);
   ctx.beginPath();
   for(let i=0;i<path.length;i++){
@@ -380,6 +396,7 @@ function drawCandidate(pos:Coord):void {
   ctx.restore();
 }
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
+  pathsDrawn=0;
   const seat=seatedNow();
   if(seat){
     if(!showSpectatorOrderGoals)return;
@@ -397,6 +414,14 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   const path=pathForSelection();
   const pathId=overlayUnitId();
   if(goalsOn){
+    const shown=new Set(displayUnits.map(seen=>seen.id));
+    for(const id of [...unitPathCache.keys()])if(!shown.has(id))unitPathCache.delete(id);
+    for(const seen of displayUnits){
+      const unit=game.units.find(u=>u.id===seen.id&&!u.aboard);
+      if(!unit||unit.id===pathId)continue;
+      const route=cachedUnitPath(unit);
+      if(route)drawPathOverlay(route,ownerColor(unit.owner),true);
+    }
     for(const seen of displayUnits){
       const unit=game.units.find(u=>u.id===seen.id&&!u.aboard);
       if(!unit)continue;
@@ -527,6 +552,8 @@ function publishMapPaintProbe():void {
     refreshOnce(){refresh();paint();},
     orderGoals:()=>showSpectatorOrderGoals,
     selectionPathLength(){const path=pathForSelection();return path?path.length:0;},
+    /** Unit routes drawn by the last paint. */
+    pathsDrawn(){paint();return pathsDrawn;},
     countPathStrokes(){
       let strokes=0;
       const stroke=ctx.stroke.bind(ctx);

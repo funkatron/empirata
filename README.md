@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.31 — Routes for every unit while you watch
+
+- When you watch computers play (or use the Lab), "Show order destinations and routes on map" now draws the planned route of every shown unit that has a standing order, in its side's colour, not just the route of the unit you picked. The selected unit's route stays brighter on top. Turn the box off to hide them.
+- The classic computer chooses most moves fresh each turn, so many of its units have no standing order and no route; units heading somewhere on an order (often fighters flying home, or ships making for a city) do.
+- Each route is worked out once per unit per round and reused while you pan and zoom. On a test machine all routes took 8–20 ms per round, against 124–545 ms for the round itself.
+
 ## Version 0.12.30 — Classic computer steps as the original did
 
 - When the classic computer tries a single step (turning a heading into a legal move, wandering, or looking for unexplored land), it now uses the original program's own move test. That test reads the real map, so a unit can step onto land or sea it has not seen yet. An army can step onto its own transport when there is room, and the computer never steps onto an enemy unit this way; its attacks come from separate code.
