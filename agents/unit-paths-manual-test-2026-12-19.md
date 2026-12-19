@@ -13,3 +13,8 @@
 8. Watching computers with the box ticked, press +1. Thin solid lines run from where units started the round to where they are now. Dashed lines are routes ahead.
 9. Set Observe to "Blue intelligence only": only blue units have trails.
 10. Untick the box: the trails go away.
+
+## v0.12.33: trails fade by age
+
+11. Tick the box and press +1 three times. Each unit shows up to three trail segments; the newest is brightest.
+12. Press Undo: all trails go away until the next round is played.

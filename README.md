@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.12.33 — Trails fade by age
+
+- While you watch computers, trails now cover the last three rounds instead of one. Last round's line is the brightest; the two before it are fainter each round back, so you can read which way a unit is going and how fast.
+- Undo, loading a game or starting a new one clears the trails, since they no longer match the game on screen.
+
 ## Version 0.12.32 — Last-round trails while you watch
 
 - When you watch computers play, "Show order destinations and routes on map" now also draws a thin solid line along the squares each unit of the watched side moved through in the last round. Every unit that moved gets one, including the many the classic computer moves without a standing order. Dashed lines are still the routes ahead.
