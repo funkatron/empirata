@@ -88,7 +88,7 @@ test('the chart frame takes no room from the map and appears only in empty bands
   assert.equal(wide.ticksDown,true);
   // Thin bands get the paper and border but no ticks or title.
   const thin=frameLayout(view(1000,620));
-  assert.ok(thin.end>0&&thin.end<26);
+  assert.ok(thin.end>0&&thin.end<32);
   assert.equal(thin.ticksAcross,false);
   assert.equal(thin.title,'none');
   // Zoomed in until the map covers the view: no frame at all.

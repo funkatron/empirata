@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.5 — Larger small text
+
+- No text in the game is smaller than 12 px now. Labels, hints, report times, the bottom-bar buttons on a phone and the count on Next were 8 to 11.5 px. The coordinate numbers and the map name around a small map, and the stack count on a square, are drawn at 12 px too.
+- The design system follows: its type tokens, stylesheet and previews have no text under 12 px, and its README states the rule.
+- A test keeps text from dropping below 12 px again, in the game and in the design system.
+
 ## Version 0.13.4 — Escort route lines
 
 - Your escort orders now draw a route line: to the square beside the escorted ship that your escort heads for. Before, the line aimed at the ship's own square, which is blocked, so none was drawn.

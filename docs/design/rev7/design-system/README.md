@@ -57,7 +57,7 @@ Margins: components never set outer margins. The parent's gap sets the space bet
 
 ## Wrapping: no orphans, no wrapped controls
 
-- **Controls never wrap.** Rows of buttons use `flex-wrap: nowrap`, and buttons do not shrink. Labels stay on one line. If a row does not fit, change the layout on purpose: a stacked label (icon over 11 px text), a shorter label, or two designed rows (the phone bottom bar). Never let a control fall to a line of its own. A bar that has two designed rows (the phone bottom bar) stacks its rows with `flex-direction: column`; `flex-wrap: nowrap` applies inside each row.
+- **Controls never wrap.** Rows of buttons use `flex-wrap: nowrap`, and buttons do not shrink. Labels stay on one line. If a row does not fit, change the layout on purpose: a stacked label (icon over 12 px text), a shorter label, or two designed rows (the phone bottom bar). Never let a control fall to a line of its own. A bar that has two designed rows (the phone bottom bar) stacks its rows with `flex-direction: column`; `flex-wrap: nowrap` applies inside each row.
 - **Buttons are never narrower than they are tall.** Minimum width equals the 44 px minimum height (`min-width: var(--tap)`), so icon-only and short-label buttons are at least square.
 - **Flowing text fills the panel.** Sentences, notes, hints, report text, status lines and dialog copy fill every line to the edge of their container: plain wrapping (`text-wrap: wrap`), no narrower measure, no balanced or "pretty" re-flow (both end the first line early on short text). To avoid an orphan, join the last two words of each sentence block with a non-breaking space (U+00A0). Only headings use `text-wrap: balance`. Rewrite a sentence rather than leave one word alone.
 - **Numbers stay with their words.** Join a count or coordinate to its label with a non-breaking space or keep it inside the button (End turn · 3, Next 3).
@@ -108,10 +108,10 @@ Three faces, each with one job:
 | Face | Used for | Sizes |
 | --- | --- | --- |
 | **Iosevka Etoile** | Prose: report sentences (with the names inside them), hints, callouts, dialog copy, status-line sentences, Help text | 13.5 px reports, 12.5 px everything else |
-| **Iosevka** | Everything you act on or compare: buttons, labels, group headings, readouts, numbers, coordinates | 11–13 px; 26 px key readouts |
+| **Iosevka** | Everything you act on or compare: buttons, labels, group headings, readouts, numbers, coordinates | 12–13 px; 26 px key readouts |
 | **Georgia** | Wordmark, portrait names, dialog titles | 19–22 px |
 
-Bars use 12 px button text; panels and headers use 13 px. One label style per bar, with one documented exception: the phone bottom bar stacks icon over label on its first row and uses inline labels on its second (panel toggles).
+**No text is smaller than 12 px**, anywhere: labels, hints, badges, report times, and text drawn on the map. `tests/text-size.test.mjs` checks the game's stylesheets, the map drawing code and this design system. Bars use 12 px button text; panels and headers use 13 px. One label style per bar, with one documented exception: the phone bottom bar stacks icon over label on its first row and uses inline labels on its second (panel toggles).
 
 ## Iconography
 

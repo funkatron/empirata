@@ -12,6 +12,7 @@
 | Accessible names start with the visible text (Next, Undo) | `smoke/a11y.mjs` | Every PR and `main` |
 | Text contrast on solid panels and on floating panels over the brightest terrain; border and focus contrast | `tests/ui-contrast.test.mjs` | `npm test` |
 | No overflow or wrap from 320 to 1440 px; controls keep their places | `smoke/layout.mjs` | Every PR (Chromium) and `main` (WebKit) |
+| No text under 12 px in the stylesheets, on the map or in the design system | `tests/text-size.test.mjs` | `npm test` |
 
 axe cannot judge text over the map canvas, so contrast over terrain is computed from the design tokens in `tests/ui-contrast.test.mjs`.
 
@@ -30,6 +31,7 @@ axe cannot judge text over the map canvas, so contrast over terrain is computed 
 | F9 Map targets could not be chosen by keyboard | 2.1.1 | Shift+arrows move a map cursor; Enter acts like a tap; a live region reads the square | #343 |
 | F10 Sides told apart by colour alone on the map | 1.4.1 | A corner triangle on the opponent's units and cities | #344, #345 |
 | — Observer status line covered the foot of the map | usability | Play and +N in the header; progress in the strip | #342 |
+| F11 Labels, hints and map numbers at 8–11.5 px | readability | 12 px or larger everywhere (v0.13.5) | #423 |
 
 ## Known gaps
 
@@ -37,7 +39,6 @@ axe cannot judge text over the map canvas, so contrast over terrain is computed 
 - **Dark scheme only.** `color-scheme: dark`; there is no light theme.
 - **The map's contents reach screen readers only through the cursor readout.** Units and cities are drawn on a canvas; the Selection and Reports panels name what is selected or reported.
 - **Tab on the map means Next** while something awaits orders, so forward Tab leaves the map only when nothing does. Shift+Tab always leaves. Help and the map's description say so.
-- **Text smaller than 12 px** remains in labels and hints (10–11 px). It passes contrast; size is a design matter for later.
 - **No screen reader was run** by the agent that made these changes. Chromium is checked on every PR and WebKit on `main`; iPad Safari is checked by hand (below).
 
 ## Manual check on iPad (for Edward)
