@@ -444,6 +444,10 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 .attack:hover,.attack:focus-visible{background:color-mix(in srgb,var(--warn) 18%,var(--warn-tint))}
 .attack svg{width:16px;height:16px;flex:none}
 .attack>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+/* In Selection the label names the target, so it is never cut off: it may wrap to two balanced lines, which still fit
+   the 44 px button. The target card's short Attack keeps one line. */
+#inspector .attack{white-space:normal;padding-block:var(--space-1)}
+#inspector .attack>span{overflow:visible;text-align:center;text-wrap:balance}
 .panel .hint{margin:0;font:12.5px/1.5 var(--font-prose);color:var(--muted)}
 .pl-neutral{color:var(--neutral)}
 

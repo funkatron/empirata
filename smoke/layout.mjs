@@ -57,7 +57,9 @@ function measure(page){
           scrolls:body.scrollHeight>body.clientHeight+1,fadeBelow:panel.classList.contains('more-below')&&body.scrollTop+body.clientHeight<body.scrollHeight-1}];
       })),
       // Selection order buttons: icon over label, never clipped, never under the tap size.
-      orderButtons:[...document.querySelectorAll('#inspector .order-grid .vb, #inspector .attack')].filter(visible).map(el=>({id:el.id||el.className,...box(el),clipped:el.scrollWidth>el.clientWidth+1})),
+      orderButtons:[...document.querySelectorAll('#inspector .order-grid .vb, #inspector .attack')].filter(visible).map(el=>({id:el.id||el.className,...box(el),
+        // The label itself, too: an ellipsis inside the button hides text without overflowing the button.
+        clipped:[el,...el.children].some(node=>node.scrollWidth>node.clientWidth+1)})),
       mapWidth:Math.round(document.querySelector('#map').getBoundingClientRect().width),
       // While targeting, docked panels stay; the dock rule still holds.
       dockKept:document.body.classList.contains('docked')&&!document.querySelector('#orderBanner').hidden,
@@ -96,7 +98,8 @@ function assertFits(m,label){
   }
   for(const b of m.orderButtons){
     assert.ok(b.w>=TAP&&b.h>=TAP&&b.w>=b.h,`${label} ${b.id}: ${b.w}×${b.h} is under the tap size or narrower than tall`);
-    assert.ok(b.h<=48,`${label} ${b.id}: ${b.h}px tall, so its label wrapped`);
+    // Order buttons keep one line. An attack button's label may wrap to two lines, which still fit the 44 px button.
+    assert.ok(b.h<=48,`${label} ${b.id}: ${b.h}px tall, so its label ${b.id==='attack'?'needs more than two lines':'wrapped'}`);
     assert.ok(!b.clipped,`${label} ${b.id}: label is clipped`);
   }
   for(const c of m.controls){
