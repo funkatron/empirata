@@ -17,7 +17,8 @@ export interface FrameLayout {
   /** Where the title goes: under the map, down the sides, or nowhere. */
   title:'below'|'sides'|'none';
 }
-const TICK_ROOM=26,TITLE_ROOM=58;
+// A band takes numbered ticks when it holds the 8 px gap, the tick, and a 12 px number (two digits beside the map).
+const TICK_ROOM=32,TITLE_ROOM=58;
 /**
  * Work out the chart frame. The frame never takes room from the map: it only fills bands that would otherwise be
  * empty, so a map that fills the view has no frame at all (returns null).
@@ -70,7 +71,7 @@ export function drawChartFrame(ctx:CanvasRenderingContext2D,geometry:FrameGeomet
       Math.round(map.width+2*Math.min(gap,side))-1,Math.round(map.height+2*Math.min(gap,end))-1);
   }
   // Coordinate ticks: a long numbered one every ten squares, short ones every two when squares are wide enough.
-  ctx.font='10px Iosevka, ui-monospace, monospace';ctx.textBaseline='middle';
+  ctx.font='12px Iosevka, ui-monospace, monospace';ctx.textBaseline='middle';
   const minor=t>=3;
   ctx.lineWidth=1;ctx.beginPath();
   if(layout.ticksAcross){
@@ -106,7 +107,7 @@ export function drawChartFrame(ctx:CanvasRenderingContext2D,geometry:FrameGeomet
   // Title block: the sheet's name, and the map's name where it has one.
   if(words&&layout.title!=='none'){
     const title=words.title.toUpperCase(),name=words.map.toUpperCase();
-    const serif='13px "Iosevka Etoile", Georgia, serif',mono='11px Iosevka, ui-monospace, monospace';
+    const serif='13px "Iosevka Etoile", Georgia, serif',mono='12px Iosevka, ui-monospace, monospace';
     ctx.textBaseline='middle';
     if(layout.title==='below'){
       const y=map.y+map.height+Math.min(end-16,40),left=Math.max(12,map.x+4),right=Math.min(w-12,map.x+map.width-4);

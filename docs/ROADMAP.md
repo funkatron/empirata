@@ -35,7 +35,7 @@ Each item needs its own OODA plan under `agents/` before code changes.
 3. **Independent second pass** ([Priority 3A](#mandatory-independent-second-pass--testing-and-wargaming-review); workstream G): an adversarial testing review and a wargaming review of the validated rules. Not started.
 4. **Large-army observer performance:** bookkeeping cut in v0.12.4, rounds run in slices in v0.12.5, classic path searches shared in v0.12.6, a human game's computer turn sliced in v0.12.7 (`agents/large-army-performance-ooda-plan.md`). Still open in [Observer performance with large armies](#observer-performance-with-large-armies-2026-10-30): confirm on iPad; building a side's view is still the largest cost after a small cut in v0.12.8; the rest needs a way to know the game did not change between two views, which is a design change, not a tidy-up.
 5. **Computer vs computer match statistics** ([Priority 2](#priority-2--computer-versus-computer-observability)): done. 0.12.9 added the nine per-side counters (Overview panel and game-over dialog); 0.12.10 added the map seed and per-round charts of cities held and units alive; 0.12.16 shows the same summary in the game-over dialog of games with a human.
-6. **Accessibility gaps:** no light theme, text under 12 px in some labels, and map contents reach screen readers only through the cursor readout.
+6. **Accessibility gaps:** no light theme, and map contents reach screen readers only through the cursor readout. Text under 12 px was raised in v0.13.5 (`agents/text-size-ooda-2026-12-20.md`).
 7. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
 
 ### Manual checks for Edward

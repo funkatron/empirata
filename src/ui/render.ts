@@ -204,7 +204,7 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;
       if(count>1&&p.tileSize>=20){
-        ctx.font=`bold ${Math.max(8,p.tileSize*.3)}px ui-monospace, monospace`;
+        ctx.font=`bold ${Math.max(12,p.tileSize*.3)}px ui-monospace, monospace`;
         ctx.textAlign='right';ctx.textBaseline='top';
         ctx.strokeStyle=MARK.outline;ctx.lineWidth=2.5;ctx.lineJoin='round';
         ctx.fillStyle=MARK.stackCount;
