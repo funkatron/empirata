@@ -15,6 +15,18 @@ A language leaves preview when someone fluent has read every catalog in context 
 campaign, open every card) and the maintainer removes it from `PREVIEW_LOCALES` in
 `src/i18n/catalog.ts`.
 
+## Review sheet
+
+A reviewer works in the German review sheet (https://claude.ai/artifact/DSoenxYNUccyvM4ic12HrP), not in the code.
+Each row is one message: English, German, Status (OK, Change or Unsure), Suggested German, Comment, Area and Key.
+`docs/german-review.tsv` records what the sheet holds: each key, its area, and a fingerprint of its English and German text.
+
+`tests/german-review.test.mjs` fails when the catalogs drift from that record. To bring the sheet up to date:
+
+1. `npm run build`, then `node scripts/german-review.mjs`. It lists rows to add, rows to rewrite (tab-separated, in the sheet's column order) and keys to delete.
+2. Make those changes in the sheet. Add a new row at the end of its Area's section, so it gets the Status dropdown. Before you rewrite or delete a row, keep anything a reviewer wrote in it.
+3. `node scripts/german-review.mjs --write` records the catalogs as the sheet now holds them. Commit `docs/german-review.tsv` with the text change.
+
 ## How the language is chosen
 
 1. The Game menu's **Language** setting, stored in `localStorage` as `empirata.locale`
