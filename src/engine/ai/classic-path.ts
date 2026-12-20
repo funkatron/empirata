@@ -116,7 +116,7 @@ function chartSearch(
       const goalSquare = allowFriendlyOnGoal && k === goalIdx;
       const open = glyphs && table
         ? table[glyphs[k]!] === 1
-        : classicTilePassableChart(game, view, unit.owner, unit, pos, grade, goalSquare, friendly);
+        : classicTilePassableChart(game, view, unit.owner, unit, pos, goalSquare, friendly);
       if (!onGoal && !open) {
         blocked[k] = 1;
         continue;

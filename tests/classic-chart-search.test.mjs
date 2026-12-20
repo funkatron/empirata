@@ -42,7 +42,7 @@ function reference(game,unit,destination,allowFriendlyOnGoal=false,which='sea-2b
       if(seen.has(k))continue;
       const onGoal=k===goal&&!strict;
       const open=strict
-        ?classicTilePassableChart(game,view,unit.owner,unit,pos,GRADE,allowFriendlyOnGoal&&k===goal)
+        ?classicTilePassableChart(game,view,unit.owner,unit,pos,allowFriendlyOnGoal&&k===goal)
         :playable(game,pos)&&table[glyphs[k]]===1;
       if(!onGoal&&!open)continue;
       seen.add(k);parent.set(k,here);queue.push({idx:k,depth:depth+1});

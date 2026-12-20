@@ -1,45 +1,16 @@
 import type { Coord, FactionId, Game, PlayerView, Unit } from '../types.js';
-import { cityAt, playable, terrainAt } from '../world.js';
-import type { DosComputerGrade } from './classic-grades.js';
-import { classicChartGlyphsForTile, classicChartGlyphsForViewCell, classicDosPlayerIndex } from './classic-glyph.js';
-import { classicMaskAllowsGlyph } from './classic-glyph-masks.js';
-import { classicMaskProfile, isCoastalSeaTile } from './classic-mask.js';
+import { playable } from '../world.js';
 
 function chebyshev(a: Coord, b: Coord): number {
   return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 }
 
-/** ALG-AI-001 passability probe using mask profile + terrain/city glyph rules. */
-export function classicTilePassable(
-  game: Game,
-  faction: FactionId,
-  unit: Unit,
-  pos: Coord,
-  grade: DosComputerGrade,
-): boolean {
-  if (!playable(game, pos)) return false;
-  const city = cityAt(game, pos);
-  const terrain = terrainAt(game, pos);
-  const profile = classicMaskProfile(unit, grade);
-  const friendlyStack =
-    game.units.some(
-      u => !u.aboard && u.owner === faction && u.id !== unit.id && u.position.x === pos.x && u.position.y === pos.y,
-    ) && !city;
-  if (friendlyStack) return false;
-  if (city) return city.owner === faction;
-  const playerIndex = classicDosPlayerIndex(game, faction);
-  const glyphCandidates = classicChartGlyphsForTile(game, faction, terrain, city);
-  const maskOk = glyphCandidates.some(g => classicMaskAllowsGlyph(profile, playerIndex, g));
-  if (!maskOk) return false;
-  if (profile === 'ship-b' && terrain === 'sea' && isCoastalSeaTile(game, pos)) return false;
-  if (profile === 'army') return terrain === 'land';
-  if (profile === 'fighter') return terrain === 'land' || terrain === 'sea';
-  return terrain === 'sea';
-}
-
 /**
- * ALG-AI-001 passability on the faction chart (`ES:234` + mask), not omniscient terrain.
- * Used by classic movement pathfinding only.
+ * A square a person's planned route may cross, on the faction chart (not the
+ * true world): charted, not another of the side's stacks, an own city, or the
+ * unit's own terrain. It draws routes only (`classicRoutePath`); the computer
+ * moves by `classicMoveCheck` (`12C2:099C`) and the chart masks
+ * (`classic-chart-mask.ts`). DOS has no grade-2 coastal rule here.
  */
 export function classicTilePassableChart(
   game: Game,
@@ -47,7 +18,6 @@ export function classicTilePassableChart(
   faction: FactionId,
   unit: Unit,
   pos: Coord,
-  grade: DosComputerGrade,
   ignoreFriendlyStack = false,
   friendly?: Uint8Array,
 ): boolean {
@@ -55,7 +25,6 @@ export function classicTilePassableChart(
   const cellIdx = pos.y * game.width + pos.x;
   const cell = view.cells[cellIdx];
   if (!cell || cell.terrain === null) return false;
-  const profile = classicMaskProfile(unit, grade);
   // `friendly` is the same answer for every square, worked out once (`classicFriendlySquares`).
   const friendlyStack =
     (friendly
@@ -65,14 +34,8 @@ export function classicTilePassableChart(
         )) && !cell.city;
   if (friendlyStack && !ignoreFriendlyStack) return false;
   if (cell.city) return cell.city.owner === faction;
-  const playerIndex = classicDosPlayerIndex(game, faction);
-  const glyphCandidates = classicChartGlyphsForViewCell(game, view, faction, pos);
-  if (!glyphCandidates.length) return false;
-  const maskOk = glyphCandidates.some(g => classicMaskAllowsGlyph(profile, playerIndex, g));
-  if (!maskOk) return false;
-  if (profile === 'ship-b' && cell.terrain === 'sea' && isCoastalSeaTile(game, pos)) return false;
-  if (profile === 'army') return cell.terrain === 'land';
-  if (profile === 'fighter') return cell.terrain === 'land' || cell.terrain === 'sea';
+  if (unit.kind === 'army') return cell.terrain === 'land';
+  if (unit.kind === 'fighter') return true;
   return cell.terrain === 'sea';
 }
 

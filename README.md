@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.2 — Cleaner route lines
+
+- A unit's planned route line no longer reads the old move rows, which were never the DOS data. A third player's armies now get route lines over land, and a grade-2 destroyer's line may run along the coast. How the computer moves is unchanged.
+- The leftover rules from before the 0.12.30 move check are deleted.
+
 ## Version 0.13.1 — A way back to the webpage; the winner stays in view
 
 - The game's Game menu has a new last section in Settings, About, with a link to the Empirata webpage at the site root. Nothing else in the menu moves.
