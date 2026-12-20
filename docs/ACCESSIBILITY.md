@@ -31,7 +31,7 @@ axe cannot judge text over the map canvas, so contrast over terrain is computed 
 | F9 Map targets could not be chosen by keyboard | 2.1.1 | Shift+arrows move a map cursor; Enter acts like a tap; a live region reads the square | #343 |
 | F10 Sides told apart by colour alone on the map | 1.4.1 | A corner triangle on the opponent's units and cities | #344, #345 |
 | — Observer status line covered the foot of the map | usability | Play and +N in the header; progress in the strip | #342 |
-| F11 Labels, hints and map numbers at 8–11.5 px | readability | 12 px or larger everywhere (v0.13.5) | this PR |
+| F11 Labels, hints and map numbers at 8–11.5 px | readability | 12 px or larger everywhere (v0.13.5) | #423 |
 
 ## Known gaps
 
