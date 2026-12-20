@@ -40,3 +40,13 @@ The same 363 computer units, routed by a person's rules, gave the same route as 
 - (a) Draw each unit with the rules that move it: the computer's own search for a side the classic executor moves, and `knowledgeRoutePath` for a person (as the modern policy already does). Then `classicRoutePath`'s rule and `classicTilePassableChart` have no caller and go.
 - (b) Computer only: fix the observer's lines, and leave a person's lines as they are.
 - (c) Record the findings, no change.
+
+Edward chose (a).
+
+## Act (v0.13.3)
+
+- `classicComputerMoves(game, faction)` (`game.ts`) says which sides the classic executor moves. `classicComputerTurn` now uses it.
+- `unitOrderPath(game, unit, byComputer)`: a computer unit's line is `classicRoutePath`, which is now the same `unit-mask` search as `classicRouteStep`. Any other unit's line is `knowledgeRoutePath`, the twin of `routeStep`. A person's escort marker and line no longer use the computer's escort station.
+- The match session passes `byComputer = false` for its seats, because a live match's Red seat is a person in a game built as against the computer.
+- `chartSearch` keeps only the DOS table test. `classicTilePassableChart` and `classicFriendlySquares` are deleted, and so is the `allowFriendlyOnGoal` argument, which had no effect.
+- Tests: `tests/route-lines.test.mjs`. It covers a person's lines into the fog, a computer's first step and lines never missing, a live match's Red seat, and the third player. The chart-search reference now checks `classicRoutePath` against the `unit-mask` search.

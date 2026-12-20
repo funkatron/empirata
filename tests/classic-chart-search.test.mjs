@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  classicChartGlyphs,classicChartPathCost,classicChartPathCosts,classicChartTable,classicPathBudget,classicRoutePath,classicRouteStep,classicTilePassableChart,
+  classicChartGlyphs,classicChartPathCost,classicChartPathCosts,classicChartTable,classicPathBudget,classicRoutePath,classicRouteStep,knowledgeRoutePath,
   classicUnitReachableGoal,directions,getPlayerViewShared,labRoundPhases,makeCampaignMap,playable,
 } from '../dist/engine/index.js';
 
@@ -16,17 +16,14 @@ function lateGame(rounds=200){
  * A fresh walk per question. The computer's searches test the DOS table on the
  * chart glyph: `which` is 'sea-2b3e' for the `006C` cost and reach (whatever
  * the unit), and 'unit-mask' for the `014A` route step. The goal
- * square is reached whatever its glyph (DOS `0x1B01A`). `which` null is the
- * route a person follows: `classicTilePassableChart`, goal included.
+ * square is reached whatever its glyph (DOS `0x1B01A`).
  */
-function reference(game,unit,destination,allowFriendlyOnGoal=false,which='sea-2b3e'){
-  const strict=which===null;
-  const glyphs=strict?null:classicChartGlyphs(game,getPlayerViewShared(game,unit.owner),unit.owner);
-  const table=strict?null:classicChartTable(game,unit,GRADE,which);
+function reference(game,unit,destination,which='sea-2b3e'){
+  const glyphs=classicChartGlyphs(game,getPlayerViewShared(game,unit.owner),unit.owner);
+  const table=classicChartTable(game,unit,GRADE,which);
   const at=p=>p.y*game.width+p.x;
   const start=at(unit.position),goal=at(destination);
   if(start===goal)return {depth:0,path:[{...unit.position}]};
-  const view=getPlayerViewShared(game,unit.owner);
   const budget=classicPathBudget(unit.position,destination);
   const seen=new Set([start]),parent=new Map(),queue=[{idx:start,depth:0}];
   let found=null;
@@ -40,10 +37,8 @@ function reference(game,unit,destination,allowFriendlyOnGoal=false,which='sea-2b
       if(pos.x<0||pos.y<0||pos.x>=game.width||pos.y>=game.height)continue;
       const k=at(pos);
       if(seen.has(k))continue;
-      const onGoal=k===goal&&!strict;
-      const open=strict
-        ?classicTilePassableChart(game,view,unit.owner,unit,pos,allowFriendlyOnGoal&&k===goal)
-        :playable(game,pos)&&table[glyphs[k]]===1;
+      const onGoal=k===goal;
+      const open=playable(game,pos)&&table[glyphs[k]]===1;
       if(!onGoal&&!open)continue;
       seen.add(k);parent.set(k,here);queue.push({idx:k,depth:depth+1});
     }
@@ -88,9 +83,10 @@ test('path cost, reachability, route step and route path equal the per-question 
       const where=`${unit.kind} ${unit.id} to ${destination.x},${destination.y}`;
       assert.equal(classicChartPathCost(game,unit,destination,GRADE),want.depth,where);
       assert.equal(classicUnitReachableGoal(game,unit,destination,GRADE),want.depth!==null,where);
-      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),reference(game,unit,destination,false,null).path,where);
-      const step=reference(game,unit,destination,false,'unit-mask');
+      const step=reference(game,unit,destination,'unit-mask');
       assert.deepEqual(classicRouteStep(game,unit,destination,GRADE),step.depth?step.path[1]:null,where);
+      // The computer's route line is the same search: its second square is the step.
+      assert.deepEqual(classicRoutePath(game,unit,destination,GRADE),step.path,where);
       if(want.depth)reached++;else missed++;
     }
   }
@@ -102,13 +98,14 @@ test("the computer reaches a goal square it cannot enter; a person's route does 
   for(const unit of movers(game)){
     for(const other of game.units){
       if(other.owner!==unit.owner||other.aboard||other.id===unit.id)continue;
-      const want=reference(game,unit,other.position,true);
-      const step=reference(game,unit,other.position,true,'unit-mask');
+      const want=reference(game,unit,other.position);
+      const step=reference(game,unit,other.position,'unit-mask');
       const where=`${unit.id} to ${other.id}`;
-      assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE,true),want.depth!==null,where);
       assert.equal(classicUnitReachableGoal(game,unit,other.position,GRADE),want.depth!==null,where);
-      assert.deepEqual(classicRouteStep(game,unit,other.position,GRADE,true),step.depth?step.path[1]:null,where);
-      if(want.depth!==null&&classicRoutePath(game,unit,other.position,GRADE)===null)differed++;
+      assert.deepEqual(classicRouteStep(game,unit,other.position,GRADE),step.depth?step.path[1]:null,where);
+      assert.deepEqual(classicRoutePath(game,unit,other.position,GRADE),step.path,where);
+      // `routeStep` (a person's mover) does not enter another of its side's stacks.
+      if(step.depth!==null&&knowledgeRoutePath(game,unit,other.position)===null)differed++;
     }
   }
   assert.ok(differed>0,'some friendly squares are reached only because the goal square is accepted');

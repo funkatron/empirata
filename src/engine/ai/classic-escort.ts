@@ -257,7 +257,7 @@ export function classicWarshipAttachTransport(
       continue;
     }
     if (ship.position.x === warship.position.x && ship.position.y === warship.position.y) continue;
-    if (!classicUnitReachableGoal(next, warship, ship.position, grade, true)) continue;
+    if (!classicUnitReachableGoal(next, warship, ship.position, grade)) continue;
     return { game: next, targetId: ship.id };
   }
   return { game: next, targetId: null };
