@@ -10,6 +10,7 @@ import {
   knowledgeRoutePath,
   makeCampaignMap,
   makeRulesLab,
+  runMoveToOrders,
   unitOrderPath,
   updateAllKnowledge,
 } from '../dist/engine/index.js';
@@ -95,4 +96,27 @@ test("a third player's army gets a route line over land", () => {
   const goal = { x: city.position.x + 3, y: city.position.y };
   assert.equal(classicRoutePath(g, army, goal, 1)?.length, 4);
   assert.equal(knowledgeRoutePath(g, army, goal)?.length, 4);
+});
+
+test("a person's escort draws the route to the square beside its target, and sails it", () => {
+  const g = makeCampaignMap('islands', 7, 'user-vs-computer', false, { size: 'small', aiPolicy: CLASSIC });
+  g.tiles.fill('sea');
+  g.cities = [];
+  const base = { owner: 'blue', spent: 0, aboard: null, hits: 1, fuel: null, order: { kind: 'none' } };
+  const transport = { ...base, id: 't1', kind: 'transport', position: { x: 20, y: 15 } };
+  const escort = { ...base, id: 'd1', kind: 'destroyer', position: { x: 14, y: 15 }, order: { kind: 'escort', targetId: 't1' } };
+  g.units = [transport, escort];
+  updateAllKnowledge(g, false);
+  const line = unitOrderPath(g, escort);
+  assert.ok(line, 'a line is drawn');
+  assert.deepEqual(line[0], escort.position);
+  const end = line.at(-1);
+  assert.equal(Math.max(Math.abs(end.x - 20), Math.abs(end.y - 15)), 1, 'it ends beside the transport');
+  const moved = runMoveToOrders(g).units.find(u => u.id === 'd1');
+  const at = line.findIndex(p => p.x === moved.position.x && p.y === moved.position.y);
+  assert.ok(at > 0, `the escort moved along its line to ${moved.position.x},${moved.position.y}`);
+  // Beside its target, an escort stays: no line.
+  const beside = { ...escort, position: { x: 19, y: 15 } };
+  g.units = [transport, beside];
+  assert.equal(unitOrderPath(g, beside), null);
 });

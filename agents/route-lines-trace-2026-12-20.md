@@ -50,3 +50,7 @@ Edward chose (a).
 - The match session passes `byComputer = false` for its seats, because a live match's Red seat is a person in a game built as against the computer.
 - `chartSearch` keeps only the DOS table test. `classicTilePassableChart` and `classicFriendlySquares` are deleted, and so is the `allowFriendlyOnGoal` argument, which had no effect.
 - Tests: `tests/route-lines.test.mjs`. It covers a person's lines into the fog, a computer's first step and lines never missing, a live match's Red seat, and the third player. The chart-search reference now checks `classicRoutePath` against the `unit-mask` search.
+
+## Follow-up (v0.13.4): a person's escort
+
+The 0.13.3 line for a person's escort aimed at the target's own square. `knowledgeRoutePath` does not enter another of its side's stacks, so no line was drawn; under the modern policy this was already so. Standing orders head for the nearest square beside the target that `routeStep` reaches, and stay once beside it. That choice is now `escortSquares` (`game.ts`), shared by the mover and the line. Test: the line ends beside the target, and the escort's move after `runMoveToOrders` lands on it.

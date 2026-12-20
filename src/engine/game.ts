@@ -433,6 +433,19 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   while(parent.get(cursor)!==start){const previous=parent.get(cursor);if(previous===undefined)return null;cursor=previous;}
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
 }
+/**
+ * The squares beside an escorted unit that a person's escort heads for, nearest
+ * to the escort first: it takes the first one `routeStep` can reach. None when
+ * the escort is already beside its target (it stays and does not stack).
+ */
+export function escortSquares(game:Game,unit:Unit,target:Unit):Coord[] {
+  const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));
+  if(distance<=1)return [];
+  return directions.map(d=>({x:target.position.x+d.x,y:target.position.y+d.y}))
+    .filter(p=>playable(game,p)).sort((a,b)=>
+      Math.max(Math.abs(a.x-unit.position.x),Math.abs(a.y-unit.position.y))-
+      Math.max(Math.abs(b.x-unit.position.x),Math.abs(b.y-unit.position.y)));
+}
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
 /**
  * Whether the classic executor moves `faction`'s units (a computer side under
@@ -477,12 +490,8 @@ function executeStandingOrders(game:Game):Game {
         if(classicComputerTurn(g))break;
         const target=g.units.find(other=>other.id===order.targetId&&other.owner===unit.owner&&!other.aboard);
         if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement','order.escortUnavailable',{unit:unitRef(unit)});break;}
-        const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));
-        if(distance<=1)break; // stay beside the escorted unit; do not stack
-        const candidates=directions.map(d=>({x:target.position.x+d.x,y:target.position.y+d.y}))
-          .filter(p=>playable(g,p)).sort((a,b)=>
-            Math.max(Math.abs(a.x-unit.position.x),Math.abs(a.y-unit.position.y))-
-            Math.max(Math.abs(b.x-unit.position.x),Math.abs(b.y-unit.position.y)));
+        const candidates=escortSquares(g,unit,target);
+        if(!candidates.length)break; // stay beside the escorted unit; do not stack
         for(const p of candidates){step=routeStep(g,unit,p);if(step)break;}
       }else{
         let destination=order.kind==='move-to'?order.destination:(order.outbound?order.to:order.from);
