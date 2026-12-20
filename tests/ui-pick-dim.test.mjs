@@ -17,9 +17,12 @@ test('In Escort mode, units that cannot be picked are dimmed; candidates and the
   assert.equal(unitAlpha({id:'enemy',stale:true},'own-1',pickable),.48*PICK_DIM_ALPHA,'a stale sighting fades further');
 });
 
-test('Escort candidates are the other friendly units that are not aboard',()=>{
-  const units=[{id:'self',aboard:null},{id:'free',aboard:null},{id:'cargo',aboard:'ship'},{id:'ship'}];
+test('Escort candidates are the other friendly ships; an army or fighter has none',()=>{
+  const units=[{id:'self',kind:'destroyer',aboard:null},{id:'free',kind:'cruiser',aboard:null},{id:'cargo',kind:'army',aboard:'ship'},
+    {id:'ship',kind:'transport'},{id:'army',kind:'army',aboard:null},{id:'plane',kind:'fighter',aboard:null}];
   assert.deepEqual(escortCandidates(units,'self').map(u=>u.id),['free','ship']);
+  assert.deepEqual(escortCandidates(units,'army'),[],'an army cannot escort');
+  assert.deepEqual(escortCandidates(units,'plane'),[],'a fighter cannot escort');
 });
 
 test('Escort candidates are exactly the targets the engine accepts',()=>{

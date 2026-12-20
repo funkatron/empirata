@@ -91,12 +91,29 @@ independent expert review. The roadmap's independent review remains open.
    value from current campaigns can reward strategies against incorrect odds.
    Establish rule behavior before promoting those units based on self-play results.
 
+## Status (2026-12-20)
+
+The table above records the state at `731f043` (2026-10-30). Since then:
+
+| Finding | Status | Where |
+| --- | --- | --- |
+| MF-01, MF-12 detection | Closed | Detection follow-up above; `tests/manual-detection.test.mjs` |
+| MF-02 combat factors | Closed | ALG-002 per-hit thresholds with the integer half-factors, `combatHitThreshold` in `combat.ts` |
+| MF-03 cargo overload | Closed | ALG-011: surplus cargo is destroyed, highest unit index first, instead of blocking the move (`cargo-overload.ts`) |
+| MF-04, MF-08 sentry | Closed | Sentry follow-up below |
+| MF-05 fighter patrol | Partly closed | Basing, range and fuel are checked when the order is given; carrier-relative endpoints, launch and return, and loss of the base remain |
+| MF-06 escort | Partly closed (v0.13.8) | Only a ship can escort, and only another friendly ship: the DOS `E` key takes an own ship as the target [D], and the manual gives the order to ships. Following "two squares behind" and speed mismatch remain. `tests/home-escort.test.mjs` |
+| MF-07 Go Home | Open | The DOS player order table has no Go Home; only the computer sends a damaged ship to the nearest city. What the player's Go Home should do is Edward's call |
+| MF-09 unit cap | Closed | ALG-007: production stops at 1000 units, cargo included (`DOS_UNIT_SLOT_LIMIT`) |
+| MF-10 Flight Paths, Go Random | Open | Random exists as an order; city Flight Paths do not |
+| MF-11 fighter Move To fuel | Closed | Fighter order-assignment follow-up below |
+
 ## Follow-up order
 
 - [x] Implement city/submarine and observer-specific detection with regressions in a separate PR; deployment tracked separately.
-- [ ] Verify combat factor application against executable evidence.
-- [ ] Fix sentry activation and fighter standing-order validation.
-- [ ] Resolve cargo-overload and home/escort command discrepancies.
+- [x] Verify combat factor application against executable evidence (ALG-002).
+- [x] Fix sentry activation and fighter standing-order validation (order assignment; carrier-relative patrols remain under MF-05).
+- [ ] Resolve cargo-overload and home/escort command discrepancies. Cargo overload is done (ALG-011) and escort is limited to ships (v0.13.8); Go Home and escort geometry remain.
 - [ ] Expand campaign evaluation to original-like city density plus unusual maps.
 - [ ] Add fuel-safe fighter strategy and coordinated convoy scheduling.
 - [ ] Complete remaining visual pages and independent testing/wargaming review.

@@ -1,5 +1,5 @@
 import type {City,Game,PlayerView,Unit,UnitType} from '../engine/index.js';
-import {capacity,cityName,factionName,isCoastal,localUnitName,movementAllowance,requiredProductionTurns,STATS,unitTypeName,UNIT_TYPES} from '../engine/index.js';
+import {capacity,cityName,factionName,isCoastal,isShip,localUnitName,movementAllowance,requiredProductionTurns,STATS,unitTypeName,UNIT_TYPES} from '../engine/index.js';
 import {uiLocale} from './locale.js';
 import {t} from './text.js';
 import {gameIcon,lineIcon,type LineIconName} from './icons.js';
@@ -65,8 +65,10 @@ function readouts(rows:[UiKey,string][]):string {
   return `<div class="kv-list">${rows.map(([label,value])=>`<div class="kv"><span>${t(label)}</span><b>${value}</b></div>`).join('')}</div>`;
 }
 
-function orderButton(id:string,icon:LineIconName,label:UiKey,pressable=false):string {
-  return `<button type="button" id="${id}" class="vb"${pressable?' aria-pressed="false"':''}>${lineIcon(icon,{size:16})}<span>${t(label)}</span></button>`;
+/** An order button. `unavailable` disables it and names it with the reason, which starts with the visible label. */
+function orderButton(id:string,icon:LineIconName,label:UiKey,pressable=false,unavailable?:UiKey):string {
+  const state=unavailable?` disabled aria-label="${t(unavailable)}"`:pressable?' aria-pressed="false"':'';
+  return `<button type="button" id="${id}" class="vb"${state}>${lineIcon(icon,{size:16})}<span>${t(label)}</span></button>`;
 }
 
 /** Visible things a unit could attack from where it stands: enemy units, and for an army, cities it does not own. */
@@ -128,7 +130,7 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   <p class="grp">${t('inspector.orders')}</p>
   <div class="order-grid">${orderButton('moveToButton','moveTo','order.moveTo',true)}${orderButton('sentryButton','sentry','order.sentry')}${orderButton('skipButton','next','order.skip')}${orderButton('homeButton','goHome','order.goHome')}</div>
   <p class="grp">${t('inspector.otherOrders')}</p>
-  <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true)}${orderButton('clearButton','clear','order.clear')}</div>
+  <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true,isShip(unit.kind)?undefined:'order.escortShipsOnly')}${orderButton('clearButton','clear','order.clear')}</div>
   ${targets.length?`<hr class="sel-rule"/><p class="grp grp-combat">${t('inspector.combat')}</p>
   ${targets.map(target=>`<button type="button" class="attack" data-attack="${target.at.x},${target.at.y}">${lineIcon('attack',{size:16})}<span>${t('attack.button',{target:target.html,x:target.at.x,y:target.at.y})}</span></button>`).join('')}
   <p class="hint">${noOrphan(t('inspector.combatFinal'))}</p>`:''}`;

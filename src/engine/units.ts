@@ -15,6 +15,10 @@ export const STATS: Readonly<Record<UnitType, Readonly<UnitStats>>> = Object.fre
   battleship: {name:'Battleship',movement:2,hitPoints:12,hitDamage:3,first:60,repeat:50,domain:'sea'}
 });
 export const UNIT_TYPES = Object.freeze(Object.keys(STATS) as UnitType[]);
+/** Every sea unit: the ones that can escort, and be escorted (DOS `E` key; manual p. 39). */
+export function isShip(kind: UnitType): boolean {
+  return STATS[kind].domain === 'sea';
+}
 export const MAX_FIGHTER_FUEL = 20;
 export function movementAllowance(unit: Unit): number {
   const stats=STATS[unit.kind];

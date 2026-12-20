@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.8 — Escort is for ships
+
+- Only a ship can escort now, and only another of your ships. This follows the original game: its Escort Ship command picks one of your own ships. Before, an army or fighter could escort, or be escorted.
+- In Selection, Escort is dimmed for an army or a fighter, and a screen reader says "Escort (ships only)". When a ship escorts, only your other ships can be picked, and the prompt says "Choose a ship to escort".
+- A saved game in which an army or fighter escorts, or is escorted, still loads; that unit simply has no order.
+
 ## Version 0.13.7 — Whole attack targets
 
 - An attack button in Selection now shows its whole target. A long one, such as a neutral city in German, wraps to two lines inside the button instead of being cut off with "…". The button keeps its size.
