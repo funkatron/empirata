@@ -39,3 +39,7 @@ Out of scope for this slice: the light theme and a screen-reader description of 
 ## Act
 
 Checks: `npm test`, `npm run lint`, the full smoke set in en and de, and phone, tablet and desktop screenshots in both languages for a look by eye.
+
+## Follow-up (v0.13.6)
+
+The live check of v0.13.5 found four rules still at 11 px: `.panel .grp`, `.order-grid .vb`, `.tile` and `.game-tab`. Each sets its size in a `font` shorthand after the weight (`font:700 11px/13px …`), and the test only read sizes that came first. The test now takes the first px value after any style or weight, failed on those four rules, and passes after they were raised to 12 px (line height 14 px).

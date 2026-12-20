@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.6 — The last small labels
+
+- The order buttons in Selection, the city's production tiles, the Game menu tabs and the group headings in panels (Orders, Combat) are now 12 px too. 0.13.5 missed them because their size is set together with their weight, which the size test did not read; the test now does.
+
 ## Version 0.13.5 — Larger small text
 
 - No text in the game is smaller than 12 px now. Labels, hints, report times, the bottom-bar buttons on a phone and the count on Next were 8 to 11.5 px. The coordinate numbers and the map name around a small map, and the stack count on a square, are drawn at 12 px too.
