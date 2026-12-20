@@ -392,7 +392,8 @@ notice.endTurnNotSent	Messages	3539c1d2abad
 notice.endTurnUndone	Messages	ee8e5a8c2494
 notice.escortHint	Messages	b79147008f13
 notice.gameOver	Messages	165f63773d19
-notice.goingHome	Messages	7d4807ed2ea2
+notice.goingHome	Messages	0df5a29a6109
+notice.noHomeInReach	Messages	6d2a8f3ead6d
 notice.imported	Messages	082fdc361114
 notice.deleted	Messages	2ebbedd13f2f
 notice.keptCopy	Messages	242cce531bb7
@@ -446,6 +447,7 @@ order.direction	Messages	95a309ed4748
 order.escort	Messages	fce66e78bfc1
 order.escortShipsOnly	Messages	6029193bc0fa
 order.goHome	Messages	abfcf183b2e9
+order.goHomeNotArmies	Messages	6bb4bf180165
 order.inline.escort	Messages	364d8fb9f514
 order.inline.goDirection	Messages	4ff0b1c566b2
 order.inline.goHome	Messages	77912cae1444

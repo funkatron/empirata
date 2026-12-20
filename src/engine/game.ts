@@ -145,6 +145,9 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
     unit.order={kind:'escort',targetId:target.id};
   }else if(order.kind==='go-home'){
     if(!g.cities.some(city=>city.owner===unit.owner))throw new Error('No friendly home city.');
+    // A person's Go Home follows the DOS routine (see goHomeTarget). The computer passes mutable.
+    if(!mutable&&!order.destination&&!goHomeTarget(g,unit))
+      throw new Error(isShip(unit.kind)||unit.kind==='fighter'?'No friendly city or carrier within reach.':'Armies cannot go home.');
     if(order.destination){
       if(!playable(g,order.destination))throw new Error('Destination must be inside the playable map.');
       unit.order={kind:'go-home',destination:{...order.destination}};
@@ -371,7 +374,8 @@ export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[
       const pos={x:x+direction.x,y:y+direction.y};
       if(!playable(game,pos))continue;
       const k=index(game,pos);
-      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
+      const carrierLanding=k===goal&&unit.kind==='fighter'&&game.units.some(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&equal(u.position,pos));
+      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!carrierLanding&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
       const terrain=knowledge.terrain[k];
       const city=knowledge.terrain[k]!==null?cities.get(k):undefined;
       if(city&&(!knowledge.cities[city.id]||knowledge.cities[city.id]!.owner!==unit.owner))continue;
@@ -417,7 +421,8 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
       const pos={x:x+direction.x,y:y+direction.y};
       if(!playable(game,pos))continue;
       const k=index(game,pos);
-      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
+      const carrierLanding=k===goal&&unit.kind==='fighter'&&game.units.some(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&equal(u.position,pos));
+      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!carrierLanding&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
       const terrain=knowledge.terrain[k];
       const city=knowledge.terrain[k]!==null?cities.get(k):undefined;
       // Only use ownership learned from this player's knowledge.
@@ -434,6 +439,25 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   let cursor=goal;
   while(parent.get(cursor)!==start){const previous=parent.get(cursor);if(previous===undefined)return null;cursor=previous;}
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
+}
+/**
+ * Where a person's Go Home sends a unit, as the DOS routine at 0x11FBE picks it.
+ * Armies have no Go Home. A fighter takes the nearest own city or carrier within
+ * its full fuel range (a city wins a tie). A ship takes the nearest own port it
+ * can reach by sea. The square the unit is on never counts.
+ */
+export function goHomeTarget(game:Game,unit:Unit):Coord|null {
+  const domain=STATS[unit.kind].domain;
+  if(domain==='land'||unit.aboard)return null;
+  const distance=(p:Coord)=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y));
+  const away=(p:Coord)=>!equal(p,unit.position);
+  const cities=game.cities.filter(c=>c.owner===unit.owner&&away(c.position)).map(c=>c.position);
+  if(domain==='air'){
+    const carriers=game.units.filter(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&away(u.position)).map(u=>u.position);
+    return [...cities,...carriers].filter(p=>distance(p)<=MAX_FIGHTER_FUEL).sort((a,b)=>distance(a)-distance(b))[0]??null;
+  }
+  return cities.filter(p=>isCoastal(game,p)).sort((a,b)=>distance(a)-distance(b))
+    .find(p=>routeStep(game,unit,p)!==null)??null;
 }
 /**
  * The squares beside an escorted unit that a person's escort heads for, nearest
@@ -481,11 +505,17 @@ function executeStandingOrders(game:Game):Game {
         // A pinned city is DOS order 8. The classic executor takes that one step
         // and docks in port. Standing orders still sail an unpinned go-home.
         if(order.destination)break;
+        if(!classicComputerTurn(g)){
+          const home=goHomeTarget(g,unit);
+          if(!home){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
+          step=routeStep(g,unit,home);
+        }else{
         const homes=g.cities.filter(city=>city.owner===unit.owner)
           .sort((a,b)=>Math.max(Math.abs(a.position.x-unit.position.x),Math.abs(a.position.y-unit.position.y))-
             Math.max(Math.abs(b.position.x-unit.position.x),Math.abs(b.position.y-unit.position.y)));
         if(homes.some(city=>equal(unit.position,city.position))){unit.order={kind:'none'};break;}
         for(const home of homes){step=routeStep(g,unit,home.position);if(step)break;}
+        }
       }else if(order.kind==='escort'){
         // DOS order 0xC on a computer ship is stepped by the classic executor.
         // Standing orders would spend the whole move allowance first.
@@ -523,6 +553,7 @@ function executeStandingOrders(game:Game):Game {
         const newUnit=moved.units.find(u=>u.id===id);
         if(newUnit){
           if(nextOrder.kind==='move-to'&&equal(newUnit.position,nextOrder.destination))newUnit.order={kind:'none'};
+          else if(nextOrder.kind==='go-home'&&newUnit.aboard)newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&g.cities.some(city=>city.owner===newUnit.owner&&equal(city.position,newUnit.position)))newUnit.order={kind:'none'};
           else newUnit.order=nextOrder;
         }

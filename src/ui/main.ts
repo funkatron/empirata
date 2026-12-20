@@ -31,7 +31,7 @@ import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitNa
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,
+  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isMapAlgorithm,isCityDensity,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
@@ -1503,6 +1503,7 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
   document.getElementById('homeButton')?.addEventListener('click',()=>{
+    if(unit&&!goHomeTarget(game,unit)){uiMessage(t('notice.noHomeInReach'));return;}
     if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,t('undo.action.last'),{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
       uiMessage(t('notice.goingHome',{unit:localUnitName(unit,uiLocale())}));
   });

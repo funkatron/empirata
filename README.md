@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.9 — Go Home as in the original
+
+- Go Home now works as in the original game. A ship heads for your nearest port that it can reach by sea. A fighter heads for your nearest city or carrier within its full fuel range of 20 squares, and lands on the carrier. Before, every unit headed for the nearest city, carriers were ignored, and a ship could pick a city it could not reach.
+- Armies have no Go Home. In Selection the button is dimmed for an army, and a screen reader says "Go Home (not armies)".
+- If no city or carrier is in reach, the order is not given and the message bar says so.
+
 ## Version 0.13.8 — Escort is for ships
 
 - Only a ship can escort now, and only another of your ships. This follows the original game: its Escort Ship command picks one of your own ships. Before, an army or fighter could escort, or be escorted.

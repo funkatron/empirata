@@ -1,24 +1,48 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRulesLab,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
+import {makeRulesLab,goHomeTarget,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
 const get=(g,id)=>g.units.find(u=>u.id===id);
 
-test('Go Home reaches a friendly city and clears order without combat',()=>{
+// DOS Go Home (0x11FBE): ships go to the nearest own port they can reach,
+// fighters to the nearest own city or carrier within full fuel, and armies cannot.
+test('Go Home sails a ship into a friendly port and clears order without combat',()=>{
  let g=makeRulesLab();
- g=setOrder(g,'u1',{kind:'go-home'});
+ g=setOrder(g,'u2',{kind:'go-home'});
  g=runMoveToOrders(g);
- assert.deepEqual(get(g,'u1').position,{x:8,y:25});
- assert.equal(get(g,'u1').order.kind,'none');
+ assert.deepEqual(get(g,'u2').position,{x:8,y:25});
+ assert.equal(get(g,'u2').order.kind,'none');
  assert.equal(g.rng.draws,0);
 });
-test('Go Home continues across turns and selects a reachable friendly city',()=>{
+test('Go Home continues across turns and selects a reachable friendly port',()=>{
  let g=makeRulesLab();
- g.units[0].position={x:14,y:25};updateAllKnowledge(g);
- g=setOrder(g,'u1',{kind:'go-home'});
- for(let round=0;round<12&&get(g,'u1').order.kind!=='none';round++)
+ get(g,'u2').position={x:1,y:25};updateAllKnowledge(g);
+ g=setOrder(g,'u2',{kind:'go-home'});
+ for(let round=0;round<12&&get(g,'u2').order.kind!=='none';round++)
    g=round===0?runMoveToOrders(g):advanceLabRound(g);
- assert.deepEqual(get(g,'u1').position,{x:8,y:25});
- assert.equal(get(g,'u1').order.kind,'none');
+ assert.deepEqual(get(g,'u2').position,{x:8,y:25});
+ assert.equal(get(g,'u2').order.kind,'none');
+});
+test('Go Home is refused for an army',()=>{
+ const g=makeRulesLab();
+ assert.equal(goHomeTarget(g,get(g,'u1')),null);
+ assert.throws(()=>setOrder(g,'u1',{kind:'go-home'}),/Armies cannot go home/);
+});
+const fighterAt=(g,position)=>{g.units.push({...structuredClone(get(g,'u1')),id:'fighter',kind:'fighter',fuel:20,position});updateAllKnowledge(g);return g;};
+test('Go Home lands a fighter on a nearer friendly carrier',()=>{
+ let g=fighterAt(makeRulesLab(),{x:2,y:20});
+ g.units.push({...structuredClone(get(g,'u2')),id:'carrier',kind:'carrier',position:{x:2,y:25}});updateAllKnowledge(g);
+ assert.deepEqual(goHomeTarget(g,get(g,'fighter')),{x:2,y:25});
+ g=runMoveToOrders(setOrder(g,'fighter',{kind:'go-home'}));
+ assert.deepEqual(get(g,'fighter').position,{x:2,y:25});
+ assert.equal(get(g,'fighter').aboard,'carrier');
+ assert.equal(get(g,'fighter').order.kind,'none');
+});
+test('Go Home is refused for a fighter with no city or carrier within its fuel range',()=>{
+ const g=fighterAt(makeRulesLab(),{x:29,y:25});
+ assert.equal(goHomeTarget(g,get(g,'fighter')),null);
+ assert.throws(()=>setOrder(g,'fighter',{kind:'go-home'}),/within reach/);
+ get(g,'fighter').position={x:28,y:25};
+ assert.deepEqual(goHomeTarget(g,get(g,'fighter')),{x:8,y:25},'20 squares is in range');
 });
 // A second blue destroyer at sea, west of the lab's destroyer u2 (both in the sea west of the city at 8,25).
 const withEscortShip=g=>{g.units.push({...structuredClone(get(g,'u2')),id:'escort',position:{x:1,y:25}});updateAllKnowledge(g);return g;};
@@ -57,7 +81,7 @@ test('Escort clears order if its target disappears',()=>{
 test('Go Home and Escort roundtrip through save files',()=>{
  let g=withEscortShip(makeRulesLab());
  g=setOrder(g,'escort',{kind:'escort',targetId:'u2'});
- g=setOrder(g,'u1',{kind:'go-home'});
+ g=setOrder(g,'u2',{kind:'go-home'});
  assert.deepEqual(importSave(exportSave(g)).units,g.units);
 });
 test('Malformed escort references are rejected by save validation',()=>{
@@ -83,8 +107,8 @@ test('Go Home may enter an owned city containing another friendly unit',()=>{
  let g=makeRulesLab();
  const guard={...structuredClone(get(g,'u1')),id:'guard',position:{x:8,y:25}};
  g.units.push(guard);updateAllKnowledge(g);
- g=setOrder(g,'u1',{kind:'go-home'});
+ g=setOrder(g,'u2',{kind:'go-home'});
  g=runMoveToOrders(g);
- assert.deepEqual(get(g,'u1').position,{x:8,y:25});
- assert.equal(get(g,'u1').order.kind,'none');
+ assert.deepEqual(get(g,'u2').position,{x:8,y:25});
+ assert.equal(get(g,'u2').order.kind,'none');
 });
