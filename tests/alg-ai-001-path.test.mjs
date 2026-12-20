@@ -4,7 +4,6 @@ import {
   classicLegalDirectionStep,
   classicPathBudget,
   classicRouteStep,
-  classicTilePassable,
   classicFighterMoveToExhausted,
   makeRulesLab,
   updateAllKnowledge,
@@ -13,14 +12,6 @@ import {
 test('classicPathBudget matches min(125, 2*chebyshev+25)', () => {
   assert.equal(classicPathBudget({ x: 0, y: 0 }, { x: 10, y: 0 }), 45);
   assert.equal(classicPathBudget({ x: 0, y: 0 }, { x: 100, y: 100 }), 125);
-});
-
-test('classicTilePassable blocks enemy cities and foreign land for armies', () => {
-  const g = makeRulesLab();
-  const army = g.units.find(u => u.kind === 'army');
-  const redCity = g.cities.find(c => c.owner === 'red');
-  assert.equal(classicTilePassable(g, 'blue', army, redCity.position, 1), false);
-  assert.equal(classicTilePassable(g, 'blue', army, army.position, 1), true);
 });
 
 test('classicRouteStep returns one step toward a reachable friendly city', () => {

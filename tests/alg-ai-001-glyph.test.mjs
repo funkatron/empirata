@@ -1,24 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {
-  classicChartCityGlyph,
-  classicDosPlayerIndex,
-  classicMaskAllowsGlyph,
-  makeRulesLab,
-} from '../dist/engine/index.js';
+import { classicDosPlayerIndex, makeRulesLab } from '../dist/engine/index.js';
 
-test('classicChartCityGlyph encodes owned cities as 10*playerIndex-6', () => {
+test('classicDosPlayerIndex is the player slot, 0 for an unknown side', () => {
   const g = makeRulesLab();
-  const redIdx = classicDosPlayerIndex(g, 'red');
-  const city = g.cities.find(c => c.owner === 'red');
-  assert.equal(classicChartCityGlyph(g, 'red', city), 10 * (redIdx + 1) - 6);
-  assert.equal(classicChartCityGlyph(g, 'red', { owner: null }), 0);
-});
-
-test('classic glyph masks block army on neutral sea glyph [D]', () => {
-  const g = makeRulesLab();
-  const blueIdx = classicDosPlayerIndex(g, 'blue');
-  assert.equal(classicMaskAllowsGlyph('army', blueIdx, 2), false);
-  assert.equal(classicMaskAllowsGlyph('army', blueIdx, 0), true);
-  assert.equal(classicMaskAllowsGlyph('ship-a', blueIdx, 5), true);
+  assert.equal(classicDosPlayerIndex(g, g.players[0].id), 0);
+  assert.equal(classicDosPlayerIndex(g, g.players[1].id), 1);
+  assert.equal(classicDosPlayerIndex(g, 'nobody'), 0);
 });

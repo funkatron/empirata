@@ -465,7 +465,7 @@ Computer movement-phase pass limit is **1** (ALG-013); humans get **100**.
 | Ship set A | `0x6E4` | type ≥ 2 and `ES:62FA == 0` |
 | Ship set B | `0x74A` | type ≥ 2 and `ES:62FA != 0` |
 
-`ES:62FA` is `ES:62E8[9]` — filled with the other mode words in `0xF40F` when `840 == 2` (ALG-AI-003). Ship set B is the stricter sea mask. Grade 2 sets `62FA`, so every grade-2 ship uses B, transports included. Masks start at image **`0x2E938`** (`DS:0618`, data segment `0x2E320`). Before v0.12.26 Empirata copied 136 bytes from image `0x2E410` (`DS:00F0`), which is not this table.
+`ES:62FA` is `ES:62E8[9]` — filled with the other mode words in `0xF40F` when `840 == 2` (ALG-AI-003). Ship set B is the stricter sea mask. Grade 2 sets `62FA`, so every grade-2 ship uses B, transports included. Masks start at image **`0x2E938`** (`DS:0618`, data segment `0x2E320`). Before v0.12.26 Empirata copied 136 bytes from image `0x2E410` (`DS:00F0`), which is not this table. v0.13.2 deletes those rows and the grade-2 coastal rule that went with them. The planned route drawn for a unit (`classicTilePassableChart`) keeps only the chart, own-city, friendly-stack and terrain rules; the computer moves by `12C2:099C` and these masks.
 
 | Mask | Passable glyphs, player 1 | Meaning |
 |---|---|---|
