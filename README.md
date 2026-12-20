@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.4 — Escort route lines
+
+- Your escort orders now draw a route line: to the square beside the escorted ship that your escort heads for. Before, the line aimed at the ship's own square, which is blocked, so none was drawn.
+
 ## Version 0.13.3 — Route lines follow the unit
 
 - A unit's route line is now drawn by the rules that move it. Your own units' lines follow the route they will take on your map, so a Move To into unexplored land now shows its line. Before, no line was drawn there.

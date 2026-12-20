@@ -1,8 +1,9 @@
 import type { Coord, Game, Unit } from './types.js';
+import type { DosComputerGrade } from './ai/classic-grades.js';
 import { classicEscortNavigationGoal } from './ai/classic-escort.js';
 import { classicRoutePath } from './ai/classic-path.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
-import { classicComputerMoves, knowledgeRoutePath } from './game.js';
+import { classicComputerMoves, escortSquares, knowledgeRoutePath } from './game.js';
 import { equal } from './world.js';
 
 function chebyshev(a: Coord, b: Coord): number {
@@ -62,7 +63,11 @@ export function unitOrderGoals(
   }
 }
 
-function unitPathDestination(game: Game, unit: Unit, byComputer: boolean): Coord | null {
+/**
+ * Where a unit's route line goes. An escort's goal is the classic computer's
+ * station (`grade`); a person's escort is handled by `unitOrderPath`.
+ */
+function unitPathDestination(game: Game, unit: Unit, grade: DosComputerGrade | null): Coord | null {
   const order = unit.order;
   switch (order.kind) {
     case 'move-to':
@@ -76,12 +81,8 @@ function unitPathDestination(game: Game, unit: Unit, byComputer: boolean): Coord
       return order.outbound ? { ...order.to } : { ...order.from };
     case 'escort': {
       const target = game.units.find(t => t.id === order.targetId && t.owner === unit.owner && !t.aboard);
-      if (!target) return null;
-      const policy = resolveAiPolicy(game);
-      if (byComputer && isClassicDosPolicy(policy)) {
-        return classicEscortNavigationGoal(game, unit, target, policy.grade).goal;
-      }
-      return { ...target.position };
+      if (!target || grade === null) return null;
+      return classicEscortNavigationGoal(game, unit, target, grade).goal;
     }
     default:
       return null;
@@ -100,9 +101,22 @@ export function unitOrderPath(
   unit: Unit,
   byComputer = classicComputerMoves(game, unit.owner),
 ): Coord[] | null {
-  const dest = unitPathDestination(game, unit, byComputer);
-  if (!dest) return null;
   const policy = resolveAiPolicy(game);
-  if (byComputer && isClassicDosPolicy(policy)) return classicRoutePath(game, unit, dest, policy.grade);
-  return knowledgeRoutePath(game, unit, dest);
+  if (byComputer && isClassicDosPolicy(policy)) {
+    const dest = unitPathDestination(game, unit, policy.grade);
+    return dest ? classicRoutePath(game, unit, dest, policy.grade) : null;
+  }
+  const order = unit.order;
+  if (order.kind === 'escort') {
+    // `routeStep` heads for the first square beside the target it can reach.
+    const target = game.units.find(t => t.id === order.targetId && t.owner === unit.owner && !t.aboard);
+    if (!target) return null;
+    for (const square of escortSquares(game, unit, target)) {
+      const path = knowledgeRoutePath(game, unit, square);
+      if (path) return path;
+    }
+    return null;
+  }
+  const dest = unitPathDestination(game, unit, null);
+  return dest ? knowledgeRoutePath(game, unit, dest) : null;
 }
