@@ -350,7 +350,7 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
   updateAllKnowledge(g);
   return g;
 }
-/** Full knowledge-limited path for spectator overlays (same rules as `routeStep`). */
+/** The whole route `routeStep` plans, for drawing a person's route line (same rules, same order). */
 export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[]|null {
   const knowledge=game.knowledge[unit.owner];
   const goal=index(game,destination),start=index(game,unit.position);
@@ -434,15 +434,20 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
 }
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
-/** Classic computer movement belongs to the executor, including its defer wave. Human escort still uses standing orders. */
-function classicComputerTurn(game:Game):boolean {
+/**
+ * Whether the classic executor moves `faction`'s units (a computer side under
+ * the classic policy). Any other side's orders are stepped by `routeStep`.
+ * A live match's human Red seat is the exception the caller knows about.
+ */
+export function classicComputerMoves(game:Game,faction:FactionId):boolean {
   if(!isClassicDosPolicy(resolveAiPolicy(game))) return false;
   if(game.scenario==='ai-vs-ai') return true;
-  if(game.active!=='red') return false;
-  if(game.scenario==='user-vs-computer') return true;
-  if(game.scenario==='ai-invasion') return true;
-  if(game.scenario==='close-quarters') return true;
-  return false;
+  if(faction!=='red') return false;
+  return game.scenario==='user-vs-computer'||game.scenario==='ai-invasion'||game.scenario==='close-quarters';
+}
+/** Classic computer movement belongs to the executor, including its defer wave. Human escort still uses standing orders. */
+function classicComputerTurn(game:Game):boolean {
+  return classicComputerMoves(game,game.active);
 }
 function executeStandingOrders(game:Game):Game {
   let g=game;

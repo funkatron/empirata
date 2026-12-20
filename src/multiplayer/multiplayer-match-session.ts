@@ -188,7 +188,8 @@ function seatView(session: MatchSession, faction: SeatFaction): SeatView {
   const orderPaths: Array<{ unitId: string; path: Coord[] }> = [];
   for (const unit of view.ownUnits) {
     if (unit.aboard) continue;
-    const path = unitOrderPath(game, unit);
+    // A seat is a person, Red included: its orders are stepped by `routeStep`.
+    const path = unitOrderPath(game, unit, false);
     if (!path) continue;
     orderPaths.push({ unitId: unit.id, path });
   }

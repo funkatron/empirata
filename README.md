@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.3 — Route lines follow the unit
+
+- A unit's route line is now drawn by the rules that move it. Your own units' lines follow the route they will take on your map, so a Move To into unexplored land now shows its line. Before, no line was drawn there.
+- A computer unit's line is the computer's own route search, so it starts with the step the computer takes. Lines that were missing while a unit explored or headed for a friendly square are now drawn.
+
 ## Version 0.13.2 — Cleaner route lines
 
 - A unit's planned route line no longer reads the old move rows, which were never the DOS data. A third player's armies now get route lines over land, and a grade-2 destroyer's line may run along the coast. How the computer moves is unchanged.

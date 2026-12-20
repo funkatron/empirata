@@ -112,7 +112,7 @@ test("Empirata's 2AD8 army search agrees with the DOS table on every charted squ
   assert.ok(checked > 1000);
 });
 
-test("the computer's ship plans through uncharted water; a person's route does not", () => {
+test("the computer's ship plans through uncharted water, and its route line does too", () => {
   const g = makeRulesLab();
   g.tiles.fill('sea');
   g.cities = [];
@@ -124,5 +124,8 @@ test("the computer's ship plans through uncharted water; a person's route does n
   const step = classicRouteStep(g, ship, goal, 2);
   assert.ok(step, 'the computer finds a step');
   assert.equal(step.x, 11);
-  assert.equal(classicRoutePath(g, ship, goal, 2), null);
+  const line = classicRoutePath(g, ship, goal, 2);
+  assert.ok(line, 'the route line is drawn');
+  assert.deepEqual(line[1], step);
+  assert.deepEqual(line.at(-1), goal);
 });

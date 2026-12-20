@@ -238,7 +238,7 @@ test('embarkedCargoCount and classicUnitView reflect the faction state', () => {
   assert.deepEqual(view.ownUnits.map(u => u.id).sort(), ['a1', 'a2', 'a3', 'a4']);
 });
 
-// ---- classicRoutePath: UI goal overlay ----------------------------------------
+// ---- classicRoutePath: the computer's route line ------------------------------
 
 test('classicRoutePath returns only the start when already at the destination', () => {
   const g = blankLab('land');
@@ -262,13 +262,16 @@ test('classicRoutePath returns a contiguous shortest path over charted land', ()
   for (let i = 1; i < path.length; i++) assert.equal(chebyshev(path[i - 1], path[i]), 1);
 });
 
-test('classicRoutePath follows a corridor and fails when the corridor is cut', () => {
+test('classicRoutePath follows a corridor and fails when the chart shows it cut', () => {
   const g = corridorLab(10, 10, 15);
   const a = army('a1', { x: 10, y: 10 });
   g.units = [a];
   chartAll(g);
   const path = classicRoutePath(g, a, { x: 15, y: 10 }, 1);
   assert.deepEqual(path, [10, 11, 12, 13, 14, 15].map(x => ({ x, y: 10 })));
+  // An uncharted square passes (the computer explores); charted water does not.
   g.knowledge.blue.terrain[10 * g.width + 12] = null;
+  assert.deepEqual(classicRoutePath(g, a, { x: 15, y: 10 }, 1), path);
+  g.knowledge.blue.terrain[10 * g.width + 12] = 'sea';
   assert.equal(classicRoutePath(g, a, { x: 15, y: 10 }, 1), null);
 });

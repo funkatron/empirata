@@ -392,7 +392,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 const destination = { x: carrier.position.x, y: carrier.position.y };
                 g = ops.setOrder(g, unit.id, { kind: 'move-to', destination }, true);
                 const live = g.units.find(u => u.id === unit.id);
-                if (live) step = classicRouteStep(g, live, destination, grade, true);
+                if (live) step = classicRouteStep(g, live, destination, grade);
                 homeCarrierId = carrierId;
               }
             } else if (standingCity && current.order.kind === 'move-to') {
@@ -412,7 +412,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
                 }
                 g = ops.setOrder(g, unit.id, { kind: 'move-to', destination: task.destination }, true);
                 const sailing = g.units.find(u => u.id === unit.id);
-                if (sailing) step = classicRouteStep(g, sailing, task.destination, grade, true);
+                if (sailing) step = classicRouteStep(g, sailing, task.destination, grade);
                 homeCarrierId = task.carrierId;
               } else if (task.kind === 'city') {
                 if (live) live.classicFighterCityOrder = true;

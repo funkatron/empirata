@@ -2,7 +2,7 @@ import type { Coord, Game, Unit } from './types.js';
 import { classicEscortNavigationGoal } from './ai/classic-escort.js';
 import { classicRoutePath } from './ai/classic-path.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
-import { knowledgeRoutePath } from './game.js';
+import { classicComputerMoves, knowledgeRoutePath } from './game.js';
 import { equal } from './world.js';
 
 function chebyshev(a: Coord, b: Coord): number {
@@ -19,8 +19,15 @@ function nearestFriendlyCityPosition(game: Game, owner: Unit['owner'], near: Coo
   return homes[0]?.position ?? null;
 }
 
-/** Map markers for standing orders (spectator overlay). */
-export function unitOrderGoals(game: Game, unit: Unit): Coord[] {
+/**
+ * Map markers for standing orders (spectator overlay). `byComputer`: the
+ * classic executor moves this unit (see `unitOrderPath`).
+ */
+export function unitOrderGoals(
+  game: Game,
+  unit: Unit,
+  byComputer = classicComputerMoves(game, unit.owner),
+): Coord[] {
   const order = unit.order;
   switch (order.kind) {
     case 'move-to':
@@ -44,7 +51,7 @@ export function unitOrderGoals(game: Game, unit: Unit): Coord[] {
       if (!target) return [];
       const goals: Coord[] = [{ ...target.position }];
       const policy = resolveAiPolicy(game);
-      if (isClassicDosPolicy(policy)) {
+      if (byComputer && isClassicDosPolicy(policy)) {
         const nav = classicEscortNavigationGoal(game, unit, target, policy.grade);
         if (nav.goal && !equal(nav.goal, target.position)) goals.push({ ...nav.goal });
       }
@@ -55,7 +62,7 @@ export function unitOrderGoals(game: Game, unit: Unit): Coord[] {
   }
 }
 
-function unitPathDestination(game: Game, unit: Unit): Coord | null {
+function unitPathDestination(game: Game, unit: Unit, byComputer: boolean): Coord | null {
   const order = unit.order;
   switch (order.kind) {
     case 'move-to':
@@ -71,7 +78,7 @@ function unitPathDestination(game: Game, unit: Unit): Coord | null {
       const target = game.units.find(t => t.id === order.targetId && t.owner === unit.owner && !t.aboard);
       if (!target) return null;
       const policy = resolveAiPolicy(game);
-      if (isClassicDosPolicy(policy)) {
+      if (byComputer && isClassicDosPolicy(policy)) {
         return classicEscortNavigationGoal(game, unit, target, policy.grade).goal;
       }
       return { ...target.position };
@@ -81,11 +88,21 @@ function unitPathDestination(game: Game, unit: Unit): Coord | null {
   }
 }
 
-/** Intended route on the unit owner's chart/knowledge (diagnostic overlay). */
-export function unitOrderPath(game: Game, unit: Unit): Coord[] | null {
-  const dest = unitPathDestination(game, unit);
+/**
+ * A unit's route line, drawn by the rules that move it. A side the classic
+ * executor moves (`byComputer`) follows `classicRouteStep`; any other side
+ * follows `routeStep` on its remembered map, unexplored squares included.
+ * A live match passes `false` for its seats: Red there is a person, though the
+ * game is set up as against the computer.
+ */
+export function unitOrderPath(
+  game: Game,
+  unit: Unit,
+  byComputer = classicComputerMoves(game, unit.owner),
+): Coord[] | null {
+  const dest = unitPathDestination(game, unit, byComputer);
   if (!dest) return null;
   const policy = resolveAiPolicy(game);
-  if (isClassicDosPolicy(policy)) return classicRoutePath(game, unit, dest, policy.grade);
+  if (byComputer && isClassicDosPolicy(policy)) return classicRoutePath(game, unit, dest, policy.grade);
   return knowledgeRoutePath(game, unit, dest);
 }
