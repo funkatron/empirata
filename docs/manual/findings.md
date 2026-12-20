@@ -103,7 +103,7 @@ The table above records the state at `731f043` (2026-10-30). Since then:
 | MF-04, MF-08 sentry | Closed | Sentry follow-up below |
 | MF-05 fighter patrol | Partly closed | Basing, range and fuel are checked when the order is given; carrier-relative endpoints, launch and return, and loss of the base remain |
 | MF-06 escort | Partly closed (v0.13.8) | Only a ship can escort, and only another friendly ship: the DOS `E` key takes an own ship as the target [D], and the manual gives the order to ships. Following "two squares behind" and speed mismatch remain. `tests/home-escort.test.mjs` |
-| MF-07 Go Home | Open | The DOS player order table has no Go Home; only the computer sends a damaged ship to the nearest city. What the player's Go Home should do is Edward's call |
+| MF-07 Go Home | Done (v0.13.9) | DOS Go Home is the routine at `0x11FBE` (order writer call `0x121E4`); Empirata now follows it: armies refused, fighters to the nearest own city or carrier within full fuel, ships to the nearest reachable own port |
 | MF-09 unit cap | Closed | ALG-007: production stops at 1000 units, cargo included (`DOS_UNIT_SLOT_LIMIT`) |
 | MF-10 Flight Paths, Go Random | Open | Random exists as an order; city Flight Paths do not |
 | MF-11 fighter Move To fuel | Closed | Fighter order-assignment follow-up below |
@@ -113,7 +113,7 @@ The table above records the state at `731f043` (2026-10-30). Since then:
 - [x] Implement city/submarine and observer-specific detection with regressions in a separate PR; deployment tracked separately.
 - [x] Verify combat factor application against executable evidence (ALG-002).
 - [x] Fix sentry activation and fighter standing-order validation (order assignment; carrier-relative patrols remain under MF-05).
-- [ ] Resolve cargo-overload and home/escort command discrepancies. Cargo overload is done (ALG-011) and escort is limited to ships (v0.13.8); Go Home and escort geometry remain.
+- [ ] Resolve cargo-overload and home/escort command discrepancies. Cargo overload is done (ALG-011) and escort is limited to ships (v0.13.8); Go Home follows DOS (v0.13.9); escort geometry remains.
 - [ ] Expand campaign evaluation to original-like city density plus unusual maps.
 - [ ] Add fuel-safe fighter strategy and coordinated convoy scheduling.
 - [ ] Complete remaining visual pages and independent testing/wargaming review.

@@ -49,7 +49,8 @@ So a ship sent home to repair shows `Escort <city>` on the status line. The half
 | `0x12279` | `0x121F0` | 5 | Prints `Ship is preparing to load.` (`DS:19B1`) → **Load** |
 | `0x123A5` | `0x1228C` | 9 | → Patrol from |
 | `0x11485`, `0x116CF`, `0x11893`, `0x11B6E` | `0x113B2` | 4, 0, 2, 1 | Move dir, None, Random, Sentry |
-| `0x121E4`, `0x12570`, `0x125CB` | `0x11FBE`, `0x1243E` | from a variable | — |
+| `0x121E4` | `0x11FBE` | 3 or 7 | **Go Home** (traced 2026-12-20, static): army (type 0) refused with the error beep; fighter (type 1) takes the nearest own city (byte 3) or own carrier, type 6 (byte 7), at distance < `63B9`+1 (full fighter fuel); ships take the nearest own city passing `1E46:0CBA` (port) and `1A9E:006C` (reachability), no distance cap; the unit's own square is skipped; no target → refused |
+| `0x12570`, `0x125CB` | `0x1243E` | from a variable | — |
 
 So player escort targets **an own ship** (not any unit), stored as a unit index in `24A`.
 

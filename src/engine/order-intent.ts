@@ -3,7 +3,7 @@ import type { DosComputerGrade } from './ai/classic-grades.js';
 import { classicEscortNavigationGoal } from './ai/classic-escort.js';
 import { classicRoutePath } from './ai/classic-path.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
-import { classicComputerMoves, escortSquares, knowledgeRoutePath } from './game.js';
+import { classicComputerMoves, escortSquares, goHomeTarget, knowledgeRoutePath } from './game.js';
 import { equal } from './world.js';
 
 function chebyshev(a: Coord, b: Coord): number {
@@ -44,7 +44,7 @@ export function unitOrderGoals(
       ];
     case 'go-home': {
       if (order.destination) return [{ ...order.destination }];
-      const home = nearestFriendlyCityPosition(game, unit.owner, unit.position);
+      const home = byComputer ? nearestFriendlyCityPosition(game, unit.owner, unit.position) : goHomeTarget(game, unit);
       return home ? [{ ...home }] : [];
     }
     case 'escort': {
@@ -74,7 +74,7 @@ function unitPathDestination(game: Game, unit: Unit, grade: DosComputerGrade | n
       return { ...order.destination };
     case 'go-home': {
       if (order.destination) return { ...order.destination };
-      const home = nearestFriendlyCityPosition(game, unit.owner, unit.position);
+      const home = grade !== null ? nearestFriendlyCityPosition(game, unit.owner, unit.position) : goHomeTarget(game, unit);
       return home ? { ...home } : null;
     }
     case 'patrol':

@@ -128,7 +128,7 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   ${possible!==null?cargoGroup(unit,cargo,possible):''}
   ${unit.aboard?`<p class="hint">${noOrphan(t('inspector.embarked'))}</p>`:''}
   <p class="grp">${t('inspector.orders')}</p>
-  <div class="order-grid">${orderButton('moveToButton','moveTo','order.moveTo',true)}${orderButton('sentryButton','sentry','order.sentry')}${orderButton('skipButton','next','order.skip')}${orderButton('homeButton','goHome','order.goHome')}</div>
+  <div class="order-grid">${orderButton('moveToButton','moveTo','order.moveTo',true)}${orderButton('sentryButton','sentry','order.sentry')}${orderButton('skipButton','next','order.skip')}${orderButton('homeButton','goHome','order.goHome',false,STATS[unit.kind].domain==='land'?'order.goHomeNotArmies':undefined)}</div>
   <p class="grp">${t('inspector.otherOrders')}</p>
   <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true,isShip(unit.kind)?undefined:'order.escortShipsOnly')}${orderButton('clearButton','clear','order.clear')}</div>
   ${targets.length?`<hr class="sel-rule"/><p class="grp grp-combat">${t('inspector.combat')}</p>
