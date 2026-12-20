@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.7 — Whole attack targets
+
+- An attack button in Selection now shows its whole target. A long one, such as a neutral city in German, wraps to two lines inside the button instead of being cut off with "…". The button keeps its size.
+
 ## Version 0.13.6 — The last small labels
 
 - The order buttons in Selection, the city's production tiles, the Game menu tabs and the group headings in panels (Orders, Combat) are now 12 px too. 0.13.5 missed them because their size is set together with their weight, which the size test did not read; the test now does.
