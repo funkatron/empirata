@@ -1,6 +1,6 @@
 import type { Coord, Game, UnitOrder } from './types.js';
 import { updateAllKnowledge } from './knowledge.js';
-import { STATS } from './units.js';
+import { STATS, isShip } from './units.js';
 import { STAT_KEYS } from './stats.js';
 import { playable, equal } from './world.js';
 const DATABASE='empirata-rules-lab';
@@ -248,6 +248,8 @@ export function importSave(json:string):Game {
       const target=g.units.find(v=>v.id===escortId);
       if(!target||target.id===u.id||target.owner!==u.owner||target.aboard)
         throw new Error('Invalid escort relationship.');
+      // Before 0.13.8 an army or fighter could escort or be escorted. Such a save still loads, without that order.
+      if(!isShip(u.kind)||!isShip(target.kind))u.order={kind:'none'};
     }
   }
   for(const faction of playerIds){

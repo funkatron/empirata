@@ -444,6 +444,7 @@ notice.zoomedIn	Messages	5edc22ee7448
 order.clear	Messages	96718e5a3edd
 order.direction	Messages	95a309ed4748
 order.escort	Messages	fce66e78bfc1
+order.escortShipsOnly	Messages	6029193bc0fa
 order.goHome	Messages	abfcf183b2e9
 order.inline.escort	Messages	364d8fb9f514
 order.inline.goDirection	Messages	4ff0b1c566b2
@@ -478,7 +479,7 @@ orderMode.moveTo	Messages	ee557eee0897
 orderMode.patrol	Messages	0544373a1e6d
 orderMode.previewing	Messages	f0cacfca9ae0
 orderMode.prompt.attack	Messages	5325dc3f71c9
-orderMode.prompt.escort	Messages	0789b24368e4
+orderMode.prompt.escort	Messages	e6aeda7c145f
 orderMode.prompt.goDirection	Messages	05aaeff5a27f
 orderMode.prompt.moveTo	Messages	087d6c935e71
 orderMode.prompt.patrol	Messages	cb0462ee1678

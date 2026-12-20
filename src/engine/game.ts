@@ -1,7 +1,7 @@
 import { gameOutcome } from './presentation.js';
 import { cityRef, report, typeRef, unitRef, type ReportArgs, type ReportCode } from './reports.js';
 import type { City, Coord, FactionId, Game, Unit, UnitOrder, UnitType } from './types.js';
-import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, capacity } from './units.js';
+import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, capacity, isShip } from './units.js';
 import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
 import {resolveCombat,resolveCityAssault} from './combat.js';
@@ -137,9 +137,11 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
     }
     unit.order={kind:'patrol',from:{...order.from},to:{...order.to},outbound:true};
   }else if(order.kind==='escort'){
+    // DOS: the player's E key takes only an own ship as the target. The manual (p. 39) gives the order to ships.
+    if(!isShip(unit.kind))throw new Error('Only a ship can escort.');
     const target=g.units.find(u=>u.id===order.targetId);
-    if(!target||target.id===unit.id||target.owner!==unit.owner||target.aboard)
-      throw new Error('Escort requires another active friendly unit.');
+    if(!target||target.id===unit.id||target.owner!==unit.owner||target.aboard||!isShip(target.kind))
+      throw new Error('Escort requires another friendly ship.');
     unit.order={kind:'escort',targetId:target.id};
   }else if(order.kind==='go-home'){
     if(!g.cities.some(city=>city.owner===unit.owner))throw new Error('No friendly home city.');
