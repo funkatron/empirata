@@ -179,6 +179,7 @@ Build as if a second language ships next month, even when only one ships today.
 - Layouts tolerate text 30 to 40 percent longer, and use logical properties (start and end, not left and right) so right-to-left works.
 - Text is UTF-8 everywhere. Sorting and case conversion are locale-aware.
 - No text inside images. Do not assume a name format, address format, or week start.
+- A message added, changed or removed must also reach the German review sheet: `tests/german-review.test.mjs` fails until it does. Run `node scripts/german-review.mjs`, make the listed changes in the sheet, then run it with `--write` (`docs/LOCALIZATION.md`, Review sheet).
 
 ### 10. Reviews
 
