@@ -4,6 +4,12 @@ Empirata's interface text lives in message catalogs, one set per language. The e
 reports as a code and arguments, and the interface renders them in the player's language.
 The rules every change follows are in `AGENTS.md` (Localization).
 
+Empirata is the reference implementation of the general playbook in the project template,
+`docs/MULTILINGUAL.md` (https://github.com/funkatron/project-template/blob/main/docs/MULTILINGUAL.md).
+That playbook explains the approach for any project. This document records Empirata's own choices:
+its languages, catalogs, review sheet and tools. If you change the approach here, update the
+playbook too, so the two stay consistent.
+
 ## Languages
 
 | Language | Code | Status |
