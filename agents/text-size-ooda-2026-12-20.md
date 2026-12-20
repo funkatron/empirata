@@ -30,8 +30,9 @@ Text drawn on the map canvas:
 1. Raise every CSS text size under 12 px to 12 px. Do not shrink anything else to compensate.
 2. On the canvas, draw coordinate numbers and the map name at 12 px, and the stack count at no less than 12 px.
 3. Where the layout smoke finds overflow, fix the layout (wrapping, spacing), not the size.
-4. Add a unit test that fails on any font size under 12 px in `public/styles.css`, `public/site.css` and the canvas code, other than 0.
-5. Remove the gap from ACCESSIBILITY.md and update the roadmap item. Version 0.13.5.
+4. Add a unit test that fails on any font size under 12 px in `public/styles.css`, `public/site.css`, the canvas code and the design system (`docs/design/rev7/design-system`: type tokens, `bundle.css`, component previews), other than 0.
+5. Update the design system to match (Edward, 2026-12-20): the `hint`, `group-label` and `stacked-label` tokens, `bundle.css`, the GameIcons preview, and a 12 px rule in its README.
+6. Remove the gap from ACCESSIBILITY.md and update the roadmap item. Version 0.13.5.
 
 Out of scope for this slice: the light theme and a screen-reader description of the map's contents. Each needs its own plan.
 

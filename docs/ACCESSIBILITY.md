@@ -12,7 +12,7 @@
 | Accessible names start with the visible text (Next, Undo) | `smoke/a11y.mjs` | Every PR and `main` |
 | Text contrast on solid panels and on floating panels over the brightest terrain; border and focus contrast | `tests/ui-contrast.test.mjs` | `npm test` |
 | No overflow or wrap from 320 to 1440 px; controls keep their places | `smoke/layout.mjs` | Every PR (Chromium) and `main` (WebKit) |
-| No text under 12 px in the stylesheets or drawn on the map | `tests/text-size.test.mjs` | `npm test` |
+| No text under 12 px in the stylesheets, on the map or in the design system | `tests/text-size.test.mjs` | `npm test` |
 
 axe cannot judge text over the map canvas, so contrast over terrain is computed from the design tokens in `tests/ui-contrast.test.mjs`.
 
