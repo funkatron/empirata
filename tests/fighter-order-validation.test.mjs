@@ -66,3 +66,10 @@ test('a carrier patrol round-trips through a save, and a bad carrier id is rejec
  const bad=structuredClone(g);unitOf(bad,'f').order.carrierId=7;
  assert.throws(()=>importSave(JSON.stringify(bad)),/patrol/i);
 });
+
+test('a player cannot give a fighter Go Random (manual p. 41); other units still can',()=>{
+ const g=makeRulesLab();
+ g.units.push({...structuredClone(g.units[0]),id:'f',kind:'fighter',fuel:20,position:{x:8,y:25}});
+ assert.throws(()=>setOrder(g,'f',{kind:'random'}),/fighter cannot go random/);
+ assert.equal(setOrder(g,'u1',{kind:'random'}).units.find(u=>u.id==='u1').order.kind,'random');
+});
