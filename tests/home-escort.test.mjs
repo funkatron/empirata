@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRulesLab,goHomeTarget,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
+import {makeRulesLab,escortSquares,goHomeTarget,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
 const get=(g,id)=>g.units.find(u=>u.id===id);
 
 // DOS Go Home (0x11FBE): ships go to the nearest own port they can reach,
@@ -51,10 +51,25 @@ test('Escort follows another friendly ship without stacking or combat',()=>{
  g=setOrder(g,'escort',{kind:'escort',targetId:'u2'});
  for(let i=0;i<8;i++)g=i===0?runMoveToOrders(g):advanceLabRound(g);
  const follower=get(g,'escort'),target=get(g,'u2');
- assert.ok(Math.max(Math.abs(follower.position.x-target.position.x),Math.abs(follower.position.y-target.position.y))<=1);
+ assert.ok(Math.max(Math.abs(follower.position.x-target.position.x),Math.abs(follower.position.y-target.position.y))<=2,'within two squares (manual p. 39)');
  assert.notDeepEqual(follower.position,target.position);
  assert.equal(follower.order.kind,'escort');
  assert.equal(g.rng.draws,0);
+});
+test('An escort keeps station behind the course of the ship it escorts',()=>{
+ const g=withEscortShip(makeRulesLab());
+ const target=get(g,'u2'),escort=get(g,'escort');
+ target.position={x:5,y:25};target.order={kind:'go-direction',direction:{x:1,y:0}};
+ escort.position={x:3,y:25};
+ assert.deepEqual(escortSquares(g,escort,target),[],'two squares behind holds station');
+ for(const ahead of [{x:6,y:25},{x:7,y:25},{x:5,y:24}]){
+   escort.position=ahead;
+   const squares=escortSquares(g,escort,target);
+   assert.ok(squares.length>0);
+   assert.ok(squares.every(p=>p.x<5&&Math.max(Math.abs(p.x-5),Math.abs(p.y-25))<=2),JSON.stringify(ahead));
+ }
+ target.order={kind:'none'};escort.position={x:7,y:25};
+ assert.deepEqual(escortSquares(g,escort,target),[],'a ship with no course may be escorted from any side');
 });
 test('Escort refuses enemy, self, and nonexistent target',()=>{
  const g=makeRulesLab();

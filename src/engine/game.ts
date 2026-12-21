@@ -460,17 +460,39 @@ export function goHomeTarget(game:Game,unit:Unit):Coord|null {
     .find(p=>routeStep(game,unit,p)!==null)??null;
 }
 /**
- * The squares beside an escorted unit that a person's escort heads for, nearest
- * to the escort first: it takes the first one `routeStep` can reach. None when
- * the escort is already beside its target (it stays and does not stack).
+ * Where an escorted ship is heading, from its standing order (a unit vector per
+ * axis), or null when it has no course.
+ */
+function escortHeading(target:Unit):Coord|null {
+  const o=target.order;
+  const goal=o.kind==='move-to'?o.destination:o.kind==='patrol'?(o.outbound?o.to:o.from):
+    o.kind==='go-direction'?{x:target.position.x+o.direction.x,y:target.position.y+o.direction.y}:null;
+  if(!goal)return null;
+  const h={x:Math.sign(goal.x-target.position.x),y:Math.sign(goal.y-target.position.y)};
+  return h.x||h.y?h:null;
+}
+/**
+ * The squares a person's escort heads for, nearest to the escort first; it takes
+ * the first one `routeStep` can reach. The manual (p. 39) has an escort follow
+ * within two squares behind the ship: squares one or two away from the target,
+ * not ahead of its course. None when the escort already holds such a square
+ * (it stays and does not stack).
  */
 export function escortSquares(game:Game,unit:Unit,target:Unit):Coord[] {
-  const distance=Math.max(Math.abs(target.position.x-unit.position.x),Math.abs(target.position.y-unit.position.y));
-  if(distance<=1)return [];
-  return directions.map(d=>({x:target.position.x+d.x,y:target.position.y+d.y}))
-    .filter(p=>playable(game,p)).sort((a,b)=>
-      Math.max(Math.abs(a.x-unit.position.x),Math.abs(a.y-unit.position.y))-
-      Math.max(Math.abs(b.x-unit.position.x),Math.abs(b.y-unit.position.y)));
+  const heading=escortHeading(target);
+  const from=(p:Coord,q:Coord)=>Math.max(Math.abs(p.x-q.x),Math.abs(p.y-q.y));
+  const station=(p:Coord)=>{
+    const d=from(p,target.position);
+    if(d<1||d>2)return false;
+    return !heading||(p.x-target.position.x)*heading.x+(p.y-target.position.y)*heading.y<0;
+  };
+  if(station(unit.position))return [];
+  const squares:Coord[]=[];
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+    const p={x:target.position.x+dx,y:target.position.y+dy};
+    if(playable(game,p)&&station(p))squares.push(p);
+  }
+  return squares.sort((a,b)=>from(a,unit.position)-from(b,unit.position)||from(b,target.position)-from(a,target.position));
 }
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
 /**

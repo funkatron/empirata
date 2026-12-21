@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.10 — Escorts follow behind
+
+- An escort now follows within two squares behind the ship it escorts, as the manual (p. 39) describes. "Behind" is the side away from where that ship is heading. Before, the escort stopped on any square next to it.
+- When the escorted ship has no course, the escort keeps station on any side, one or two squares away. It still never stacks with the ship or attacks.
+
 ## Version 0.13.9 — Go Home as in the original
 
 - Go Home now works as in the original game. A ship heads for your nearest port that it can reach by sea. A fighter heads for your nearest city or carrier within its full fuel range of 20 squares, and lands on the carrier. Before, every unit headed for the nearest city, carriers were ignored, and a ship could pick a city it could not reach.
