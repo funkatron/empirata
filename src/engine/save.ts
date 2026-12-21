@@ -224,7 +224,8 @@ export function importSave(json:string):Game {
     }
     if(kind==='patrol'){
       const o=u.order as Extract<UnitOrder,{kind:'patrol'}>;
-      if(!validPosition(o.from)||!validPosition(o.to)||equal(o.from,o.to)||typeof o.outbound!=='boolean')
+      if(!validPosition(o.from)||!validPosition(o.to)||equal(o.from,o.to)||typeof o.outbound!=='boolean'||
+        (o.carrierId!==undefined&&(typeof o.carrierId!=='string'||!o.carrierId)))
         throw new Error('Invalid patrol route.');
     }
     if(kind==='escort'&&(typeof (u.order as Extract<UnitOrder,{kind:'escort'}>).targetId!=='string'||!(u.order as Extract<UnitOrder,{kind:'escort'}>).targetId))

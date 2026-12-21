@@ -101,7 +101,7 @@ The table above records the state at `731f043` (2026-10-30). Since then:
 | MF-02 combat factors | Closed | ALG-002 per-hit thresholds with the integer half-factors, `combatHitThreshold` in `combat.ts` |
 | MF-03 cargo overload | Closed | ALG-011: surplus cargo is destroyed, highest unit index first, instead of blocking the move (`cargo-overload.ts`) |
 | MF-04, MF-08 sentry | Closed | Sentry follow-up below |
-| MF-05 fighter patrol | Partly closed | Basing, range and fuel are checked when the order is given; carrier-relative endpoints, launch and return, and loss of the base remain |
+| MF-05 fighter patrol | Done (v0.13.11) | Basing, range and fuel are checked when the order is given. Since v0.13.11 a carrier patrol launches, keeps its route relative to the carrier, lands back aboard, and ends if the carrier is lost. `tests/fighter-order-validation.test.mjs` |
 | MF-06 escort | Partly closed (v0.13.10) | Only a ship can escort, and only another friendly ship: the DOS `E` key takes an own ship as the target [D], and the manual gives the order to ships. Since v0.13.10 an escort keeps station one or two squares behind the escorted ship's course (manual text; the DOS order 8 handler `0x4086` is the repair routine and its effect on a player's escort is unconfirmed). Speed mismatch remains. `tests/home-escort.test.mjs` |
 | MF-07 Go Home | Done (v0.13.9) | DOS Go Home is the routine at `0x11FBE` (order writer call `0x121E4`); Empirata now follows it: armies refused, fighters to the nearest own city or carrier within full fuel, ships to the nearest reachable own port |
 | MF-09 unit cap | Closed | ALG-007: production stops at 1000 units, cargo included (`DOS_UNIT_SLOT_LIMIT`) |

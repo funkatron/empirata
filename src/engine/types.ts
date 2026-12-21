@@ -6,7 +6,8 @@ export type UnitOrder =
   | { kind: 'none' | 'sentry' | 'skip' | 'random' | 'load-ship' | 'unload-ship' }
   | { kind: 'move-to'; destination: Coord }
   | { kind: 'go-direction'; direction: Coord }
-  | { kind: 'patrol'; from: Coord; to: Coord; outbound: boolean }
+  /** `carrierId`: a fighter's patrol from a carrier, kept relative to the carrier (manual p. 46). */
+  | { kind: 'patrol'; from: Coord; to: Coord; outbound: boolean; carrierId?: string }
   | { kind: 'go-home'; destination?: Coord }
   | { kind: 'escort'; targetId: string };
 export type Player = { id: FactionId; label: string; productionEfficiency: number; combatEfficiency: 50 };
