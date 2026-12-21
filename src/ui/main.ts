@@ -547,7 +547,7 @@ function nextAwaiting():void {
   const current=items.findIndex(i=>i.unit?i.unit===selectedUnit:i.city===selectedCity);
   const item=items[(current+1)%items.length]!;
   selectedUnit=item.unit??null;selectedCity=item.city??null;spectatorContact=null;spectatorCity=null;
-  focus(item.position);refresh();
+  focus(item.position);refresh();openSelectionPanel();
 }
 function paintPlayerMarkers():void {
   if(game.scenario==='ai-vs-ai')return;
@@ -1111,7 +1111,7 @@ function revealSpectatorInspector():void {
   const body=el('inspector').closest<HTMLElement>('.panel-body');
   if(body)body.scrollTop=0;
 }
-/** A map tap (or stack pick) that selects something opens Selection, on every screen size, so its details and
+/** A map tap, stack pick or Next that selects something opens Selection, on every screen size, so its details and
  * orders are in view. Taps that target an order or move a unit never call this. */
 function openSelectionPanel():void {
   if(!isPanelOpen('selectionCard'))setPanelOpen('selectionCard',true);

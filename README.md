@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.16 — Next opens Selection
+
+- The Next button and the N key now open the Selection panel if it was closed, so the unit or city they pick shows its orders, as a tap does. The first unit picked at the start of a turn does not open it.
+
 ## Version 0.13.15 — Tapping opens Selection
 
 - Tapping a unit or city on the map now opens the Selection panel if it was closed, at every screen size, so you see its details and orders right away. On a phone, where one panel shows at a time, it takes the place of Reports or Overview.
