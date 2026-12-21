@@ -22,7 +22,7 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
 import {selectKey,t,translatePage} from './text.js';
 import type {UiKey} from '../i18n/catalog.js';
-import {initPanels} from './panels.js';
+import {initPanels,isPanelOpen,setPanelOpen} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
@@ -1111,6 +1111,11 @@ function revealSpectatorInspector():void {
   const body=el('inspector').closest<HTMLElement>('.panel-body');
   if(body)body.scrollTop=0;
 }
+/** A map tap (or stack pick) that selects something opens Selection, on every screen size, so its details and
+ * orders are in view. Taps that target an order or move a unit never call this. */
+function openSelectionPanel():void {
+  if(!isPanelOpen('selectionCard'))setPanelOpen('selectionCard',true);
+}
 function showCityStack(pos:Coord):boolean {
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return false;
   const atTile=(unit:{position:Coord})=>unit.position.x===pos.x&&unit.position.y===pos.y;
@@ -1139,6 +1144,7 @@ function chooseFromStack(choice:StackPick):void {
   selectedCity=view.ownCities.some(c=>c.id===cityId)?cityId:null;
   spectatorCity=selectedCity?null:cityId;
   refresh();
+  openSelectionPanel();
   if(game.scenario==='ai-vs-ai')revealSpectatorInspector();
 }
 el('stackChoices').addEventListener('click',ev=>{
@@ -1438,7 +1444,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
     spectatorContact=chosen?.kind==='contact'?chosen.id:null;
     spectatorCity=chosen?.kind==='city'?chosen.id:null;
     refresh();
-    if(chosen)revealSpectatorInspector();
+    if(chosen){openSelectionPanel();revealSpectatorInspector();}
     return;
   }
   if(orderMode){
@@ -1478,11 +1484,11 @@ function tapTile(pos:Coord,allowPicker=true):void {
   if(units.length){
     // Cycling reaches the production screen even when friendly units occupy a city.
     if(cityHere && selectedUnit===units[units.length-1]?.id){
-      selectedUnit=null;selectedCity=cityHere.id;refresh();return;
+      selectedUnit=null;selectedCity=cityHere.id;refresh();openSelectionPanel();return;
     }
     const last=units.findIndex(u=>u.id===selectedUnit);
     selectedUnit=units[(last+1)%units.length]!.id;
-    selectedCity=null;refresh();return;
+    selectedCity=null;refresh();openSelectionPanel();return;
   }
   const cell=view.cells[pos.y*view.width+pos.x];
   if(selectedUnit){
@@ -1495,8 +1501,8 @@ function tapTile(pos:Coord,allowPicker=true):void {
     }
   }
   const city=view.ownCities.find(c=>c.position.x===pos.x&&c.position.y===pos.y);
-  if(city){selectedCity=city.id;selectedUnit=null;refresh();return;}
-  if(cell?.city){selectedCity=null;selectedUnit=null;spectatorCity=cell.city.id;uiMessage(`${cityName(cell.city.id)} · ${cell.city.owner??'neutral'} (read-only)`);refresh();return;}
+  if(city){selectedCity=city.id;selectedUnit=null;refresh();openSelectionPanel();return;}
+  if(cell?.city){selectedCity=null;selectedUnit=null;spectatorCity=cell.city.id;uiMessage(`${cityName(cell.city.id)} · ${cell.city.owner??'neutral'} (read-only)`);refresh();openSelectionPanel();return;}
   // An adjacent tap with an active unit has already taken the move/attack path.
   const contact=view.enemies.find(u=>!u.stale&&u.position.x===pos.x&&u.position.y===pos.y);
   spectatorContact=contact?.id??null;

@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.15 — Tapping opens Selection
+
+- Tapping a unit or city on the map now opens the Selection panel if it was closed, at every screen size, so you see its details and orders right away. On a phone, where one panel shows at a time, it takes the place of Reports or Overview.
+- Tapping to aim an order, or to move or attack with the selected unit, leaves the panels as they are.
+
 ## Version 0.13.14 — Go Random
 
 - Armies and ships can now Go Random, as in the original (manual p. 41). The button is under Other orders.
