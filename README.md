@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.14 — Go Random
+
+- Armies and ships can now Go Random, as in the original (manual p. 41). The button is under Other orders.
+- A wandering unit never attacks or moves onto an enemy. It stops and waits for orders when it ends up beside an enemy unit or a city that is not yours.
+- A wandering army may board one of your transports with room, and then stops.
+- Fighters cannot Go Random, so they never run out of fuel that way. The button is dimmed for a fighter, and a screen reader says "Go Random (not fighters)".
+
 ## Version 0.13.13 — Flight paths on the map
 
 - Your flight paths are drawn on the map as lines in your colour, with an arrowhead pointing to the destination city, as the manual (p. 40) shows them. They appear while "Show order paths" is on.

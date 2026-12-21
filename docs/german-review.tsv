@@ -448,9 +448,12 @@ order.escort	Messages	fce66e78bfc1
 order.escortShipsOnly	Messages	6029193bc0fa
 order.goHome	Messages	abfcf183b2e9
 order.goHomeNotArmies	Messages	6bb4bf180165
+order.random	Messages	ded64bf46880
+order.randomNotFighters	Messages	aa3b88907beb
 order.inline.escort	Messages	364d8fb9f514
 order.inline.goDirection	Messages	4ff0b1c566b2
 order.inline.goHome	Messages	77912cae1444
+order.inline.random	Messages	b5355f06dc2a
 order.inline.loadShip	Messages	f54f61c5c942
 order.inline.moveTo	Messages	6b0ea8ae2b5f
 order.inline.none	Messages	277b596f36d1
@@ -466,6 +469,7 @@ order.skip	Messages	08412038aa8c
 order.status.escort	Messages	054545089e8f
 order.status.goDirection	Messages	45606c8d9955
 order.status.goHome	Messages	78d4462391a6
+order.status.random	Messages	ec02e967c71a
 order.status.loadShip	Messages	5a84ca319774
 order.status.moveTo	Messages	2c1123f8ed5d
 order.status.none	Messages	d763464c9516

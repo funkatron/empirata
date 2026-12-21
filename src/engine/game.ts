@@ -497,6 +497,33 @@ export function escortSquares(game:Game,unit:Unit,target:Unit):Coord[] {
   }
   return squares.sort((a,b)=>from(a,unit.position)-from(b,unit.position)||from(b,target.position)-from(a,target.position));
 }
+/**
+ * Manual p. 41: a unit on Go Random wakes when it is beside an enemy unit or a
+ * city that is not its own.
+ */
+function randomWakes(game:Game,unit:Unit):boolean {
+  const near=(p:Coord)=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y))<=1;
+  return game.units.some(u=>!u.aboard&&u.owner!==unit.owner&&near(u.position))||
+    game.cities.some(c=>c.owner!==unit.owner&&near(c.position));
+}
+/**
+ * One Go Random step for a person's army or ship. The heading is the DOS wander
+ * roll (`0x4836`); the sweep tries it, then turns one point at a time the unit's
+ * way, and takes the first square the DOS move check (`12C2:099C`) allows. Enemy
+ * units are left out of that check, so a hidden enemy is not revealed; the
+ * contact check stops the unit instead.
+ */
+function randomStep(game:Game,unit:Unit):{step:Coord|null;rng:Game['rng']} {
+  const roll=classicWanderHeadingRoll(game);
+  const own={...game,units:game.units.filter(u=>u.owner===unit.owner)};
+  const bias=classicRandomRotationBias(unit);
+  for(let attempt=0;attempt<directions.length;attempt++){
+    const d=directions[(roll.directionIndex+attempt*bias+directions.length*8)%directions.length]!;
+    const step={x:unit.position.x+d.x,y:unit.position.y+d.y};
+    if(classicMoveCheck(own,unit,step))return {step,rng:roll.game.rng};
+  }
+  return {step:null,rng:roll.game.rng};
+}
 /** Execute passive standing orders, never attacking or assaulting cities automatically. */
 /**
  * Whether the classic executor moves `faction`'s units (a computer side under
@@ -515,13 +542,13 @@ function classicComputerTurn(game:Game):boolean {
 }
 function executeStandingOrders(game:Game):Game {
   let g=game;
-  const ordered=g.units.filter(u=>u.owner===g.active&&['move-to','go-direction','patrol','go-home','escort'].includes(u.order.kind)).map(u=>u.id);
+  const ordered=g.units.filter(u=>u.owner===g.active&&['move-to','go-direction','patrol','go-home','escort','random'].includes(u.order.kind)).map(u=>u.id);
   for(const id of ordered){
     for(let attempt=0;attempt<10;attempt++){
       const unit=g.units.find(u=>u.id===id);
       if(!unit||unit.spent>=movementAllowance(unit))break;
       const order=unit.order;
-      if(order.kind!=='move-to'&&order.kind!=='go-direction'&&order.kind!=='patrol'&&order.kind!=='go-home'&&order.kind!=='escort')break;
+      if(order.kind!=='move-to'&&order.kind!=='go-direction'&&order.kind!=='patrol'&&order.kind!=='go-home'&&order.kind!=='escort'&&order.kind!=='random')break;
       let step:Coord|null=null;
       let nextOrder:UnitOrder=structuredClone(order);
       if(order.kind==='go-direction'){
@@ -541,6 +568,15 @@ function executeStandingOrders(game:Game):Game {
         if(homes.some(city=>equal(unit.position,city.position))){unit.order={kind:'none'};break;}
         for(const home of homes){step=routeStep(g,unit,home.position);if(step)break;}
         }
+      }else if(order.kind==='random'){
+        // The classic computer steps its own order 2 in the executor.
+        if(classicComputerTurn(g))break;
+        if(unit.aboard){unit.order={kind:'none'};break;}
+        if(randomWakes(g,unit)){unit.order={kind:'none'};log(g,unit.owner,'movement','order.contact',{unit:unitRef(unit)});break;}
+        const pick=randomStep(g,unit);
+        g.rng=pick.rng;
+        if(!pick.step)break;
+        step=pick.step;
       }else if(order.kind==='escort'){
         // DOS order 0xC on a computer ship is stepped by the classic executor.
         // Standing orders would spend the whole move allowance first.
@@ -551,6 +587,7 @@ function executeStandingOrders(game:Game):Game {
         if(!candidates.length)break; // stay beside the escorted unit; do not stack
         for(const p of candidates){step=routeStep(g,unit,p);if(step)break;}
       }else{
+        if(order.kind!=='move-to'&&order.kind!=='patrol')break;
         if(order.kind==='patrol'&&order.carrierId){
           // Manual p. 46: the route keeps its shape as the carrier moves.
           const carrier=g.units.find(u=>u.id===order.carrierId&&u.kind==='carrier'&&u.owner===unit.owner&&!u.aboard);
@@ -592,6 +629,8 @@ function executeStandingOrders(game:Game):Game {
         if(newUnit){
           if(nextOrder.kind==='move-to'&&equal(newUnit.position,nextOrder.destination))newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&newUnit.aboard)newUnit.order={kind:'none'};
+          // Manual p. 41: a wandering army boards a transport, and its wandering ends there.
+          else if(nextOrder.kind==='random'&&newUnit.aboard)newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&g.cities.some(city=>city.owner===newUnit.owner&&equal(city.position,newUnit.position)))newUnit.order={kind:'none'};
           else newUnit.order=nextOrder;
         }
@@ -738,6 +777,8 @@ export {
 } from './ai/modern-planners.js';
 import { createModernAiExecutor } from './ai/modern-executor.js';
 import { createClassicAiExecutor } from './ai/classic-executor.js';
+import { classicMoveCheck } from './ai/classic-move-check.js';
+import { classicRandomRotationBias, classicWanderHeadingRoll } from './ai/classic-order-tick.js';
 import { hasBlockingClassicResign } from './ai/classic-resign.js';
 import { countStat, ensureStats, recordRound } from './stats.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
