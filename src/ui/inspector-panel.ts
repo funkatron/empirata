@@ -1,5 +1,5 @@
 import type {City,Game,PlayerView,Unit,UnitType} from '../engine/index.js';
-import {capacity,cityName,factionName,isCoastal,isShip,localUnitName,movementAllowance,requiredProductionTurns,STATS,unitTypeName,UNIT_TYPES} from '../engine/index.js';
+import {capacity,cityName,FLIGHT_PATH_RANGE,factionName,isCoastal,isShip,localUnitName,movementAllowance,requiredProductionTurns,STATS,unitTypeName,UNIT_TYPES} from '../engine/index.js';
 import {uiLocale} from './locale.js';
 import {t} from './text.js';
 import {gameIcon,lineIcon,type LineIconName} from './icons.js';
@@ -178,7 +178,21 @@ export function selectedCityBlock(game:Game,city:City,options:{discarded?:Discar
   ${discarded?`<div class="callout" role="status"><span>${t('production.discarded',{unit:text(typeName(discarded.kind)),progress:discarded.progress,turns:discarded.turns})}</span><button type="button" id="productionUndo"${undoAvailable?'':' disabled'}>${lineIcon('undo',{size:16})}${t('production.undo')}</button></div>`:''}
   <p class="grp">${t('production.change')}</p>
   <div class="pgrid" role="group" aria-label="${t('production.label')}">${tiles}</div>
-  <p class="hint">${noOrphan(hint)}</p>`;
+  <p class="hint">${noOrphan(hint)}</p>
+  ${flightPathField(game,city)}`;
+}
+
+/** Manual p. 40: choose the own city that fighters here fly on to. */
+function flightPathField(game:Game,city:City):string {
+  const distance=(c:City)=>Math.max(Math.abs(c.position.x-city.position.x),Math.abs(c.position.y-city.position.y));
+  const targets=game.cities.filter(c=>c.owner===city.owner&&c.id!==city.id&&distance(c)<=FLIGHT_PATH_RANGE)
+    .sort((a,b)=>distance(a)-distance(b)||cityName(a.id).localeCompare(cityName(b.id)));
+  const option=(value:string,label:string,selected:boolean)=>`<option value="${text(value)}"${selected?' selected':''}>${text(label)}</option>`;
+  const options=[option('',t('flightPath.none'),!city.flightPath),
+    ...targets.map(c=>option(c.id,t('flightPath.option',{city:cityName(c.id),distance:distance(c)}),city.flightPath===c.id))].join('');
+  return `<p class="grp"><label for="flightPath">${t('flightPath.label')}</label></p>
+  <select id="flightPath" class="flight-path" aria-describedby="flightPathHint">${options}</select>
+  <p class="hint" id="flightPathHint">${noOrphan(t('flightPath.hint'))}</p>`;
 }
 
 export function spectatorUnitBlock(view:PlayerView,unit:Unit):string {

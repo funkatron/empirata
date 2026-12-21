@@ -18,6 +18,7 @@ export type MatchCommand =
   | { op: 'stayUnit'; unitId: string }
   | { op: 'setOrder'; unitId: string; order: UnitOrder }
   | { op: 'selectProduction'; cityId: string; kind: UnitType }
+  | { op: 'setFlightPath'; cityId: string; targetId: string | null }
   | { op: 'loadShip'; shipId: string }
   | { op: 'unloadShip'; shipId: string }
   | { op: 'embarkArmy'; armyId: string; transportId: string }

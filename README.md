@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.12 — Flight paths
+
+- A city can now have a flight path to another of your cities, as in the original (manual p. 40). Choose it under Flight path in the city's panel. Only your cities within 20 squares, a fighter's full fuel, can be chosen.
+- At the start of your turn, every idle fighter in that city gets a Move To the destination. Fighters built there go too. Fighters can be chained from city to city toward the front without new orders each turn. A fighter on sentry or with another order stays.
+- A flight path is dropped when either city is lost.
+
 ## Version 0.13.11 — Carrier patrols
 
 - A fighter told to patrol from a carrier now flies its route. Before, it dropped the order and stayed aboard.
