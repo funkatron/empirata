@@ -470,3 +470,20 @@ test('the status-line spinner turns, with Reduce Motion too',async()=>{
     await page.close();
   }
 });
+
+test('a map tap that selects a unit opens a closed Selection panel, on a phone and on a tablet',async()=>{
+  for(const viewport of [{width:390,height:844},{width:1194,height:834}]){
+    const {page,errors}=await openGame();
+    await page.setViewportSize(viewport);
+    const toggle=page.locator('#toggleSelection');
+    if(await toggle.getAttribute('aria-pressed')!=='true')await toggle.click();
+    const [x,y]=(await unitSquare(page)).split(',').map(Number);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false',`${viewport.width}: Selection closed`);
+    await page.evaluate(pos=>window.empirataMapPaintProbe.selectMapCell(pos),{x,y});
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true',`${viewport.width}: the tap opened Selection`);
+    assert.ok(await page.locator('#selectionCard').isVisible(),`${viewport.width}: Selection shows`);
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
