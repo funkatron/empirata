@@ -487,3 +487,19 @@ test('a map tap that selects a unit opens a closed Selection panel, on a phone a
     await page.close();
   }
 });
+
+test('Next (button and N key) opens a closed Selection panel, on a phone and on a tablet',async()=>{
+  for(const viewport of [{width:390,height:844},{width:1194,height:834}]){
+    const {page,errors}=await openGame();
+    await page.setViewportSize(viewport);
+    const toggle=page.locator('#toggleSelection');
+    for(const [how,press] of [['button',()=>page.locator('#nextUnit').click()],['N key',async()=>{await page.evaluate(()=>document.activeElement.blur());await page.keyboard.press('n');}]]){
+      if(await toggle.getAttribute('aria-pressed')==='true')await toggle.click();
+      assert.equal(await toggle.getAttribute('aria-pressed'),'false',`${viewport.width}: Selection closed before ${how}`);
+      await press();
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true',`${viewport.width}: ${how} opened Selection`);
+    }
+    assert.deepEqual(errors,[]);
+    await page.close();
+  }
+});
