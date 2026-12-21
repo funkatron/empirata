@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.13 — Flight paths on the map
+
+- Your flight paths are drawn on the map as lines in your colour, with an arrowhead pointing to the destination city, as the manual (p. 40) shows them. They appear while "Show order paths" is on.
+- To keep a crowded map readable, paths are faint and thin. Select a city to see its paths going in and out at full strength.
+
 ## Version 0.13.12 — Flight paths
 
 - A city can now have a flight path to another of your cities, as in the original (manual p. 40). Choose it under Flight path in the city's panel. Only your cities within 20 squares, a fighter's full fuel, can be chosen.

@@ -17,6 +17,6 @@
 - Four strings, with German, on the review sheet (revision 8).
 - Tests in `tests/flight-paths.test.mjs`.
 
-**Not done.**
-- Drawing paths on the map (the manual's white arrows).
-- Go Random for fighters.
+**Follow-up (v0.13.13).** `drawFlightPaths` in `src/ui/main.ts` draws each own path as an owner-coloured line (40% opacity and thin; 90% and thicker when either city is selected, so many paths do not crowd a busy map) with an arrowhead that stops just outside the destination square. It runs under the "Show order paths" toggle, for both local and seated play (`view.ownCities`).
+
+**Not done.** Go Random for fighters.

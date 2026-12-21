@@ -407,6 +407,34 @@ function drawPathOverlay(path:Coord[],color:string,faint=false):void {
   ctx.stroke();
   ctx.restore();
 }
+/** Manual p. 40: each own flight path as a solid line with an arrowhead at the destination city. Faint unless one of its cities is selected. */
+function drawFlightPaths(cities:readonly City[]):void {
+  const byId=new Map(cities.map(c=>[c.id,c]));
+  for(const city of cities){
+    const target=city.flightPath?byId.get(city.flightPath):undefined;
+    if(!target||!city.owner)continue;
+    const x0=city.position.x*tileSize+tileSize/2-cameraX,y0=city.position.y*tileSize+tileSize/2-cameraY;
+    const x1=target.position.x*tileSize+tileSize/2-cameraX,y1=target.position.y*tileSize+tileSize/2-cameraY;
+    const length=Math.hypot(x1-x0,y1-y0);
+    if(length<tileSize)continue;
+    // Stop at the edge of the destination square so the arrowhead stays visible.
+    const ux=(x1-x0)/length,uy=(y1-y0)/length,tipX=x1-ux*tileSize*.6,tipY=y1-uy*tileSize*.6;
+    const head=Math.max(10,tileSize*.35);
+    pathsDrawn++;
+    ctx.save();
+    ctx.strokeStyle=ctx.fillStyle=ownerColor(city.owner);
+    // Faint and thin by default so many paths do not crowd a busy map; full strength for the selected city's paths.
+    const focused=selectedCity===city.id||selectedCity===target.id;
+    ctx.globalAlpha=focused?.9:.4;
+    ctx.lineWidth=Math.max(focused?2:1.5,tileSize*(focused?.08:.05));
+    ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(tipX-ux*head*.6,tipY-uy*head*.6);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tipX,tipY);
+    ctx.lineTo(tipX-ux*head-uy*head*.5,tipY-uy*head+ux*head*.5);
+    ctx.lineTo(tipX-ux*head+uy*head*.5,tipY-uy*head-ux*head*.5);
+    ctx.closePath();ctx.fill();
+    ctx.restore();
+  }
+}
 function drawGoalMarker(px:number,py:number,color:string,secondary=false):void {
   const cx=px+tileSize/2,cy=py+tileSize/2,r=tileSize*(secondary?.18:.24);
   ctx.save();
@@ -433,6 +461,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   const seat=seatedNow();
   if(seat){
     if(!showSpectatorOrderGoals)return;
+    drawFlightPaths(view.ownCities);
     const path=pathForSelection();
     if(!path)return;
     const color=ownerColor(seat.you);
@@ -458,6 +487,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
       }
     });
   }
+  if(goalsOn)drawFlightPaths(view.ownCities);
   if(goalsOn){
     const shown=new Set(displayUnits.map(seen=>seen.id));
     for(const id of [...unitPathCache.keys()])if(!shown.has(id))unitPathCache.delete(id);
