@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRulesLab,escortSquares,goHomeTarget,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
+import {makeCampaignMap,makeRulesLab,escortSquares,goHomeTarget,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,importSave,exportSave} from '../dist/engine/index.js';
 const get=(g,id)=>g.units.find(u=>u.id===id);
 
 // DOS Go Home (0x11FBE): ships go to the nearest own port they can reach,
@@ -126,4 +126,22 @@ test('Go Home may enter an owned city containing another friendly unit',()=>{
  g=runMoveToOrders(g);
  assert.deepEqual(get(g,'u2').position,{x:8,y:25});
  assert.equal(get(g,'u2').order.kind,'none');
+});
+
+test('ships keep their own speeds under escort: a destroyer leaving a transport behind (manual p. 39)',()=>{
+ // "Destroyers can move three spaces per turn, whereas all the other ships move only two ...
+ // the destroyer will soon leave the following ship far behind." Nothing slows down to stay together.
+ let g=makeCampaignMap('islands',7,'user-vs-computer',false,{size:'small'});
+ g.tiles.fill('sea');g.cities=[];
+ const base={owner:'blue',spent:0,aboard:null,damage:0,fuel:null};
+ g.units=[
+   {...base,id:'lead',kind:'destroyer',position:{x:10,y:15},order:{kind:'go-direction',direction:{x:1,y:0}}},
+   {...base,id:'follow',kind:'transport',position:{x:8,y:15},order:{kind:'escort',targetId:'lead'}},
+ ];
+ updateAllKnowledge(g,false);
+ const gap=()=>Math.max(Math.abs(get(g,'lead').position.x-get(g,'follow').position.x),Math.abs(get(g,'lead').position.y-get(g,'follow').position.y));
+ for(let turn=0;turn<3;turn++){for(const u of g.units)u.spent=0;g=runMoveToOrders(g);}
+ assert.equal(get(g,'lead').position.x,19,'the destroyer moved 3 squares a turn');
+ assert.equal(get(g,'follow').order.kind,'escort');
+ assert.ok(gap()>2,`the transport fell behind (gap ${gap()})`);
 });
