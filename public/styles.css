@@ -621,3 +621,4 @@ body:not(.live-match) :is(#matchLinks,#matchLinkStatus,#leaveNote){display:none}
 .invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .invite-actions button[hidden]{display:none}.invite-actions:has(>[hidden]){grid-template-columns:1fr}
 .invite-dialog .invite-later{font-size:12px}
+#inspector .flight-path{min-height:var(--tap);font-size:13px;margin-top:var(--space-1)}

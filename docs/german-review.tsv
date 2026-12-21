@@ -507,6 +507,10 @@ playback.progress	Messages	92d680225a14
 playback.progressRound	Messages	fe487906bb0c
 policy.label	Messages	851be6d1c32c
 production.change	Messages	55e887a17fe2
+flightPath.label	Messages	f1d8d6848466
+flightPath.none	Messages	54b86c97000f
+flightPath.option	Messages	5b14672692f4
+flightPath.hint	Messages	0c4925c8ab80
 production.chooseBelow	Messages	e121eb53e556
 production.coastalOnly	Messages	c47382e0b1d9
 production.coastalOnly.label	Messages	997ecd42c890

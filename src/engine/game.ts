@@ -605,6 +605,35 @@ function executeStandingOrders(game:Game):Game {
 }
 export function runMoveToOrders(game:Game):Game {return executeStandingOrders(clone(game));}
 export const DOS_UNIT_SLOT_LIMIT = 1000;
+/** Manual p. 40: the longest flight path, a fighter's full fuel. */
+export const FLIGHT_PATH_RANGE = MAX_FIGHTER_FUEL;
+/**
+ * Set or clear (`targetId` null) a city's flight path (manual p. 40). Both
+ * cities must be the active player's, and at most 20 squares apart.
+ */
+export function setFlightPath(game:Game,cityId:string,targetId:string|null):Game {
+  const g=clone(game),city=g.cities.find(c=>c.id===cityId);
+  if(!city||city.owner!==g.active)throw new Error('Flight paths start in one of your cities.');
+  if(targetId===null){delete city.flightPath;return g;}
+  const target=g.cities.find(c=>c.id===targetId);
+  if(!target||target.owner!==g.active||target.id===city.id)throw new Error('A flight path goes to another of your cities.');
+  if(Math.max(Math.abs(target.position.x-city.position.x),Math.abs(target.position.y-city.position.y))>FLIGHT_PATH_RANGE)
+    throw new Error('A flight path cannot exceed a fighter\'s 20-square fuel supply.');
+  city.flightPath=target.id;
+  return g;
+}
+/** Send idle fighters on along their city's flight path; drop paths to or from lost cities. */
+function followFlightPaths(g:Game):void {
+  for(const city of g.cities){
+    if(city.flightPath===undefined)continue;
+    const target=g.cities.find(c=>c.id===city.flightPath);
+    if(!target||target.owner!==city.owner||city.owner===null){delete city.flightPath;continue;}
+    if(city.owner!==g.active)continue;
+    for(const unit of g.units)
+      if(unit.owner===g.active&&unit.kind==='fighter'&&!unit.aboard&&unit.order.kind==='none'&&equal(unit.position,city.position))
+        unit.order={kind:'move-to',destination:{...target.position}};
+  }
+}
 function beginTurn(g:Game):void {
   for(const unit of g.units.filter(u=>u.owner===g.active)){
     unit.spent=0;
@@ -681,6 +710,7 @@ export function endTurn(game:Game):Game {
   if(next===0){recordRound(g);g.round++;}
   g.active=g.players[next]!.id;
   beginTurn(g);
+  followFlightPaths(g);
   return executeStandingOrders(g);
 }
 

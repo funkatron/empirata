@@ -127,6 +127,9 @@ export function importSave(json:string):Game {
     if(cityPositions.has(tile))throw new Error('Duplicate city position.');
     cityIds.add(city.id);cityPositions.add(tile);
   }
+  for(const city of g.cities)
+    if(city.flightPath!==undefined&&(typeof city.flightPath!=='string'||!cityIds.has(city.flightPath)||city.flightPath===city.id))
+      throw new Error('Invalid flight path.');
   const unitIds=new Set<string>();
   for(const u of g.units){
     if(!u||typeof u.id!=='string'||!u.id||unitIds.has(u.id)||!playerIds.has(u.owner)||

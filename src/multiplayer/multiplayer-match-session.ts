@@ -15,6 +15,7 @@ import {
   moveUnit,
   playAiOpponent,
   selectProduction,
+  setFlightPath,
   setOrder,
   stayUnit,
   unloadShip,
@@ -70,6 +71,7 @@ const COMMAND_OPS = [
   'stayUnit',
   'setOrder',
   'selectProduction',
+  'setFlightPath',
   'loadShip',
   'unloadShip',
   'embarkArmy',
@@ -137,6 +139,9 @@ function canonicalCommand(command: MatchCommand): string {
   if (command.op === 'selectProduction') {
     return JSON.stringify({ op: 'selectProduction', cityId: command.cityId, kind: command.kind });
   }
+  if (command.op === 'setFlightPath') {
+    return JSON.stringify({ op: 'setFlightPath', cityId: command.cityId, targetId: command.targetId });
+  }
   if (command.op === 'loadShip') return JSON.stringify({ op: 'loadShip', shipId: command.shipId });
   if (command.op === 'unloadShip') return JSON.stringify({ op: 'unloadShip', shipId: command.shipId });
   if (command.op === 'embarkArmy') {
@@ -165,6 +170,7 @@ function runCommand(game: Game, command: MatchCommand): Game {
   if (command.op === 'stayUnit') return stayUnit(game, command.unitId);
   if (command.op === 'setOrder') return setOrder(game, command.unitId, command.order);
   if (command.op === 'selectProduction') return selectProduction(game, command.cityId, command.kind);
+  if (command.op === 'setFlightPath') return setFlightPath(game, command.cityId, command.targetId);
   if (command.op === 'loadShip') return loadShip(game, command.shipId);
   if (command.op === 'unloadShip') return unloadShip(game, command.shipId);
   if (command.op === 'embarkArmy') return embarkArmy(game, command.armyId, command.transportId);

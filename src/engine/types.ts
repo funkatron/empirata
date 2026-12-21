@@ -14,6 +14,8 @@ export type Player = { id: FactionId; label: string; productionEfficiency: numbe
 export type City = {
   id: string; position: Coord; owner: FactionId | null;
   production: UnitType | null; progress: number; firstCycle: boolean;
+  /** Manual p. 40: fighters landing or built here fly on to this own city. */
+  flightPath?: string;
 };
 export type Unit = {
   id: string; owner: FactionId; kind: UnitType; position: Coord;
