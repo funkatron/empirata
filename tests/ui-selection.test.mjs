@@ -8,7 +8,7 @@ import {attackTargets,coordinateChip,ownerName,selectedUnitBlock,spectatorUnitBl
 const game=engine.makeCloseQuartersLab();
 const view=engine.getPlayerView(game,'blue');
 const own=id=>view.ownUnits.find(u=>u.id===id);
-const orderIds=['moveToButton','sentryButton','skipButton','homeButton','directionButton','patrolButton','escortButton','clearButton'];
+const orderIds=['moveToButton','sentryButton','skipButton','homeButton','directionButton','patrolButton','escortButton','randomButton','clearButton'];
 
 test('Selection (unit) shows a portrait banner, a meta line with a coordinate chip, and readouts without boxes',()=>{
   const html=selectedUnitBlock(view,own('u2'));
@@ -18,13 +18,14 @@ test('Selection (unit) shows a portrait banner, a meta line with a coordinate ch
   assert.ok(!html.includes('class="datum"'),'values are readouts, not boxes');
 });
 
-test('Order grids keep every order button, icon over label, four to a row',()=>{
+test('Order grids keep every order button, icon over label, four columns to a row',()=>{
   const html=selectedUnitBlock(view,own('u1'));
   const grids=[...html.matchAll(/<div class="order-grid">([\s\S]*?)<\/div>/g)].map(m=>m[1]);
   assert.equal(grids.length,2);
   const ids=grids.flatMap(grid=>[...grid.matchAll(/id="(\w+)"/g)].map(m=>m[1]));
   assert.deepEqual(ids,orderIds);
-  for(const grid of grids)assert.equal((grid.match(/<button /g)??[]).length,4);
+  // Four columns (styles.css .order-grid); Other orders wraps Clear onto a second row.
+  assert.deepEqual(grids.map(grid=>(grid.match(/<button /g)??[]).length),[4,5]);
   assert.match(html,/id="directionButton" class="vb" aria-pressed="false"><svg[^>]*>[\s\S]*?<\/svg><span>Direction<\/span>/);
   assert.match(html,/id="clearButton" class="vb"><svg[^>]*>[\s\S]*?<\/svg><span>Clear<\/span>/);
   assert.match(html,/<p class="grp">Orders<\/p>[\s\S]*<p class="grp">Other orders<\/p>/);

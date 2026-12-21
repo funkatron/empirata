@@ -1553,9 +1553,10 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
     }
   }));
   document.getElementById('productionUndo')?.addEventListener('click',()=>undo());
-  for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip']] as const){
+  for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip'],['randomButton','random']] as const){
     const target=document.getElementById(button);
-    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>setOrder(game,unit.id,{kind}),false,t('undo.action.order',{unit:localUnitName(unit,uiLocale())}),{op:'setOrder',unitId:unit.id,order:{kind}}));
+    // Go Random starts moving at once, as Go Home does.
+    if(target&&unit)target.addEventListener('click',()=>dispatch(()=>kind==='random'?runMoveToOrders(setOrder(game,unit.id,{kind})):setOrder(game,unit.id,{kind}),false,t('undo.action.order',{unit:localUnitName(unit,uiLocale())}),{op:'setOrder',unitId:unit.id,order:{kind}}));
   }
 }
 /** Status strip, right side: the round and whose turn it is. Narrow screens drop the word "turn". */

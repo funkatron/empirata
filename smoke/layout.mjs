@@ -174,7 +174,7 @@ for(const engine of engines)for(const locale of locales){
           assertFits(playing,`${label} playing`);
           assert.ok(await page.locator('#nextCount').textContent(),`${label}: Next shows its count`);
 
-          assert.equal(playing.orderButtons.filter(b=>/Button$/.test(b.id)).length,8,`${label}: Selection shows the eight order buttons`);
+          assert.equal(playing.orderButtons.filter(b=>/Button$/.test(b.id)).length,9,`${label}: Selection shows the nine order buttons`);
           // Targeting an order uses the same status line as messages and waits.
           assert.deepEqual(playing.statusShows,['statusMessage'],`${label}: a message shows at start`);
           await page.locator('#moveToButton').click();

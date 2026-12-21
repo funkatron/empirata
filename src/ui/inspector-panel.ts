@@ -56,6 +56,7 @@ export function orderStatus(view:PlayerView,unit:Unit,reader:'player'|'observer'
   if(order.kind==='load-ship'&&reader==='player')return say('loadShip');
   if(order.kind==='go-home')return say('goHome');
   if(order.kind==='escort')return say('escort',{unit:text(knownUnitName(view,order.targetId))});
+  if(order.kind==='random')return say('random');
   if(order.kind==='skip')return say(reader==='player'?'skip':'wait');
   return say('none');
 }
@@ -130,7 +131,7 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   <p class="grp">${t('inspector.orders')}</p>
   <div class="order-grid">${orderButton('moveToButton','moveTo','order.moveTo',true)}${orderButton('sentryButton','sentry','order.sentry')}${orderButton('skipButton','next','order.skip')}${orderButton('homeButton','goHome','order.goHome',false,STATS[unit.kind].domain==='land'?'order.goHomeNotArmies':undefined)}</div>
   <p class="grp">${t('inspector.otherOrders')}</p>
-  <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true,isShip(unit.kind)?undefined:'order.escortShipsOnly')}${orderButton('clearButton','clear','order.clear')}</div>
+  <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true,isShip(unit.kind)?undefined:'order.escortShipsOnly')}${orderButton('randomButton','random','order.random',false,unit.kind==='fighter'?'order.randomNotFighters':undefined)}${orderButton('clearButton','clear','order.clear')}</div>
   ${targets.length?`<hr class="sel-rule"/><p class="grp grp-combat">${t('inspector.combat')}</p>
   ${targets.map(target=>`<button type="button" class="attack" data-attack="${target.at.x},${target.at.y}">${lineIcon('attack',{size:16})}<span>${t('attack.button',{target:target.html,x:target.at.x,y:target.at.y})}</span></button>`).join('')}
   <p class="hint">${noOrphan(t('inspector.combatFinal'))}</p>`:''}`;
