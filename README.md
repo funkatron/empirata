@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.11 — Carrier patrols
+
+- A fighter told to patrol from a carrier now flies its route. Before, it dropped the order and stayed aboard.
+- The route stays in the same place relative to the carrier, as the manual (p. 46) describes: a patrol straight north stays straight north as the carrier sails. The fighter lands back on the carrier at the end of each round trip and flies out again.
+- If the carrier is lost, the fighter's patrol ends.
+
 ## Version 0.13.10 — Escorts follow behind
 
 - An escort now follows within two squares behind the ship it escorts, as the manual (p. 39) describes. "Behind" is the side away from where that ship is heading. Before, the escort stopped on any square next to it.

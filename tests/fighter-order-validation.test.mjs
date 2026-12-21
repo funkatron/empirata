@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {makeRulesLab,setOrder} from '../dist/engine/index.js';
+import {makeRulesLab,setOrder,runMoveToOrders,advanceLabRound,updateAllKnowledge,moveUnit,importSave,exportSave} from '../dist/engine/index.js';
 function base(carrier=false){
  const g=makeRulesLab(),u=g.units[0];
  g.units=[{...structuredClone(u),id:'f',kind:'fighter',fuel:20,position:{x:20,y:20}}];
@@ -25,4 +25,44 @@ test('Fighter patrol requires round-trip fuel; Move To requires outbound fuel',(
 test('Rejected orders preserve the original state and army patrol has no fighter range limit',()=>{
  const g=base(),before=structuredClone(g);assert.throws(()=>patrol(g,11));assert.deepEqual(g,before);
  g.units[0].kind='army';g.units[0].fuel=null;assert.equal(patrol(g,11).units[0].order.kind,'patrol');
+});
+
+// Manual p. 46: a fighter's patrol from a carrier keeps its target relative to the carrier.
+const carrierPatrol=()=>{
+ const g=makeRulesLab();const ship=g.units.find(u=>u.id==='u2');
+ g.units.push({...structuredClone(ship),id:'cv',kind:'carrier',position:{x:3,y:25}});
+ g.units.push({...structuredClone(g.units[0]),id:'f',kind:'fighter',fuel:20,position:{x:3,y:25},aboard:'cv'});
+ updateAllKnowledge(g);return setOrder(g,'f',{kind:'patrol',from:{x:3,y:25},to:{x:3,y:20}});
+};
+const unitOf=(g,id)=>g.units.find(u=>u.id===id);
+test('a fighter patrols out from its carrier and lands back aboard',()=>{
+ let g=carrierPatrol();
+ assert.equal(unitOf(g,'f').order.carrierId,'cv');
+ g=runMoveToOrders(g);
+ assert.deepEqual(unitOf(g,'f').position,{x:3,y:20});
+ assert.equal(unitOf(g,'f').aboard,null);
+ g=advanceLabRound(g);
+ assert.equal(unitOf(g,'f').aboard,'cv');
+ assert.equal(unitOf(g,'f').order.kind,'patrol');
+ assert.equal(g.rng.draws,0);
+});
+test('a carrier patrol route moves with the carrier',()=>{
+ let g=advanceLabRound(runMoveToOrders(carrierPatrol()));
+ g=moveUnit(g,'cv',{x:4,y:25});
+ g=advanceLabRound(g);
+ const f=unitOf(g,'f');
+ assert.deepEqual([f.order.from,f.order.to],[{x:4,y:25},{x:4,y:20}],'still straight north of the carrier');
+ assert.equal(f.order.kind,'patrol');
+});
+test('a carrier patrol ends when the carrier is gone',()=>{
+ let g=runMoveToOrders(carrierPatrol());
+ g.units=g.units.filter(u=>u.id!=='cv');
+ g=advanceLabRound(g);
+ assert.equal(unitOf(g,'f').order.kind,'none');
+});
+test('a carrier patrol round-trips through a save, and a bad carrier id is rejected',()=>{
+ const g=carrierPatrol();
+ assert.deepEqual(importSave(exportSave(g)).units,g.units);
+ const bad=structuredClone(g);unitOf(bad,'f').order.carrierId=7;
+ assert.throws(()=>importSave(JSON.stringify(bad)),/patrol/i);
 });

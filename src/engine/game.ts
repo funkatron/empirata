@@ -135,7 +135,8 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
       if(distance>(carrier?6:10))throw new Error(`Fighter patrol exceeds ${carrier?6:10}-square base range.`);
       if(distance*2>(unit.fuel??0))throw new Error('Fighter patrol requires enough fuel for the return flight.');
     }
-    unit.order={kind:'patrol',from:{...order.from},to:{...order.to},outbound:true};
+    const base=unit.kind==='fighter'&&unit.aboard?unit.aboard:undefined;
+    unit.order={kind:'patrol',from:{...order.from},to:{...order.to},outbound:true,...(base?{carrierId:base}:{})};
   }else if(order.kind==='escort'){
     // DOS: the player's E key takes only an own ship as the target. The manual (p. 39) gives the order to ships.
     if(!isShip(unit.kind))throw new Error('Only a ship can escort.');
@@ -548,11 +549,24 @@ function executeStandingOrders(game:Game):Game {
         if(!candidates.length)break; // stay beside the escorted unit; do not stack
         for(const p of candidates){step=routeStep(g,unit,p);if(step)break;}
       }else{
-        let destination=order.kind==='move-to'?order.destination:(order.outbound?order.to:order.from);
+        if(order.kind==='patrol'&&order.carrierId){
+          // Manual p. 46: the route keeps its shape as the carrier moves.
+          const carrier=g.units.find(u=>u.id===order.carrierId&&u.kind==='carrier'&&u.owner===unit.owner&&!u.aboard);
+          if(!carrier){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
+          const to={x:Math.min(g.width-2,Math.max(1,carrier.position.x+order.to.x-order.from.x)),
+            y:Math.min(g.height-2,Math.max(1,carrier.position.y+order.to.y-order.from.y))};
+          if(equal(to,carrier.position)){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
+          unit.order=nextOrder={...order,from:{...carrier.position},to};
+          // Back aboard: the next leg flies out again.
+          if(unit.aboard&&!order.outbound){unit.order={...unit.order,outbound:true};continue;}
+        }
+        // A carrier patrol's route was just moved with the carrier.
+        const route=order.kind==='patrol'&&unit.order.kind==='patrol'?unit.order:order;
+        let destination=route.kind==='move-to'?route.destination:(route.outbound?route.to:route.from);
         if(equal(unit.position,destination)){
-          if(order.kind==='move-to'){unit.order={kind:'none'};break;}
-          nextOrder={...order,outbound:!order.outbound};
-          destination=order.outbound?order.from:order.to;
+          if(route.kind==='move-to'){unit.order={kind:'none'};break;}
+          nextOrder={...route,outbound:!route.outbound};
+          destination=route.outbound?route.from:route.to;
         }
         step=routeStep(g,unit,destination);
       }
@@ -571,7 +585,7 @@ function executeStandingOrders(game:Game):Game {
         break;
       }
       try{
-        const moved=moveUnit(g,id,step);
+        const moved=unit.aboard&&unit.kind==='fighter'?launchFighter(g,id,step):moveUnit(g,id,step);
         const newUnit=moved.units.find(u=>u.id===id);
         if(newUnit){
           if(nextOrder.kind==='move-to'&&equal(newUnit.position,nextOrder.destination))newUnit.order={kind:'none'};
