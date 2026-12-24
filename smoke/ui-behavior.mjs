@@ -505,9 +505,15 @@ test('observing both sides shows what either side knows; observing one side show
   };
   const observe=page.getByLabel('Observe',{exact:true});
   assert.equal(await observe.inputValue(),'both','observing starts with both sides');
+  assert.deepEqual(await observe.locator('option').evaluateAll(options=>options.map(option=>option.value)),['both','blue','red']);
+  // The scorecards count each side's cities and units, and the view line says whose view it is.
+  for(const id of ['spectatorBlue','spectatorRed'])assert.match(await page.locator(`#${id}`).innerText(),/\b1\b/,`${id} counts its one city`);
+  const viewing=await page.locator('#spectatorNow').innerText();
+  assert.ok(viewing.trim(),'the view line says what is shown');
   assert.equal(await titleAfterTap(homes.blue.at),homes.blue.name,'both: Blue\'s home city can be inspected');
   assert.equal(await titleAfterTap(homes.red.at),homes.red.name,'both: Red\'s home city can be inspected');
   await observe.selectOption('blue');
+  assert.notEqual(await page.locator('#spectatorNow').innerText(),viewing,'the view line changes with the choice');
   assert.equal(await titleAfterTap(homes.blue.at),homes.blue.name,'Blue only: its own city shows');
   assert.notEqual(await titleAfterTap(homes.red.at),homes.red.name,'Blue only: Red\'s city is not known');
   await observe.selectOption('red');
