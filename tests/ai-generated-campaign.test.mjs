@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as engine from '../dist/engine/index.js';
 import {makeCampaign,layouts} from '../scripts/campaign-maps.mjs';
+import {completed} from './report-match.mjs';
 
 test('Generated campaign families reproduce clean starts with varied terrain and private city sight',()=>{
   const maps=layouts.map(layout=>makeCampaign(engine,layout,17));
@@ -35,6 +36,6 @@ test('Generated terrain campaigns produce normally and replay exactly after a mi
       a=engine.advanceLabRound(a);b=engine.advanceLabRound(b);
       assert.deepEqual(b,a,`${layout}, round ${a.round}`);
     }
-    assert.ok(a.events.some(e=>e.kind==='production'&&e.message.includes('completed Army')));
+    assert.ok(a.events.some(completed('army')));
   }
 });

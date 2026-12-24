@@ -12,6 +12,9 @@ import {
   shouldOfferClassicResign,
   classicResignCityTally,
 } from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
+/** Any report about the computer's offer to resign. */
+const resignation = reportOf(['resign.offered', 'resign.accepted', 'resign.announced', 'resign.declined']);
 
 function classicCvC(round, redCities) {
   const g = makeRulesLab();
@@ -80,10 +83,10 @@ test('Classic turn emits one resign notice and persists classicResignOffered', (
   const g = classicCvC(101, 0);
   const next = playRedOpponent(g);
   assert.equal(next.classicResignOffered?.red, true);
-  assert.ok(next.events.some(e => e.recipient === 'blue' && e.message.includes('resign')));
+  assert.ok(next.events.some(e => e.recipient === 'blue' && resignation(e)));
   assert.deepEqual(next.classicResignPending, { computer: 'red', human: 'blue', round: next.round });
   const again = playRedOpponent(next);
-  assert.equal(again.events.filter(e => e.message.includes('resign')).length, next.events.filter(e => e.message.includes('resign')).length);
+  assert.equal(again.events.filter(resignation).length, next.events.filter(resignation).length);
   assert.deepEqual(importSave(exportSave(next)).classicResignOffered, { red: true });
   assert.deepEqual(importSave(exportSave(next)).classicResignPending, next.classicResignPending);
 });

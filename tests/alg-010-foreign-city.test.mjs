@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab, moveUnit, stayUnit, launchFighter} from '../dist/engine/index.js';
+import {names} from './report-match.mjs';
 
 function fighterOn(g, id, x, y, fuel = 8) {
   const base = g.units.find(u => u.kind === 'army');
@@ -24,7 +25,7 @@ test('a fighter that moves onto a foreign city is removed and the city stays', (
   assert.equal(next.units.some(u => u.id === 'jet'), false);
   assert.equal(next.cities.find(c => c.id === 'c1').owner, null);
   assert.equal(next.rng.draws, before);
-  assert.ok(next.events.some(e => e.kind === 'combat' && e.message.includes('c1')));
+  assert.ok(next.events.some(e => e.kind === 'combat' && names(e, 'c1')));
 });
 
 test('a fighter that stays on an enemy city is removed', () => {

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeAiVsAiLab,makeAiVsAiSkirmishLab,getPlayerView,advanceLabRound,requiredProductionTurns,exportSave,importSave} from '../dist/engine/index.js';
+import {completed} from './report-match.mjs';
 
 test('Clean campaign ports have comparable coastal access and mirrored island offsets',()=>{
  const g=makeAiVsAiLab(),blue=g.cities.find(c=>c.owner==='blue'),red=g.cities.find(c=>c.owner==='red');
@@ -38,7 +39,7 @@ test('Both clean-start factions produce their first units through normal product
   a=advanceLabRound(a);b=advanceLabRound(b);assert.deepEqual(a,b);
  }
  for(const faction of ['blue','red']){
-  assert.ok(a.events.some(e=>e.recipient===faction&&e.kind==='production'&&e.message.includes('completed Army')));
+  assert.ok(a.events.some(e=>e.recipient===faction&&completed('army')(e)));
   assert.ok(getPlayerView(a,faction).ownCities.every(c=>getPlayerView(a,faction).ownUnits.some(u=>u.kind==='army'&&!u.aboard&&u.position.x===c.position.x&&u.position.y===c.position.y)),'First produced armies defend their cities');
  }
 });

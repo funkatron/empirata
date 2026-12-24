@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,updateAllKnowledge,getPlayerView,planAiNavalTransportIntercept,playRedOpponent,moveUnit,exportSave,importSave} from '../dist/engine/index.js';
+import {names} from './report-match.mjs';
 function fixture(kind='destroyer'){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');
  for(const c of g.cities)g.tiles[c.position.y*g.width+c.position.x]='land';
@@ -10,7 +11,7 @@ function fixture(kind='destroyer'){
 for(const kind of ['destroyer','submarine','cruiser','battleship'])test(`${kind} attacks a newly detected transport through normal combat`,()=>{
  const g=fixture(kind),v=getPlayerView(g,'red');assert.deepEqual(planAiNavalTransportIntercept(v,v.ownUnits[0]),{x:51,y:30});
  const before=structuredClone(g),next=playRedOpponent(g);
- assert.ok(next.events.some(e=>e.kind==='combat'&&e.message.includes('prey')));
+ assert.ok(next.events.some(e=>e.kind==='combat'&&names(e,'prey')));
  assert.deepEqual(g,before);assert.deepEqual(playRedOpponent(importSave(exportSave(g))),next);
  assert.deepEqual(importSave(exportSave(next)),next);
 });
@@ -45,13 +46,13 @@ test('A destroyer pursues a transport detected by another unit and attacks this 
  const g=fixture(),base=g.units[0];g.units.find(u=>u.id==='prey').position={x:53,y:30};
  g.units.push({...structuredClone(base),id:'observer',kind:'army',position:{x:53,y:31}});g.tiles[31*g.width+53]='land';
  updateAllKnowledge(g);assert.ok(getPlayerView(g,'red').enemies.some(e=>e.id==='prey'&&!e.stale));
- const next=playRedOpponent(g);assert.ok(next.events.some(e=>e.kind==='combat'&&e.message.includes('prey')));
+ const next=playRedOpponent(g);assert.ok(next.events.some(e=>e.kind==='combat'&&names(e,'prey')));
 });
 
 for(const kind of ['cruiser','battleship'])test(`${kind} preserves coastal bombardment while assigned naval duties`,()=>{
  const g=fixture(kind),prey=g.units.find(u=>u.id==='prey');prey.kind='army';g.tiles[30*g.width+51]='land';updateAllKnowledge(g);
  const manual=moveUnit(g,'hunter',prey.position);assert.ok(manual.events.some(e=>e.kind==='combat'));
- const next=playRedOpponent(g);assert.ok(next.events.some(e=>e.kind==='combat'&&e.message.includes('prey')));
+ const next=playRedOpponent(g);assert.ok(next.events.some(e=>e.kind==='combat'&&names(e,'prey')));
  assert.deepEqual(next.units.find(u=>u.id==='hunter')?.position,{x:50,y:30});
  assert.deepEqual(playRedOpponent(importSave(exportSave(g))),next);
 });

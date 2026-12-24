@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,emptyKnowledge,planAiFighterStep,getPlayerView,exportSave,importSave} from '../dist/engine/index.js';
+import {completed} from './report-match.mjs';
 function ready(carrier=false){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');
  for(let y=18;y<=24;y++)for(let x=18;x<=24;x++)g.tiles[y*g.width+x]='land';
@@ -15,7 +16,7 @@ for(const kind of ['fighter','carrier'])test(`AI selects and normally completes 
  const replay=playRedOpponent(importSave(exportSave(ready(kind==='carrier'))));assert.deepEqual(g,replay);
  const turns=kind==='fighter'?12:48;
  for(let i=0;i<turns;i++)g=playRedOpponent(endTurn(endTurn(g)));
- assert.ok(g.events.some(e=>e.kind==='production'&&e.message.includes(`completed ${kind==='fighter'?'Fighter':'Carrier'}`)));
+ assert.ok(g.events.some(completed(kind)));
  assert.ok(g.units.some(u=>u.kind===kind));
 });
 test('Fighter scout returns to a friendly base before fuel runs out',()=>{

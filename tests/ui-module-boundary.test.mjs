@@ -70,3 +70,12 @@ test('the guard sees a source path however it is written',()=>{
   for(const line of ['// Replaces regexes on src/ui/main.ts (see the plan).',"import('../dist/ui/gestures.js')"])
     assert.doesNotMatch(line,quotedSourcePath,line);
 });
+
+test('tests find reports by code, not by English wording',()=>{
+  // tests/report-match.mjs matches a report's code and the ids in its arguments. unit-names checks the rendered
+  // text itself: that a report shows the unit's name.
+  const allowed=['unit-names.test.mjs'];
+  const wording=/\b(e|ev|event|report)\.message\??\.(includes|match)\(|\.test\((e|ev|event|report)\.message\)/;
+  assert.deepEqual(testsReading(wording).filter(name=>!allowed.includes(name)),[],
+    'Match reports with tests/report-match.mjs; see AGENTS.md "Brittle tests".');
+});

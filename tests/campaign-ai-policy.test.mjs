@@ -10,6 +10,7 @@ import {
   makeRulesLab,
   resolveAiPolicy,
 } from '../dist/engine/index.js';
+import {} from './report-match.mjs';
 
 test('makeCampaignMap defaults to classic DOS grade 1', () => {
   const g = makeCampaignMap('continents', 17, 'user-vs-computer', false, { density: 'sparse' });
@@ -32,7 +33,7 @@ test('makeCampaignMap stores classic grade and round-trips in saves', () => {
     aiPolicy: policy,
   });
   assert.deepEqual(g.aiPolicy, policy);
-  assert.ok(g.events.some(e => e.message.includes('Classic DOS')));
+  assert.ok(g.events.some(e => e.code === 'lab.policy' && e.args.policy !== 'modern' && e.args.grade === 2));
   assert.deepEqual(importSave(exportSave(g)).aiPolicy, policy);
 });
 

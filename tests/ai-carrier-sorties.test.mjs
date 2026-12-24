@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,emptyKnowledge,getPlayerView,planAiFighterStep,exportSave,importSave} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 function carrier(){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');g.cities=[];
  g.units=[{...structuredClone(base),id:'cv',kind:'carrier',position:{x:40,y:30}},
@@ -12,11 +13,11 @@ test('AI carrier launches, recovers, refuels and launches a subsequent sortie wi
  for(let i=0;i<20;i++){
   g=playRedOpponent(g);replay=playRedOpponent(replay);assert.deepEqual(g,replay);
   const air=g.units.find(u=>u.id==='air');assert.ok(air,'Scout survives planned sortie');
-  if(g.events.some(e=>e.message.includes('launched from'))&&air.aboard){landed=true;assert.equal(air.fuel,20);}
+  if(g.events.some(reportOf('fighter.launched'))&&air.aboard){landed=true;assert.equal(air.fuel,20);}
   g=endTurn(endTurn(g));replay=importSave(exportSave(endTurn(endTurn(replay))));
  }
  assert.ok(landed,'At least one completed carrier recovery');
- assert.ok(g.events.filter(e=>e.message.includes('launched from')).length>=2);
+ assert.ok(g.events.filter(reportOf('fighter.launched')).length>=2);
  assert.ok(getPlayerView(g,'red').cells.filter(c=>c.terrain!==null).length>initial);
 });
 test('Carrier keeps embarked scouts aboard when reconnaissance is exhausted or movement spent',()=>{

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,getPlayerView,chooseAiTransportObjective,planAiReconLandingSquare} from '../dist/engine/index.js';
+import {names} from './report-match.mjs';
 
 function fleet(){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');
@@ -54,9 +55,9 @@ test('A destroyer attacks a fresh adjacent transport before scouting',()=>{
  g.units.push({...structuredClone(g.units.find(u=>u.id==='transport')),id:'enemy-transport',owner:'blue',position:{x:84,y:35}});
  g.tiles[35*g.width+84]='sea';updateAllKnowledge(g);
  const next=playRedOpponent(g);
- assert.ok(next.events.some(e=>e.kind==='combat'&&e.message.includes('enemy-transport')));
+ assert.ok(next.events.some(e=>e.kind==='combat'&&names(e,'enemy-transport')));
  const stale=structuredClone(g);stale.units.find(u=>u.id==='enemy-transport').position={x:40,y:55};updateAllKnowledge(stale);
- assert.ok(!playRedOpponent(stale).events.some(e=>e.kind==='combat'&&e.message.includes('enemy-transport')));
+ assert.ok(!playRedOpponent(stale).events.some(e=>e.kind==='combat'&&names(e,'enemy-transport')));
 });
 
 test('Reconnaissance can add a distant drop site on the same charted landmass',()=>{

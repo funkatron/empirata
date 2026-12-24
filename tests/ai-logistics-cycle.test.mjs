@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,makeAiInvasionLab,endTurn,playRedOpponent,updateAllKnowledge} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 
 function fleet(){
   const g=makeRulesLab();
@@ -65,7 +66,7 @@ test('AI never reboards an army from an enemy beachhead before its assault',()=>
   const acted=playRedOpponent(endTurn(g));
   assert.ok(!acted.units.some(u=>u.aboard==='red-transport'),
     'An army already landed on enemy territory must not be loaded again');
-  assert.ok(!acted.events.some(e=>e.message.includes('loaded aboard red-transport')),
+  assert.ok(!acted.events.some(reportOf('cargo.loaded','red-transport')),
     'Beachhead should not be treated as a friendly loading port');
 });
 

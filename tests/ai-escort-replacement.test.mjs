@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,exportSave,importSave} from '../dist/engine/index.js';
+import {completed} from './report-match.mjs';
 function fleet(){
  const g=endTurn(makeRulesLab()),base=structuredClone(g.units.find(u=>u.owner==='red'));
  g.units=g.units.filter(u=>u.owner!=='red');
@@ -30,7 +31,7 @@ test('Replacement construction retains progress and produces a new escort throug
   if(i===7){const c=g.cities.find(c=>c.id==='c-red');assert.equal(c.production,'destroyer');assert.equal(c.progress,8);}
  }
  assert.ok(g.units.some(u=>u.owner==='red'&&u.kind==='destroyer'&&u.id!=='escort-1'));
- assert.ok(g.events.some(e=>e.kind==='production'&&e.message.includes('completed Destroyer')));
+ assert.ok(g.events.some(completed('destroyer')));
  assert.deepEqual(importSave(exportSave(g)),g);
 });
 test('Other factories already replacing escorts prevent duplicate replacement orders',()=>{
