@@ -62,3 +62,52 @@ test('a lake is water enclosed by land; a bay and the open sea are not',()=>{
   assert.equal(beside({x:6,y:5}),false,'on the open coast');
   assert.equal(beside({x:5,y:2}),false,'inland');
 });
+
+// Split seas: the outer frame cannot be sailed, so land beside it can cut the sea into separate seas.
+/** Port cities none of whose water can be sailed to the largest sea. */
+function portsOffTheMainSea(g){
+  const {width:w,height:h,tiles}=g,label=new Int32Array(w*h).fill(-1),sizes=[];
+  const sea=(x,y)=>x>0&&y>0&&x<w-1&&y<h-1&&tiles[y*w+x]==='sea';
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){
+    if(!sea(x,y)||label[y*w+x]>=0)continue;
+    const queue=[[x,y]];label[y*w+x]=sizes.length;
+    for(let at=0;at<queue.length;at++){
+      const [cx,cy]=queue[at];
+      for(const [dx,dy] of AROUND)if(sea(cx+dx,cy+dy)&&label[(cy+dy)*w+cx+dx]<0){label[(cy+dy)*w+cx+dx]=sizes.length;queue.push([cx+dx,cy+dy]);}
+    }
+    sizes.push(queue.length);
+  }
+  const main=sizes.indexOf(Math.max(...sizes));
+  return g.cities.filter(c=>{
+    const seas=AROUND.filter(([dx,dy])=>sea(c.position.x+dx,c.position.y+dy)).map(([dx,dy])=>label[(c.position.y+dy)*w+c.position.x+dx]);
+    return seas.length>0&&!seas.includes(main);
+  });
+}
+
+test('on Organic maps every port city can sail to the main sea',()=>{
+  let ports=0;
+  for(const [layout,options] of SETTINGS){
+    if(options.algorithm==='ellipse-v1')continue;
+    for(let seed=1;seed<=25;seed++){
+      const g=makeCampaignMap(layout,seed,'user-vs-computer',false,options);
+      ports+=g.cities.length;
+      assert.deepEqual(portsOffTheMainSea(g).map(c=>c.position),[],`${layout} seed ${seed} ${JSON.stringify(options)}`);
+    }
+  }
+  assert.ok(ports>3000,`sanity: looked at ${ports} cities`);
+});
+
+test('seas cut apart by land at the map edge are joined; one sea and a lake are left alone',async()=>{
+  const {joinSeasAtEdge}=await import('../dist/engine/mapgen.js');
+  const grid=rows=>rows.join('').split('').map(c=>c==='#'?'land':'sea');
+  const show=(tiles,width)=>tiles.map(t=>t==='land'?'#':'.').join('').match(new RegExp(`.{${width}}`,'g'));
+  // A wall of land from top to bottom: west and east seas cannot reach each other.
+  const split=grid(['.........','....#....','....#....','....#....','.........']);
+  assert.equal(joinSeasAtEdge(split,9,5),true);
+  assert.deepEqual(show(split,9),['.........','.........','....#....','.........','.........']);
+  // One sea around an island with a lake: nothing to join.
+  const whole=['.........','.........','..#####..','..#.#.#..','..#####..','.........','.........'];
+  const kept=grid(whole);
+  assert.equal(joinSeasAtEdge(kept,9,7),false);
+  assert.deepEqual(show(kept,9),whole);
+});

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.18 — One sea on Organic maps
+
+- On new Organic maps, land at the map edge no longer cuts the sea into separate seas, so every port's ships can reach the main sea. Where the sea was split, the row of squares beside the map edge is now water all the way round.
+- A seed whose sea was already whole gives the same map as before. Others change: about half of Islands and Archipelago seeds and about three quarters of Continents seeds at the standard size. Saved games keep their maps.
+- Ellipse · study maps are not changed and can still have split seas.
+
 ## Version 0.13.17 — No cities beside lakes
 
 - New maps no longer put a city beside an enclosed lake, where ships built there could never reach the sea. This follows the manual's world rules ("Cities cannot be by lakes").
