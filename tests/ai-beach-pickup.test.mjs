@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,emptyKnowledge,updateAllKnowledge,getPlayerView,playRedOpponent,planAiBeachPickup,exportSave,importSave} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 function beach(){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');g.cities=[];
  for(let x=50;x<=55;x++)g.tiles[30*g.width+x]='land';
@@ -10,7 +11,7 @@ function beach(){
 test('Empty transport approaches a beach and loads its troops without a port, with replay',()=>{
  let g=beach(),replay=importSave(exportSave(g));
  for(let i=0;i<4;i++){g=playRedOpponent(g);replay=playRedOpponent(replay);assert.deepEqual(g,replay);g=endTurn(endTurn(g));replay=endTurn(endTurn(replay));}
- assert.equal(g.units.filter(u=>u.aboard==='ship').length,6);assert.ok(g.events.some(e=>e.message.includes('boarded ship')));
+ assert.equal(g.units.filter(u=>u.aboard==='ship').length,6);assert.ok(g.events.some(reportOf('cargo.boarded','ship')));
 });
 test('Threats, unknown routes, sentries and protected troops cannot supply a beach rendezvous',()=>{
  const g=beach(),v=getPlayerView(g,'red'),ship=v.ownUnits[0],before=structuredClone(v);

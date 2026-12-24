@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,DOS_UNIT_SLOT_LIMIT} from '../dist/engine/game.js';
+import {reportOf} from './report-match.mjs';
 
 function saturatedGame(count) {
   const game=makeRulesLab();
@@ -18,7 +19,7 @@ test('ALG-007 1000 live and embarked units halt production without consuming a s
   const next=endTurn(game);
   assert.equal(next.units.length,DOS_UNIT_SLOT_LIMIT);
   assert.equal(next.cities.find(c=>c.id==='c-red').progress,5);
-  assert.ok(next.events.some(e=>e.message.includes('overpopulated')));
+  assert.ok(next.events.some(reportOf('production.overpopulated')));
 });
 test('ALG-007 999 units permit the next production completion',()=>{
   const game=saturatedGame(DOS_UNIT_SLOT_LIMIT-1);

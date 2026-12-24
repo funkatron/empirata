@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,adjudicateCityCapture,adjudicateCombat,updateAllKnowledge,
   getPlayerView,moveUnit,movementAllowance,exportSave,importSave,selectProduction,endTurn} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 const copy=(u,patch)=>({...structuredClone(u),...patch});
 const base=()=>makeRulesLab();
 const addCity=(game,patch={})=>{game.cities.push({id:'test-city',position:{x:10,y:25},owner:null,production:null,progress:0,firstCycle:true,...patch});updateAllKnowledge(game);return game;};
@@ -27,7 +28,7 @@ test('A-003 conquest destroys all city occupants including embarked cargo',()=>{
   const g=adjudicateCityCapture(initial,{armyId:'u1',cityId:'test-city',outcome:'captured'});
   assert.equal(g.units.some(u=>['red-carrier','red-fighter','red-army','u1'].includes(u.id)),false);
   assert.equal(g.cities.at(-1).owner,'blue');assert.equal(g.cities.at(-1).production,null);
-  assert.equal(getPlayerView(g,'red').events.some(e=>e.message.includes('captured')),true);
+  assert.equal(getPlayerView(g,'red').events.some(reportOf('city.lost','test-city')),true);
 });
 test('A-004 cannot capture own city, distant city, with non-army, or with spent army',()=>{
   let g=addCity(base());

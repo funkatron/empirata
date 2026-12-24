@@ -24,3 +24,17 @@ Follows [`brittle-ui-tests-ooda-plan.md`](brittle-ui-tests-ooda-plan.md) and [`t
 - Pinch: no zoom while two fingers move; a tap let through after a pinch.
 
 **Left as they are.** `smoke/bundle.mjs` still matches the built page (`dist/play/index.html`) and built scripts with regexes in other tests. They check what is published, not TypeScript source; they are a candidate for a later pass.
+
+## Round 2: reports matched by code, not wording (12-24)
+
+**Observe.** 36 assertions in 27 test files found a report by a piece of its English text, such as `e.message.includes('landed from red-transport')`. Reports have carried a code and arguments since 0.8.11, and all of them are written through `report()`.
+
+**Decide.** Edward chose "Report-text assertions".
+
+**Act.**
+- `tests/report-match.mjs`: `reportOf(codes, ...ids)`, `names(event, id)` and `completed(type)` match the report code and the unit or city ids in its arguments.
+- Each assertion keeps its meaning or gets stricter: a code replaces the phrase, and an id in the arguments replaces a name inside the text.
+- Left alone: checks whose subject is the rendered text (`presentation`, `report-codes`, `report-render`, `unit-names`, golden parity). `presentation` now finds its report by code and still checks its full text.
+- Guard in `tests/ui-module-boundary.test.mjs`: no test matches a report's `message` text, except `unit-names`.
+
+**Check.** With 14 reports reworded in the built English catalog, the 27 files went from 19 failing tests of 166 (old assertions) to none (new ones). The catalog was then restored.

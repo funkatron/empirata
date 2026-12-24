@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,emptyKnowledge,updateAllKnowledge,getPlayerView,planAiCoastalSentryStep,playRedOpponent,exportSave,importSave} from '../dist/engine/index.js';
+import {names} from './report-match.mjs';
 const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
 function coast(kind='destroyer'){
  const g=endTurn(makeRulesLab()),base=structuredClone(g.units.find(u=>u.owner==='red'));g.tiles.fill('sea');
@@ -27,7 +28,7 @@ test('Coastal sentries spread along landmass edges instead of stacking at the sa
 test('A coastal sentry intercepts a newly detected transport immediately',()=>{
  const g=coast();g.units.find(u=>u.id==='sentry').position={x:47,y:29};
  g.units.push({...structuredClone(g.units[1]),id:'enemy-transport',owner:'blue',kind:'transport',position:{x:46,y:29}});updateAllKnowledge(g);
- assert.ok(playRedOpponent(g).events.some(e=>e.kind==='combat'&&e.message.includes('enemy-transport')));
+ assert.ok(playRedOpponent(g).events.some(e=>e.kind==='combat'&&names(e,'enemy-transport')));
 });
 test('Unknown shoreline and map borders do not create coastal sentry destinations',()=>{
  const g=coast(),v=getPlayerView(g,'red'),ship=v.ownUnits.find(u=>u.id==='sentry');

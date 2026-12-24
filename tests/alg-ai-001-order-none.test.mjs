@@ -8,6 +8,7 @@ import {
   endTurn,
   playRedOpponent,
 } from '../dist/engine/index.js';
+import {} from './report-match.mjs';
 
 test('ALG-AI-001 order none maps to recovered direction index 1', () => {
   assert.equal(CLASSIC_ORDER_NONE_DIRECTION_INDEX, 1);
@@ -30,5 +31,5 @@ test('Classic order-none army off a city wanders one legal step and keeps its he
   assert.equal(Math.max(Math.abs(after.position.x - before.x), Math.abs(after.position.y - before.y)), 1);
   assert.equal(after.order.kind, 'none');
   assert.ok(Number.isInteger(after.classicWander?.direction));
-  assert.ok(next.events.some(e => e.message.includes('ALG-AI-001')));
+  assert.ok(next.events.some(e => e.code === 'lab.classicPass'));
 });

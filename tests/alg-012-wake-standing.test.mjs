@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeRulesLab, updateAllKnowledge } from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 
 function wakeFixture(order) {
   const g = makeRulesLab();
@@ -41,6 +42,6 @@ for (const kind of ['sentry', 'patrol', 'skip']) {
     updateAllKnowledge(g);
     const observer = g.units.find(u => u.id === 'observer');
     assert.equal(observer?.order.kind, 'none');
-    assert.ok(g.events.some(e => e.message.includes('observer')));
+    assert.ok(g.events.some(reportOf('order.woken', 'observer')));
   });
 }

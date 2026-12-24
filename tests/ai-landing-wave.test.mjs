@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeAiInvasionLab,getPlayerView,planAiLandingWave,planAiLandingSquares,
   endTurn,playRedOpponent,updateAllKnowledge,exportSave,importSave} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 
 function fleet(){
   const g=makeAiInvasionLab();
@@ -98,7 +99,7 @@ test('A landing that reveals a defender interrupts newly threatened remaining or
   const planned=wave(g);assert.equal(planned.length,2);
   assert.deepEqual(planned[0].position,{x:75,y:29});
   const result=playRedOpponent(g);
-  assert.equal(result.events.filter(e=>e.message.includes('landed from red-transport')).length,1,
+  assert.equal(result.events.filter(reportOf('cargo.landed','red-transport')).length,1,
     'Only the first army may land before the fresh threat is observed');
   assert.equal(result.units.filter(u=>u.aboard===ship.id).length,2);
   assert.deepEqual(playRedOpponent(importSave(exportSave(g))),result);

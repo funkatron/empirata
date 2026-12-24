@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,emptyKnowledge} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 function ports(){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');g.cities=[];g.units=[];
  for(const [id,x] of [['empty',30],['supplied',40]]){
@@ -21,6 +22,6 @@ test('Fighter production is not blocked by empty transport capacity',()=>{
 });
 test('Returned transport actually picks up reserve armies through normal turns',()=>{
  let g=ports();for(let i=0;i<8;i++)g=playRedOpponent(endTurn(endTurn(g)));
- assert.ok(g.events.some(e=>/boarded ship|loaded aboard ship/.test(e.message)));
+ assert.ok(g.events.some(reportOf(['cargo.boarded','cargo.loaded'],'ship')));
  assert.ok(g.units.find(u=>u.id==='guard-supplied').aboard===null);
 });

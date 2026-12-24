@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,getPlayerView,updateAllKnowledge,planAiNavalTransportIntercept,playRedOpponent,exportSave,importSave} from '../dist/engine/index.js';
+import {names} from './report-match.mjs';
 function report(kind){const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');g.units=[{...structuredClone(base),id:'scout',kind,position:{x:50,y:30}}];g.knowledge.red.terrain=[...g.tiles];g.knowledge.red.sightings=[{id:'old-transport',owner:'blue',kind:'transport',position:{x:56,y:30},observedRound:g.round}];updateAllKnowledge(g);return g;}
 for(const kind of ['destroyer','submarine','cruiser','battleship'])test(`${kind} investigates a stale transport without inventing live combat`,()=>{
  const g=report(kind),v=getPlayerView(g,'red'),ship=v.ownUnits[0];assert.ok(v.enemies[0].stale);assert.equal(planAiNavalTransportIntercept(v,ship),null);assert.ok(planAiNavalTransportIntercept(v,ship,true));
@@ -10,5 +11,5 @@ for(const kind of ['destroyer','submarine','cruiser','battleship'])test(`${kind}
 test('A transport confirmed during investigation becomes a real interception target',()=>{
  let g=report('destroyer');g.units.push({...structuredClone(g.units[0]),id:'old-transport',owner:'blue',kind:'transport',position:{x:56,y:30}});updateAllKnowledge(g);
  for(let i=0;i<3;i++)g=endTurn(endTurn(playRedOpponent(g)));
- assert.ok(g.events.some(e=>e.kind==='combat'&&e.message.includes('old-transport')));
+ assert.ok(g.events.some(e=>e.kind==='combat'&&names(e,'old-transport')));
 });

@@ -8,6 +8,7 @@ import {
   playBlueOpponent,
   updateAllKnowledge,
 } from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 
 test('classicKnownHostileCityTiles includes charted neutral and enemy cities only', () => {
   let g = makeAiVsAiLab();
@@ -109,7 +110,7 @@ test('Classic executor attacks an adjacent charted neutral (unowned) city', () =
   g = playBlueOpponent(g);
   // `12C2:115F` steps into the adjacent non-own city; the outcome is a combat roll.
   const captured = g.cities.find(c => c.id === 'neutral-1')?.owner === 'blue';
-  const lost = g.events.some(e => e.message?.includes('lost attacking neutral-1'));
+  const lost = g.events.some(reportOf('city.attackFailed', 'neutral-1'));
   assert.ok(captured || lost);
 });
 
@@ -171,7 +172,7 @@ test('Classic executor assaults an adjacent charted enemy city', () => {
   g = playBlueOpponent(g);
   const assault = g.events.filter(e => e.id >= before);
   assert.ok(
-    assault.some(e => e.kind === 'combat' || e.message?.includes('assault') || e.message?.includes('captured')),
+    assault.some(e => e.kind === 'combat' || reportOf(['city.captured', 'city.lost'])(e)),
     'expected city assault resolution against enemy owner',
   );
 });

@@ -81,7 +81,7 @@ test('Displayed reports never contain raw unit ids for a full lab round',()=>{
 test('Standing-order movement reports name the unit, never its internal id',()=>{
  const g=makeRulesLab();
  const result=runMoveToOrders(setOrder(g,'u1',{kind:'move-to',destination:{x:6,y:24}}));
- const report=result.events.find(e=>/no safe route/.test(e.message));
+ const report=result.events.find(e=>e.code==='order.noRoute');
  assert.ok(report,'an unreachable destination clears the order with a report');
  assert.equal(report.message,'u1 (Blue 1st Infantry Division): no safe route; standing order cleared.');
  assert.equal(readableReport(report.message,result.units,result.cities),'Blue 1st Infantry Division: no safe route; standing order cleared.');

@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {makeRulesLab,endTurn,playRedOpponent,updateAllKnowledge,emptyKnowledge,getPlayerView,planAiInvasionStep,planAiLandingSquares,planAiConvoyStaging,updateAiTransportMission,exportSave,importSave} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 function inland(){
  const g=endTurn(makeRulesLab()),base=g.units.find(u=>u.owner==='red');g.tiles.fill('sea');
  for(let y=25;y<=35;y++)for(let x=45;x<=55;x++)g.tiles[y*g.width+x]='land';
@@ -18,7 +19,7 @@ test('Transport lands on a connected coast beyond two squares and armies capture
   g=playRedOpponent(g);replay=playRedOpponent(replay);assert.deepEqual(g,replay);
   g=endTurn(endTurn(g));replay=endTurn(endTurn(replay));
  }
- assert.equal(g.cities[0].owner,'red');assert.ok(g.events.some(e=>e.message.includes('landed from ship')));
+ assert.equal(g.cities[0].owner,'red');assert.ok(g.events.some(reportOf('cargo.landed','ship')));
 });
 test('Unknown land gap cannot establish an inland invasion route',()=>{
  const g=inland(),view=getPlayerView(g,'red');

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planAiInvasionStep,planAiLandingSquares,makeAiInvasionLab,advanceLabRound,updateAllKnowledge} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 
 function coast(){
   const ship={id:'ship',kind:'transport',owner:'red',position:{x:5,y:5},aboard:null,
@@ -52,6 +53,6 @@ test('An actual transport rounds the city coast, lands and completes its mission
   assert.notDeepEqual(g.units.find(u=>u.id==='red-transport').position,{x:73,y:29});
   assert.equal(original.units.find(u=>u.id==='red-transport').position.x,73);
   for(let i=0;i<3;i++)g=advanceLabRound(g);
-  assert.ok(g.events.some(e=>e.message.includes('landed from red-transport')));
+  assert.ok(g.events.some(reportOf('cargo.landed','red-transport')));
   assert.equal(g.cities.find(c=>c.id==='invasion-outpost').owner,'red');
 });

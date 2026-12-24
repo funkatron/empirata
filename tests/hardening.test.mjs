@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {makeRulesLab,moveUnit,resolveCityAssault,runMoveToOrders,setOrder,updateAllKnowledge,importSave,exportSave,getPlayerView,nextRandom15} from '../dist/engine/index.js';
+import {reportOf} from './report-match.mjs';
 const unit=(g,id='u1')=>g.units.find(u=>u.id===id);
 const tamper=(g,edit)=>{const state=structuredClone(g);edit(state);return JSON.stringify(state);};
 
@@ -40,7 +41,7 @@ test('Undiscovered city cannot change pathfinding or silently reveal a route',()
  const normal=runMoveToOrders(setOrder(base,'u1',{kind:'move-to',destination}));
  const contact=runMoveToOrders(setOrder(hidden,'u1',{kind:'move-to',destination}));
  assert.deepEqual(unit(normal).position,destination);
- assert.ok(!contact.events.some(e=>e.message.includes('no safe route')));
+ assert.ok(!contact.events.some(reportOf('order.noRoute')));
 });
 test('Corrupt saved unit kinds, orders, coordinates, IDs, cargo and RNG are rejected',()=>{
  const g=makeRulesLab();
