@@ -20,6 +20,11 @@ async function openPage(width=1194,height=834){
   return {page,errors};
 }
 const count=(page,selector)=>page.locator(selector).count();
+/** Open a panel from its bottom-bar toggle if it is closed. */
+async function setPanelOpen(page,toggleId){
+  const toggle=page.locator(`#${toggleId}`);
+  if(await toggle.getAttribute('aria-pressed')!=='true')await toggle.click();
+}
 /** Whether `inner` sits inside `outer` in the page. */
 const inside=(page,inner,outer)=>page.evaluate(([i,o])=>!!document.querySelector(i)?.closest(o),[inner,outer]);
 async function openMenu(page){
@@ -177,6 +182,80 @@ test('New game after a finished campaign keeps the map and rolls new dice',async
   assert.deepEqual(errors,[]);
 });
 
+test('The result dialog is named and described, and Inspect, View result and Export work',async()=>{
+  const {page,errors}=await openPage();
+  let game=makeCampaignMap('continents',556771287,'ai-vs-ai',false,{density:'tiny',aiPolicy:{kind:'classic-dos',grade:1}});
+  game.roundLimit=1;
+  game=advanceLabRound(game);
+  await page.locator('#saveFile').setInputFiles({name:'done.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  const dialog=page.locator('#endgameDialog');
+  await dialog.waitFor({state:'visible'});
+  // Its accessible name is the result, and its description is the detail line.
+  const title=(await page.locator('#endgameTitle').innerText()).trim();
+  assert.ok(title,'the result has a heading');
+  assert.ok(await page.getByRole('dialog',{name:title}).isVisible(),'the dialog is named by its heading');
+  const described=await dialog.evaluate(el=>document.getElementById(el.getAttribute('aria-describedby'))?.textContent.trim());
+  assert.ok(described,'the dialog is described by its detail line');
+  // Export final game downloads the game on the page.
+  const [download]=await Promise.all([page.waitForEvent('download'),dialog.getByRole('button',{name:'Export final game'}).click()]);
+  const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+  const saved=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  assert.deepEqual(saved.campaignMap,game.campaignMap,'the exported game is the finished one');
+  assert.equal(saved.round,game.round);
+  // Inspect final map closes the dialog; View result brings it back.
+  if(await dialog.isHidden())await page.locator('#resultReview').click();
+  await dialog.getByRole('button',{name:'Inspect final map'}).click();
+  await dialog.waitFor({state:'hidden'});
+  await setPanelOpen(page,'toggleOverview');
+  await page.getByRole('button',{name:'View result'}).click();
+  await dialog.waitFor({state:'visible'});
+  assert.deepEqual(errors,[]);
+});
+
+test('Every unit type, and every city or port by owner, shows its own picture',async()=>{
+  const {page,errors}=await openPage();
+  // Render each heading with the page's own code and styles, and read what the browser will paint.
+  const shown=await page.evaluate(async()=>{
+    const {unitHeading,cityHeading}=await import('../ui/inspector-panel.js');
+    const {UNIT_TYPES}=await import('../engine/index.js');
+    const holder=document.getElementById('inspector');
+    const painted=async html=>{
+      holder.innerHTML=html;
+      const style=getComputedStyle(holder.querySelector('[role="img"]'));
+      const sheet=/url\("([^"]+)"\)/.exec(style.backgroundImage)?.[1]??'';
+      const image=new Image();image.src=sheet;
+      const loaded=sheet?await image.decode().then(()=>image.naturalWidth>0,()=>false):false;
+      return {sheet:sheet.split('/').pop(),loaded,at:style.backgroundPosition};
+    };
+    const blueUnits={},redUnits={},places={};
+    for(const kind of UNIT_TYPES){
+      blueUnits[kind]=await painted(unitHeading({id:'u1',owner:'blue',kind}));
+      redUnits[kind]=await painted(unitHeading({id:'u1',owner:'red',kind}));
+    }
+    for(const owner of ['blue','red','green',null])for(const coastal of [false,true])
+      places[`${owner??'neutral'} ${coastal?'port':'city'}`]=await painted(cityHeading({id:'c1',owner},coastal,'Known city'));
+    return {blueUnits,redUnits,places};
+  });
+  for(const group of ['blueUnits','redUnits','places']){
+    const pictures=Object.entries(shown[group]);
+    assert.ok(pictures.length>=8,`sanity: ${pictures.length} ${group}`);
+    for(const [name,picture] of pictures)assert.ok(picture.loaded,`${group} ${name}: its picture sheet (${picture.sheet||'none'}) loads`);
+    assert.equal(new Set(pictures.map(([,picture])=>picture.at)).size,pictures.length,`each of the ${group} has its own place on its sheet`);
+  }
+  assert.deepEqual(errors,[]);
+});
+
+test('Settings links back to the webpage, and the webpage is not the game',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  await page.locator('#gameTabSettings').click();
+  await page.getByRole('link',{name:'Empirata website'}).click();
+  await page.waitForURL(`http://127.0.0.1:${server.address().port}/`);
+  await page.getByRole('link',{name:'Play now'}).waitFor();
+  assert.equal(await count(page,'#map'),0,'the game is not at the site root');
+  assert.deepEqual(errors,[]);
+});
+
 test('Game menu: with Seed on Random, reopening the menu keeps Random and Start makes a new map',async()=>{
   const {page,errors}=await openPage();
   const shownSeed=async()=>(await page.locator('#scenarioName').textContent()).match(/SEED (\d+)/)?.[1];
@@ -322,6 +401,9 @@ test('status line, strip and preview card hold the right parts',async()=>{
   for(const id of ['mapBusy','mapBusyMeter','orderBanner','orderCancel','statusMessage','toast','undoEndTurn'])assert.ok(await inside(page,`#${id}`,'#statusLine'),`${id} is in the status line`);
   for(const id of ['orderConfirm','autoPlay','advanceRounds'])assert.ok(!(await inside(page,`#${id}`,'#statusLine')),`${id} is not in the status line`);
   assert.equal(await page.locator('#mapBusyMeter').evaluate(el=>el.tagName),'PROGRESS');
+  // Screen readers hear the status line change, politely.
+  assert.ok(await page.getByRole('status').evaluateAll(nodes=>nodes.some(node=>node.id==='statusLine')),'the status line is a status region');
+  assert.equal(await page.locator('#statusLine').evaluate(el=>el.getAttribute('aria-live')??'polite'),'polite');
   assert.ok(await page.locator('#undoEndTurn').isHidden(),'Undo end turn waits for End turn');
   for(const gone of ['#orderStatus','.map-busy','.map-message','.toolbar','.topstate','.map-key'])assert.equal(await count(page,gone),0,`${gone} is retired`);
   const strip=page.getByRole('region',{name:'Map key and turn'});

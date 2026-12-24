@@ -38,3 +38,26 @@ Follows [`brittle-ui-tests-ooda-plan.md`](brittle-ui-tests-ooda-plan.md) and [`t
 - Guard in `tests/ui-module-boundary.test.mjs`: no test matches a report's `message` text, except `unit-names`.
 
 **Check.** With 14 reports reworded in the built English catalog, the 27 files went from 19 failing tests of 166 (old assertions) to none (new ones). The catalog was then restored.
+
+## Round 3: bundle smoke regexes (12-24)
+
+**Observe.** `smoke/bundle.mjs` had 25 regex matches on the built page, stylesheet and scripts. They pass when an id or a line of code exists, whether or not it works.
+
+**Decide.** Edward chose "Bundle smoke regexes".
+
+**Act.** Each match is replaced by a browser check, or dropped where one already existed.
+
+| Was matched in text | Now checked in a browser |
+| --- | --- |
+| Result dialog's `aria-labelledby`/`aria-describedby`, button ids, and two `click()` lines in `main.js` | `page-structure`: the dialog is found by its name, has a description, Export downloads the finished game, Inspect closes it, View result reopens it. New game was already covered. |
+| `.portrait-*` rules and class names in headings | `page-structure`: every unit type (Blue and Red) and every city or port by owner renders with a sheet that loads and its own place on it. |
+| `id="siteLink" href="../"`, no `<canvas>` on the webpage | `page-structure`: the Settings link opens the webpage, which has Play now and no map. |
+| `role="status" aria-live="polite"` on the status line | `page-structure`: the status line is a status region. |
+| Observe ids and option label | `ui-behavior`: the three choices, both scorecards, and the view line changing with the choice. |
+| Map canvas, stylesheet and script addresses, Load/Unload ids, atlas address in a script | Dropped: `published-site`, `layout` and `map-art` already load and use them. |
+
+Kept: the forward script (run in a VM), fonts and sounds published, the relative-address check, the licence text, and files published unchanged.
+
+Not carried over: that `#mapBusy` has `hidden` in the page before scripts run. The scripts set it on the first refresh.
+
+**Check.** Nine mutations of built files, each failing its new check and then restored: Export does nothing; View result does nothing; dialog has no name; site link points at the game; status line is no status region; a unit type loses its position; the Red sheet is missing; ports look like cities; Observe loses a choice.

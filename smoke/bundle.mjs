@@ -29,16 +29,9 @@ test('Inspection and cargo controls render stable names while retaining type and
   assert.ok(rendered.includes(`Select ${engine.unitName(cargo)}`));
 });
 
-test('The published game has the map and controls, and loads its styles and script from the site root',()=>{
-  assert.match(html,/<canvas id="map"/);
-  assert.match(html,/href="\.\.\/styles\.css"/);
-  assert.match(html,/<script type="module" src="\.\.\/ui\/main\.js">/);
-  assert.match(uiScripts(),/loadShipButton/);
-  assert.match(uiScripts(),/unloadShipButton/);
-});
-test('The webpage at the site root leads to the game and forwards old game links there',()=>{
-  assert.ok(!/<canvas id="map"/.test(webpage),'the game is not at the root');
-  assert.match(webpage,/<a class="site-action site-play" href="\.\/play\/">/);
+// That the webpage leads to the game, and the game back to it, is checked in a browser:
+// smoke/published-site.mjs and smoke/page-structure.mjs.
+test('The webpage forwards old game links to the game, before the page draws',()=>{
   // Seat links mailed before v0.13.0 are /#seat=…: anything with a query or hash goes on to the game, before the page draws.
   const forward=webpage.match(/<script>([^<]+)<\/script>/);
   assert.ok(forward&&webpage.indexOf(forward[0])<webpage.indexOf('<link rel="stylesheet"'),'the forward runs first');
@@ -46,9 +39,6 @@ test('The webpage at the site root leads to the game and forwards old game links
   assert.equal(go({search:'',hash:'#seat=abc'}),'play/#seat=abc');
   assert.equal(go({search:'?x=1',hash:''}),'play/?x=1');
   assert.equal(go({search:'',hash:''}),null,'the plain address shows the webpage');
-});
-test('The game links back to the webpage from Settings',()=>{
-  assert.match(html,/<a class="menu-link start-aligned" id="siteLink" href="\.\.\/"/);
 });
 test('The published site ships the fonts and their licence',()=>{
   const fonts=[...css.matchAll(/url\('\.\/fonts\/([^']+\.woff2)'\)/g)].map(match=>match[1]);
@@ -61,8 +51,6 @@ function filesUnder(directory){
   return readdirSync(new URL(directory,site),{withFileTypes:true}).flatMap(entry=>
     entry.isDirectory()?filesUnder(`${directory}${entry.name}/`):[`${directory}${entry.name}`]);
 }
-/** The text of every script the page's interface is made of. */
-const uiScripts=()=>filesUnder('ui/').filter(file=>file.endsWith('.js')).map(file=>readFileSync(new URL(file,site),'utf8')).join('\n');
 test('Everything the published site refers to is in the site, by a relative address',()=>{
   // The site lives in a subfolder on GitHub Pages, so an address starting with "/" would point outside it.
   const missing=[],absolute=[];
@@ -95,23 +83,8 @@ test('Everything the published site refers to is in the site, by a relative addr
   assert.deepEqual(absolute,[]);
   assert.deepEqual(missing,[]);
 });
-test('AI spectator controls support dual intelligence and scorecards',()=>{
-  assert.match(html,/id="spectatorSide"/);
-  assert.match(html,/<option value="both"[^>]*>Blue \+ Red intelligence<\/option>/);
-  assert.match(html,/id="spectatorNow"/);
-  assert.match(html,/id="spectatorBlue"/);
-  assert.match(html,/id="spectatorRed"/);
-  assert.match(html,/id="autoPlay"/);
-  assert.match(html,/id="advanceRounds"/);
-  assert.match(html,/id="roundSpeed"/);
-  for(const speed of [1,10,50,100])assert.match(html,new RegExp(`<option value="${speed}"[^>]*>${speed} rounds?<\\/option>`));
-  assert.match(html,/id="statusLine"[^>]*role="status"[^>]*aria-live="polite"/);
-  assert.match(html,/id="mapBusy"[^>]*hidden/);
-  // What each Observe choice shows is checked in a browser: smoke/ui-behavior.mjs.
-  assert.match(html,/spectatorBlue/);
-  assert.match(html,/spectatorRed/);
-});
-
+// The Observe choices, scorecards and status line are checked in a browser: smoke/ui-behavior.mjs,
+// smoke/observer.mjs and smoke/page-structure.mjs.
 // Pinch zoom is checked with real touches in smoke/ui-behavior.mjs, and its arithmetic in tests/ui-gestures.test.mjs.
 
 test('Endgame modal opens once, stays dismissed during inspection, and resets on load',async()=>{
@@ -144,51 +117,21 @@ test('Endgame modal opens once, stays dismissed during inspection, and resets on
   modal.update(false,'','');assert.equal(dialog.open,false);
 });
 
-test('Endgame dialog has accessible labels and reuses save and restart actions',()=>{
-  assert.match(html,/<dialog id="endgameDialog"[^>]*aria-labelledby="endgameTitle"[^>]*aria-describedby="endgameDetail"/);
-  for(const id of ['endgameInspect','endgameExport','endgameNewGame','resultReview'])assert.ok(html.includes(`id="${id}"`));
-  const source=readFileSync(new URL('../dist/ui/main.js',import.meta.url),'utf8');
-  assert.match(source,/el\('endgameExport'\).*el\('exportSave'\)\.click\(\)/);
-  assert.match(source,/el\('endgameNewGame'\).*el\('resultNewGame'\)\.click\(\)/);
-});
+// The result dialog's name, description and buttons are checked in a browser: smoke/page-structure.mjs.
 
-
-test('The terrain atlas is published unchanged and addressed from the script that loads it',()=>{
+test('The terrain atlas is published unchanged',()=>{
   const source=readFileSync(new URL('../public/terrain-atlas.svg',import.meta.url),'utf8');
   assert.equal(readFileSync(new URL('terrain-atlas.svg',site),'utf8'),source);
-  // From the script, not the page: the published page sits one folder above its files (scripts/publish-site.mjs).
-  assert.match(uiScripts(),/atlas\.src\s*=\s*new URL\(["']\.\.\/terrain-atlas\.svg["'],\s*import\.meta\.url\)\.href/);
+  // That the page finds it, one folder above its files, is checked in a browser: smoke/published-site.mjs.
 });
 
-
-test('Every unit class has an inspector portrait in the published site',async()=>{
-  const {unitHeading}=await import('../dist/ui/inspector-panel.js');
-  const positions=new Set();
-  for(const kind of engine.UNIT_TYPES){
-    const heading=unitHeading({id:'u1',owner:'blue',kind});
-    assert.ok(heading.includes(`class="unit-portrait portrait-${kind} faction-blue"`));
-    const position=css.match(new RegExp(`\\.portrait-${kind}\\s*\\{\\s*background-position: ([^;]+);`))?.[1];
-    assert.ok(position,`Expected a portrait atlas position for ${kind}`);
-    positions.add(position);
-  }
-  assert.equal(positions.size,engine.UNIT_TYPES.length);
-  const source=readFileSync(new URL('../public/unit-portraits.webp',import.meta.url));
-  assert.ok(css.includes("url('./unit-portraits.webp')"));
-  assert.ok(readFileSync(new URL('unit-portraits.webp',site)).equals(source));
-});
-
-test('City and port portraits use the correct ownership row and are published',async()=>{
-  const {cityHeading}=await import('../dist/ui/inspector-panel.js');
-  for(const owner of ['blue','red','green',null]){
-    for(const coastal of [false,true]){
-      const kind=coastal?'port':'city';
-      const heading=cityHeading({id:'c1',owner},coastal,'Known city');
-      assert.ok(heading.includes(`place-${kind} owner-${owner??'neutral'}`));
-    }
-  }
-  const source=readFileSync(new URL('../public/city-port-portraits.jpg',import.meta.url));
-  assert.ok(css.includes("url('./city-port-portraits.jpg')"));
-  assert.ok(readFileSync(new URL('city-port-portraits.jpg',site)).equals(source));
+test('The portrait sheets are published unchanged',()=>{
+  // That each unit type and each city or port shows its own picture from them is checked in a browser:
+  // smoke/page-structure.mjs.
+  const sheets=readdirSync(new URL('../public/',import.meta.url)).filter(name=>/portraits.*\.(webp|jpg)$/.test(name));
+  assert.ok(sheets.length>=2,`sanity: found ${sheets.length} portrait sheets`);
+  for(const sheet of sheets)
+    assert.ok(readFileSync(new URL(sheet,site)).equals(readFileSync(new URL(`../public/${sheet}`,import.meta.url))),sheet);
 });
 
 test('Every recorded sound the game names is published, is an MP3 and has a credit line',()=>{
