@@ -17,3 +17,16 @@
 - Golden parity (seed 17) is unchanged.
 
 **Found and not changed.** A first version of the rule treated the unsailable outer frame as land. It flagged 1,301 cities, because land reaching the map edge often splits the sea into separate large seas. Those are not lakes, so the rule was narrowed. Recorded as still open in `docs/manual/findings.md`.
+
+## Round 2: split seas on Organic maps (v0.13.18)
+
+**Observe.** Over 60 seeds per setting on standard-size maps, land beside the unsailable frame split the sea in 27 to 45 maps, and up to 13% of ports were on a cut-off sea. Smaller sizes were almost free of it.
+
+**Decide.** Edward chose "Ring where split, Organic". He also said the Ellipse generator should be retired from play, kept only for legacy tests, and those tests moved to Organic later.
+
+**Act.** `joinSeasAtEdge` turns the row beside the frame into sea when more than one sea reaches it. `generateOrganicTerrain` first runs its old search; if that result is not split it is returned unchanged. Otherwise the search runs again with the seas joined in every attempt, so the playability check judges the terrain that is returned. `generateSizedCampaign` joins before placing cities.
+
+**Check.**
+- First version joined after choosing. `tests/mapgen.test.mjs` caught archipelago seed 83 falling to 9.8% land, below the playable range. The re-search fixed that; land share in changed maps now moves by 0.3% to 6%.
+- Old build against new, 60 seeds per setting: cut-off ports 50 → 0, 254 → 0 (Islands), 17 → 0, 111 → 0 (Continents), 7 → 0, 42 → 0 (Archipelago). Terrain changed in 28, 44 and 30 of 60 maps. No map lost cities.
+- Golden parity is unchanged.

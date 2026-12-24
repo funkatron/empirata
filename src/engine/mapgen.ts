@@ -354,6 +354,32 @@ export function analyzePlayability(
 }
 
 /**
+ * Joins seas that land at the map edge has cut apart, and says whether it changed anything.
+ * The sea-coloured outer frame cannot be sailed, so land in the row beside it can divide the sea into
+ * separate seas, and ships built on one cannot reach the others. Where that has happened, the row beside
+ * the frame becomes sea all the way round. A map whose open water is already one sea is left as it is,
+ * and so is an enclosed lake.
+ */
+export function joinSeasAtEdge(tiles: Terrain[], width = MAP_WIDTH, height = MAP_HEIGHT): boolean {
+  const interior = tiles.slice();
+  for (let i = 0; i < interior.length; i++) {
+    const x = i % width, y = Math.floor(i / width);
+    if (!x || !y || x === width - 1 || y === height - 1) interior[i] = 'land';
+  }
+  const {label} = floodSizes(interior, width, height, 'sea');
+  const besideFrame = (x: number, y: number) => x === 1 || y === 1 || x === width - 2 || y === height - 2;
+  const seas = new Set<number>();
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    if (besideFrame(x, y) && interior[y * width + x] === 'sea') seas.add(label[y * width + x]!);
+  }
+  if (seas.size < 2) return false;
+  for (let y = 1; y < height - 1; y++) for (let x = 1; x < width - 1; x++) {
+    if (besideFrame(x, y)) tiles[y * width + x] = 'sea';
+  }
+  return true;
+}
+
+/**
  * Says whether a square touches a lake: water enclosed by land, apart from the main ocean.
  * The manual's world rules forbid a city there ("Cities cannot be by lakes", World Building), since
  * ships built in it would be trapped.
@@ -405,6 +431,14 @@ export function generateOrganicTerrain(
   seed: number,
   cityCount: number,
 ): GeneratedTerrain {
+  // A seed whose sea was never split keeps the map it always had. Otherwise the search runs again with
+  // the seas joined in every attempt, so the playability check judges the terrain that is returned.
+  const asBefore = searchOrganicTerrain(layout, seed, cityCount, false);
+  if (!joinSeasAtEdge(asBefore.tiles.slice())) return asBefore;
+  return searchOrganicTerrain(layout, seed, cityCount, true);
+}
+
+function searchOrganicTerrain(layout: CampaignLayout, seed: number, cityCount: number, joinSeas: boolean): GeneratedTerrain {
   const cfg = LAYOUT_NOISE[layout];
   let best: {tiles: Terrain[]; report: PlayabilityReport; attempts: number} | null = null;
   const thresholdOffsets = [0, -0.04, 0.04, -0.08, 0.08, -0.12, 0.12];
@@ -416,6 +450,7 @@ export function generateOrganicTerrain(
       attempts++;
       const tiles = thresholdHeight(field, cfg.threshold + thresholdOffset);
       cleanupTerrain(tiles, layout);
+      if (joinSeas) joinSeasAtEdge(tiles);
       const report = analyzePlayability(tiles, layout, cityCount);
       if (!best || report.reasons.length < best.report.reasons.length ||
         (report.reasons.length === best.report.reasons.length &&
@@ -769,6 +804,7 @@ export function generateSizedCampaign(
     inner.sort((a, b) => b - a);
     const tiles = thresholdHeight(field, inner[Math.floor(inner.length * TINY_LAND_SHARE[layout])]!, w, h);
     cleanupTerrain(tiles, layout, w, h);
+    joinSeasAtEdge(tiles, w, h);
     try {
       const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, width: w, height: h});
       if (placed.positions.length >= Math.min(cityCount, 4)) {
