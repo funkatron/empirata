@@ -440,6 +440,82 @@ test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},a
   await context.close();
 });
 
+test('two fingers spreading zoom the map in, and lifting them taps nothing',{skip:touchSkip},async()=>{
+  const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  // Touch moves reach the page with the next frame, so let two frames pass before reading the camera.
+  const camera=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(window.empirataMapPaintProbe.camera())))));
+  const map=page.locator('#map');
+  await map.focus();
+  for(let press=0;press<6;press++)await page.keyboard.press('+');
+  // Read the title without waiting, so a tap that clears the selection fails the comparison at once.
+  const title=async()=>{const heading=page.locator('#inspector .selection-title');return await heading.count()?heading.first().innerText():'';};
+  const box=await map.boundingBox(),start=await camera(),selected=await title();
+  assert.ok(selected,'sanity: a unit is selected');
+  const cdp=await context.newCDPSession(page);
+  const cx=box.x+box.width/2,cy=box.y+box.height/2;
+  // Both fingers start 40 px either side of the map's centre, which is clear of the floating panels.
+  const fingers=(type,half)=>cdp.send('Input.dispatchTouchEvent',{type,
+    touchPoints:type==='touchEnd'?[]:[{x:cx-half,y:cy,id:1},{x:cx+half,y:cy,id:2}]});
+  for(const x of [cx-40,cx+40])assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,cy]),'map','sanity: the finger lands on the map');
+  // Two fingers 80 px apart spread to 240 px apart.
+  await fingers('touchStart',40);
+  for(let half=50;half<=120;half+=10)await fingers('touchMove',half);
+  const spread=await camera();
+  assert.ok(spread.tileSize>start.tileSize*1.5,`squares grew from ${start.tileSize} to ${spread.tileSize} px`);
+  await fingers('touchEnd',0);
+  const lifted=await camera();
+  assert.equal(lifted.tileSize,spread.tileSize,'the zoom stays when the fingers lift');
+  assert.equal(await title(),selected,'lifting the fingers selected nothing else');
+  assert.ok(await page.locator('#targetCard').isHidden()&&await page.locator('#stackDialog').isHidden(),'and opened nothing');
+  // Pinching in, from 80 px apart to 20 px, makes the squares smaller again.
+  await fingers('touchStart',40);
+  for(let half=35;half>=10;half-=5)await fingers('touchMove',half);
+  const pinched=await camera();
+  await fingers('touchEnd',0);
+  assert.ok(pinched.tileSize<lifted.tileSize,`pinching in zooms out (${lifted.tileSize} to ${pinched.tileSize} px)`);
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
+test('observing both sides shows what either side knows; observing one side shows only its own',async()=>{
+  const {page,errors}=await openGame();
+  await startLab(page,'aiVsAiGame');
+  await page.waitForFunction(()=>document.body.classList.contains('cvc'));
+  // At a clean start neither side has found the other's home city.
+  const homes=await page.evaluate(async()=>{
+    const engine=await import('../engine/index.js');
+    const game=engine.makeAiVsAiLab(),out={};
+    for(const side of ['blue','red']){
+      const city=game.cities.find(c=>c.owner===side),other=side==='blue'?'red':'blue';
+      const seen=engine.getPlayerView(game,other).cells[city.position.y*game.width+city.position.x];
+      out[side]={at:city.position,name:engine.cityName(city.id),knownToOther:!!seen?.city};
+    }
+    return out;
+  });
+  assert.ok(!homes.blue.knownToOther&&!homes.red.knownToOther,'sanity: each home city is unknown to the other side');
+  const titleAfterTap=async at=>{
+    await page.keyboard.press('Escape');
+    await page.evaluate(pos=>window.empirataMapPaintProbe.selectMapCell(pos),at);
+    const title=page.locator('#inspector .selection-title');
+    return await title.count()?title.first().innerText():'';
+  };
+  const observe=page.getByLabel('Observe',{exact:true});
+  assert.equal(await observe.inputValue(),'both','observing starts with both sides');
+  assert.equal(await titleAfterTap(homes.blue.at),homes.blue.name,'both: Blue\'s home city can be inspected');
+  assert.equal(await titleAfterTap(homes.red.at),homes.red.name,'both: Red\'s home city can be inspected');
+  await observe.selectOption('blue');
+  assert.equal(await titleAfterTap(homes.blue.at),homes.blue.name,'Blue only: its own city shows');
+  assert.notEqual(await titleAfterTap(homes.red.at),homes.red.name,'Blue only: Red\'s city is not known');
+  await observe.selectOption('red');
+  assert.equal(await titleAfterTap(homes.red.at),homes.red.name,'Red only: its own city shows');
+  assert.notEqual(await titleAfterTap(homes.blue.at),homes.blue.name,'Red only: Blue\'s city is not known');
+  assert.deepEqual(errors,[]);
+});
+
 test('observer controls show only while observing',async()=>{
   const {page,errors}=await openGame();
   assert.ok(await page.locator('#observerActions').isHidden(),'a player game has no Play or +N');

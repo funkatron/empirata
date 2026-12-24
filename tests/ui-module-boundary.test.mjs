@@ -36,18 +36,17 @@ test('the server-side match session never reaches the page',()=>{
   assert.ok(!modules.includes('multiplayer/multiplayer-match-session.js'));
 });
 
-/** Test files that read the given source, by name. */
-function testsReading(pattern){
-  const dir=fileURLToPath(new URL('./',import.meta.url));
-  const self=fileURLToPath(import.meta.url).split('/').pop();
-  return readdirSync(dir).filter(name=>name.endsWith('.mjs')&&name!==self)
-    .filter(name=>pattern.test(readFileSync(resolve(dir,name),'utf8')));
+/** Test and smoke files whose text matches the pattern, as `folder/name`. This file is left out. */
+function testsReading(pattern,folders=['tests']){
+  const self=fileURLToPath(import.meta.url);
+  return folders.flatMap(folder=>{
+    const dir=fileURLToPath(new URL(`../${folder}/`,import.meta.url));
+    return readdirSync(dir).filter(name=>name.endsWith('.mjs')&&resolve(dir,name)!==self)
+      .filter(name=>pattern.test(readFileSync(resolve(dir,name),'utf8')))
+      .map(name=>folders.length>1?`${folder}/${name}`:name);
+  });
 }
 const BRITTLE='Test behaviour, not source text; see AGENTS.md "Brittle tests" and agents/brittle-ui-tests-ooda-plan.md.';
-
-test('no test reads main.ts as text',()=>{
-  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/ui\/main\.ts['"]/),[],BRITTLE);
-});
 
 test('only real-data checks read the page or stylesheet source',()=>{
   // Favicon bytes, contrast token values, and the page the match server sends.
@@ -56,6 +55,18 @@ test('only real-data checks read the page or stylesheet source',()=>{
   assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*public\/(index\.html|styles\.css)['"]/).filter(name=>!allowed.includes(name)),[],BRITTLE);
 });
 
-test('no test reads TypeScript source as text',()=>{
-  assert.deepEqual(testsReading(/new URL\(\s*['"][^'"]*src\/[^'"]+\.ts['"]/),[],BRITTLE);
+test('no test or smoke names a TypeScript source file',()=>{
+  // Any quoted path to a .ts file under src/, however the file is then opened. Comments may mention one.
+  // ci-scope passes such paths to the CI scope rules as data and never opens them.
+  const allowed=['tests/ci-scope.test.mjs'];
+  const quotedSourcePath=/['"`][^'"`\n]*\bsrc\/[^'"`\n]*\.ts['"`]/;
+  assert.deepEqual(testsReading(quotedSourcePath,['tests','smoke']).filter(name=>!allowed.includes(name)),[],BRITTLE);
+});
+
+test('the guard sees a source path however it is written',()=>{
+  const quotedSourcePath=/['"`][^'"`\n]*\bsrc\/[^'"`\n]*\.ts['"`]/;
+  for(const line of ["read('src/ui/render.ts')","new URL('../src/ui/main.ts',import.meta.url)",'for(const path of ["src/ui/map-frame.ts"])','`../src/engine/game.ts`'])
+    assert.match(line,quotedSourcePath,line);
+  for(const line of ['// Replaces regexes on src/ui/main.ts (see the plan).',"import('../dist/ui/gestures.js')"])
+    assert.doesNotMatch(line,quotedSourcePath,line);
 });

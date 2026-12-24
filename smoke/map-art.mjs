@@ -43,3 +43,64 @@ test('coast water is the sea artwork, also when the atlas arrives after the firs
   assert.deepEqual(errors,[]);
   await page.close();
 });
+
+// No text on the map canvas under 12 px (docs/ACCESSIBILITY.md). Checked from what the page draws, at every zoom
+// step from Fit to fully zoomed in, so it holds however the drawing code is written.
+test('every label drawn on the map is at least 12 px, from Fit to fully zoomed in',async()=>{
+  const page=await browser.newPage({viewport:{width:1194,height:834}});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  // Record the font in force at each text draw, on every canvas.
+  await page.addInitScript(()=>{
+    window.empirataDrawnText=[];
+    for(const method of ['fillText','strokeText']){
+      const draw=CanvasRenderingContext2D.prototype[method];
+      CanvasRenderingContext2D.prototype[method]=function(text,...rest){
+        window.empirataDrawnText.push({font:this.font,text:String(text)});
+        return draw.call(this,text,...rest);
+      };
+    }
+  });
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  // A generated map has a name for the title block. Two armies in one square draw a stack count once squares
+  // are wide enough.
+  const stack=await page.evaluate(async()=>{
+    const engine=await import('../engine/index.js');
+    const game=engine.makeCampaignMap('continents',83);
+    const home=game.cities.find(city=>city.owner==='blue').position;
+    const army=engine.makeRulesLab().units.find(unit=>unit.kind==='army');
+    for(const id of ['stack-a','stack-b'])game.units.push({...structuredClone(army),id,owner:'blue',position:{...home}});
+    await engine.saveLocally(game);
+    return home;
+  });
+  await page.reload();
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  // Keep the stack in view as the map zooms in, then paint once and read what was drawn.
+  const drawn=async()=>page.evaluate(at=>{
+    window.empirataMapPaintProbe.centerOn(at);
+    window.empirataDrawnText.length=0;
+    window.empirataMapPaintProbe.paintOnce();
+    return {tile:window.empirataMapPaintProbe.camera().tileSize,labels:window.empirataDrawnText.slice()};
+  },stack);
+  const px=font=>Number(/([0-9.]+)px/.exec(font)?.[1]);
+  await page.locator('#fitWorld').click();
+  const all=[];let last=-1;
+  for(let step=0;step<40;step++){
+    const {tile,labels}=await drawn();
+    if(tile===last)break;
+    last=tile;
+    for(const label of labels){
+      all.push(label);
+      assert.ok(px(label.font)>=12,`"${label.text}" is drawn at ${label.font} with ${tile} px squares`);
+    }
+    await page.locator('#zoomIn').click();
+  }
+  assert.ok(last>=32,`sanity: zoomed in to ${last} px squares`);
+  // Every kind of map text was seen: coordinate numbers, the title, the map name, and a stack count.
+  assert.ok(all.some(label=>/^\d+$/.test(label.text)&&!/bold/.test(label.font)),'sanity: coordinate numbers were drawn');
+  assert.ok(all.some(label=>/[A-Z]{3}/.test(label.text)&&!/83/.test(label.text)),'sanity: the title was drawn');
+  assert.ok(all.some(label=>/83/.test(label.text)),'sanity: the map name, with its seed, was drawn');
+  assert.ok(all.some(label=>label.text==='2'&&/bold/.test(label.font)),'sanity: the stack count was drawn');
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
