@@ -34,7 +34,7 @@ Follows [`brittle-ui-tests-ooda-plan.md`](brittle-ui-tests-ooda-plan.md) and [`t
 **Act.**
 - `tests/report-match.mjs`: `reportOf(codes, ...ids)`, `names(event, id)` and `completed(type)` match the report code and the unit or city ids in its arguments.
 - Each assertion keeps its meaning or gets stricter: a code replaces the phrase, and an id in the arguments replaces a name inside the text.
-- Left alone: tests whose subject is the rendered text (`presentation`, `report-codes`, `report-render`, `unit-names`, golden parity).
+- Left alone: checks whose subject is the rendered text (`presentation`, `report-codes`, `report-render`, `unit-names`, golden parity). `presentation` now finds its report by code and still checks its full text.
 - Guard in `tests/ui-module-boundary.test.mjs`: no test matches a report's `message` text, except `unit-names`.
 
 **Check.** With 14 reports reworded in the built English catalog, the 27 files went from 19 failing tests of 166 (old assertions) to none (new ones). The catalog was then restored.
