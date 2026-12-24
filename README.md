@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.17 — No cities beside lakes
+
+- New maps no longer put a city beside an enclosed lake, where ships built there could never reach the sea. This follows the manual's world rules ("Cities cannot be by lakes").
+- The land and sea of every map are unchanged. A seed that used to put a city beside a lake now has different cities: about 1 map in 30 overall, and about 1 in 5 Islands maps on the Ellipse · study setting. Saved games keep the cities they have.
+
 ## Version 0.13.16 — Next opens Selection
 
 - The Next button and the N key now open the Selection panel if it was closed, so the unit or city they pick shows its orders, as a tap does. The first unit picked at the start of a turn does not open it.

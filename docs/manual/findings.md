@@ -85,8 +85,16 @@ independent expert review. The roadmap's independent review remains open.
 5. An unopposed neutral landing can consume all its armies through unsuccessful
    assaults or successful garrisons. More discovered cities then require resupply.
 6. A port beside an enclosed lake can produce trapped ships. The manual's world
-   validator forbids such cities, while our generated stress maps do not enforce
-   that condition. Label this distinction instead of tuning only easier maps.
+   validator forbids such cities ("Cities cannot be by lakes", World Building).
+   **Done (v0.13.17):** neither generator places a city beside an enclosed lake
+   (`lakesideTest` in `mapgen.ts`, `tests/lakeside-cities.test.mjs`). Before, over
+   100 seeds per setting, 205 cities in 91 of 2,700 maps were beside a lake, mostly
+   on Ellipse Islands maps; none was a home city.
+   **Still open:** land that reaches the map edge can divide the sea into separate
+   seas, since the outer frame cannot be sailed. A city on a smaller sea has ships
+   that cannot reach the main one. Over 60 seeds this held for 254 cities in 28
+   Organic Islands maps at Standard density, most on seas of more than 40 squares.
+   These are not lakes and the manual's rule does not cover them.
 7. Combat factor omissions change fleet economics: judging submarine/carrier
    value from current campaigns can reward strategies against incorrect odds.
    Establish rule behavior before promoting those units based on self-play results.

@@ -353,6 +353,23 @@ export function analyzePlayability(
   };
 }
 
+/**
+ * Says whether a square touches a lake: water enclosed by land, apart from the main ocean.
+ * The manual's world rules forbid a city there ("Cities cannot be by lakes", World Building), since
+ * ships built in it would be trapped.
+ * Water that reaches the map edge counts as ocean here, as in `mainOceanLabel`. Land that reaches the
+ * edge can still divide the sea into separate seas; that is not a lake and this test does not cover it.
+ */
+export function lakesideTest(tiles: Terrain[], width = MAP_WIDTH, height = MAP_HEIGHT): (p: Coord) => boolean {
+  const ocean = mainOceanLabel(tiles, width, height);
+  return p => directions.some(d => {
+    const x = p.x + d.x, y = p.y + d.y;
+    if (x < 0 || y < 0 || x >= width || y >= height) return false;
+    const i = y * width + x;
+    return tiles[i] === 'sea' && ocean.label[i] !== ocean.oceanId;
+  });
+}
+
 function touchesMainOcean(
   world: {width: number; height: number; tiles: Terrain[]},
   p: Coord,
@@ -414,7 +431,8 @@ export function generateOrganicTerrain(
 
 /**
  * Legacy ellipse terrain + city placement with one sequential RNG stream.
- * Must stay bit-identical to pre-organic campaign maps for study replay.
+ * The terrain stays bit-identical to pre-organic campaign maps. Since 0.13.17 no city is placed beside a
+ * lake, so a seed that used to put one there has different cities (about one Islands seed in five).
  */
 export function generateEllipseCampaign(
   layout: CampaignLayout,
@@ -458,8 +476,11 @@ export function generateEllipseCampaign(
   }
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   const positions: Coord[] = [];
+  // Checked after the shuffle, so a map with no lakeside pick keeps the cities it always had.
+  const lakeside = lakesideTest(tiles, width, height);
   for (const p of candidates) {
     if (layout !== 'continents' && !isCoastal(world, p)) continue;
+    if (lakeside(p)) continue;
     if (positions.every(q => distance(p, q) >= minSpacing)) positions.push(p);
     if (positions.length === cityCount) break;
   }
@@ -599,7 +620,10 @@ export function placeCampaignCities(
   }
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   const positions: Coord[] = [];
+  // Checked after the shuffle, so a map with no lakeside pick keeps the cities it always had.
+  const lakeside = options.requireOceanPorts ? lakesideTest(tiles, width, height) : () => false;
   for (const p of candidates) {
+    if (lakeside(p)) continue;
     if (positions.every(q => distance(p, q) >= options.minSpacing)) positions.push(p);
     if (positions.length === options.cityCount) break;
   }
