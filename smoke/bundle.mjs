@@ -107,23 +107,12 @@ test('AI spectator controls support dual intelligence and scorecards',()=>{
   for(const speed of [1,10,50,100])assert.match(html,new RegExp(`<option value="${speed}"[^>]*>${speed} rounds?<\\/option>`));
   assert.match(html,/id="statusLine"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(html,/id="mapBusy"[^>]*hidden/);
-  const mainSource=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
-  assert.match(mainSource,/mergeSpectatorPlayerViews/);
-  assert.match(mainSource,/spectatorMode\s*===\s*['"]both['"]/);
+  // What each Observe choice shows is checked in a browser: smoke/ui-behavior.mjs.
   assert.match(html,/spectatorBlue/);
   assert.match(html,/spectatorRed/);
 });
 
-test('Touch map supports pinch gestures without dispatching accidental taps',()=>{
-  assert.match(uiScripts(),/function beginPinch\(/);
-  const mainSource=readFileSync(new URL('../src/ui/main.ts',import.meta.url),'utf8');
-  assert.match(mainSource,/pinchFrame\(/);
-  assert.match(mainSource,/from '\.\/gestures\.js'/);
-  for(const module of ['ui/camera.js','ui/gestures.js'])assert.ok(existsSync(new URL(module,site)),module);
-  assert.match(uiScripts(),/shouldEmitTap/);
-  assert.match(uiScripts(),/if\s*\(pinch\s*\|\|\s*suppressTap\)/);
-  assert.match(html,/id="fitWorld"/);
-});
+// Pinch zoom is checked with real touches in smoke/ui-behavior.mjs, and its arithmetic in tests/ui-gestures.test.mjs.
 
 test('Endgame modal opens once, stays dismissed during inspection, and resets on load',async()=>{
   const {endgameModal}=await import('../dist/ui/endgame.js');

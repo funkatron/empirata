@@ -37,13 +37,4 @@ test('the design system sets no text under 12 px',()=>{
   assert.deepEqual(small,[],`the design system has text under ${MIN} px`);
 });
 
-test('text drawn on the map is at least 12 px',()=>{
-  for(const path of ['src/ui/map-frame.ts','src/ui/render.ts']){
-    const code=read(path),small=[];
-    // Fixed sizes in canvas font strings, such as '12px Iosevka, …' or 'bold 12px …'.
-    for(const m of code.matchAll(/['"`](?:[a-z0-9]+\s+)*?([0-9.]+)px\s/g))if(Number(m[1])<MIN)small.push(m[0]);
-    // Sizes that scale with the squares keep a floor: Math.max(floor, …)px.
-    for(const m of code.matchAll(/Math\.max\(([0-9.]+),[^)]*\)\}px/g))if(Number(m[1])<MIN)small.push(m[0]);
-    assert.deepEqual(small,[],`${path} draws text under ${MIN} px`);
-  }
-});
+// Text drawn on the map canvas is checked in a browser, from what is drawn: smoke/map-art.mjs.
