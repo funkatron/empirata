@@ -14,6 +14,16 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.20 — A neighbour for every home
+
+- On new Organic maps each home city now has at least one neutral city on its own land, wherever the map has a pair of cities that allows it. Before, a home was often the only city on its island, and the classic computer then built armies for a long time with nowhere to send them (Islands seed 7: 29 armies and no transport in 160 rounds).
+- Terrain and city positions are the same. Only which two cities are the homes changes, and only on a seed where a home was alone. A seed whose homes both had company gives the same map as before. Saved games keep their homes.
+- Maps with a lone home, of 60 seeds at the standard size and sparse density, before and after: Continents 14 and 1, Islands 40 and 0, Archipelago 52 and 4. At standard density: 4, 14 and 27 before, none after. The homes changed on 13, 40 and 48 of the 60 sparse seeds.
+- The new homes are closer together on many of those seeds. Median distance between homes at the standard size, sparse, before and after: Continents 74 and 69 squares, Islands 85 and 69, Archipelago 82 and 64. On a few seeds they are much closer (the closest: 11 squares on Continents, 34 on Islands, 12 on Archipelago).
+- Medium, Small and Tiny maps follow the same rule among their fair pairs of starts. Sparse maps with a lone home, before and after: Medium 3, 25 and 42 to 0, 4 and 16; Small 8, 25 and 35 to 1, 10 and 24; Tiny 2, 11 and 25 to 1, 1 and 7.
+- Where no pair of homes has company, the map is as before. A later version moves a city onto the lone home's land.
+- `node scripts/diagnose-home-company.mjs` prints these counts.
+
 ## Version 0.13.19 — Ellipse maps retired
 
 - Every new game is on an Organic map. The **Coastlines** choice under More options is gone, and so is the **Study maps · ellipse · sparse** section of the Lab tab. For a map you can return to, set Seed to Custom on the Play tab.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {TINY_REGION,oceanConnectedStarts,startImbalance,advanceLabRound,exportSave,gameOutcome,importSave,makeCampaignMap,shownRound} from '../dist/engine/index.js';
+import {TINY_REGION,oceanConnectedStarts,startsHaveCompany,startImbalance,advanceLabRound,exportSave,gameOutcome,importSave,makeCampaignMap,shownRound} from '../dist/engine/index.js';
 
 const LAYOUTS=['continents','islands','archipelago'];
 const SEEDS=[1,7,11,17,4242,99991,4294967295];
@@ -114,7 +114,7 @@ test('startImbalance is 0 for mirror-image starts and grows with a neutral city 
   assert.equal(startImbalance([{x:1,y:1},{x:9,y:9}],[0,1]),0,'no neutral cities');
 });
 
-test('Tiny maps start the sides on the most even pair that can reach each other by sea',()=>{
+test('Tiny maps start the sides on the most even pair, with company where possible, that can reach each other by sea',()=>{
   const far=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
   for(const layout of LAYOUTS)for(const seed of SEEDS){
     const game=tiny(layout,seed),label=`${layout}/${seed}`;
@@ -125,8 +125,11 @@ test('Tiny maps start the sides on the most even pair that can reach each other 
       const checked=oceanConnectedStarts(game.tiles,positions.slice(),[a,b],3);
       if(checked[0]===a&&checked[1]===b)usable.push({pair:[a,b],separation:far(positions[a],positions[b])});
     }
-    const widest=Math.max(...usable.map(u=>u.separation));
-    const fair=usable.filter(u=>u.separation*2>=widest).map(u=>startImbalance(positions,u.pair));
+    // v0.13.20: where any pair gives each home another city on its land, only those pairs are ranked.
+    const withCompany=usable.filter(u=>startsHaveCompany(game.tiles,positions,u.pair));
+    const ranked=withCompany.length?withCompany:usable;
+    const widest=Math.max(...ranked.map(u=>u.separation));
+    const fair=ranked.filter(u=>u.separation*2>=widest).map(u=>startImbalance(positions,u.pair));
     assert.ok(usable.some(u=>u.pair[0]===pair[0]&&u.pair[1]===pair[1]),`${label}: the starts reach each other by sea`);
     assert.equal(startImbalance(positions,pair),Math.min(...fair),`${label}: no qualifying pair is more even`);
   }
