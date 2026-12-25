@@ -263,14 +263,25 @@ function damagedSubmarineSave(seen){
   if(seen)game.knowledge.blue.seenDamage={[submarine.id]:{damage:1,round:game.round}};
   return {save:exportSave(game),destroyer:destroyer.position,submarine:submarine.position};
 }
+/** What the page shows about an order preview, for the message of a failed check. */
+const previewState=page=>page.evaluate(()=>JSON.stringify({
+  toast:document.querySelector('#toast').textContent,
+  orderBanner:document.querySelector('#orderBanner').hidden?null:document.querySelector('#orderBannerTitle').textContent,
+  selection:document.querySelector('#inspector .selection-title')?.textContent??null,
+}));
 /** Import the save, select the destroyer, and open the Attack preview on the submarine. */
 async function previewAttack(page,{save,destroyer,submarine}){
   await page.locator('#saveFile').setInputFiles({name:'damaged-submarine.json',mimeType:'application/json',buffer:Buffer.from(save)});
-  await page.waitForFunction(()=>/imported|loaded/i.test(document.querySelector('#toast').textContent));
+  // The page empties the file input when it has finished reading the save. The notice alone cannot tell a
+  // second import from the first, whose "imported" is still showing.
+  await page.waitForFunction(()=>document.querySelector('#saveFile').value==='');
+  assert.match(await page.locator('#toast').textContent(),/imported/i,'the save is imported');
   await selectCell(page,destroyer.x,destroyer.y);
   await selectCell(page,submarine.x,submarine.y);
-  await page.clock.runFor(100); // the paused clock holds the frame that opens the card
-  await page.locator('#targetCard').waitFor({state:'visible'});
+  // The paused clock holds the frame that opens the card: step it until the card shows.
+  const card=page.locator('#targetCard');
+  for(let tick=0;tick<100&&await card.isHidden();tick++)await page.clock.runFor(16);
+  assert.ok(await card.isVisible(),`the Attack preview opens; the page shows ${await previewState(page)}`);
   return {note:await page.locator('#targetCardNote').innerText(),sides:await page.locator('#targetCardSides').innerText()};
 }
 
