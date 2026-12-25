@@ -7,7 +7,7 @@ import {
 const KINDS=['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'];
 
 function campaign(){
-  return makeCampaignMap('continents',11,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+  return makeCampaignMap('continents',11,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:1}});
 }
 
 test('the shared view has the same cells as a fresh view through a computer vs computer game',()=>{

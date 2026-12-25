@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { advanceLabRound, exportSave, makeCampaignMap, setMoveTracer } from '../dist/engine/index.js';
 
-const watched = () => makeCampaignMap('continents', 4242, 'ai-vs-ai', false, { aiPolicy: { kind: 'classic-dos', grade: 1 } });
+const watched = () => makeCampaignMap('continents', 4242, 'ai-vs-ai', false, { algorithm: 'organic-v1', aiPolicy: { kind: 'classic-dos', grade: 1 } });
 
 test('A step listener hears single-square steps and does not change play', () => {
   let plain = watched();

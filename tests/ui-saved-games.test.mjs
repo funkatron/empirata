@@ -6,7 +6,7 @@ import {SAVED_GAMES_CAP,parseSavedAction,removeSavedGame,savedGameTitle,savedGam
 const meta=(id,round=5,savedAt=1)=>({id,title:`Game ${id}`,round,savedAt});
 
 test('Titles name the map or the lab fixture',()=>{
-  assert.equal(savedGameTitle(makeCampaignMap('islands',83,'user-vs-computer',false,{})),'Campaign · Islands · seed 83');
+  assert.equal(savedGameTitle(makeCampaignMap('islands',83,'user-vs-computer',false,{algorithm:'organic-v1'})),'Campaign · Islands · seed 83');
   assert.equal(savedGameTitle(makeCloseQuartersLab()),'Close Quarters · lab');
 });
 

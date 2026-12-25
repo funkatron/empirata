@@ -10,7 +10,7 @@ import {ENGLISH} from './report-samples.mjs';
 function playedReports(){
   const games=[];
   for(const [layout,policy] of [['islands',{kind:'classic-dos',grade:1}],['continents',{kind:'modern-experimental'}]]){
-    let g=makeCampaign(engine,layout,17,{aiPolicy:policy,density:'standard'});
+    let g=makeCampaign(engine,layout,17,{algorithm:'organic-v1',aiPolicy:policy,density:'standard'});
     for(let r=0;r<60;r++)g=advanceLabRound(g);
     games.push(g);
   }

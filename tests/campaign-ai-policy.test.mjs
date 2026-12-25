@@ -13,7 +13,7 @@ import {
 import {} from './report-match.mjs';
 
 test('makeCampaignMap defaults to classic DOS grade 1', () => {
-  const g = makeCampaignMap('continents', 17, 'user-vs-computer', false, { density: 'sparse' });
+  const g = makeCampaignMap('continents', 17, 'user-vs-computer', false, { algorithm: 'organic-v1', density: 'sparse' });
   assert.deepEqual(g.aiPolicy, DEFAULT_AI_POLICY);
   assert.equal(resolveAiPolicy(g).kind, 'classic-dos');
   assert.equal(resolveAiPolicy(g).grade, 1);
@@ -28,7 +28,7 @@ test('Rules lab without aiPolicy still resolves legacy modern', () => {
 test('makeCampaignMap stores classic grade and round-trips in saves', () => {
   const policy = { kind: 'classic-dos', grade: 2 };
   const g = makeCampaignMap('islands', 83, 'user-vs-computer', false, {
-    algorithm: 'ellipse-v1',
+    algorithm: 'organic-v1',
     density: 'sparse',
     aiPolicy: policy,
   });

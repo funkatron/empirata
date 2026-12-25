@@ -5,7 +5,7 @@ import {
 } from '../dist/engine/index.js';
 
 function classic(){
-  return makeCampaignMap('continents',11,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+  return makeCampaignMap('continents',11,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:1}});
 }
 /** One round the old way: each phase in one piece, stopping once the game is finished. */
 function byPhases(game){
@@ -72,7 +72,7 @@ test('the modern policy also runs in steps with the same result',()=>{
 });
 
 function human(){
-  return makeCampaignMap('continents',11,'user-vs-computer',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+  return makeCampaignMap('continents',11,'user-vs-computer',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:1}});
 }
 
 test('a round against the computer taken in steps equals advanceLabRound, for 60 rounds',()=>{
