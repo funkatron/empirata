@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.22 — Homes at a distance, and never alone
+
+- On every new standard-size Organic map, the two homes are now at least 24 squares apart, and each has a neutral city on its land.
+- On some Continents maps the homes used to start 9 to 23 squares apart on the same continent, because no city on the other continent was a port. One neutral city there now moves to the shore, and the homes start on different continents, 65 to 92 squares apart. The city moves one to three squares.
+- On some Archipelago maps a home was still alone on an island with no room for a second city. Those maps now start from other homes, 46 to 84 squares apart. One neutral city moves (two on seed 185).
+- Of 300 seeds for each layout at sparse density, 9 Continents maps change (5, 37, 49, 88, 114, 156, 159, 178 and 263) and 6 Archipelago maps (14, 47, 133, 154, 185 and 287). No Islands map changes, and no map at standard density. Medium, Small and Tiny maps are as before. Saved games keep their cities and homes.
+
 ## Version 0.13.21 — A city moves in beside a lone home
 
 - On new Organic maps where a home is still the only city on its land, one neutral city now moves onto that land. The map keeps its number of cities: the city that moves is the neutral city farthest from both homes, and it goes to the far end of the home's land.

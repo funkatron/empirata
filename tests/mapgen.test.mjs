@@ -11,6 +11,7 @@ import {
   oceanConnectedStarts,
   placeCampaignCities,
   resolveMapgenOptions,
+  settleHomes,
   startsHaveCompany,
   tilesToAscii,
 } from '../dist/engine/index.js';
@@ -253,8 +254,8 @@ function pairs(count) {
   return all;
 }
 
-// The engine's floor for homes chosen for company (MIN_COMPANIONED_HOME_DISTANCE in src/engine/mapgen.ts).
-const MIN_COMPANIONED_HOME_DISTANCE = 24;
+// The least distance between homes on a standard-size map (MIN_HOME_DISTANCE in src/engine/mapgen.ts).
+const MIN_HOME_DISTANCE = 24;
 const SPARSE = {algorithm: 'organic-v1', density: 'sparse'};
 
 /** The cities and homes of a standard-size sparse Organic map before any city is moved for company. */
@@ -264,27 +265,19 @@ function startsBeforeMoves(layout, seed) {
   return placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
 }
 
-test('a home is not alone on its land, except where its land has no room for a second city', () => {
-  const lone = [];
-  for (const layout of START_LAYOUTS) for (let seed = 1; seed <= 30; seed++) {
-    const {homes, hasCompany} = readStarts(makeCampaignMap(layout, seed, 'ai-vs-ai', false, SPARSE));
-    if (!hasCompany(homes)) lone.push(`${layout} ${seed}`);
-  }
-  // Archipelago seed 14: Blue's island is three squares, all within one step of the home.
-  assert.deepEqual(lone, ['archipelago 14']);
-});
-
-test('homes are not moved close together to give them company', () => {
-  // Continents seed 8 and Archipelago seeds 14, 47 and 48: the widest pair with company is 11 to 19 squares apart.
-  for (const [layout, seed] of [['continents', 8], ['archipelago', 14], ['archipelago', 47], ['archipelago', 48]]) {
-    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
-    const {positions, homes} = readStarts(game);
+test('on a standard-size map the homes have company, are not close together and can reach each other by sea', () => {
+  const unsettled = [];
+  // Seeds past 30: Continents maps whose homes were 9 to 23 squares apart, and Archipelago maps with a lone home.
+  const known = {continents: [37, 49, 88, 114, 156, 159, 178, 263], islands: [], archipelago: [47, 133, 154, 185, 287]};
+  for (const layout of START_LAYOUTS) for (const seed of [...Array.from({length: 30}, (_, i) => i + 1), ...known[layout]]) {
+    const {positions, homes, hasCompany, connected} = readStarts(makeCampaignMap(layout, seed, 'ai-vs-ai', false, SPARSE));
     const apart = chebyshev(positions[homes[0]], positions[homes[1]]);
-    assert.ok(apart >= MIN_COMPANIONED_HOME_DISTANCE, `${layout} seed ${seed}: homes ${apart} squares apart`);
+    if (!hasCompany(homes) || apart < MIN_HOME_DISTANCE || !connected(...homes)) unsettled.push(`${layout} ${seed} (${apart})`);
   }
+  assert.deepEqual(unsettled, []);
 });
 
-test('a map whose homes already had company keeps its cities and homes', () => {
+test('a map whose homes already had company at a distance keeps its cities and homes', () => {
   let kept = 0;
   for (let seed = 1; seed <= 10; seed++) {
     const before = startsBeforeMoves('continents', seed);
@@ -296,6 +289,7 @@ test('a map whose homes already had company keeps its cities and homes', () => {
       if (!widest || chebyshev(before.positions[a], before.positions[b]) > chebyshev(before.positions[widest[0]], before.positions[widest[1]])) widest = [a, b];
     }
     if (!widest || !hasCompany(widest)) continue;
+    if (chebyshev(before.positions[widest[0]], before.positions[widest[1]]) < MIN_HOME_DISTANCE) continue;
     kept++;
     const {positions, homes} = readStarts(game);
     assert.deepEqual(homes, widest, `continents seed ${seed}`);
@@ -360,9 +354,43 @@ test('a moved city keeps the city count, stays off lakes and keeps its distance 
       assert.ok(positions.every((q, j) => j === i || chebyshev(p, q) >= 2), `seed ${seed}: city ${i} touches another city`);
     });
   }
-  // Seeds 14 and 47: the lone home's island has no square two steps from the home.
-  assert.deepEqual(lone, [14, 47]);
+  assert.deepEqual(lone, []);
   assert.ok(moved >= 5, `only ${moved} cities moved`);
+});
+
+// Two lands far apart. The left one has three inland cities and no port; the right one has two ports.
+const PORTLESS_MAP = [
+  '........................................',
+  '........................................',
+  '..#########..................#######....',
+  '..#########..................4######....',
+  '..##0###1##..................#######....',
+  '..#########..................#######....',
+  '..####2####..................######3....',
+  '..#########..................#######....',
+  '..#########..................#######....',
+  '........................................',
+  '........................................',
+];
+
+test('a land with cities but no port gets one, so the homes can be on different lands', () => {
+  const map = drawnMap(PORTLESS_MAP);
+  const before = structuredClone(map.positions);
+  // Homes 3 and 4 share the right land, seven squares apart.
+  const homes = settleHomes(map.tiles, map.positions, [3, 4], 'continents', 2, map.width, map.height);
+  assert.deepEqual(homes, [0, 3]);
+  assert.deepEqual(oceanConnectedStarts(map.tiles, structuredClone(map.positions), homes, 2, map.width, map.height), homes);
+  const moved = map.positions.flatMap((p, i) => (chebyshev(p, before[i]) ? [[i, chebyshev(p, before[i])]] : []));
+  // One city takes the shortest way to a shore; the homes stay where they were.
+  assert.deepEqual(moved, [[1, 2]]);
+});
+
+test('homes stay as chosen where no pair can be settled', () => {
+  const map = drawnMap(MOVE_MAP);
+  // The map is 24 squares wide, so no pair is far enough apart. The lone homes still get company.
+  const homes = settleHomes(map.tiles, map.positions, [0, 1], 'islands', 3, map.width, map.height);
+  assert.deepEqual(homes, [0, 1]);
+  assert.equal(startsHaveCompany(map.tiles, map.positions, homes, map.width, map.height), true);
 });
 
 test('on a small map a neutral city moves onto a lone home\'s land', () => {

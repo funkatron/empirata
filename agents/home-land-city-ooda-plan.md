@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21. Step 2 of the Ellipse plan: groups 1 and 2 done, the comments of group 3 and all of group 4 not started.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21; PR 3 built as v0.13.22 (branch `map/home-floor`). Step 2 of the Ellipse plan: groups 1 and 2 done, the comments of group 3 and all of group 4 not started.
 
 ## Observe
 
@@ -142,6 +142,29 @@ Runs only where the pair chosen in PR 1 still lacks company. Everything else kee
 
 3. **Version and docs.** 0.13.21, the same five places as PR 1; README section naming how many maps per layout move a city; this file's Done notes.
 
+### PR 3 — every standard-size map gets settled homes (v0.13.22)
+
+Edward, 12-25: choose other homes where a lone home's island has no room for a second city, and keep homes at least 24 squares apart on every standard-size map.
+
+Observed on `main` at `462e6b6`, 300 seeds per layout, standard size, sparse:
+
+- Homes under 24 squares apart: Continents 5, 37, 49, 88, 114, 156, 159, 178, 263 (9 to 23 squares). No Islands or Archipelago seed.
+- A lone home left: Archipelago 14, 47, 133, 154, 185, 287.
+- Standard density: neither.
+- **Why the homes are close.** `oceanConnectedStarts` already takes the widest pair that can reach the sea. On these maps the second continent has cities but none is a port, so both homes fall on the one continent that has a port (seed 37: nine cities on the larger land, no port). A higher minimum alone finds no other pair.
+
+Rule. Homes are *settled* when they have company and are at least 24 squares apart. A map whose homes are settled after PR 1 and PR 2 is unchanged. Otherwise look for another pair at least 24 apart that becomes settled when neutral cities move, and take the pair that needs the fewest moves, then the widest. If there is none, keep the PR 2 result.
+
+1. **`src/engine/mapgen.ts` (changed).**
+   - Rename `MIN_COMPANIONED_HOME_DISTANCE` to `MIN_HOME_DISTANCE`; it now covers both uses.
+   - New unexported `moveCityToShore(tiles, positions, home, pair, layout, minSpacing, width, height): boolean`. Among neutral cities on `home`'s land and squares of that land that pass `citySquareTest`, are coastal and are not lakeside, take the city and square with the shortest distance between them, at `minSpacing` from every other city, then one less each time down to `MIN_MOVED_CITY_SPACING`. Ties: lowest city index, then lowest `y`, then lowest `x`. Move the city; return whether one moved.
+   - New exported `settleHomes(tiles, positions, chosen, layout, minSpacing, width, height): [number, number]`. Runs `giveLoneHomesCompany` on a copy; if the homes are settled, writes the copy back and returns `chosen`. Otherwise, for each pair at least 24 apart, widest first, on a fresh copy of the unmoved cities: `moveCityToShore` for each home that cannot reach a port, then `giveLoneHomesCompany`; accept when `oceanConnectedStarts` returns the same pair and the homes have company.
+   - `placeCampaignCities` calls `settleHomes` where it called `giveLoneHomesCompany`. The Tiny and sized generators are unchanged.
+2. **Tests, `tests/mapgen.test.mjs` (changed).** Hand-drawn: a portless land gains a port and a home. Generated: over 60 seeds of each layout, sparse, homes are at least 24 apart, have company and reach the sea; a map settled before is unchanged; moved cities keep the count, are off lakes and touch no city. The two tests that name Archipelago 14 and 47 as exceptions lose the exceptions.
+3. **Version and docs.** 0.13.22 in the usual places; README section; roadmap item 8; Done notes here.
+
+Done when: the probe shows no lone home and no pair under 24 at standard size; `npm test` passes with the golden hashes unchanged. Risk: a moved city ends far from where it was; `moveCityToShore` takes the shortest move for this reason.
+
 ### Step 2 of the Ellipse plan — seed-pinned baselines to Organic
 
 After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name `organic-v1`, run it, and where it fails decide from the failure whether the assertion is about the map or about a rule. A rule must not change; a map-dependent number is recorded again with a comment naming this move.
@@ -207,3 +230,16 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 - **Tiny islands.** Where a lone home's land has no room for a second city (standard size, sparse: Archipelago seeds 14 and 47), choose other homes.
 - **Minimum distance on every standard-size map.** The 24-square minimum also applies where the homes already had company (standard size, sparse: Continents seeds 5, 37 and 49, at 22, 14 and 23 squares).
 - Neither should move the golden values: those games use standard density, where over 60 seeds no home is alone and the closest homes are 47 squares apart.
+
+### PR 3 — every standard-size map gets settled homes (v0.13.22, 2026-12-25)
+
+- Built as planned: `settleHomes` (exported) and `moveCityToShore` in `src/engine/mapgen.ts`; `MIN_HOME_DISTANCE` replaces `MIN_COMPANIONED_HOME_DISTANCE`.
+- 300 seeds per layout, standard size, both densities: no lone home and no pair under 24 squares. Before: 9 Continents maps with close homes and 6 Archipelago maps with a lone home, all sparse.
+- Compared with `main` at `462e6b6` (tiles, cities and homes): only those 15 maps differ. Medium, Small and Tiny: none of 60 seeds differs in any layout or density.
+- Changes, as seed (old distance, new distance, longest city move):
+  - Continents: 5 (22, 87, 1), 37 (14, 70, 1), 49 (23, 92, 1), 88 (20, 82, 2), 114 (9, 92, 1), 156 (10, 65, 3), 159 (15, 70, 1), 178 (21, 80, 1), 263 (18, 81, 1).
+  - Archipelago: 14 (71, 46, 47), 47 (80, 74, 70), 133 (90, 52, 71), 154 (88, 84, 41), 185 (75, 68, 59; two cities), 287 (83, 64, 48).
+- Cost: 7 to 113 ms on the 15 maps here; other maps leave after the first check.
+- `touchesMainOcean` answers true for an inland square ("lake-port rule N/A"), so a port test must ask `isCoastal` first. The first build missed this and settled no Continents map.
+- Play check, classic grade 2, 160 rounds. Continents 37: on `main` the game ended in round 81 after two captures; now it runs all 160 rounds with 6 and 5 captures. Neither side builds a transport in that time; why was not traced. Archipelago 14: Blue lands 23 armies (8 on `main`).
+- Left alone: Medium, Small and Tiny sparse Archipelago, one lone home each in 60 seeds. Edward's decision was for standard-size maps.
