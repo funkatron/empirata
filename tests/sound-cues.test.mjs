@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {advanceLabRound,gameOutcome,makeCampaignMap} from '../dist/engine/index.js';
 import {CUES,MAX_CUES_PER_CHANGE,seatSoundCues,soundCues} from '../dist/ui/sound-cues.js';
 
-const base=()=>makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
+const base=()=>makeCampaignMap('islands',7,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:2}});
 /** `game` with these reports added after it, as the engine would add them. */
 function withEvents(game,...events){
   const after=structuredClone(game);

@@ -14,7 +14,7 @@ test('every report code renders the English the engine has always written',()=>{
 });
 
 test('reports in a played campaign carry a code, and their English is that code rendered',()=>{
-  let g=makeCampaign(engine,'islands',17,{aiPolicy:{kind:'classic-dos',grade:1},density:'standard'});
+  let g=makeCampaign(engine,'islands',17,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:1},density:'standard'});
   for(let r=0;r<40;r++)g=advanceLabRound(g);
   const codes=new Set();
   for(const event of g.events){

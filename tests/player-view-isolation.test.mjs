@@ -8,7 +8,7 @@ import { makeCampaign } from '../scripts/campaign-maps.mjs';
 // structuredClone. The view must still share no objects with the game.
 
 function midGame(policy) {
-  let g = makeCampaign(engine, 'continents', 17, { aiPolicy: policy, density: 'standard' });
+  let g = makeCampaign(engine, 'continents', 17, { algorithm: 'organic-v1', aiPolicy: policy, density: 'standard' });
   for (let r = 0; r < 25; r++) g = advanceLabRound(g);
   return g;
 }
