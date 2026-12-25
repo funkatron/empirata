@@ -51,7 +51,7 @@ test('Game menu: Play, Saved and Settings tabs, and the note on the current game
   assert.ok(await dialog.getByRole('tabpanel').getByRole('button',{name:'Start new campaign'}).isVisible());
   assert.equal(await dialog.getByRole('tabpanel').count(),1,'one panel shows at a time');
   assert.deepEqual(await page.locator('#campaignClassicGrade option').evaluateAll(options=>options.map(o=>o.value)),['1','2'],'the menu does not offer Modern AI');
-  assert.equal(await page.locator('#campaignAlgorithm').inputValue(),'organic-v1');
+  assert.equal(await dialog.getByLabel('Coastlines').count(),0,'the menu offers one kind of coastline, so no choice');
   assert.equal(await page.locator('#campaignDensity').inputValue(),'standard');
   assert.ok(await page.locator('#campaignOpponentHuman').isDisabled(),'no match server: no human opponent');
   assert.ok(await page.locator('#campaignEmail').isHidden(),'no email field against the computer');
@@ -104,22 +104,17 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   assert.deepEqual(errors,[]);
 });
 
-test('Game menu: a smaller map size switches Coastlines off in place and starts a game on that grid',async()=>{
+test('Game menu: the summary names a smaller map size and a round limit, and Start makes a game on that grid',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);
   await page.locator('#campaignOpponentWatch').check();
   await page.locator('#campaignMore summary').click();
-  const coast=page.locator('#campaignAlgorithm'),summary=page.locator('#campaignMoreSummary');
-  const before=await coast.boundingBox(),plain=await summary.textContent();
+  const summary=page.locator('#campaignMoreSummary');
+  const plain=await summary.textContent();
   await page.locator('#campaignSize').selectOption('tiny');
-  assert.ok(await coast.isDisabled(),'coastlines have no say on a smaller map');
-  assert.deepEqual(await coast.boundingBox(),before,'the control keeps its place');
   assert.notEqual(await summary.textContent(),plain,'the summary names the map size');
   await page.locator('#campaignRoundLimit').selectOption('200');
   assert.ok((await summary.textContent()).includes('200'),'the summary names the round limit');
-  await page.locator('#campaignSize').selectOption('standard');
-  assert.ok(await coast.isEnabled(),'the standard size gives coastlines back');
-  await page.locator('#campaignSize').selectOption('tiny');
   await page.locator('#startCampaign').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.match(await page.locator('#scenarioName').getAttribute('title'),/30×18/);
@@ -179,6 +174,63 @@ test('New game after a finished campaign keeps the map and rolls new dice',async
     await page.locator('#endgameDialog').waitFor({state:'visible'});
   }
   assert.equal(dice.size,2,'each New game rolls its own dice');
+  assert.deepEqual(errors,[]);
+});
+
+/** The game on the page, as its export file. */
+async function exportedGame(page){
+  const [download]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>document.getElementById('exportSave').click())]);
+  const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+const ELLIPSE_NOTE=/Ellipse maps were retired, so this is an Organic map with the same seed/;
+
+test('The game builds Organic maps only: from Play and from the Lab study maps, with nothing said about Ellipse',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
+  assert.equal((await exportedGame(page)).campaignMap.algorithm,'organic-v1','a campaign from Play');
+  assert.doesNotMatch(await page.locator('#statusLine').innerText(),ELLIPSE_NOTE);
+  await openMenu(page);
+  await openLab(page);
+  await page.locator('#studyLayout').selectOption('islands');
+  await page.locator('#studySeed').selectOption('83');
+  await page.locator('#studyStart').click();
+  await page.waitForFunction(()=>document.querySelector('#statusLine').textContent.includes('83'));
+  const study=await exportedGame(page);
+  assert.deepEqual([study.campaignMap.algorithm,study.campaignMap.layout,study.campaignMap.seed],['organic-v1','islands',83],'a study map');
+  assert.doesNotMatch(await page.locator('#statusLine').innerText(),ELLIPSE_NOTE);
+  assert.deepEqual(errors,[]);
+});
+
+test('An old Ellipse map recipe, and New game on an old Ellipse game, build an Organic map and say so',async()=>{
+  const {page,errors}=await openPage();
+  // A recipe file from before Ellipse was retired.
+  await openMenu(page);
+  const recipe={kind:'empirata-map-recipe',version:1,layout:'islands',seed:211,algorithm:'ellipse-v1',density:'sparse'};
+  await page.locator('#recipeFile').setInputFiles({name:'old.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recipe))});
+  await page.waitForFunction(()=>document.querySelector('#statusLine').textContent.includes('211'));
+  assert.match(await page.locator('#statusLine').innerText(),ELLIPSE_NOTE,'told when the recipe is loaded');
+  if(await page.locator('#gameMenuDialog').isHidden())await openMenu(page);
+  assert.equal(await page.locator('#campaignSeed').inputValue(),'211');
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1'&&!document.querySelector('#gameMenuDialog').open);
+  const started=await exportedGame(page);
+  assert.deepEqual([started.campaignMap.algorithm,started.campaignMap.layout,started.campaignMap.seed],['organic-v1','islands',211]);
+  assert.deepEqual(started.tiles,makeCampaignMap('islands',211,'user-vs-computer',false,{algorithm:'organic-v1',density:'sparse'}).tiles,'the Organic map of that layout and seed');
+  assert.match(await page.locator('#statusLine').innerText(),ELLIPSE_NOTE,'told again when it starts');
+  // A finished game saved when Ellipse maps could still be made.
+  let old=makeCampaignMap('continents',83,'ai-vs-ai',false,{algorithm:'ellipse-v1',density:'sparse',aiPolicy:{kind:'classic-dos',grade:1}});
+  old.roundLimit=1;old=advanceLabRound(old);
+  await page.locator('#saveFile').setInputFiles({name:'old-game.json',mimeType:'application/json',buffer:Buffer.from(exportSave(old))});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  await page.locator('#endgameNewGame').click();
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
+  const again=await exportedGame(page);
+  assert.deepEqual([again.campaignMap.algorithm,again.campaignMap.layout,again.campaignMap.seed],['organic-v1','continents',83]);
+  assert.notDeepEqual(again.tiles,old.tiles,'sanity: the Organic map differs from the Ellipse one');
+  assert.match(await page.locator('#statusLine').innerText(),ELLIPSE_NOTE);
   assert.deepEqual(errors,[]);
 });
 

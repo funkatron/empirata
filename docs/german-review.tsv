@@ -103,9 +103,6 @@ campaignOpponentHint.needsServer	Page	241542e34e93
 gameMenuDialog.map	Page	f3f746701fe4
 campaignMore.moreOptions	Page	2db71199ca32
 gameMenuDialog.computerGrade	Page	b85961571227
-gameMenuDialog.coastlines	Page	51ca9fbc6327
-campaignAlgorithm.organic	Page	3332288e9830
-campaignAlgorithm.ellipse	Page	3310320838a4
 savedGamesHeading.onThisDevice	Page	35d601dc5770
 page.thisMap	Page	e1d280467df0
 page.thisMatch	Page	104232f33ce7
@@ -165,7 +162,7 @@ classicGame.originalTestMap	Page	751599776625
 invasionGame.aiInvasion	Page	131a996a6f80
 aiVsAiGame.computerVsComputerClean	Page	5e09a421ed6e
 aiSkirmishGame.computerSkirmishStagedTest	Page	53a53df4f7b9
-testScenariosMenu.studyMapsEllipseSparse	Page	e4b1aa71e6cc
+testScenariosMenu.studyMapsSparse	Page	9c5e7e685250
 diagnosticsTitle.connectionDiagnostics	Page	a582b142093a
 diagnosticsText.diagnosticReport	Page	6ff9c920ebe2
 diagnosticsCopy.copy	Page	f16124e610a9
@@ -373,10 +370,9 @@ menu.currentGame.saved	Messages	f4055e2c9e0f
 menu.currentGame.server	Messages	e809d6d0401e
 menu.currentGame.undo	Messages	69bd71dda9b6
 menu.error.density	Messages	db9fc3eb8c05
-menu.error.generator	Messages	c10604c38523
 menu.error.layout	Messages	bd3a833df763
 menu.error.seed	Messages	baa07679f3de
-menu.moreSummary	Messages	929a12bdb5ac
+menu.moreSummary	Messages	741302a37458
 next.label	Messages	da081a6fe4f0
 next.none	Messages	bb030853d20b
 next.title	Messages	a53cbe3e3cc6
@@ -385,6 +381,7 @@ notice.allOrdered	Messages	7165c1b3db42
 notice.attackHint	Messages	2e5d796c9a78
 notice.autosaveFailed	Messages	6075ce0ecee6
 notice.campaignStarted	Messages	dd836ad8d60b
+notice.ellipseRetired	Messages	7103522f05ee
 notice.combat	Messages	21fd61a07ce4
 notice.cvcStarted	Messages	95d0cdd34c1e
 notice.directionHint	Messages	76369c554207

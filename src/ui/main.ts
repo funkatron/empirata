@@ -29,12 +29,12 @@ import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHt
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
-import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
+import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
-  isCampaignLayout,isMapAlgorithm,isCityDensity,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
+  isCampaignLayout,isCityDensity,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
 import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapAlgorithm,MapRecipe,MapSize,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
@@ -2123,7 +2123,8 @@ el('recipeFile').addEventListener('change',async()=>{
   try{
     const recipe=parseMapRecipe(await file.text());
     applyRecipeToMenu(recipe);
-    uiMessage(t('notice.recipeLoaded',{seed:formatMapSeedLine(recipe)}));
+    const loaded=t('notice.recipeLoaded',{seed:formatMapSeedLine(recipe)});
+    uiMessage(recipe.algorithm==='ellipse-v1'?t('notice.ellipseRetired',{notice:loaded}):loaded);
   }catch(error){uiMessage(error instanceof Error?error.message:t('error.recipeLoad'));}
   finally{input.value='';}
 });
@@ -2168,7 +2169,7 @@ function syncCampaignEmailField():void{
 }
 document.querySelectorAll<HTMLInputElement>('input[name="campaignOpponent"]')
   .forEach(input=>input.addEventListener('change',()=>{syncCampaignEmailField();syncMoreOptionsSummary();syncCurrentGameNote();}));
-for(const id of ['campaignClassicGrade','campaignSize','campaignDensity','campaignAlgorithm','campaignRoundLimit','campaignSeedSource','campaignSeed'])
+for(const id of ['campaignClassicGrade','campaignSize','campaignDensity','campaignRoundLimit','campaignSeedSource','campaignSeed'])
   el(id).addEventListener('change',()=>syncMoreOptionsSummary());
 el('gameMenu').addEventListener('click',()=>openGameMenu());
 gameMenuDialog.addEventListener('close',()=>{
@@ -2192,11 +2193,12 @@ function aiPolicyLabel(policy:AiPolicy):string {
 function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,algorithm?:MapAlgorithm,density?:CityDensity,aiPolicy?:AiPolicy,freshDice=false,size?:MapSize):void{
   const source=seedSource();
   const chosenMode=mode??(opponentChoice()==='watch'?'ai-vs-ai':'user-vs-computer');
-  const chosenAlgorithm=algorithm??(el('campaignAlgorithm') as HTMLSelectElement).value as MapAlgorithm;
+  // The game builds Organic maps only. A map first made with Ellipse is rebuilt as Organic, and the player is told.
+  const chosenAlgorithm:MapAlgorithm='organic-v1';
   const chosenDensity=density??(el('campaignDensity') as HTMLSelectElement).value as CityDensity;
   const chosenSize=size??(el('campaignSize') as HTMLSelectElement).value as MapSize;
   const layoutRaw=layout??layoutChoice();
-  if(!isCampaignLayout(layoutRaw)||!isMapAlgorithm(chosenAlgorithm)||!isCityDensity(chosenDensity)||!isMapSize(chosenSize)){
+  if(!isCampaignLayout(layoutRaw)||!isCityDensity(chosenDensity)||!isMapSize(chosenSize)){
     uiMessage(t('error.campaignOptions'));return;
   }
   let chosenSeed=seed;
@@ -2205,9 +2207,10 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
     else chosenSeed=parseCampaignSeed((el('campaignSeed') as HTMLInputElement).value)??undefined;
   }
   if(chosenSeed===undefined){uiMessage(t('menu.error.seed',{max:'4294967295'}));return;}
+  const fromEllipse=algorithm==='ellipse-v1'||(algorithm===undefined&&chosenSize==='standard'&&shownFromEllipse(layoutRaw,chosenSeed));
   closeGameMenu();
   if(seated()&&chosenMode!=='user-vs-computer'){
-    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,chosenAlgorithm,chosenDensity,aiPolicy,freshDice,chosenSize));
+    askToLeave(()=>startCampaign(layoutRaw,chosenSeed,chosenMode,fromEllipse?'ellipse-v1':chosenAlgorithm,chosenDensity,aiPolicy,freshDice,chosenSize));
     return;
   }
   if(liveMatch&&chosenMode==='user-vs-computer'){
@@ -2225,12 +2228,11 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
       grade,
       email:emailRaw?emailRaw:null,
     });
-    uiMessage(t(opponent==='human'?'notice.openingHuman':'notice.openingComputer'));
+    uiMessage(withEllipseNote(t(opponent==='human'?'notice.openingHuman':'notice.openingComputer')));
     return;
   }
   rememberReplacedGame();
   setLayoutChoice(layoutRaw);
-  (el('campaignAlgorithm') as HTMLSelectElement).value=chosenAlgorithm;
   (el('campaignDensity') as HTMLSelectElement).value=chosenDensity;
   (el('campaignSize') as HTMLSelectElement).value=chosenSize;
   (el('campaignSeed') as HTMLInputElement).value=String(chosenSeed);
@@ -2249,7 +2251,8 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,al
   void saveLocally(game).catch(()=>uiMessage(t('notice.localSaveUnavailable')));
   const opponent=aiPolicyLabel(policy);
   syncUndoButton();
-  uiMessage(t(chosenMode==='ai-vs-ai'?'notice.cvcStarted':'notice.campaignStarted',{layout:layoutRaw,seed:String(chosenSeed),opponent}));
+  uiMessage(withEllipseNote(t(chosenMode==='ai-vs-ai'?'notice.cvcStarted':'notice.campaignStarted',{layout:layoutRaw,seed:String(chosenSeed),opponent})));
+  function withEllipseNote(message:string):string{return fromEllipse?t('notice.ellipseRetired',{notice:message}):message;}
 }
 el('campaignSeedSource').addEventListener('change',()=>syncCampaignSeedControls());
 syncCampaignSeedControls();
@@ -2260,7 +2263,7 @@ el('studyStart').addEventListener('click',()=>{
   const seed=parseCampaignSeed((el('studySeed') as HTMLSelectElement).value);
   if(!isCampaignLayout(layout)||seed===null){uiMessage(t('error.studyMap'));return;}
   const mode:CampaignMode=(el('studyMode') as HTMLSelectElement).value==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer';
-  startCampaign(layout,seed,mode,'ellipse-v1','sparse');
+  startCampaign(layout,seed,mode,'organic-v1','sparse');
 });
 // Close the Game menu after save actions; starts close themselves after confirm.
 const closeMenuIds=['exportSave','importSave','copyMapSeed','exportMapRecipe'];

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.19 — Ellipse maps retired
+
+- The game now builds Organic maps only. The Coastlines choice is gone from More options, and the Lab's study maps are Organic.
+- An old map recipe that names Ellipse, or New game on an old Ellipse game, builds the Organic map of the same layout and seed and says so.
+- Saved Ellipse games still load and play as they are.
+
 ## Version 0.13.18 — One sea on Organic maps
 
 - On new Organic maps, land at the map edge no longer cuts the sea into separate seas, so every port's ships can reach the main sea. Where the sea was split, the row of squares beside the map edge is now water all the way round.
