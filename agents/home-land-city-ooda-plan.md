@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21 (branch `map/move-city`). Step 2 of the Ellipse plan is not started.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21. Step 2 of the Ellipse plan: group 1 done, groups 2 and 4 not started.
 
 ## Observe
 
@@ -179,3 +179,12 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 - **Still lone: Archipelago 14 and 47.** Blue's island on seed 14 is three squares, all within one step of the home; Red's on seed 47 is one square. No square is two steps from the home, so nothing moves there. A question for Edward: leave them, or choose other homes on such maps.
 - Play check, classic grade 2, 160 rounds, transports built by Blue and Red: Continents 8: 4 and 3 (before: 0 and 3). Continents 4: 4 and 0. Archipelago 48: 5 and 5.
 - Mutation check: with `giveLoneHomesCompany` returning at once, four tests fail (the hand-drawn move, the two generated-map tests, the small-map test); restored after.
+
+### Step 2, group 1 — classic unit tests on Organic (2026-12-25)
+
+- `tests/alg-ai-004-resign.test.mjs`, `tests/classic-chart-mask.test.mjs`, `tests/classic-chart-search.test.mjs` and `tests/classic-inland-production.test.mjs` name `organic-v1`. No source file changed and no version bump: tests only.
+- Passed with only the map named: all of `alg-ai-004-resign` and `classic-chart-mask`, eight of nine tests in `classic-chart-search`, and the second test of `classic-inland-production`. None of them holds a coordinate, unit id or count from the Ellipse map.
+- Two values depended on the map and were recorded again, each with a comment. No rule or assertion changed.
+  - `classic-chart-search`, "a winding path longer than the destination's own budget does not count": the game is read at round 100, not 60. On Organic Continents seed 17 the fleets grow later; winding sea paths by round: none to 40, 8 at 50, none at 60, 44 at 70, 282 at 80, 1074 at 90, 954 at 100.
+  - `classic-inland-production`, first test: seed 17, not 42. With `requireStartPortOpportunity: false`, Organic Continents seed 42 gives Red a coastal home; seed 17 gives an inland one (so do 86 of seeds 1 to 120).
+- Next: group 2, golden parity.
