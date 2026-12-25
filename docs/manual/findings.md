@@ -96,8 +96,10 @@ independent expert review. The roadmap's independent review remains open.
    Organic maps now turn the row beside the frame into sea where that has
    happened (`joinSeasAtEdge`). Over 60 seeds per setting, cut-off ports went from
    254 to 0 (Islands, Standard) and 111 to 0 (Continents, Standard).
-   **Still open:** Ellipse maps keep split seas (497 of 3,839 ports on Islands,
-   Standard). The Ellipse generator is to be retired from play.
+   **Ellipse maps, retired from play (v0.13.19):** they keep split seas (497
+   of 3,839 ports on Islands, Standard), so no game is started on one any
+   more (`agents/retire-ellipse-ooda-plan.md`). The generator stays in the
+   engine for older tests until those move to Organic.
 7. Combat factor omissions change fleet economics: judging submarine/carrier
    value from current campaigns can reward strategies against incorrect odds.
    Establish rule behavior before promoting those units based on self-play results.

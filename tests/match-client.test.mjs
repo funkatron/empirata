@@ -49,7 +49,7 @@ function memoryStorage(initial = {}) {
 function campaign(overrides = {}) {
   return {
     layout: 'islands',
-    algorithm: 'ellipse-v1',
+    algorithm: 'organic-v1',
     density: 'sparse',
     seed: 11,
     opponent: 'human',

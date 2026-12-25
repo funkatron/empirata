@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.19 — Ellipse maps retired
+
+- Every new game is on an Organic map. The **Coastlines** choice under More options is gone, and so is the **Study maps · ellipse · sparse** section of the Lab tab. For a map you can return to, set Seed to Custom on the Play tab.
+- A saved game on an Ellipse map still loads and plays as before.
+- A map recipe that names the Ellipse generator, **New game** after an Ellipse game, and **Start** with the layout and seed shown from an Ellipse game all start an Organic map with the same layout, seed and density. A notice says so. The map is not the one the Ellipse generator made.
+- A match server no longer creates Ellipse maps. Matches already under way are not affected.
+- The line under More options no longer names the coastline.
+
 ## Version 0.13.18 — One sea on Organic maps
 
 - On new Organic maps, land at the map edge no longer cuts the sea into separate seas, so every port's ships can reach the main sea. Where the sea was split, the row of squares beside the map edge is now water all the way round.
@@ -1073,12 +1081,12 @@ Other remaining limits: simplified red AI; unfinished troop transport/carrier lo
 
 ## Campaign map generators
 
-Campaign games can use two seed-deterministic generators (Game menu):
+The engine has two seed-deterministic generators. Games are started on the first only (since 0.13.19):
 
-- **ellipse-v1** — legacy random ellipses; default for frozen evaluation baselines.
 - **organic-v1** — value-noise fBm with domain-warped coasts, playability validation (land fraction, ocean connectivity, lake-port ban), and city density **sparse (~12)** or **standard (~64)**.
+- **ellipse-v1** — legacy random ellipses. Retired from play; kept in the engine as the default for older tests and frozen evaluation baselines, and so that older saves and recipes still read.
 
-Seeds may be a custom integer or **random on start**. Deterministic study maps (layout × seeds 17 / 83 / 211, ellipse · sparse) and lab fixtures live under **Game → Test scenarios**. Use **Copy map seed** / **Export map recipe** to reuse a world; import a recipe to fill the menu without auto-starting.
+Seeds may be a custom integer or **random on start**. Lab fixtures live under **Game → Lab**. Use **Copy map seed** / **Export map recipe** to reuse a world; import a recipe to fill the menu without auto-starting.
 
 Organic maps are Empirata lab geography, not Interstel `.MAP` / editor parity. See [playability checklist](docs/evaluation/mapgen-playability.md) and [`.MAP` research note](docs/INTERSTEL_MAP_FORMAT_RESEARCH.md).
 

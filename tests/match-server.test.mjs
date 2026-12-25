@@ -11,7 +11,7 @@ import { createMailLimiter, createSender, validAddress } from '../scripts/match-
 function campaign(overrides = {}) {
   return {
     layout: 'islands',
-    algorithm: 'ellipse-v1',
+    algorithm: 'organic-v1',
     density: 'sparse',
     seed: 11,
     opponent: 'human',
@@ -360,7 +360,7 @@ for (const dev of [false, true]) {
     const lines = [];
     const { base } = await start(t, { dev, log: (line) => { lines.push(line); } });
     const created = await postMatch(base, {
-      layout: 'islands', algorithm: 'ellipse-v1', density: 'sparse', seed: 11,
+      layout: 'islands', algorithm: 'organic-v1', density: 'sparse', seed: 11,
       opponent: 'human', grade: 1, email: 'blue@example.test',
     });
     const token = created.body.token;

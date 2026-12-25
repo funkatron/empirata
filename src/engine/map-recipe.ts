@@ -19,6 +19,22 @@ export type MapRecipe = {
 
 const LAYOUTS: ReadonlyArray<CampaignLayout> = ['continents', 'islands', 'archipelago'];
 const ALGORITHMS: ReadonlyArray<MapAlgorithm> = ['ellipse-v1', 'organic-v1'];
+/**
+ * The only generator a game is started with. Ellipse (`ellipse-v1`) was retired from play in 0.13.19: it stays
+ * in the engine for older tests and so that older recipes and saves still read.
+ */
+export const PLAY_ALGORITHM: MapAlgorithm = 'organic-v1';
+
+/** Whether a recorded map came from the retired Ellipse generator. A map recorded without the field did. */
+export function wasEllipse(algorithm: MapAlgorithm | undefined): boolean {
+  return algorithm !== PLAY_ALGORITHM;
+}
+
+/** The recipe a game is started from: the same layout, seed, density and size on the generator in play. */
+export function playRecipe(recipe: MapRecipe): MapRecipe {
+  return {...recipe, algorithm: PLAY_ALGORITHM};
+}
+
 const DENSITIES: ReadonlyArray<CityDensity> = ['sparse', 'standard', 'tiny'];
 const SIZES: ReadonlyArray<MapSize> = ['tiny', 'small', 'medium', 'standard'];
 
