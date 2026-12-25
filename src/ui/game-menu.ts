@@ -2,7 +2,7 @@ import type {AiPolicy,MapRecipe} from '../engine/index.js';
 import {t} from './text.js';
 import {PREVIEW_LOCALES} from '../i18n/catalog.js';
 import {storeLocaleChoice,storedLocaleChoice,uiLocale,type LocaleChoice} from './locale.js';
-import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapSize,mapRecipeFromCampaign,parseCampaignSeed,PLAY_ALGORITHM} from '../engine/index.js';
+import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapSize,mapRecipeFromCampaign,parseCampaignSeed,PLAY_ALGORITHM,wasEllipse} from '../engine/index.js';
 
 type SeedSource='custom'|'random';
 const el=(id:string)=>document.getElementById(id)!;
@@ -85,12 +85,20 @@ export function applyAiPolicyToMenu(policy:AiPolicy|undefined):void{
   syncMoreOptionsSummary();
 }
 
+/** The Ellipse map last shown in the Play fields, if any. No game is started on an Ellipse map any more. */
+let ellipseShown:{layout:string;seed:number}|null=null;
+/** Whether this layout and seed were put in the Play fields from an Ellipse map, so that starting them gives a different map. */
+export function shownFromEllipse(layout:string,seed:number):boolean{
+  return ellipseShown!==null&&ellipseShown.layout===layout&&ellipseShown.seed===seed;
+}
+
 /**
  * Shows a map in the Play fields and leaves the Seed setting as the player chose it: with Random the seed
  * shows read-only and Start still picks a new one.
  */
 export function showRecipeInMenu(recipe:MapRecipe):void{
   setLayoutChoice(recipe.layout);
+  ellipseShown=wasEllipse(recipe.algorithm)?{layout:recipe.layout,seed:recipe.seed}:null;
   // An older recipe's Tiny density is the Tiny size now.
   (el('campaignSize') as HTMLSelectElement).value=recipe.size??(recipe.density==='tiny'?'tiny':'standard');
   (el('campaignDensity') as HTMLSelectElement).value=recipe.density==='tiny'?'sparse':recipe.density;

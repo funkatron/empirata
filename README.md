@@ -18,7 +18,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 
 - Every new game is on an Organic map. The **Coastlines** choice under More options is gone, and so is the **Study maps · ellipse · sparse** section of the Lab tab. For a map you can return to, set Seed to Custom on the Play tab.
 - A saved game on an Ellipse map still loads and plays as before.
-- A map recipe that names the Ellipse generator, and **New game** after an Ellipse game, start an Organic map with the same layout, seed and density. A notice says so. The map is not the one the Ellipse generator made.
+- A map recipe that names the Ellipse generator, **New game** after an Ellipse game, and **Start** with the layout and seed shown from an Ellipse game all start an Organic map with the same layout, seed and density. A notice says so. The map is not the one the Ellipse generator made.
 - A match server no longer creates Ellipse maps. Matches already under way are not affected.
 - The line under More options no longer names the coastline.
 

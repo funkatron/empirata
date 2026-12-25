@@ -94,7 +94,22 @@ Order keeps the build and tests green after each step.
 - Not run here: `smoke/map-screenshots.mjs` (WebKit only). Its start now goes through Play (Watch, Continents, Sparse, seed 83), so its pictures show an Organic map from this version on.
 - A baseline `npm test` on `main` before the change was green apart from one failure caused by editing `public/play/index.html` while it ran.
 
+## Duplicate work, resolved (12-24)
+
+Another session opened #442 for the same task while this one was under way. Edward stopped it and asked for the duplicate to be resolved here. #443 is kept, because it follows the two decisions he gave in this session (remove the study maps; Organic instead for old maps). #442 is closed.
+
+- **Taken from #442:** Start also gives the retirement notice when its layout and seed were put in the Play fields from an Ellipse game or recipe (`shownFromEllipse` in `src/ui/game-menu.ts`), in live matches too. The recipe browser test now loads the recipe from the open menu, as a player does, and checks the notice at load and at Start. Mutation check: `shownFromEllipse` always false fails it.
+- **Not taken:** #442 kept the study maps as Organic and left the match server accepting `ellipse-v1`.
+- **German sheet:** both sessions had edited it. #442 added `testScenariosMenu.studyMapsSparse`; that row is deleted again (it had no reviewer entry). The sheet now matches this branch: 653 messages, sheet revision 13.
+- #442's plan for moving the older tests is the list below.
+
 ## Follow-ups (not in this PR)
 
-- Move the 48 legacy `makeCampaignMap` calls to Organic, then change the default in `resolveMapgenOptions` and delete the Ellipse generator.
-- `scripts/campaign-maps.mjs`, `scripts/diagnose-study-maps.mjs`, `scripts/preview-organic-maps.mjs` still default to or compare with Ellipse.
+Move the older tests to Organic, then remove the generator (plan from #442, less the match-server step done here):
+
+1. **Tests that only need some campaign map** (about 20 files, for example `report-codes`, `sound-cues`, `match-stats`, `player-view-isolation`, and the smokes `map-art`, `match-stats`, `cvc-autoplay-classic`): name `organic-v1` explicitly, one small PR at a time, fixing any assertion that leaned on an Ellipse map's shape.
+2. **Tests whose subject is the computer's play on a known map** (`campaign-study`, `held-out-evaluation`, `ai-generated-campaign`, `classic-*`, golden parity): these pin behaviour to seeds, so moving them means new baselines. Regenerate each fixture on Organic, review the differences as map changes and not rule changes, and keep the modern AI frozen.
+3. **Then change the defaults** in `resolveMapgenOptions`, `mapRecipeFromCampaign` and `scripts/campaign-maps.mjs` to `organic-v1`.
+4. **Last**, keep `generateEllipseCampaign` only for reading old recipes in tests, or delete it and the `ellipse-v1` type if nothing reads it.
+
+Also: `scripts/diagnose-study-maps.mjs` and `scripts/preview-organic-maps.mjs` still default to or compare with Ellipse.

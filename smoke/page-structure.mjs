@@ -206,23 +206,34 @@ test('New game after a finished Ellipse game starts an Organic map with the same
   assert.deepEqual(errors,[]);
 });
 
-test('An Ellipse map recipe fills the menu and starts an Organic map with the same seed; an Organic recipe gets no notice',async()=>{
+test('An Ellipse map recipe starts an Organic map with the same seed and says so at load and at Start; an Organic recipe gets no notice',async()=>{
   const {page,errors}=await openPage();
   const recipe=(algorithm,seed)=>({name:'recipe.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({kind:'empirata-map-recipe',version:1,layout:'archipelago',seed,algorithm,density:'sparse'}))});
-  const seedField=value=>page.waitForFunction(seed=>document.querySelector('#campaignSeed').value===seed,value);
-  await page.locator('#recipeFile').setInputFiles(recipe('organic-v1',83));
-  await seedField('83');
-  assert.ok(!(await page.locator('#toast').textContent()).includes(ELLIPSE_RETIRED),'an Organic recipe is not called retired');
-  await page.locator('#recipeFile').setInputFiles(recipe('ellipse-v1',211));
-  await seedField('211');
-  const notice=await page.locator('#toast').textContent();
-  assert.ok(notice.includes(ELLIPSE_RETIRED),'the notice says Ellipse maps were retired');
-  assert.ok(notice.includes('organic-v1')&&!notice.includes('ellipse-v1'),'the notice names the map that will be made');
+  const toast=()=>page.locator('#toast').textContent();
+  /** In the open Game menu, load a recipe from Settings, then press Start on Play. Returns both notices and the game that started. */
+  async function loadAndStart(algorithm,seed){
+    await openMenu(page);
+    await page.locator('#gameTabSettings').click();
+    await page.locator('#recipeFile').setInputFiles(recipe(algorithm,seed));
+    await page.waitForFunction(value=>document.querySelector('#campaignSeed').value===value,String(seed));
+    const atLoad=await toast();
+    await page.locator('#gameTabPlay').click();
+    await page.locator('#startCampaign').click();
+    await page.waitForFunction(value=>document.querySelector('#scenarioName').getAttribute('title')?.includes(`seed ${value}`),String(seed));
+    return {atLoad,atStart:await toast(),game:await exportedGame(page)};
+  }
+  const organic=await loadAndStart('organic-v1',83);
+  assert.ok(!organic.atLoad.includes(ELLIPSE_RETIRED)&&!organic.atStart.includes(ELLIPSE_RETIRED),'an Organic recipe is not called retired');
+  assert.deepEqual(organic.game.campaignMap,{layout:'archipelago',seed:83,algorithm:'organic-v1',density:'sparse'});
+  const ellipse=await loadAndStart('ellipse-v1',211);
+  assert.ok(ellipse.atLoad.includes(ELLIPSE_RETIRED),'loading says Ellipse maps were retired');
+  assert.ok(ellipse.atLoad.includes('organic-v1')&&!ellipse.atLoad.includes('ellipse-v1'),'the notice names the map that will be made');
+  assert.ok(ellipse.atStart.includes(ELLIPSE_RETIRED),'Start says it again');
+  assert.deepEqual(ellipse.game.campaignMap,{layout:'archipelago',seed:211,algorithm:'organic-v1',density:'sparse'});
+  // The new game is Organic, so starting its layout and seed again is not called retired.
   await openMenu(page);
   await page.locator('#startCampaign').click();
-  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
-  const game=await exportedGame(page);
-  assert.deepEqual(game.campaignMap,{layout:'archipelago',seed:211,algorithm:'organic-v1',density:'sparse'});
+  await page.waitForFunction(text=>!document.querySelector('#toast').textContent.includes(text),ELLIPSE_RETIRED);
   assert.deepEqual(errors,[]);
 });
 
