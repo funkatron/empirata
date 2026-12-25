@@ -1,0 +1,157 @@
+# A neutral city on each home's land, then the seed-pinned baselines (OODA)
+
+Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
+
+Status: plan only. No code is written.
+
+## Observe
+
+Facts, with where each comes from.
+
+- **The stall.** Organic Islands seed 7, sparse, classic grade 2, computer vs computer: Blue's home `(4,17)` is the only city on a 51-square island. Blue builds 29 armies and no transport in 160 rounds; its city first chooses a transport near round 155. Red has two neutral cities on its land and expands. (Probe run 12-24; recorded in `agents/retire-ellipse-ooda-plan.md`, "Follow-up 1, batch 1".)
+- **Likely cause, read and not traced.** `chooseClassicCityProduction` (`src/engine/ai/classic-production.ts`, ALG-AI-002 `0x3490` `[D]`): a city building armies keeps building them unless more than five of its armies are near and either no empty land is beside the city or another city also builds armies. With one city that means armies until the squares beside the city are full.
+- **How starts are chosen now.**
+  - Standard size, Organic: `makeCampaignMap` (`src/engine/scenario.ts`) calls `generateOrganicTerrain`, then `placeCampaignCities` (`src/engine/mapgen.ts`). `placeCampaignCities` picks the two cities farthest apart (Chebyshev distance), then `oceanConnectedStarts` keeps that pair if both can reach an ocean port, else the widest pair that can.
+  - Smaller sizes and Tiny density: `generateSizedCampaign` and `generateTinyCampaign` call `placeCampaignCities`, then `fairTinyStarts`, which picks the most even pair (`startImbalance`) among ocean-connected pairs at least half as far apart as the widest.
+  - `applyCitiesToGame` turns `positions` and `pair` into cities: `pair[0]` is Blue, `pair[1]` is Red (reversed by `swap`).
+- **How often a home is alone**, and whether a better pair exists. Measured 12-24 on 60 seeds each, Organic, by a probe that labels land with 8-neighbour steps and tries every pair through `oceanConnectedStarts`:
+
+  | Size | Density | Layout | A home alone | A pair exists where both homes have another city on their land |
+  | --- | --- | --- | --- | --- |
+  | Standard | Sparse | Continents | 14 | 59 |
+  | Standard | Sparse | Islands | 40 | 60 |
+  | Standard | Sparse | Archipelago | 52 | 56 |
+  | Standard | Standard | Continents | 4 | 60 |
+  | Standard | Standard | Islands | 14 | 60 |
+  | Standard | Standard | Archipelago | 27 | 60 |
+  | Medium | Sparse | Continents | 3 | 60 |
+  | Medium | Sparse | Islands | 25 | 56 |
+  | Medium | Sparse | Archipelago | 42 | 44 |
+  | Medium | Standard | Continents | 1 | 60 |
+  | Medium | Standard | Islands | 2 | 60 |
+  | Medium | Standard | Archipelago | 7 | 60 |
+  | Small | Sparse | Continents | 7 | 59 |
+  | Small | Sparse | Islands | 23 | 50 |
+  | Small | Sparse | Archipelago | 35 | 36 |
+  | Small | Standard | Continents | 0 | 60 |
+  | Small | Standard | Islands | 2 | 60 |
+  | Small | Standard | Archipelago | 11 | 60 |
+  | Tiny | Sparse | Continents | 1 | 59 |
+  | Tiny | Sparse | Islands | 11 | 59 |
+  | Tiny | Sparse | Archipelago | 25 | 53 |
+  | Tiny | Standard | Continents | 1 | 59 |
+  | Tiny | Standard | Islands | 6 | 60 |
+  | Tiny | Standard | Archipelago | 13 | 60 |
+
+  On the smaller sizes the last column is an upper bound: the probe did not apply the half-of-widest rule of `fairTinyStarts`.
+- **Cost in distance.** On standard-size sparse maps, the widest pair with company is closer together than today's pair by a median of 0 (Continents), 9 (Islands) and 24 (Archipelago) squares; the largest loss seen was 74, 54 and 68.
+- **Tests that read starts or cities:** `tests/mapgen.test.mjs` ("both homes can reach a city on the same navigable ocean…", determinism for study seeds), `tests/map-size.test.mjs`, `tests/lakeside-cities.test.mjs`, `tests/tiny-map-round-limit.test.mjs`. Golden parity (`tests/golden-parity.mjs`) still runs on Ellipse maps through `scripts/campaign-maps.mjs`, so this change does not move its hashes.
+- **Seed-pinned tests still on the Ellipse default** (step 2): `tests/alg-ai-004-resign.test.mjs` (Continents 17), `tests/classic-chart-mask.test.mjs` (Continents 17, grade 2), `tests/classic-chart-search.test.mjs` (Continents 17), `tests/classic-inland-production.test.mjs` (Continents 42, two calls), and the `makeCampaign` callers `tests/ai-generated-campaign.test.mjs`, `tests/held-out-evaluation.test.mjs` (digests in `agents/evaluation/held-out-reconnaissance.json`), `tests/campaign-study.test.mjs`, and `tests/golden-parity.mjs` (`GOLDEN`: four hashes and draw counts, Continents and Islands seed 17, classic and modern, 150 rounds).
+
+## Orient
+
+- No Interstel 2.05 rule changes. The computer's production rule is `[D]` and stays as it is; the map is what changes.
+- Only new Organic maps change. Saved games keep their cities and homes. The Ellipse generator is not touched.
+- Terrain and city positions do not change in PR 1. Only which two cities are homes changes, and only on seeds where a home is alone today. A seed whose homes both have company keeps its map exactly, as with the lakeside and joined-seas changes.
+- A map change is user-visible: patch version bump, README section, and the four places that carry the version.
+- Each side must still reach an ocean port (`oceanConnectedStarts`) and, on smaller maps, the starts must stay fair (`fairTinyStarts`).
+- Out of scope: any change to the classic or modern computer; the Ellipse generator; adding or moving terrain.
+
+## Decide
+
+**Rule.** A pair of homes *has company* when each home's land (8-neighbour land squares, cities included) holds at least one city that is neither home. Two homes on the same land need one neutral city there.
+
+**PR 1: choose homes with company (v0.13.20).** Where today's pair has company, nothing changes. Otherwise pick, among ocean-connected pairs with company, the widest (standard size) or the most even (smaller sizes), by the existing rules. Where no such pair exists, keep today's pair.
+
+**PR 2: maps where no pair has company (v0.13.21).** PR 1 leaves these as they are: 1 of 60 Continents and 4 of 60 Archipelago at standard size, sparse; on smaller sparse maps up to 24 of 60 (Small Archipelago). Edward, 12-24: **move a city.** The neutral city farthest from both homes moves onto the lone home's land. The city count stays; another part of the map loses a city. (Not chosen: adding a city, or leaving those maps.)
+
+**Then step 2 of the Ellipse plan**, one PR per group, in the order under Act.
+
+Success for PR 1: over 60 seeds per layout at standard size and sparse density, the number of maps with a lone home falls from 14, 40 and 52 to at most 1, 0 and 4; maps whose homes had company are byte-for-byte the same; Islands seed 7 at grade 2 has Blue capturing a city within 160 rounds.
+
+Risks, and what to check first if wrong:
+
+- **Homes end up close together.** Check the separation of the new pair against the old over the 60 seeds. If any pair is closer than half the old distance, list those seeds in the PR for Edward before merging.
+- **The new homes are less fair.** On standard size nothing checks fairness today either. On smaller sizes `fairTinyStarts` still ranks by `startImbalance`. Check: `tests/tiny-map-round-limit.test.mjs` and the win-gap figures in README 0.12.23 are not expected to hold exactly; rerun that measurement only if Edward asks.
+- **Company exists but the computer still stalls** (for example a neutral city across a long island). Check Islands seed 7 and three more seeds that changed, grade 1 and 2, 160 rounds, with the probe from step 1.
+- **Tests pinned to an Organic seed change.** The ten unit files and three smokes moved on 12-24 name Organic seeds 7, 11, 17, 42, 83 and 4242. Run them all; where an assertion leaned on the old homes, choose a seed for that test as `match-stats` did, and leave the assertion alone.
+
+## Act
+
+Each step leaves the build and tests green.
+
+### PR 1 — homes with company
+
+1. **Probe script (new): `scripts/diagnose-home-company.mjs`.**
+   - Imports `../dist/engine/index.js`. For each size in `standard, medium, small, tiny`, density in `sparse, standard`, layout in `continents, islands, archipelago`, and seed 1 to 60: `makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density, size})`.
+   - Labels land with an 8-neighbour flood over `game.tiles` (squares that are not `'sea'`), inside the frame.
+   - Prints one line per setting: maps built, maps where a home is the only city on its land, and the Chebyshev distance between the homes (median and minimum).
+   - With `--play <layout> <seed> <grade>`: plays 160 rounds with `advanceLabRound` and prints `sideStats(game, side)` for both sides.
+   - Done when: `npm run build && node scripts/diagnose-home-company.mjs` prints 24 lines, and the standard-size sparse lines read 14, 40 and 52 lone-home maps. Save the output as the "before" table for the PR.
+
+2. **Rule helper (changed): `src/engine/mapgen.ts`.**
+   - Add `export function startsHaveCompany(tiles: Terrain[], positions: readonly Coord[], pair: readonly [number, number], width = MAP_WIDTH, height = MAP_HEIGHT): boolean`.
+   - Data flow: `floodSizes(tiles, width, height, 'land')` gives `label`; for each home `h` in `pair`, count positions `i` with `i !== pair[0] && i !== pair[1]` and `label[index(positions[i])] === label[index(positions[h])]`; return true when both counts are at least 1.
+   - To avoid flooding once per pair, also add the unexported `landCompanyTest(tiles, positions, width, height): (pair: readonly [number, number]) => boolean`, which floods once and returns the test; `startsHaveCompany` calls it.
+   - Export `startsHaveCompany` from `src/engine/index.ts` if that file lists exports by name (grep `oceanConnectedStarts` there).
+   - Tests, in `tests/mapgen.test.mjs` (changed): three hand-built 12×8 maps given as ASCII rows and turned into `Terrain[]`. (i) two islands, one city each: false. (ii) each island has a second city: true. (iii) both homes and one neutral city on one island: true; both homes alone on one island: false. Also: land that touches only at a corner counts as one land.
+   - Done when: `node --test tests/mapgen.test.mjs` passes.
+
+3. **Standard size (changed): `placeCampaignCities` in `src/engine/mapgen.ts`.**
+   - After the existing `if (options.requireOceanPorts) pair = oceanConnectedStarts(...)` line, add: `if (options.requireOceanPorts) pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);`.
+   - New unexported `companionedStarts(tiles, positions, chosen, minSpacing, width, height): [number, number]`:
+     1. `const company = landCompanyTest(...)`. If `company(chosen)`, return `chosen`.
+     2. For `a` from 0 and `b` from `a + 1`: skip unless `company([a, b])`. Call `oceanConnectedStarts(tiles, positions.slice(), [a, b], minSpacing, width, height)` inside `try`; skip when it throws or returns a different pair. (Pass a copy: that function can move cities.) Keep the pair with the greatest Chebyshev distance; a later pair replaces the best only when strictly farther.
+     3. Return the best pair, or `chosen` when there is none.
+   - `generateTinyCampaign` and `generateSizedCampaign` also call `placeCampaignCities`; step 4 then re-chooses for them, so their result is decided there.
+   - Done when: `node scripts/diagnose-home-company.mjs` shows at most 1, 0 and 4 lone-home maps on the standard-size sparse lines.
+
+4. **Smaller sizes (changed): `fairTinyStarts` in `src/engine/mapgen.ts`.**
+   - Build `usable` as now. Then `const company = landCompanyTest(tiles, positions, width, height); const withCompany = usable.filter(u => company(u.pair));` and continue with `withCompany` when it is not empty, else with `usable`. The half-of-widest filter and the sort are unchanged and apply to the list in use.
+   - Done when: the probe's Medium, Small and Tiny lines show fewer lone-home maps than the "before" table, and none more.
+
+5. **Tests.**
+   - `tests/mapgen.test.mjs` (changed), new test "a home is not alone on its land where the map allows it": for seeds 1 to 30, layouts `continents`, `islands`, `archipelago`, sparse, standard size: build the Organic map; with the test's own 8-neighbour flood, if any pair of cities both has company and passes `oceanConnectedStarts` unchanged, assert the map's homes have company. Assert at least 60 of the 90 maps had such a pair, so the test cannot pass by finding nothing.
+   - New test "a map whose homes already had company keeps its homes": Organic Continents seeds 1 to 10, sparse: where the widest ocean-connected pair has company, the homes are that pair.
+   - `tests/map-size.test.mjs` (changed), new test "on a smaller map a home has company where a fair pair allows it": sizes `medium` and `small`, seeds 1 to 20, Islands.
+   - Engine test of the outcome, in `tests/classic-inland-production.test.mjs` or a new `tests/home-company-play.test.mjs`: Organic Islands seed 7, grade 2, 160 rounds: `sideStats(game, 'blue').citiesCaptured > 0` and the same for Red. This fails on `main` today (Blue captures 0).
+   - Run every file moved on 12-24 (`tests/match-stats`, `sound-cues`, `lab-round-steps`, `shared-view-cells`, `move-tracer`, `report-codes`, `report-render`, `player-view-isolation`, `campaign-ai-policy`, `ui-saved-games`; smokes `cvc-autoplay-classic`, `map-art`, `match-stats`, `page-structure`).
+   - Mutation check on the built files, restored after: make `companionedStarts` return `chosen` at once → the first new test and the play test fail.
+   - Done when: `npm test` passes with coverage at or above 85% lines and 80% branches; the four smokes pass in Chromium.
+
+6. **Version and docs.** 0.13.20 in `package.json`, `package-lock.json` (lines 3 and 9), `public/play/index.html` title and banner, `public/index.html`; README "Version 0.13.20 — A neighbour for every home" with the before and after counts and the share of seeds whose homes changed; `docs/ROADMAP.md` open item 8; `docs/manual/findings.md` if it lists the stall; this file's Done notes. No interface text changes, so the German sheet is untouched; `tests/german-review.test.mjs` must still pass.
+
+7. **PR.** Branch `map/home-company`. The description carries the before and after probe tables, the closest new pairs, and the count PR 2 is for. Merge on Edward's OK.
+
+### PR 2 — move a city onto a lone home's land
+
+Runs only where the pair chosen in PR 1 still lacks company. Everything else keeps its map.
+
+1. **Share the candidate test (changed): `src/engine/mapgen.ts`.** Move the square test out of the candidate loop of `placeCampaignCities` into the unexported `citySquareTest(tiles, layout, requireOceanPorts, width, height): (p: Coord) => boolean`: true when `p` is land, `2 <= x < width - 2`, `2 <= y < height - 2`, coastal unless `layout === 'continents'`, touching the main ocean when coastal and `requireOceanPorts`, and not lakeside when `requireOceanPorts`. `placeCampaignCities` keeps its loop order, its shuffle and its separate lakeside check after the shuffle, so the random stream and every existing map are unchanged. Done when: `node --test tests/mapgen.test.mjs tests/lakeside-cities.test.mjs tests/map-size.test.mjs` pass with no change to those files.
+
+2. **The move (new, unexported): `giveLoneHomesCompany(tiles, positions, pair, layout, minSpacing, width, height): void`** in `src/engine/mapgen.ts`. It changes `positions` in place and keeps every index, so city ids (`generated-<i>`) stay with their slots.
+   - `label` from `floodSizes(tiles, width, height, 'land')`. A home is *lone* when no neutral city shares its label.
+   - For each home in the order `pair[0]`, `pair[1]`, tested again just before its turn (a move for the first can give the second company when both share one land):
+     1. **Donor.** Among neutral cities that are on neither home's land, take the one whose smaller distance to the two homes is greatest (Chebyshev). Ties: the lowest index. If there is none, stop for this home.
+     2. **Square.** Among squares with the home's label that pass `citySquareTest`, hold no city, and are at least `spacing` from every city except the donor: take the one farthest from the home. Ties: lowest `y`, then lowest `x`. Try `spacing = minSpacing`, then one less each time down to 2. If none is found at 2, leave this home alone.
+     3. `positions[donor] = square`.
+   - Call it with `requireOceanPorts` true only: in `placeCampaignCities` after `companionedStarts` (standard size), and in `generateTinyCampaign` and `generateSizedCampaign` after `fairTinyStarts`. In `placeCampaignCities` it must not run for the two smaller-map callers, whose homes are chosen later; add `settleHomes?: boolean` (default true) to its options. When it is false, `placeCampaignCities` skips both `companionedStarts` and `giveLoneHomesCompany`. Those two callers pass `false`, then call `fairTinyStarts` and `giveLoneHomesCompany` themselves, in that order.
+   - Tests, in `tests/mapgen.test.mjs`: (i) hand-built map, two one-city islands and a third island with two neutral cities: after the move each home has company, the city count is the same, and the moved city is the one farthest from both homes. (ii) a home on a one-square island: nothing moves and nothing throws. (iii) the moved city is never beside a lake and never closer than 2 to another city. (iv) over seeds 1 to 60, Archipelago, sparse, standard size: the homes have company on every map except those where the lone home's land has no legal square, and the test counts those and asserts the count is at most the number PR 1's probe printed.
+   - Mutation check, restored after: make `giveLoneHomesCompany` return at once → tests (i) and (iv) fail.
+   - Done when: the probe shows no lone-home map at standard size other than those counted in test (iv); `npm test` passes.
+
+3. **Version and docs.** 0.13.21, the same five places as PR 1; README section naming how many maps per layout move a city; this file's Done notes.
+
+### Step 2 of the Ellipse plan — seed-pinned baselines to Organic
+
+After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name `organic-v1`, run it, and where it fails decide from the failure whether the assertion is about the map or about a rule. A rule must not change; a map-dependent number is recorded again with a comment naming this move.
+
+1. **Classic unit tests on one map:** `tests/alg-ai-004-resign.test.mjs`, `tests/classic-chart-mask.test.mjs`, `tests/classic-chart-search.test.mjs`, `tests/classic-inland-production.test.mjs`. Read each file first: note every coordinate, unit id, round number or count in it and where it came from. `classic-inland-production` passes `requireStartPortOpportunity: false` to get an inland home; on Organic that option also turns off the ocean-port and lakeside rules in `placeCampaignCities`, so check the test still gets an inland home, and pick another seed if not. Done when: the four files pass and each changed number has a comment saying it was re-recorded on Organic.
+2. **Golden parity:** `tests/golden-parity.mjs`. Change `runGolden` to pass `algorithm: 'organic-v1'`. Run `node -e` with `runGolden` for the four cases and record the new `hash` and `draws` in `GOLDEN`, each with a comment line in the file's existing style: "v0.13.x: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a rule change." Before recording, confirm no source file changed in the PR, so the only difference is the map. Keep the old values in the comment, as earlier entries do. Done when: `node --test tests/golden-parity-classic.test.mjs tests/golden-parity-modern.test.mjs` pass.
+3. **Study and evaluation:** `tests/ai-generated-campaign.test.mjs`, `tests/campaign-study.test.mjs`, `tests/held-out-evaluation.test.mjs`, with `scripts/campaign-study.mjs`, `scripts/evaluate-ai.mjs`, `scripts/held-out-capture-eval.mjs`, `scripts/compare-reconnaissance.mjs`, `scripts/reconnaissance-fixture.mjs`, `scripts/run-held-out.mjs` and the manifests under `agents/evaluation/`. These hold frozen research baselines for the modern computer. Edward, 12-24: **they stay on Ellipse.** Nothing in this group moves. `scripts/campaign-maps.mjs` keeps `algorithm='ellipse-v1'` as its own default and passes it to the engine by name, so it does not depend on the engine default. The only change here: add a comment at the top of `scripts/campaign-maps.mjs` and of each of the three tests saying the Ellipse maps are kept on purpose as archived research. Tests that use `makeCampaign` for other purposes already name `organic-v1` (`report-codes`, `report-render`, `player-view-isolation`) or do so in group 2 (golden parity).
+4. **Defaults** (step 3 of the Ellipse plan): `resolveMapgenOptions` to `organic-v1`, once groups 1 and 2 are merged and `grep -rn "makeCampaignMap(" tests smoke scripts` shows no call that leaves the algorithm out on a standard-size, non-Tiny map. `scripts/campaign-maps.mjs` keeps its Ellipse default (group 3). `mapRecipeFromCampaign` reads a saved game with no algorithm as Ellipse on purpose (`wasEllipse(undefined)` is true); leave that reading as it is.
+5. **The generator stays** (this replaces step 4 of the Ellipse plan). `generateEllipseCampaign`, `generateEllipseTerrain` and the `'ellipse-v1'` type remain in the engine for saved games, old recipes, the retirement tests and the archived research. Note this in `agents/retire-ellipse-ooda-plan.md` when group 4 merges.
+
+## Done notes
+
+None yet.
