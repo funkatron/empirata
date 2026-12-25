@@ -250,18 +250,32 @@ function pairs(count) {
   return all;
 }
 
+// The engine's floor for homes chosen for company (MIN_COMPANIONED_HOME_DISTANCE in src/engine/mapgen.ts).
+const MIN_COMPANIONED_HOME_DISTANCE = 24;
+
 test('a home is not alone on its land where the map allows it', () => {
   let possible = 0, maps = 0;
   for (const layout of START_LAYOUTS) for (let seed = 1; seed <= 30; seed++) {
     const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
     const {positions, homes, hasCompany, connected} = readStarts(game);
     maps++;
-    if (!pairs(positions.length).some(([a, b]) => hasCompany([a, b]) && connected(a, b))) continue;
+    const farEnough = ([a, b]) => chebyshev(positions[a], positions[b]) >= MIN_COMPANIONED_HOME_DISTANCE;
+    if (!pairs(positions.length).some(pair => farEnough(pair) && hasCompany(pair) && connected(...pair))) continue;
     possible++;
     assert.ok(hasCompany(homes), `${layout} seed ${seed}: a home is the only city on its land`);
   }
   assert.equal(maps, 90);
   assert.ok(possible >= 60, `only ${possible} of 90 maps had a pair with company`);
+});
+
+test('homes are not moved close together to give them company', () => {
+  // Continents seed 8 and Archipelago seeds 14, 47 and 48: the widest pair with company is 11 to 19 squares apart.
+  for (const [layout, seed] of [['continents', 8], ['archipelago', 14], ['archipelago', 47], ['archipelago', 48]]) {
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
+    const {positions, homes} = readStarts(game);
+    const apart = chebyshev(positions[homes[0]], positions[homes[1]]);
+    assert.ok(apart >= MIN_COMPANIONED_HOME_DISTANCE, `${layout} seed ${seed}: homes ${apart} squares apart`);
+  }
 });
 
 test('a map whose homes already had company keeps its homes', () => {

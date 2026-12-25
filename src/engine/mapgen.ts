@@ -641,10 +641,16 @@ export function startsHaveCompany(
 }
 
 /**
+ * The least distance (in squares, counting a diagonal step as one) between homes that companionedStarts will
+ * choose on a standard-size map. Closer homes end the game in a few dozen rounds (Edward, 2026-12-25).
+ */
+const MIN_COMPANIONED_HOME_DISTANCE = 24;
+
+/**
  * Homes with company for a standard-size map: the pair already chosen when it has company, else the pair
  * farthest apart among those that have company and can reach each other by sea. A home alone on its land
  * leaves the classic computer building armies with nowhere to send them. Falls back to the pair already
- * chosen when no pair qualifies.
+ * chosen when no pair qualifies, or when the best such pair is closer than MIN_COMPANIONED_HOME_DISTANCE.
  */
 function companionedStarts(
   tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
@@ -669,7 +675,7 @@ function companionedStarts(
     best = [a, b];
     span = separation;
   }
-  return best ?? chosen;
+  return best && span >= MIN_COMPANIONED_HOME_DISTANCE ? best : chosen;
 }
 
 export function placeCampaignCities(
