@@ -5,8 +5,11 @@ import {
   mapRecipeFromCampaign,
   parseCampaignSeed,
   parseMapRecipe,
+  PLAY_ALGORITHM,
+  playRecipe,
   randomCampaignSeed,
   serializeMapRecipe,
+  wasEllipse,
 } from '../dist/engine/index.js';
 
 test('map recipe round-trips and rejects full saves', () => {
@@ -30,4 +33,21 @@ test('campaign seed parsing and random seed stay in range', () => {
     const seed = randomCampaignSeed();
     assert.ok(Number.isInteger(seed) && seed >= 1 && seed <= 0xffffffff);
   }
+});
+
+test('an Ellipse recipe still reads, and is played on the Organic generator with the same layout, seed, density and size', () => {
+  const old = parseMapRecipe(JSON.stringify({
+    kind: 'empirata-map-recipe', version: 1, layout: 'islands', seed: 211, algorithm: 'ellipse-v1', density: 'sparse', size: 'small',
+  }));
+  assert.equal(old.algorithm, 'ellipse-v1', 'the recipe is read as written');
+  assert.deepEqual(playRecipe(old), {...old, algorithm: 'organic-v1'});
+  assert.equal(PLAY_ALGORITHM, 'organic-v1');
+  const organic = {...old, algorithm: 'organic-v1'};
+  assert.deepEqual(playRecipe(organic), organic, 'an Organic recipe is played as it is');
+});
+
+test('a map recorded without a generator, or with Ellipse, counts as Ellipse', () => {
+  assert.equal(wasEllipse(undefined), true, 'older saves carry no field and were Ellipse');
+  assert.equal(wasEllipse('ellipse-v1'), true);
+  assert.equal(wasEllipse('organic-v1'), false);
 });

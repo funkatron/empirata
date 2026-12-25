@@ -6,6 +6,8 @@ import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {firstVisitPage,launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
+import {catalogFor} from '../dist/i18n/catalog.js';
+import {formatMessage} from '../dist/i18n/format.js';
 import {advanceLabRound,exportSave,importSave,makeCampaignMap} from '../dist/engine/index.js';
 
 let server,browser;
@@ -51,7 +53,7 @@ test('Game menu: Play, Saved and Settings tabs, and the note on the current game
   assert.ok(await dialog.getByRole('tabpanel').getByRole('button',{name:'Start new campaign'}).isVisible());
   assert.equal(await dialog.getByRole('tabpanel').count(),1,'one panel shows at a time');
   assert.deepEqual(await page.locator('#campaignClassicGrade option').evaluateAll(options=>options.map(o=>o.value)),['1','2'],'the menu does not offer Modern AI');
-  assert.equal(await page.locator('#campaignAlgorithm').inputValue(),'organic-v1');
+  assert.equal(await count(page,'#campaignAlgorithm'),0,'no choice of coastline: every new map is Organic');
   assert.equal(await page.locator('#campaignDensity').inputValue(),'standard');
   assert.ok(await page.locator('#campaignOpponentHuman').isDisabled(),'no match server: no human opponent');
   assert.ok(await page.locator('#campaignEmail').isHidden(),'no email field against the computer');
@@ -104,22 +106,17 @@ test('Game menu: Watch computers on Play starts computer vs computer on the chos
   assert.deepEqual(errors,[]);
 });
 
-test('Game menu: a smaller map size switches Coastlines off in place and starts a game on that grid',async()=>{
+test('Game menu: a smaller map size is named in the summary and starts a game on that grid',async()=>{
   const {page,errors}=await openPage();
   await openMenu(page);
   await page.locator('#campaignOpponentWatch').check();
   await page.locator('#campaignMore summary').click();
-  const coast=page.locator('#campaignAlgorithm'),summary=page.locator('#campaignMoreSummary');
-  const before=await coast.boundingBox(),plain=await summary.textContent();
+  const summary=page.locator('#campaignMoreSummary');
+  const plain=await summary.textContent();
   await page.locator('#campaignSize').selectOption('tiny');
-  assert.ok(await coast.isDisabled(),'coastlines have no say on a smaller map');
-  assert.deepEqual(await coast.boundingBox(),before,'the control keeps its place');
   assert.notEqual(await summary.textContent(),plain,'the summary names the map size');
   await page.locator('#campaignRoundLimit').selectOption('200');
   assert.ok((await summary.textContent()).includes('200'),'the summary names the round limit');
-  await page.locator('#campaignSize').selectOption('standard');
-  assert.ok(await coast.isEnabled(),'the standard size gives coastlines back');
-  await page.locator('#campaignSize').selectOption('tiny');
   await page.locator('#startCampaign').click();
   await page.waitForFunction(()=>document.body.classList.contains('cvc'));
   assert.match(await page.locator('#scenarioName').getAttribute('title'),/30×18/);
@@ -179,6 +176,68 @@ test('New game after a finished campaign keeps the map and rolls new dice',async
     await page.locator('#endgameDialog').waitFor({state:'visible'});
   }
   assert.equal(dice.size,2,'each New game rolls its own dice');
+  assert.deepEqual(errors,[]);
+});
+
+/** The retirement notice as the page words it, read from the catalog. */
+const ELLIPSE_RETIRED=formatMessage('en',catalogFor('en').ui['notice.ellipseRetired'],{notice:''}).trim();
+async function exportedGame(page){
+  const [download]=await Promise.all([page.waitForEvent('download'),page.evaluate(()=>document.getElementById('exportSave').click())]);
+  const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+test('New game after a finished Ellipse game starts an Organic map with the same layout, seed and density, and says so',async()=>{
+  const {page,errors}=await openPage();
+  // The engine's default generator is still Ellipse, as in a game saved before 0.13.19.
+  let game=makeCampaignMap('islands',17,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+  assert.equal(game.campaignMap.algorithm,'ellipse-v1');
+  game.roundLimit=1;
+  game=advanceLabRound(game);
+  await page.locator('#saveFile').setInputFiles({name:'ellipse.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  assert.match(await page.locator('#scenarioName').getAttribute('title'),/ellipse-v1/,'the old game still loads and is named as it was made');
+  await page.locator('#endgameNewGame').click();
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
+  const next=await exportedGame(page);
+  assert.deepEqual(next.campaignMap,{layout:'islands',seed:17,algorithm:'organic-v1',density:'sparse'});
+  assert.deepEqual(next.tiles,makeCampaignMap('islands',17,'ai-vs-ai',false,{algorithm:'organic-v1',density:'sparse'}).tiles);
+  assert.ok((await page.locator('#toast').textContent()).includes(ELLIPSE_RETIRED),'the notice says Ellipse maps were retired');
+  assert.deepEqual(errors,[]);
+});
+
+test('An Ellipse map recipe fills the menu and starts an Organic map with the same seed; an Organic recipe gets no notice',async()=>{
+  const {page,errors}=await openPage();
+  const recipe=(algorithm,seed)=>({name:'recipe.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({kind:'empirata-map-recipe',version:1,layout:'archipelago',seed,algorithm,density:'sparse'}))});
+  const seedField=value=>page.waitForFunction(seed=>document.querySelector('#campaignSeed').value===seed,value);
+  await page.locator('#recipeFile').setInputFiles(recipe('organic-v1',83));
+  await seedField('83');
+  assert.ok(!(await page.locator('#toast').textContent()).includes(ELLIPSE_RETIRED),'an Organic recipe is not called retired');
+  await page.locator('#recipeFile').setInputFiles(recipe('ellipse-v1',211));
+  await seedField('211');
+  const notice=await page.locator('#toast').textContent();
+  assert.ok(notice.includes(ELLIPSE_RETIRED),'the notice says Ellipse maps were retired');
+  assert.ok(notice.includes('organic-v1')&&!notice.includes('ellipse-v1'),'the notice names the map that will be made');
+  await openMenu(page);
+  await page.locator('#startCampaign').click();
+  await page.waitForFunction(()=>document.querySelector('#round').textContent==='1');
+  const game=await exportedGame(page);
+  assert.deepEqual(game.campaignMap,{layout:'archipelago',seed:211,algorithm:'organic-v1',density:'sparse'});
+  assert.deepEqual(errors,[]);
+});
+
+test('Export map recipe on a lab game writes the Play fields as an Organic recipe',async()=>{
+  const {page,errors}=await openPage();
+  await openMenu(page);
+  await page.locator('input[name="campaignLayout"][value="islands"]').check();
+  await page.locator('#campaignMore summary').click();
+  await page.locator('#campaignDensity').selectOption('sparse');
+  await page.locator('#campaignSeedSource').selectOption('custom');
+  await page.locator('#campaignSeed').fill('4242');
+  await page.locator('#gameTabSettings').click();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#exportMapRecipe').click()]);
+  const chunks=[];for await(const chunk of await download.createReadStream())chunks.push(chunk);
+  assert.deepEqual(JSON.parse(Buffer.concat(chunks).toString('utf8')),{kind:'empirata-map-recipe',version:1,layout:'islands',seed:4242,algorithm:'organic-v1',density:'sparse'});
   assert.deepEqual(errors,[]);
 });
 
@@ -283,7 +342,7 @@ test('Game menu: Lab appears only after Show lab tools, without moving the other
   await openLab(page);
   assert.deepEqual(await boxes(),before,'Play, Saved and Settings keep their places');
   assert.ok(await page.locator('#gamePanelLab').getByRole('button',{name:'Close Quarters'}).isVisible(),'the lab fixtures are in Lab');
-  assert.ok(await page.locator('#studyStart').isVisible(),'study maps are in Lab');
+  assert.equal(await count(page,'#studyStart'),0,'no Ellipse study maps');
   await page.reload();
   await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
   await openMenu(page);

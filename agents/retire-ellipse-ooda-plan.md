@@ -1,0 +1,100 @@
+# Retire the Ellipse generator from play (OODA)
+
+Edward, 12-24 (`lakeside-cities-2026-12-24.md`, round 2): "the Ellipse generator should be retired from play, kept only for legacy tests, and those tests moved to Organic later." This plan covers the first two parts. One PR, v0.13.19.
+
+## Observe
+
+`main` at `f3f0ed3` (v0.13.18). A player can get an Ellipse map five ways:
+
+| # | Entry point | Code |
+| --- | --- | --- |
+| E1 | Game menu › More options › Coastlines › "Ellipse · study" | `public/play/index.html` `#campaignAlgorithm`; read in `startCampaign` (`src/ui/main.ts`) |
+| E2 | Lab › "Study maps · ellipse · sparse" (seeds 17, 83, 211) | `#studyLayout`, `#studySeed`, `#studyMode`, `#studyStart`; handler in `src/ui/main.ts` |
+| E3 | Import map recipe naming `ellipse-v1` | `parseMapRecipe` (`src/engine/map-recipe.ts`) → `applyRecipeToMenu` → `showRecipeInMenu` (`src/ui/game-menu.ts`) sets `#campaignAlgorithm` |
+| E4 | Result dialog › New game, after an Ellipse game | `#resultNewGame` handler passes `game.campaignMap.algorithm` to `startCampaign` |
+| E5 | A match request carrying `ellipse-v1` | client: `liveMatch.begin({algorithm})` in `startCampaign`; server: `requireRequest` (`src/multiplayer/multiplayer-match-session.ts`) |
+
+Other facts:
+
+- A save stores its tiles and cities, so an Ellipse save loads and plays whatever the menu offers.
+- `resolveMapgenOptions` (`src/engine/mapgen.ts`) defaults to `ellipse-v1`. 48 of 57 `makeCampaignMap(` calls in `tests/`, `smoke/` and `scripts/` rely on that default, golden parity among them.
+- `makeCampaignMap` already forces `organic-v1` for a smaller size or Tiny density.
+- `moreOptionsSummary` (`src/ui/game-menu.ts`) names the coast in the line under More options, through `menu.moreSummary` (English and German).
+- Tests on these controls: `tests/ui-game-menu.test.mjs` (two assertions pass `algorithm:'ellipse-v1'`); `smoke/page-structure.mjs` (default value, the "switches Coastlines off" test, "study maps are in Lab"); `smoke/map-screenshots.mjs` (WebKit only; starts its game with the study controls).
+- Match tests send `algorithm:'ellipse-v1'` in their requests: `tests/match-session.test.mjs`, `tests/match-server.test.mjs` (two places), `tests/match-client.test.mjs`.
+- `tests/german-review.test.mjs` fails until removed, changed and added messages reach the review sheet and `docs/german-review.tsv`.
+
+## Orient
+
+- No rule of the game changes. Golden parity and every engine test must pass untouched.
+- "Kept only for legacy tests": the engine keeps `generateEllipseCampaign`, `generateEllipseTerrain`, the `'ellipse-v1'` value of `MapAlgorithm`, and the default in `resolveMapgenOptions`. `parseMapRecipe` and `isMapAlgorithm` keep accepting `ellipse-v1`, because old recipe files must still parse.
+- Layout stability: the Coastlines row and the study section are removed for good, not toggled. The rows below Coastlines move up one row once, in this release. A before/after picture of More options goes in the PR.
+- Edward's decisions, 12-24:
+  - **Study maps: remove the section.** The Play tab with a custom seed covers the need.
+  - **Old maps: use Organic instead.** An `ellipse-v1` recipe, and New game after an Ellipse game, start an Organic map with the same layout, seed and density, and a notice says the Ellipse generator was retired.
+- Decided here: the match server refuses `ellipse-v1`. The page no longer sends it; a page loaded before the update that does gets the existing "Invalid match request."
+- Out of scope: moving the 48 legacy test calls to Organic, changing the engine default, deleting the Ellipse generator, `scripts/` study tools.
+
+## Decide
+
+One retirement rule, in one place: `playAlgorithm(algorithm)` in `src/engine/map-recipe.ts` returns `'organic-v1'` and is the only algorithm the page starts a game with. `wasEllipse(algorithm)` says whether a recorded algorithm was Ellipse (`undefined` counts: old saves carry no field and meant Ellipse).
+
+Success: no control, recipe, replay or match request starts an Ellipse game; an old Ellipse save still loads; the engine suite is unchanged and green.
+
+Risks, and what to check first if wrong:
+
+- Match tests may depend on the Ellipse map of their seed (positions, who sees what). Check: run the four match test files after step 4. If a test needs a particular geometry, build that test's game on Organic and adjust its coordinates from the new map; do not weaken the assertion.
+- `smoke/map-screenshots.mjs` cannot run here (WebKit). Check: its edited steps use the same selectors `smoke/page-structure.mjs` exercises in Chromium; CI on `main` runs it.
+
+## Act
+
+Order keeps the build and tests green after each step.
+
+1. **Rule helpers.** `src/engine/map-recipe.ts` (changed): add
+   - `export const PLAY_ALGORITHM: MapAlgorithm = 'organic-v1';`
+   - `export function wasEllipse(algorithm: MapAlgorithm | undefined): boolean` → `algorithm !== 'organic-v1'`.
+   - `export function playRecipe(recipe: MapRecipe): MapRecipe` → `{...recipe, algorithm: PLAY_ALGORITHM}`.
+   Exported through `src/engine/index.ts` if that file lists exports by name. Test: `tests/map-recipe.test.mjs` (existing file, or new if none): `wasEllipse(undefined)`, `wasEllipse('ellipse-v1')` true, `wasEllipse('organic-v1')` false; `playRecipe` keeps layout, seed, density and size and sets `organic-v1`; `parseMapRecipe` still accepts an `ellipse-v1` recipe. Done when: `node --test tests/map-recipe.test.mjs` passes.
+
+2. **Page: remove E1 and E2.** `public/play/index.html` (changed): delete the `<label class="option-row">` holding `#campaignAlgorithm`; delete the study heading, the three `option-row` labels (`#studyLayout`, `#studySeed`, `#studyMode`) and `#studyStart`.
+   `src/ui/game-menu.ts` (changed): drop `algorithm` from `MoreOptions` and from the `t('menu.moreSummary', …)` arguments; in `syncMoreOptionsSummary` delete the line that disables `#campaignAlgorithm` and the `algorithm:` argument; in `showRecipeInMenu` delete the line that sets `#campaignAlgorithm`.
+   `src/ui/main.ts` (changed): remove `'campaignAlgorithm'` from the change-listener id list; delete the `studyStart` listener.
+   Catalogs, `src/i18n/en/page.ts` and `src/i18n/de/page.ts`: delete `gameMenuDialog.coastlines`, `campaignAlgorithm.organic`, `campaignAlgorithm.ellipse`, `testScenariosMenu.studyMapsEllipseSparse`, `studySeed.seed`, `studyStart.startStudyMap`, and `gameMenuDialog.layout`, `gameMenuDialog.players`, `campaignMode.userVsComputer`, `campaignMode.computerVsComputer` if the study section was their only use (grep `public/` and `src/` first). `src/i18n/en/ui.ts` and `de/ui.ts`: delete `error.studyMap`; rewrite `menu.moreSummary` without the `{algorithm, select, …}` part and its separator.
+
+3. **`startCampaign` builds Organic only (E1, E4).** `src/ui/main.ts`: replace the `algorithm?: MapAlgorithm` parameter with `retiredEllipse = false` at the end of the list; `chosenAlgorithm` becomes `PLAY_ALGORITHM`; drop the `isMapAlgorithm` check and the line that sets `#campaignAlgorithm`; pass `retiredEllipse` through the `askToLeave` re-call. The closing `uiMessage` appends `t('notice.ellipseRetired')` when `retiredEllipse`. The `#resultNewGame` handler passes `wasEllipse(game.campaignMap.algorithm)` in that position.
+   Data flow: `game.campaignMap.algorithm` (saved game) → `wasEllipse` → `startCampaign(..., retiredEllipse)` → `makeCampaignMap(..., {algorithm:'organic-v1', …})` → `game.campaignMap.algorithm==='organic-v1'` and the notice in `#toast`.
+   New message `notice.ellipseRetired` (en/de `ui.ts`): "Ellipse maps were retired, so this is an Organic map with the same seed."
+
+4. **Recipes and matches (E3, E5).** `src/ui/main.ts` recipe import: `const recipe=parseMapRecipe(text)`, then `applyRecipeToMenu(playRecipe(recipe))`; the notice is `notice.recipeLoaded` plus `notice.ellipseRetired` when `wasEllipse(recipe.algorithm)`. `liveMatch.begin` sends `algorithm: PLAY_ALGORITHM`.
+   `src/multiplayer/multiplayer-match-session.ts`: `requireRequest` accepts only `'organic-v1'`.
+   Tests: the four match request fixtures change to `organic-v1`; add to `tests/match-session.test.mjs` "a match request for an Ellipse map is refused" (`assert.throws(…, /Invalid match request/)`).
+
+5. **Tests for the page.**
+   - `tests/ui-game-menu.test.mjs`: remove `{algorithm:'ellipse-v1'}` from the "changes with each folded setting" list and the "coastlines have no say" assertion; remove `algorithm` from `OPTIONS`.
+   - `smoke/page-structure.mjs`: replace the `#campaignAlgorithm` default check with `count()===0` for `#campaignAlgorithm` and `#studyStart` ("no coast choice and no study maps"); rename the "switches Coastlines off" test to "a smaller map size is named in the summary and starts a game on that grid" and drop its four coast lines; drop "study maps are in Lab".
+   - `smoke/ui-behavior.mjs` (new test): import a full save whose `campaignMap` is `{layout:'islands',seed:17}` with no `algorithm` and a decided result, press New game in the result dialog, and expect the scenario tooltip to read `organic-v1` and the toast to carry the retirement notice. A second test loads an `ellipse-v1` recipe through `#recipeFile` and starts: tooltip `organic-v1`, seed 17.
+   - `smoke/map-screenshots.mjs`: start its game from Play (Watch, Continents, Sparse, custom seed 83) and build its reference game with `{algorithm:'organic-v1',density:'sparse'}`.
+   Done when: `npm test` passes; `node --test smoke/page-structure.mjs smoke/ui-behavior.mjs smoke/layout.mjs smoke/a11y.mjs` pass in Chromium.
+   Mutation check: restore `'ellipse-v1'` acceptance in `requireRequest` → the new match test fails; make `playRecipe` return its argument → the recipe smoke fails. Restore both.
+
+6. **German sheet.** `npm run build`, `node scripts/german-review.mjs`, apply the listed deletions, the `menu.moreSummary` rewrite and the `notice.ellipseRetired` row to the review sheet, then `--write`. Done when: `node --test tests/german-review.test.mjs` passes.
+
+7. **Version and docs.** 0.13.19 in `package.json`, `package-lock.json` (lines 3 and 9), `public/play/index.html` title and banner, `public/index.html`; README "Version 0.13.19" section and the "Campaign map generators" paragraph; `docs/manual/findings.md` item 6 ("Still open" → retired from play); this file's Done notes.
+
+## Done notes (12-24, v0.13.19)
+
+- Steps 1 to 7 done as written, with these differences:
+  - **Missed in Observe, found in self-review:** `currentMenuRecipe` (`src/ui/game-menu.ts`) also read `#campaignAlgorithm`. Copy seed and Export map recipe use it when a lab game is on screen. `el()` is typed non-null, so `tsc` and lint passed and Export would have failed at run time. It now uses `PLAY_ALGORITHM`; `menu.error.generator` went with it. New smoke: "Export map recipe on a lab game writes the Play fields as an Organic recipe".
+  - The notice is one message, `notice.ellipseRetired`, with the start or load notice as its `{notice}` placeholder, so translators order the two sentences.
+  - The two browser tests went into `smoke/page-structure.mjs`, beside "New game after a finished campaign", not `smoke/ui-behavior.mjs`.
+  - `map-recipe.ts` has `playRecipe` and `wasEllipse` as planned; `tests/map-recipe.test.mjs` already existed.
+- The four match test files pass on Organic maps with no other change.
+- German sheet: 12 rows deleted, `menu.moreSummary` rewritten, `notice.ellipseRetired` added at the end of Messages. No row had a reviewer's Status, suggestion or comment. `docs/german-review.tsv` records 653 messages.
+- Mutation checks on built files, each restored after: the server accepting Ellipse fails the new match test; `playRecipe` returning its argument fails the unit test and the recipe smoke; `startCampaign` building `ellipse-v1` fails both new browser tests.
+- Not run here: `smoke/map-screenshots.mjs` (WebKit only). Its start now goes through Play (Watch, Continents, Sparse, seed 83), so its pictures show an Organic map from this version on.
+- A baseline `npm test` on `main` before the change was green apart from one failure caused by editing `public/play/index.html` while it ran.
+
+## Follow-ups (not in this PR)
+
+- Move the 48 legacy `makeCampaignMap` calls to Organic, then change the default in `resolveMapgenOptions` and delete the Ellipse generator.
+- `scripts/campaign-maps.mjs`, `scripts/diagnose-study-maps.mjs`, `scripts/preview-organic-maps.mjs` still default to or compare with Ellipse.

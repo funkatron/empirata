@@ -29,18 +29,21 @@ async function captureScenario(page,prefix){
   }
   await page.locator('#gameMenu').click();
   await page.locator('#gameMenuDialog').waitFor({state:'visible'});
-  await openLab(page);
-  await page.locator('#studyLayout').selectOption('continents');
-  await page.locator('#studySeed').selectOption('83');
-  await page.locator('#studyMode').selectOption('ai-vs-ai');
-  await page.locator('#studyStart').click();
+  // Watch computers on Continents, sparse, seed 83, from the Play tab.
+  await page.locator('#campaignOpponentWatch').check();
+  await page.locator('input[name="campaignLayout"][value="continents"]').check();
+  await page.locator('#campaignMore summary').click();
+  await page.locator('#campaignDensity').selectOption('sparse');
+  await page.locator('#campaignSeedSource').selectOption('custom');
+  await page.locator('#campaignSeed').fill('83');
+  await page.locator('#startCampaign').click();
   await page.waitForFunction(()=>document.querySelector('#round')?.textContent==='1');
   await page.locator('#fitWorld').click();
   await capture('01-fit-world');
   // A tap in CvC shows its production/inspection in the Selection panel, scrolled to the top.
   const home=await page.evaluate(async()=>{
     const {makeCampaignMap}=await import('/engine/index.js');
-    const g=makeCampaignMap('continents',83,'ai-vs-ai');
+    const g=makeCampaignMap('continents',83,'ai-vs-ai',false,{algorithm:'organic-v1',density:'sparse'});
     return g.cities.find(c=>c.owner==='blue').position;
   });
   await page.evaluate(p=>window.empirataMapPaintProbe.selectMapCell(p),home);

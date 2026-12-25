@@ -12,7 +12,7 @@ import {
 function request(opponent, email = null) {
   return {
     layout: 'islands',
-    algorithm: 'ellipse-v1',
+    algorithm: 'organic-v1',
     density: 'sparse',
     seed: 11,
     opponent,
@@ -20,6 +20,12 @@ function request(opponent, email = null) {
     email,
   };
 }
+
+test('a match request for an Ellipse map is refused: the generator was retired from play', () => {
+  const tokens = { blue: 'blue-seat', red: 'red-seat' };
+  assert.throws(() => createSession('match-ellipse', { ...request('human'), algorithm: 'ellipse-v1' }, tokens), /Invalid match request/);
+  assert.doesNotThrow(() => createSession('match-organic', request('human'), tokens));
+});
 
 function humanMatch(email = null) {
   const tokens = { blue: 'blue-seat', red: 'red-seat' };

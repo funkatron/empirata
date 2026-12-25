@@ -3,7 +3,7 @@ import { makeCampaignMap } from '../engine/scenario.js';
 import { getPlayerView } from '../engine/knowledge.js';
 import { unitOrderPath } from '../engine/order-intent.js';
 import { gameOutcome } from '../engine/presentation.js';
-import { mapRecipeFromCampaign } from '../engine/map-recipe.js';
+import { mapRecipeFromCampaign, PLAY_ALGORITHM } from '../engine/map-recipe.js';
 import { hasBlockingClassicResign, respondClassicResign } from '../engine/ai/classic-resign.js';
 import {
   boardFighter,
@@ -93,10 +93,10 @@ function cleanEmail(email: string | null): string | null {
 
 function requireRequest(request: CreateMatchRequest): void {
   const layouts = ['continents', 'islands', 'archipelago'];
-  const algorithms = ['ellipse-v1', 'organic-v1'];
   const densities = ['sparse', 'standard'];
   if (!layouts.includes(request.layout)) throw new Error('Invalid match request.');
-  if (!algorithms.includes(request.algorithm)) throw new Error('Invalid match request.');
+  // Ellipse maps were retired from play in 0.13.19; a page loaded before that may still ask for one.
+  if (request.algorithm !== PLAY_ALGORITHM) throw new Error('Invalid match request.');
   if (!densities.includes(request.density)) throw new Error('Invalid match request.');
   if (!Number.isInteger(request.seed) || request.seed < 1 || request.seed > 4294967295) {
     throw new Error('Invalid match request.');

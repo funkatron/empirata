@@ -2,7 +2,7 @@ import type {AiPolicy,MapRecipe} from '../engine/index.js';
 import {t} from './text.js';
 import {PREVIEW_LOCALES} from '../i18n/catalog.js';
 import {storeLocaleChoice,storedLocaleChoice,uiLocale,type LocaleChoice} from './locale.js';
-import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapAlgorithm,isMapSize,mapRecipeFromCampaign,parseCampaignSeed} from '../engine/index.js';
+import {DEFAULT_AI_POLICY,isCampaignLayout,isCityDensity,isMapSize,mapRecipeFromCampaign,parseCampaignSeed,PLAY_ALGORITHM} from '../engine/index.js';
 
 type SeedSource='custom'|'random';
 const el=(id:string)=>document.getElementById(id)!;
@@ -37,7 +37,7 @@ export function opponentChoice():'computer'|'human'|'watch'{
 }
 
 /** The settings folded under More options, as the arguments of the `menu.moreSummary` message. */
-export type MoreOptions={human:boolean;grade:number;size?:string;density:string;algorithm:string;limit:string;custom:boolean;seed:string};
+export type MoreOptions={human:boolean;grade:number;size?:string;density:string;limit:string;custom:boolean;seed:string};
 
 /** The one line under "More options" that says what the folded settings are. */
 export function moreOptionsSummary(options:MoreOptions):string{
@@ -46,8 +46,7 @@ export function moreOptionsSummary(options:MoreOptions):string{
     grade:options.grade,
     size:options.size==='tiny'||options.size==='small'||options.size==='medium'?options.size:'standard',
     density:options.density==='sparse'||options.density==='tiny'?options.density:'standard',
-    // A smaller map is always organic; a round limit is not used against another player.
-    algorithm:options.algorithm==='ellipse-v1'&&options.density!=='tiny'&&(options.size??'standard')==='standard'?'ellipse':'organic',
+    // A round limit is not used against another player.
     limit:options.human?'none':options.limit,
     custom:options.custom,
     seed:options.seed,
@@ -62,14 +61,11 @@ export function roundLimitChoice():number|null{
 }
 
 export function syncMoreOptionsSummary():void{
-  // Coastlines has no say on a smaller map. The control stays where it is and is switched off.
-  (el('campaignAlgorithm') as HTMLSelectElement).disabled=(el('campaignSize') as HTMLSelectElement).value!=='standard';
   el('campaignMoreSummary').textContent=moreOptionsSummary({
     human:opponentChoice()==='human',
     grade:Number((el('campaignClassicGrade') as HTMLSelectElement).value)===2?2:1,
     size:(el('campaignSize') as HTMLSelectElement).value,
     density:(el('campaignDensity') as HTMLSelectElement).value,
-    algorithm:(el('campaignAlgorithm') as HTMLSelectElement).value,
     limit:String(roundLimitChoice()??'none'),
     custom:seedSource()==='custom',
     seed:(el('campaignSeed') as HTMLInputElement).value,
@@ -95,7 +91,6 @@ export function applyAiPolicyToMenu(policy:AiPolicy|undefined):void{
  */
 export function showRecipeInMenu(recipe:MapRecipe):void{
   setLayoutChoice(recipe.layout);
-  (el('campaignAlgorithm') as HTMLSelectElement).value=recipe.algorithm;
   // An older recipe's Tiny density is the Tiny size now.
   (el('campaignSize') as HTMLSelectElement).value=recipe.size??(recipe.density==='tiny'?'tiny':'standard');
   (el('campaignDensity') as HTMLSelectElement).value=recipe.density==='tiny'?'sparse':recipe.density;
@@ -112,15 +107,13 @@ export function applyRecipeToMenu(recipe:MapRecipe):void{
 
 export function currentMenuRecipe():MapRecipe{
   const layoutRaw=layoutChoice();
-  const algorithmRaw=(el('campaignAlgorithm') as HTMLSelectElement).value;
   const densityRaw=(el('campaignDensity') as HTMLSelectElement).value;
   if(!isCampaignLayout(layoutRaw))throw new Error(t('menu.error.layout'));
-  if(!isMapAlgorithm(algorithmRaw))throw new Error(t('menu.error.generator'));
   if(!isCityDensity(densityRaw))throw new Error(t('menu.error.density'));
   const seed=parseCampaignSeed((el('campaignSeed') as HTMLInputElement).value);
   if(seed===null)throw new Error(t('menu.error.seed',{max:'4294967295'}));
   const sizeRaw=(el('campaignSize') as HTMLSelectElement).value;
-  return mapRecipeFromCampaign({layout:layoutRaw,seed,algorithm:algorithmRaw,density:densityRaw,size:isMapSize(sizeRaw)?sizeRaw:'standard'});
+  return mapRecipeFromCampaign({layout:layoutRaw,seed,algorithm:PLAY_ALGORITHM,density:densityRaw,size:isMapSize(sizeRaw)?sizeRaw:'standard'});
 }
 
 /** Where the game in progress is kept when a new campaign starts. */
