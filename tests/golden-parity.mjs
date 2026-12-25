@@ -131,8 +131,11 @@ export const GOLDEN = {
     // v0.12.30: the computer's one-step probes (0x4C52, wander 0x4542, explore 0x485E,
     // 09C4) use the game's own move test 12C2:099C on the true map, and grade 2 adds the
     // ship danger probe 0x4B52. Continents uses 2963 more draws. Islands uses 466 fewer.
-    continents: { hash: 'bfec0afbbd04070f', draws: 17648 },
-    islands: { hash: '44cfa1f0a0285eb0', draws: 11605 },
+    // v0.13.21: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a
+    // rule change: on the Ellipse maps the same engine still gives the previous values
+    // (bfec0afbbd04070f with 17648 draws, 44cfa1f0a0285eb0 with 11605).
+    continents: { hash: '5f6c585fcc891eff', draws: 20568 },
+    islands: { hash: 'a93bea45041c7856', draws: 11810 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -153,13 +156,16 @@ export const GOLDEN = {
     // v0.12.10: statistics also store one history point per round (`stats.history`).
     // Counters only: the draw counts stay, and removing `history` restores the previous
     // hashes exactly (a22040d587b41aa1, a21358410629c875).
-    continents: { hash: '246472f2c0ae7329', draws: 90 },
-    islands: { hash: '3833fcb56c28b16f', draws: 22 },
+    // v0.13.21: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a
+    // rule change: on the Ellipse maps the same engine still gives the previous values
+    // (246472f2c0ae7329 with 90 draws, 3833fcb56c28b16f with 22).
+    continents: { hash: '1e72281c5c35ec4e', draws: 50 },
+    islands: { hash: 'd965788e6af467d6', draws: 38 },
   },
 };
 
 export function runGolden(policy, layout) {
-  let g = makeCampaign(engine, layout, SEED, { aiPolicy: POLICIES[policy], density: 'standard' });
+  let g = makeCampaign(engine, layout, SEED, { algorithm: 'organic-v1', aiPolicy: POLICIES[policy], density: 'standard' });
   for (let r = 0; r < ROUNDS; r++) g = engine.advanceLabRound(g);
   return {
     hash: createHash('sha256').update(engine.exportSave(g)).digest('hex').slice(0, 16),

@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21. Step 2 of the Ellipse plan: group 1 done, groups 2 and 4 not started.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21. Step 2 of the Ellipse plan: groups 1 and 2 done, the comments of group 3 and all of group 4 not started.
 
 ## Observe
 
@@ -187,4 +187,23 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 - Two values depended on the map and were recorded again, each with a comment. No rule or assertion changed.
   - `classic-chart-search`, "a winding path longer than the destination's own budget does not count": the game is read at round 100, not 60. On Organic Continents seed 17 the fleets grow later; winding sea paths by round: none to 40, 8 at 50, none at 60, 44 at 70, 282 at 80, 1074 at 90, 954 at 100.
   - `classic-inland-production`, first test: seed 17, not 42. With `requireStartPortOpportunity: false`, Organic Continents seed 42 gives Red a coastal home; seed 17 gives an inland one (so do 86 of seeds 1 to 120).
-- Next: group 2, golden parity.
+
+### Step 2, group 2 — golden parity on Organic (2026-12-25)
+
+- `runGolden` in `tests/golden-parity.mjs` passes `algorithm: 'organic-v1'`. Seed 17, standard density and 150 rounds are unchanged. No source file changed.
+- Before recording, the same build was played on both generators. Ellipse gave the four old values exactly, so only the map differs. Organic gave the same values in two runs.
+
+  | Game | Ellipse (old) | Organic (new) |
+  | --- | --- | --- |
+  | Classic, Continents | `bfec0afbbd04070f`, 17648 draws | `5f6c585fcc891eff`, 20568 draws |
+  | Classic, Islands | `44cfa1f0a0285eb0`, 11605 draws | `a93bea45041c7856`, 11810 draws |
+  | Modern, Continents | `246472f2c0ae7329`, 90 draws | `1e72281c5c35ec4e`, 50 draws |
+  | Modern, Islands | `3833fcb56c28b16f`, 22 draws | `d965788e6af467d6`, 38 draws |
+
+- The new games are as active as the old: both sides build transports, land armies, capture cities and lose units in all four, and none ends before round 150.
+
+### Decided for a later map PR (Edward, 2026-12-25)
+
+- **Tiny islands.** Where a lone home's land has no room for a second city (standard size, sparse: Archipelago seeds 14 and 47), choose other homes.
+- **Minimum distance on every standard-size map.** The 24-square minimum also applies where the homes already had company (standard size, sparse: Continents seeds 5, 37 and 49, at 22, 14 and 23 squares).
+- Neither should move the golden values: those games use standard density, where over 60 seeds no home is alone and the closest homes are 47 squares apart.

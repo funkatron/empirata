@@ -14,7 +14,7 @@
 5. CvC playback takes `labRoundSteps` in 12 ms slices and commits the game once per round; Pause drops an in-flight round, so the game always rests at a valid blue-turn boundary (v0.12.5; before that, playback yielded between `labRoundPhases` and Pause finished the round). Autosaves use compact, latest-wins IndexedDB writes. Preserve ordinary export format.
 
 ## Parity gate (golden hashes)
-`tests/golden-parity-classic.test.mjs` and `tests/golden-parity-modern.test.mjs` run 150 rounds (seed 17, standard density, continents + islands) and assert the first 16 hex digits of SHA-256(`exportSave`) plus `rng.draws` (`tests/golden-parity.mjs`). Performance PRs must leave them unchanged. A PR that changes gameplay on purpose updates `GOLDEN` and says why.
+`tests/golden-parity-classic.test.mjs` and `tests/golden-parity-modern.test.mjs` run 150 rounds (Organic maps, seed 17, standard density, continents + islands) and assert the first 16 hex digits of SHA-256(`exportSave`) plus `rng.draws` (`tests/golden-parity.mjs`). Performance PRs must leave them unchanged. A PR that changes gameplay on purpose updates `GOLDEN` and says why.
 
 ## Completed evidence and limits
 - PR #88: seeded faction-swapped captured-city production and save/reload tests.
