@@ -8,7 +8,7 @@ import {
 const GRADE=2;
 /** A late game: both sides have fleets, armies and stacked squares. */
 function lateGame(rounds=200){
-  let g=makeCampaignMap('continents',17,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:GRADE}});
+  let g=makeCampaignMap('continents',17,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:GRADE}});
   for(let round=0;round<rounds;round++)for(const phase of labRoundPhases(g))g=phase(g);
   return g;
 }
@@ -125,8 +125,9 @@ test('one shared search gives the same cost as a search per destination',()=>{
 });
 
 test('a winding path longer than the destination\'s own budget does not count',()=>{
-  // Later the charts are open enough that no sea path winds; round 60 still has many.
-  const game=lateGame(60);
+  // Re-recorded on Organic maps (2026-12-25; was round 60 on the Ellipse map): the fleets grow later there.
+  // Round 100 has about a thousand winding sea paths; rounds 60 and earlier have few or none.
+  const game=lateGame(100);
   // Depths with the deepest budget and no goal, by the per-square rule.
   const at=p=>p.y*game.width+p.x;
   let winding=0;

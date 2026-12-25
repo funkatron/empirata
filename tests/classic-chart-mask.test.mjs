@@ -96,7 +96,7 @@ test('the 006C sea table passes only uncharted, sea and fighters over sea', () =
 test("Empirata's 2AD8 army search agrees with the DOS table on every charted square of a late game", () => {
   // DS:2AD8: 0, 1, 3, 5, 6, 15, 16, 25, 26.
   const allowed = new Set([0, 1, 3, 5, 6, 15, 16, 25, 26]);
-  let g = makeCampaignMap('continents', 17, 'ai-vs-ai', false, { aiPolicy: { kind: 'classic-dos', grade: 2 } });
+  let g = makeCampaignMap('continents', 17, 'ai-vs-ai', false, { algorithm: 'organic-v1', aiPolicy: { kind: 'classic-dos', grade: 2 } });
   for (let round = 0; round < 80; round++) for (const phase of labRoundPhases(g)) g = phase(g);
   let checked = 0;
   for (const faction of ['blue', 'red']) {

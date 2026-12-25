@@ -35,7 +35,7 @@ function classicCvC(round, redCities) {
 }
 
 test('shouldOfferClassicResign never applies to computer-vs-computer spectators', () => {
-  const g = makeCampaignMap('continents', 17, 'ai-vs-ai', false, { density: 'sparse' });
+  const g = makeCampaignMap('continents', 17, 'ai-vs-ai', false, { algorithm: 'organic-v1', density: 'sparse' });
   g.round = 200;
   for (const c of g.cities) c.owner = 'blue';
   assert.equal(shouldOfferClassicResign(g, 'red'), false);
