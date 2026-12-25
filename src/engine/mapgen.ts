@@ -41,6 +41,7 @@ export function cityCountForSize(density: 'sparse' | 'standard', size: MapSize):
 import type { AiPolicy } from './ai/classic-grades.js';
 
 export type MapgenOptions = {
+  /** Absent: `organic-v1`. A saved game with no generator recorded is an Ellipse game; see mapRecipeFromCampaign. */
   algorithm?: MapAlgorithm;
   density?: CityDensity;
   /** Grid size. Absent or `standard`: the original 100×60. */
@@ -1061,7 +1062,7 @@ export function resolveMapgenOptions(options: MapgenOptions = {}): {
   minSpacing: number;
   requireStartPortOpportunity: boolean;
 } {
-  const algorithm = options.algorithm ?? 'ellipse-v1';
+  const algorithm = options.algorithm ?? 'organic-v1';
   const density = options.density ?? 'sparse';
   const defaults = DENSITY_DEFAULTS[density];
   return {
