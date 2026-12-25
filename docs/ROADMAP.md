@@ -8,15 +8,27 @@
 
 **Migration:** (1) reconcile recovered ALG claims with actual engine/tests, since the ruleset mapping table contains stale pre-implementation statuses; (2) add a game-level policy/difficulty setting and original grade parameters with save/replay coverage; (3) implement classic production and movement in bounded deterministic steps; (4) make Classic DOS the default once the minimum classic policy is usable and visibly distinguish incomplete features until then. Keep both factions symmetrical and verify CI/Copilot before merge. No merge or deployment without authorization.
 
-## Current status (2026-12-15)
+## Current status (2026-12-24)
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.12.3):** New campaigns use **Classic DOS**, grade 1 or grade 2. The Game menu does not offer Modern. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor.
+**Product (v0.13.19):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
 
-### Shipped since v0.7.43 (2026-11-29)
+### Shipped since v0.12.3 (2026-12-15)
 
-No change to the computer player's decisions or to the game rules has shipped since v0.7.43. Engine changes were limited to report codes, unit names in reports, undo bookkeeping, attack odds and saved games; the rest went to the interface, two-player matches and localization. The README "Version" sections hold the detail.
+Unlike the period before it, this one changed both the classic computer and the rules for orders. The README "Version" sections hold the detail.
+
+- **Classic computer, traced against the DOS program:** transports carry armies again (0.12.25); path planning uses the original passability tables (0.12.26); city production follows the `0x3490` tree (0.12.27); the per-turn reset of force heading for a city, and fighters turning home on low fuel (0.12.29); single steps use the original move test (0.12.30).
+- **Orders as in the manual:** Escort is for ships only and follows behind (0.13.8, 0.13.10); Go Home for ships and fighters (0.13.9); carrier patrols (0.13.11); flight paths, also drawn on the map (0.13.12, 0.13.13); Go Random (0.13.14).
+- **Maps:** a Tiny density, then map sizes Normal, Medium, Small and Tiny, and a round limit as lab settings (0.12.19, 0.12.28); fairer Tiny starts and new dice on New game (0.12.23); no cities beside lakes (0.13.17); one sea on Organic maps (0.13.18); the Ellipse generator retired from play (0.13.19).
+- **Watching and playing:** computer turns run in slices and faster with large armies (0.12.4–0.12.8); match statistics with per-round charts, also at the end of your own games (0.12.9, 0.12.10, 0.12.16); routes and three-round trails while watching (0.12.31–0.12.33); route lines drawn by the rules that move the unit (0.13.2–0.13.4).
+- **Sound:** effects, then recordings set to a common loudness, in live matches and in Safari (0.12.11–0.12.15, 0.12.24).
+- **Interface and site:** a centred map with a chart frame (0.12.18); one finger drags the map (0.12.20); no text under 12 px (0.13.5, 0.13.6); tapping, Next and the N key open Selection (0.13.15, 0.13.16); the site published as a folder with fingerprinted addresses (0.12.13, 0.12.17); a webpage at the site root with the game at `/play/` (0.13.0, 0.13.1).
+- **Checks:** 1018 engine and UI unit tests in 175 files, engine coverage 97.10% lines and 94.58% branches (2026-12-24). Every pull request runs lint, the unit tests with the coverage gate, the bundle smokes and ten Chromium browser smokes; WebKit smokes run on `main` and do not block deploy. The `verify` job's limit is 12 minutes: the unit tests take about six of them.
+
+### Shipped from v0.7.43 to v0.12.3 (2026-11-29 to 2026-12-15)
+
+No change to the computer player's decisions or to the game rules shipped between v0.7.43 and v0.12.3. Engine changes were limited to report codes, unit names in reports, undo bookkeeping, attack odds and saved games; the rest went to the interface, two-player matches and localization. The README "Version" sections hold the detail.
 
 - **Two-player matches:** a live match ends the turn in place, reconnects and recovers after disconnects (0.7.44–0.7.46); diagnostics (0.7.47); local play on a match server and leaving a match (0.7.49); seat links and turn notices by email through Resend (0.7.50); mail forwarding for the domain (0.8.1); Undo end turn in live matches (0.7.78, 0.8.8); the invite sheet for the other player (0.11.0); the match's own seed and map fields (0.11.1, 0.11.3).
 - **Rev 7 interface:** built step by step in 0.7.51–0.7.84 and shipped as **v0.8.0** (see the rev 7 paragraph below). Follow-ups: saved-game rename and copy (0.8.3), attack odds that count seen damage (0.8.4), escort and patrol pickers (0.8.6, 0.8.7), new portraits (0.7.65, 0.8.9), smooth coastlines (0.8.10).
@@ -24,7 +36,7 @@ No change to the computer player's decisions or to the game rules has shipped si
 - **Localization:** reports carry message codes (0.8.11, 0.8.12); all interface text in an ICU catalog (0.8.13, 0.8.14); German as a preview (0.9.0). See [LOCALIZATION.md](LOCALIZATION.md).
 - **Game menu and new games:** tabs (0.10.0, 0.10.1); computer vs computer from Play, random seeds that stay random, one Watch computers entry, and the first visit opening on Play (0.11.2–0.12.0).
 - **Fixes:** no sliver of a hidden third line under the status line (0.12.1); the stack picker lists cargo under its ship and shows damage (0.12.2); the busy spinner keeps turning with Reduce Motion (0.12.3).
-- **Checks:** 906 engine and UI unit tests in 162 files, engine coverage 95.85% lines and 93.65% branches (2026-12-15). Every pull request runs lint, the unit tests with the coverage gate, the bundle smokes and seven Chromium browser smokes; WebKit smokes run on `main` and do not block deploy.
+- **Checks (2026-12-15):** 906 engine and UI unit tests in 162 files, engine coverage 95.85% lines and 93.65% branches. The figures for today are in the section above.
 
 ### Open, in suggested order
 
@@ -36,7 +48,9 @@ Each item needs its own OODA plan under `agents/` before code changes.
 4. **Large-army observer performance:** bookkeeping cut in v0.12.4, rounds run in slices in v0.12.5, classic path searches shared in v0.12.6, a human game's computer turn sliced in v0.12.7 (`agents/large-army-performance-ooda-plan.md`). Still open in [Observer performance with large armies](#observer-performance-with-large-armies-2026-10-30): confirm on iPad; building a side's view is still the largest cost after a small cut in v0.12.8; the rest needs a way to know the game did not change between two views, which is a design change, not a tidy-up.
 5. **Computer vs computer match statistics** ([Priority 2](#priority-2--computer-versus-computer-observability)): done. 0.12.9 added the nine per-side counters (Overview panel and game-over dialog); 0.12.10 added the map seed and per-round charts of cities held and units alive; 0.12.16 shows the same summary in the game-over dialog of games with a human.
 6. **Accessibility gaps:** no light theme, and map contents reach screen readers only through the cursor readout. Text under 12 px was raised in v0.13.5 (`agents/text-size-ooda-2026-12-20.md`).
-7. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
+7. **Ellipse generator, remaining steps** ([agents/retire-ellipse-ooda-plan.md](../agents/retire-ellipse-ooda-plan.md), Follow-ups): ten unit test files moved to Organic on 2026-12-24. Still to move: the smokes and `scripts/bench-rounds.mjs`, then the seed-pinned baselines (classic tests, held-out evaluation, golden parity), then the defaults, then the generator itself.
+8. **A neutral city on each home's land** (Edward, 2026-12-24): on standard-size Organic maps a home city is often the only city on its landmass, and the classic computer with one city then builds only armies for a long time. Organic maps are to put at least one neutral city on each home's land. This changes maps for existing seeds, so it should land before the seed-pinned baselines are regenerated.
+9. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
 
 ### Manual checks for Edward
 
