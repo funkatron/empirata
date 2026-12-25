@@ -1,3 +1,5 @@
+// Played on Ellipse maps on purpose: archived research for the modern computer (Edward, 2026-12-24).
+// scripts/campaign-maps.mjs sets the generator. Do not move these to Organic maps.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as E from '../dist/engine/index.js';
