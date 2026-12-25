@@ -39,6 +39,12 @@ test('mapgen makeCampaignMap ellipse-v1 tags metadata and places twelve sparse c
   );
 });
 
+test('a campaign map that names no generator is an Organic map', () => {
+  const unnamed = makeCampaignMap('islands', 17, 'ai-vs-ai', false);
+  assert.equal(unnamed.campaignMap.algorithm, 'organic-v1');
+  assert.deepEqual(unnamed, makeCampaignMap('islands', 17, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'}));
+});
+
 test('mapgen organic-v1 is deterministic and playable for study seeds', () => {
   for (const layout of ['continents', 'islands', 'archipelago']) {
     for (const seed of [17, 83, 211]) {

@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21; PR 3 built as v0.13.22 (branch `map/home-floor`). Step 2 of the Ellipse plan: groups 1 and 2 done, the comments of group 3 and all of group 4 not started.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21; PR 3 built as v0.13.22 (branch `map/home-floor`). Step 2 of the Ellipse plan: all five groups done.
 
 ## Observe
 
@@ -243,3 +243,12 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 - `touchesMainOcean` answers true for an inland square ("lake-port rule N/A"), so a port test must ask `isCoastal` first. The first build missed this and settled no Continents map.
 - Play check, classic grade 2, 160 rounds. Continents 37: on `main` the game ended in round 81 after two captures; now it runs all 160 rounds with 6 and 5 captures. Neither side builds a transport in that time; why was not traced. Archipelago 14: Blue lands 23 armies (8 on `main`).
 - Left alone: Medium, Small and Tiny sparse Archipelago, one lone home each in 60 seeds. Edward's decision was for standard-size maps.
+
+### Step 2, groups 3 to 5 — the archived research, the engine default, the generator (2026-12-25)
+
+- One PR, two commits, because group 3 is comments only.
+- Group 3: `scripts/campaign-maps.mjs`, `tests/ai-generated-campaign.test.mjs`, `tests/campaign-study.test.mjs` and `tests/held-out-evaluation.test.mjs` say that their Ellipse maps are archived research and stay.
+- Group 4: `resolveMapgenOptions` defaults to `organic-v1`. No version bump: the game, the match server and the map recipes name the generator themselves, so nothing a player sees changes.
+- Calls checked by matching parentheses, so calls over several lines count too. One standard-size call named no generator: `tests/map-size.test.mjs`, "The standard size is the original 100x60 and records no size". It checks only the width, the height and the size field. The rest name a generator, or use a smaller size or Tiny density, which are always Organic.
+- New tests: a campaign map that names no generator is Organic (`tests/mapgen.test.mjs`); a saved game that records no generator is still read as Ellipse (`tests/map-recipe.test.mjs`).
+- Group 5: the generator stays; noted in `agents/retire-ellipse-ooda-plan.md`.

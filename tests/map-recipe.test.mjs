@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  exportSave,
   formatMapSeedLine,
+  importSave,
+  makeCampaignMap,
   mapRecipeFromCampaign,
   parseCampaignSeed,
   parseMapRecipe,
@@ -44,6 +47,15 @@ test('an Ellipse recipe still reads, and is played on the Organic generator with
   assert.equal(PLAY_ALGORITHM, 'organic-v1');
   const organic = {...old, algorithm: 'organic-v1'};
   assert.deepEqual(playRecipe(organic), organic, 'an Organic recipe is played as it is');
+});
+
+test('a saved game that records no generator is still read as an Ellipse map', () => {
+  const saved = JSON.parse(exportSave(makeCampaignMap('islands', 17, 'ai-vs-ai', false, {algorithm: 'ellipse-v1'})));
+  const game = saved.game ?? saved;
+  delete game.campaignMap.algorithm;
+  const loaded = importSave(JSON.stringify(saved));
+  assert.equal(loaded.campaignMap.algorithm, undefined, 'the save records no generator');
+  assert.equal(mapRecipeFromCampaign(loaded.campaignMap).algorithm, 'ellipse-v1');
 });
 
 test('a map recorded without a generator, or with Ellipse, counts as Ellipse', () => {

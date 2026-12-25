@@ -1,6 +1,7 @@
 // Evaluation-only terrain. No units, scouting memory, production head start,
 // guaranteed route or adjusted combat result is supplied to either opponent.
-// Default algorithm remains ellipse-v1 so frozen study baselines stay reproducible.
+// Default algorithm remains ellipse-v1, on purpose, so frozen study baselines stay reproducible.
+// They are archived research for the modern computer (Edward, 2026-12-24); the engine's own default is organic-v1.
 export const layouts=['continents','islands','archipelago'];
 export function makeCampaign(engine,layout,seed,{
   swap=false,cityCount,minSpacing,algorithm='ellipse-v1',density='sparse',scenario,aiPolicy,
