@@ -11,7 +11,7 @@ const locales=(process.env.EMPIRATA_LAYOUT_LOCALES??'en,de').split(',').map(s=>s
 
 /** A watch game that Blue has already won: Red has no city and no unit left. */
 function finishedWatchSave(){
-  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
+  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:2}});
   for(let round=0;round<12;round++)game=advanceLabRound(game);
   const save=JSON.parse(exportSave(game));
   save.units=save.units.filter(unit=>unit.owner!=='red');
@@ -20,11 +20,11 @@ function finishedWatchSave(){
 }
 /** A game against the computer that the human (Blue) has already won, with some rounds of counted play behind it. */
 function finishedOwnSave(){
-  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:2}});
+  let game=makeCampaignMap('islands',7,'ai-vs-ai',false,{algorithm:'organic-v1',aiPolicy:{kind:'classic-dos',grade:2}});
   for(let round=0;round<12;round++)game=advanceLabRound(game);
   const blue=sideStats(game,'blue'),red=sideStats(game,'red');
   const save=JSON.parse(exportSave(game));
-  const own=JSON.parse(exportSave(makeCampaignMap('islands',7)));
+  const own=JSON.parse(exportSave(makeCampaignMap('islands',7,'user-vs-computer',false,{algorithm:'organic-v1'})));
   save.scenario=own.scenario;
   save.units=save.units.filter(unit=>unit.owner!=='red');
   for(const city of save.cities)if(city.owner==='red')city.owner=null;

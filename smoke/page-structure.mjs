@@ -189,8 +189,8 @@ async function exportedGame(page){
 
 test('New game after a finished Ellipse game starts an Organic map with the same layout, seed and density, and says so',async()=>{
   const {page,errors}=await openPage();
-  // The engine's default generator is still Ellipse, as in a game saved before 0.13.19.
-  let game=makeCampaignMap('islands',17,'ai-vs-ai',false,{aiPolicy:{kind:'classic-dos',grade:1}});
+  // An Ellipse game, as saved before 0.13.19. Only the engine can still make one.
+  let game=makeCampaignMap('islands',17,'ai-vs-ai',false,{algorithm:'ellipse-v1',aiPolicy:{kind:'classic-dos',grade:1}});
   assert.equal(game.campaignMap.algorithm,'ellipse-v1');
   game.roundLimit=1;
   game=advanceLabRound(game);

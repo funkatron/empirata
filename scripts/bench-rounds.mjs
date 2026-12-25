@@ -36,6 +36,6 @@ function run(label,make,rounds){
 const jobs=[
   ['ai-vs-ai-lab-100',()=>makeAiVsAiLab(),100],
   ['ai-vs-ai-skirmish-100',()=>makeAiVsAiSkirmishLab(),100],
-  ['campaign-continents-cvc-60',()=>makeCampaignMap('continents',11,'ai-vs-ai'),60],
+  ['campaign-continents-cvc-60',()=>makeCampaignMap('continents',11,'ai-vs-ai',false,{algorithm:'organic-v1'}),60],
 ];
 for(const [label,make,rounds] of jobs)console.log(JSON.stringify(run(label,make,rounds),null,2));
