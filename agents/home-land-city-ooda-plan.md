@@ -63,11 +63,7 @@ Facts, with where each comes from.
 
 **PR 1: choose homes with company (v0.13.20).** Where today's pair has company, nothing changes. Otherwise pick, among ocean-connected pairs with company, the widest (standard size) or the most even (smaller sizes), by the existing rules. Where no such pair exists, keep today's pair.
 
-**PR 2: maps where no pair has company.** PR 1 leaves these as they are: 1 of 60 Continents and 4 of 60 Archipelago at standard size, sparse; on smaller sparse maps up to 24 of 60 (Small Archipelago). What to do there is **Edward's decision, needed before PR 2**:
-
-- (a) Add one neutral city on the lone home's land, where a legal square exists. The map then has one city more than its density says.
-- (b) Move the neutral city farthest from both homes onto the lone home's land. The city count stays; another part of the map loses a city.
-- (c) Leave them, and record how many there are.
+**PR 2: maps where no pair has company (v0.13.21).** PR 1 leaves these as they are: 1 of 60 Continents and 4 of 60 Archipelago at standard size, sparse; on smaller sparse maps up to 24 of 60 (Small Archipelago). Edward, 12-24: **move a city.** The neutral city farthest from both homes moves onto the lone home's land. The city count stays; another part of the map loses a city. (Not chosen: adding a city, or leaving those maps.)
 
 **Then step 2 of the Ellipse plan**, one PR per group, in the order under Act.
 
@@ -127,9 +123,24 @@ Each step leaves the build and tests green.
 
 7. **PR.** Branch `map/home-company`. The description carries the before and after probe tables, the closest new pairs, and the count PR 2 is for. Merge on Edward's OK.
 
-### PR 2 — maps where no pair has company
+### PR 2 — move a city onto a lone home's land
 
-Blocked on Edward's choice of (a), (b) or (c) under Decide. Write its steps when he has chosen; PR 1's probe gives the seeds.
+Runs only where the pair chosen in PR 1 still lacks company. Everything else keeps its map.
+
+1. **Share the candidate test (changed): `src/engine/mapgen.ts`.** Move the square test out of the candidate loop of `placeCampaignCities` into the unexported `citySquareTest(tiles, layout, requireOceanPorts, width, height): (p: Coord) => boolean`: true when `p` is land, `2 <= x < width - 2`, `2 <= y < height - 2`, coastal unless `layout === 'continents'`, touching the main ocean when coastal and `requireOceanPorts`, and not lakeside when `requireOceanPorts`. `placeCampaignCities` keeps its loop order, its shuffle and its separate lakeside check after the shuffle, so the random stream and every existing map are unchanged. Done when: `node --test tests/mapgen.test.mjs tests/lakeside-cities.test.mjs tests/map-size.test.mjs` pass with no change to those files.
+
+2. **The move (new, unexported): `giveLoneHomesCompany(tiles, positions, pair, layout, minSpacing, width, height): void`** in `src/engine/mapgen.ts`. It changes `positions` in place and keeps every index, so city ids (`generated-<i>`) stay with their slots.
+   - `label` from `floodSizes(tiles, width, height, 'land')`. A home is *lone* when no neutral city shares its label.
+   - For each home in the order `pair[0]`, `pair[1]`, tested again just before its turn (a move for the first can give the second company when both share one land):
+     1. **Donor.** Among neutral cities that are on neither home's land, take the one whose smaller distance to the two homes is greatest (Chebyshev). Ties: the lowest index. If there is none, stop for this home.
+     2. **Square.** Among squares with the home's label that pass `citySquareTest`, hold no city, and are at least `spacing` from every city except the donor: take the one farthest from the home. Ties: lowest `y`, then lowest `x`. Try `spacing = minSpacing`, then one less each time down to 2. If none is found at 2, leave this home alone.
+     3. `positions[donor] = square`.
+   - Call it with `requireOceanPorts` true only: in `placeCampaignCities` after `companionedStarts` (standard size), and in `generateTinyCampaign` and `generateSizedCampaign` after `fairTinyStarts`. In `placeCampaignCities` it must not run for the two smaller-map callers, whose homes are chosen later; add an option `settleHomes?: boolean` (default true) to its options and pass `false` from those two, which then call `companionedStarts`-free `fairTinyStarts` and `giveLoneHomesCompany` themselves.
+   - Tests, in `tests/mapgen.test.mjs`: (i) hand-built map, two one-city islands and a third island with two neutral cities: after the move each home has company, the city count is the same, and the moved city is the one farthest from both homes. (ii) a home on a one-square island: nothing moves and nothing throws. (iii) the moved city is never beside a lake and never closer than 2 to another city. (iv) over seeds 1 to 60, Archipelago, sparse, standard size: the homes have company on every map except those where the lone home's land has no legal square, and the test counts those and asserts the count is at most the number PR 1's probe printed.
+   - Mutation check, restored after: make `giveLoneHomesCompany` return at once → tests (i) and (iv) fail.
+   - Done when: the probe shows no lone-home map at standard size other than those counted in test (iv); `npm test` passes.
+
+3. **Version and docs.** 0.13.21, the same five places as PR 1; README section naming how many maps per layout move a city; this file's Done notes.
 
 ### Step 2 of the Ellipse plan — seed-pinned baselines to Organic
 
@@ -137,8 +148,9 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 
 1. **Classic unit tests on one map:** `tests/alg-ai-004-resign.test.mjs`, `tests/classic-chart-mask.test.mjs`, `tests/classic-chart-search.test.mjs`, `tests/classic-inland-production.test.mjs`. Read each file first: note every coordinate, unit id, round number or count in it and where it came from. `classic-inland-production` passes `requireStartPortOpportunity: false` to get an inland home; on Organic that option also turns off the ocean-port and lakeside rules in `placeCampaignCities`, so check the test still gets an inland home, and pick another seed if not. Done when: the four files pass and each changed number has a comment saying it was re-recorded on Organic.
 2. **Golden parity:** `tests/golden-parity.mjs`. Change `runGolden` to pass `algorithm: 'organic-v1'`. Run `node -e` with `runGolden` for the four cases and record the new `hash` and `draws` in `GOLDEN`, each with a comment line in the file's existing style: "v0.13.x: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a rule change." Before recording, confirm no source file changed in the PR, so the only difference is the map. Keep the old values in the comment, as earlier entries do. Done when: `node --test tests/golden-parity-classic.test.mjs tests/golden-parity-modern.test.mjs` pass.
-3. **Study and evaluation:** `tests/ai-generated-campaign.test.mjs`, `tests/campaign-study.test.mjs`, `tests/held-out-evaluation.test.mjs`, with `scripts/campaign-study.mjs`, `scripts/evaluate-ai.mjs`, `scripts/held-out-capture-eval.mjs`, `scripts/compare-reconnaissance.mjs`, `scripts/reconnaissance-fixture.mjs`, `scripts/run-held-out.mjs` and the manifests under `agents/evaluation/`. These hold frozen research baselines for the modern computer, whose development is frozen. Read `scripts/run-held-out.mjs` first: it loads `scripts/campaign-maps.mjs` from a baseline checkout, so the default there must be changed in a way old baselines can still run. **Ask Edward before this group** whether the frozen modern baselines should move at all, or stay on Ellipse as archived research until the generator is deleted.
-4. **Defaults** (step 3 of the Ellipse plan): `resolveMapgenOptions`, `mapRecipeFromCampaign` and `scripts/campaign-maps.mjs` to `organic-v1`, once nothing relies on the old default. `mapRecipeFromCampaign` reads a saved game with no algorithm as Ellipse on purpose (`wasEllipse(undefined)` is true); leave that reading as it is and change only what a new game gets.
+3. **Study and evaluation:** `tests/ai-generated-campaign.test.mjs`, `tests/campaign-study.test.mjs`, `tests/held-out-evaluation.test.mjs`, with `scripts/campaign-study.mjs`, `scripts/evaluate-ai.mjs`, `scripts/held-out-capture-eval.mjs`, `scripts/compare-reconnaissance.mjs`, `scripts/reconnaissance-fixture.mjs`, `scripts/run-held-out.mjs` and the manifests under `agents/evaluation/`. These hold frozen research baselines for the modern computer. Edward, 12-24: **they stay on Ellipse.** Nothing in this group moves. `scripts/campaign-maps.mjs` keeps `algorithm='ellipse-v1'` as its own default and passes it to the engine by name, so it does not depend on the engine default. The only change here: add a comment at the top of `scripts/campaign-maps.mjs` and of each of the three tests saying the Ellipse maps are kept on purpose as archived research. Tests that use `makeCampaign` for other purposes already name `organic-v1` (`report-codes`, `report-render`, `player-view-isolation`) or do so in group 2 (golden parity).
+4. **Defaults** (step 3 of the Ellipse plan): `resolveMapgenOptions` to `organic-v1`, once groups 1 and 2 are merged and `grep -rn "makeCampaignMap(" tests smoke scripts` shows no call that leaves the algorithm out on a standard-size, non-Tiny map. `scripts/campaign-maps.mjs` keeps its Ellipse default (group 3). `mapRecipeFromCampaign` reads a saved game with no algorithm as Ellipse on purpose (`wasEllipse(undefined)` is true); leave that reading as it is.
+5. **The generator stays** (this replaces step 4 of the Ellipse plan). `generateEllipseCampaign`, `generateEllipseTerrain` and the `'ellipse-v1'` type remain in the engine for saved games, old recipes, the retirement tests and the archived research. Note this in `agents/retire-ellipse-ooda-plan.md` when group 4 merges.
 
 ## Done notes
 
