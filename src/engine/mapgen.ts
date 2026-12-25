@@ -678,6 +678,71 @@ function companionedStarts(
   return best && span >= MIN_COMPANIONED_HOME_DISTANCE ? best : chosen;
 }
 
+/**
+ * A test for whether a square can hold a city: land, two squares in from the frame, on the coast unless the
+ * layout is Continents, and, when ocean ports are required, a coastal square must touch the main ocean.
+ * Lakeside squares are left to the caller, which checks them at its own point in the order.
+ */
+function citySquareTest(
+  tiles: Terrain[], layout: CampaignLayout, requireOceanPorts: boolean, width: number, height: number,
+): (p: Coord) => boolean {
+  const world = {width, height, tiles};
+  const ocean = mainOceanLabel(tiles, width, height);
+  return p => {
+    if (p.x < 2 || p.y < 2 || p.x >= width - 2 || p.y >= height - 2) return false;
+    if (tiles[p.y * width + p.x] !== 'land') return false;
+    if (layout !== 'continents' && !isCoastal(world, p)) return false;
+    return !(requireOceanPorts && isCoastal(world, p) && !touchesMainOcean(world, p, ocean.label, ocean.oceanId));
+  };
+}
+
+/** The closest a moved city may be put to another city when the usual spacing leaves no square. */
+const MIN_MOVED_CITY_SPACING = 2;
+
+/**
+ * Where a home is still the only city on its land, moves one neutral city onto that land, so the map keeps
+ * its city count. The city moved is the neutral city farthest from both homes that is on neither home's
+ * land; it goes to the legal square of the home's land farthest from the home. Changes `positions` in place
+ * and keeps every index. A home whose land has no legal square, or a map with no city to spare, is left alone.
+ */
+export function giveLoneHomesCompany(
+  tiles: Terrain[], positions: Coord[], pair: readonly [number, number], layout: CampaignLayout,
+  minSpacing: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): void {
+  const {label} = floodSizes(tiles, width, height, 'land');
+  const landOf = (p: Coord) => label[p.y * width + p.x]!;
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const isHome = (i: number) => i === pair[0] || i === pair[1];
+  const fitsCity = citySquareTest(tiles, layout, true, width, height);
+  const lakeside = lakesideTest(tiles, width, height);
+  for (const home of pair) {
+    const homeAt = positions[home]!;
+    const homeLand = landOf(homeAt);
+    // Tested here and not before the loop: a move for the first home can give the second company.
+    if (positions.some((p, i) => !isHome(i) && landOf(p) === homeLand)) continue;
+    const homeLands = pair.map(h => landOf(positions[h]!));
+    let donor = -1;
+    let donorReach = -1;
+    positions.forEach((p, i) => {
+      if (isHome(i) || homeLands.includes(landOf(p))) return;
+      const reach = Math.min(distance(p, positions[pair[0]]!), distance(p, positions[pair[1]]!));
+      if (reach > donorReach) { donor = i; donorReach = reach; }
+    });
+    if (donor < 0) continue;
+    let square: Coord | undefined;
+    for (let spacing = minSpacing; !square && spacing >= MIN_MOVED_CITY_SPACING; spacing--) {
+      let far = -1;
+      for (let y = 2; y < height - 2; y++) for (let x = 2; x < width - 2; x++) {
+        const p = {x, y};
+        if (landOf(p) !== homeLand || !fitsCity(p) || lakeside(p)) continue;
+        if (positions.some((q, i) => i !== donor && distance(p, q) < spacing)) continue;
+        if (distance(p, homeAt) > far) { square = p; far = distance(p, homeAt); }
+      }
+    }
+    if (square) positions[donor] = square;
+  }
+}
+
 export function placeCampaignCities(
   tiles: Terrain[],
   layout: CampaignLayout,
@@ -686,6 +751,8 @@ export function placeCampaignCities(
     cityCount: number;
     minSpacing: number;
     requireOceanPorts?: boolean;
+    /** False when the caller chooses the homes itself afterwards (the smaller maps). Default true. */
+    settleHomes?: boolean;
     random?: () => number;
     width?: number;
     height?: number;
@@ -694,17 +761,12 @@ export function placeCampaignCities(
   const width = options.width ?? MAP_WIDTH;
   const height = options.height ?? MAP_HEIGHT;
   const random = options.random ?? makeMapRandom(seed ^ 0xC0FFEE);
-  const world = {width, height, tiles};
-  const ocean = mainOceanLabel(tiles, width, height);
+  const fitsCity = citySquareTest(tiles, layout, !!options.requireOceanPorts, width, height);
   const candidates: Coord[] = [];
   for (let y = 2; y < height - 2; y++) {
     for (let x = 2; x < width - 2; x++) {
-      if (tiles[y * width + x] !== 'land') continue;
       const p = {x, y};
-      if (layout !== 'continents' && !isCoastal(world, p)) continue;
-      if (options.requireOceanPorts && isCoastal(world, p) &&
-        !touchesMainOcean(world, p, ocean.label, ocean.oceanId)) continue;
-      candidates.push(p);
+      if (fitsCity(p)) candidates.push(p);
     }
   }
   for (let i = candidates.length - 1; i > 0; i--) {
@@ -734,7 +796,10 @@ export function placeCampaignCities(
     }
   }
   if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing, width, height);
-  if (options.requireOceanPorts) pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);
+  if (options.requireOceanPorts && (options.settleHomes ?? true)) {
+    pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);
+    giveLoneHomesCompany(tiles, positions, pair, layout, options.minSpacing, width, height);
+  }
   return {positions, pair};
 }
 
@@ -821,9 +886,11 @@ export function generateTinyCampaign(
     const tiles: Terrain[] = Array.from({length: MAP_WIDTH * MAP_HEIGHT}, () => 'sea');
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) tiles[(y + top) * MAP_WIDTH + x + left] = region[y * w + x]!;
     try {
-      const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true});
+      const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        return {tiles, positions: placed.positions, pair: fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing)};
+        const pair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing);
+        giveLoneHomesCompany(tiles, placed.positions, pair, layout, minSpacing);
+        return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {
       failure = error;
@@ -872,9 +939,13 @@ export function generateSizedCampaign(
     cleanupTerrain(tiles, layout, w, h);
     joinSeasAtEdge(tiles, w, h);
     try {
-      const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, width: w, height: h});
+      const placed = placeCampaignCities(tiles, layout, seed, {
+        cityCount, minSpacing, requireOceanPorts: true, settleHomes: false, width: w, height: h,
+      });
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        return {tiles, positions: placed.positions, pair: fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h)};
+        const pair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h);
+        giveLoneHomesCompany(tiles, placed.positions, pair, layout, minSpacing, w, h);
+        return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {
       failure = error;

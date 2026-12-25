@@ -4,10 +4,13 @@ import {
   analyzePlayability,
   generateEllipseCampaign,
   generateOrganicTerrain,
+  giveLoneHomesCompany,
+  lakesideTest,
   mainOceanLabel,
   makeCampaignMap,
   oceanConnectedStarts,
   placeCampaignCities,
+  resolveMapgenOptions,
   startsHaveCompany,
   tilesToAscii,
 } from '../dist/engine/index.js';
@@ -252,20 +255,23 @@ function pairs(count) {
 
 // The engine's floor for homes chosen for company (MIN_COMPANIONED_HOME_DISTANCE in src/engine/mapgen.ts).
 const MIN_COMPANIONED_HOME_DISTANCE = 24;
+const SPARSE = {algorithm: 'organic-v1', density: 'sparse'};
 
-test('a home is not alone on its land where the map allows it', () => {
-  let possible = 0, maps = 0;
+/** The cities and homes of a standard-size sparse Organic map before any city is moved for company. */
+function startsBeforeMoves(layout, seed) {
+  const {cityCount, minSpacing} = resolveMapgenOptions(SPARSE);
+  const {tiles} = generateOrganicTerrain(layout, seed, cityCount);
+  return placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
+}
+
+test('a home is not alone on its land, except where its land has no room for a second city', () => {
+  const lone = [];
   for (const layout of START_LAYOUTS) for (let seed = 1; seed <= 30; seed++) {
-    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
-    const {positions, homes, hasCompany, connected} = readStarts(game);
-    maps++;
-    const farEnough = ([a, b]) => chebyshev(positions[a], positions[b]) >= MIN_COMPANIONED_HOME_DISTANCE;
-    if (!pairs(positions.length).some(pair => farEnough(pair) && hasCompany(pair) && connected(...pair))) continue;
-    possible++;
-    assert.ok(hasCompany(homes), `${layout} seed ${seed}: a home is the only city on its land`);
+    const {homes, hasCompany} = readStarts(makeCampaignMap(layout, seed, 'ai-vs-ai', false, SPARSE));
+    if (!hasCompany(homes)) lone.push(`${layout} ${seed}`);
   }
-  assert.equal(maps, 90);
-  assert.ok(possible >= 60, `only ${possible} of 90 maps had a pair with company`);
+  // Archipelago seed 14: Blue's island is three squares, all within one step of the home.
+  assert.deepEqual(lone, ['archipelago 14']);
 });
 
 test('homes are not moved close together to give them company', () => {
@@ -278,19 +284,92 @@ test('homes are not moved close together to give them company', () => {
   }
 });
 
-test('a map whose homes already had company keeps its homes', () => {
+test('a map whose homes already had company keeps its cities and homes', () => {
   let kept = 0;
   for (let seed = 1; seed <= 10; seed++) {
-    const game = makeCampaignMap('continents', seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
-    const {positions, homes, hasCompany, connected} = readStarts(game);
+    const before = startsBeforeMoves('continents', seed);
+    const game = makeCampaignMap('continents', seed, 'ai-vs-ai', false, SPARSE);
+    const {hasCompany, connected} = readStarts({...game, cities: before.positions.map(position => ({position, owner: null}))});
     let widest;
-    for (const [a, b] of pairs(positions.length)) {
+    for (const [a, b] of pairs(before.positions.length)) {
       if (!connected(a, b)) continue;
-      if (!widest || chebyshev(positions[a], positions[b]) > chebyshev(positions[widest[0]], positions[widest[1]])) widest = [a, b];
+      if (!widest || chebyshev(before.positions[a], before.positions[b]) > chebyshev(before.positions[widest[0]], before.positions[widest[1]])) widest = [a, b];
     }
     if (!widest || !hasCompany(widest)) continue;
     kept++;
+    const {positions, homes} = readStarts(game);
     assert.deepEqual(homes, widest, `continents seed ${seed}`);
+    assert.deepEqual(positions, before.positions, `continents seed ${seed}`);
   }
   assert.ok(kept >= 5, `only ${kept} of 10 maps had company at the widest pair`);
+});
+
+const MOVE_MAP = [
+  '........................',
+  '........................',
+  '..0###..........1###....',
+  '..####..........####....',
+  '........................',
+  '........................',
+  '........................',
+  '........2#####..........',
+  '........######..........',
+  '........#####3..........',
+  '........................',
+  '........................',
+];
+
+test('a neutral city moves onto the land of a home that is alone there', () => {
+  const map = drawnMap(MOVE_MAP);
+  giveLoneHomesCompany(map.tiles, map.positions, [0, 1], 'islands', 3, map.width, map.height);
+  assert.equal(map.positions.length, 4);
+  assert.equal(startsHaveCompany(map.tiles, map.positions, [0, 1], map.width, map.height), true);
+  // City 3 is the neutral city farthest from both homes, so it goes to the first home, at the far end of its island.
+  assert.deepEqual(map.positions[3], {x: 5, y: 2});
+  assert.deepEqual(map.positions[2], {x: 19, y: 2});
+  assert.deepEqual(map.positions.slice(0, 2), [{x: 2, y: 2}, {x: 16, y: 2}]);
+});
+
+test('homes that already have company, and a home on a one-square island, are left as they are', () => {
+  const settled = drawnMap(MOVE_MAP.map(row => row.replace('0###', '0##4').replace('1###', '1##5')));
+  const before = structuredClone(settled.positions);
+  giveLoneHomesCompany(settled.tiles, settled.positions, [0, 1], 'islands', 3, settled.width, settled.height);
+  assert.deepEqual(settled.positions, before);
+
+  const speck = drawnMap(MOVE_MAP.map(row => row.replace('0###', '0...').replace('..####....', '..........').replace('1###', '1##4')));
+  const speckBefore = structuredClone(speck.positions);
+  giveLoneHomesCompany(speck.tiles, speck.positions, [0, 1], 'islands', 3, speck.width, speck.height);
+  assert.deepEqual(speck.positions, speckBefore);
+});
+
+test('a moved city keeps the city count, stays off lakes and keeps its distance from other cities', () => {
+  let moved = 0;
+  const lone = [];
+  for (let seed = 1; seed <= 60; seed++) {
+    const before = startsBeforeMoves('archipelago', seed);
+    const game = makeCampaignMap('archipelago', seed, 'ai-vs-ai', false, SPARSE);
+    const {positions, homes, hasCompany} = readStarts(game);
+    assert.equal(positions.length, before.positions.length, `seed ${seed}`);
+    if (!hasCompany(homes)) lone.push(seed);
+    const lakeside = lakesideTest(game.tiles.map(tile => (tile === 'sea' ? 'sea' : 'land')), game.width, game.height);
+    positions.forEach((p, i) => {
+      if (p.x === before.positions[i].x && p.y === before.positions[i].y) return;
+      moved++;
+      assert.equal(game.cities[i].owner, null, `seed ${seed}: a home moved`);
+      assert.equal(lakeside(p), false, `seed ${seed}: city ${i} is beside a lake`);
+      assert.ok(positions.every((q, j) => j === i || chebyshev(p, q) >= 2), `seed ${seed}: city ${i} touches another city`);
+    });
+  }
+  // Seeds 14 and 47: the lone home's island has no square two steps from the home.
+  assert.deepEqual(lone, [14, 47]);
+  assert.ok(moved >= 5, `only ${moved} cities moved`);
+});
+
+test('on a small map a neutral city moves onto a lone home\'s land', () => {
+  let lone = 0;
+  for (let seed = 1; seed <= 20; seed++) {
+    const {homes, hasCompany} = readStarts(makeCampaignMap('archipelago', seed, 'ai-vs-ai', false, {...SPARSE, size: 'small'}));
+    if (!hasCompany(homes)) lone++;
+  }
+  assert.ok(lone <= 1, `${lone} of 20 small maps have a lone home`);
 });

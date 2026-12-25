@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.21 — A city moves in beside a lone home
+
+- On new Organic maps where a home is still the only city on its land, one neutral city now moves onto that land. The map keeps its number of cities: the city that moves is the neutral city farthest from both homes, and it goes to the far end of the home's land.
+- At the standard size and sparse density, of 60 seeds, a city moves on 2 Continents maps (seeds 4 and 8), no Islands map and 7 Archipelago maps (seeds 8, 14, 31, 41, 47, 48 and 60; on 8, 41 and 48 one moves for each home). No map at standard density changes. Every other seed gives the same map as before. Saved games keep their cities.
+- Maps with a lone home after this, of 60 seeds: Continents 0, Islands 0, Archipelago 2. On Archipelago seeds 14 and 47 a home sits on an island of one to three squares, which has no room for a second city.
+- Medium, Small and Tiny maps follow the same rule. Sparse maps with a lone home, before and after: Medium 0, 4 and 16 to 0, 0 and 1; Small 1, 10 and 24 to 0, 0 and 1; Tiny 1, 1 and 7 to 0, 0 and 1.
+- The moved city is never beside a lake and never touches another city.
+
 ## Version 0.13.20 — A neighbour for every home
 
 - On new Organic maps each home city now has at least one neutral city on its own land, wherever the map has a pair of cities that allows it. Before, a home was often the only city on its island, and the classic computer then built armies for a long time with nowhere to send them (Islands seed 7: 29 armies and no transport in 160 rounds).
