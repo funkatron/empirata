@@ -641,16 +641,16 @@ export function startsHaveCompany(
 }
 
 /**
- * The least distance (in squares, counting a diagonal step as one) between homes that companionedStarts will
- * choose on a standard-size map. Closer homes end the game in a few dozen rounds (Edward, 2026-12-25).
+ * The least distance (in squares, counting a diagonal step as one) between homes on a standard-size map.
+ * Closer homes end the game in a few dozen rounds (Edward, 2026-12-25).
  */
-const MIN_COMPANIONED_HOME_DISTANCE = 24;
+const MIN_HOME_DISTANCE = 24;
 
 /**
  * Homes with company for a standard-size map: the pair already chosen when it has company, else the pair
  * farthest apart among those that have company and can reach each other by sea. A home alone on its land
  * leaves the classic computer building armies with nowhere to send them. Falls back to the pair already
- * chosen when no pair qualifies, or when the best such pair is closer than MIN_COMPANIONED_HOME_DISTANCE.
+ * chosen when no pair qualifies, or when the best such pair is closer than MIN_HOME_DISTANCE.
  */
 function companionedStarts(
   tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
@@ -675,7 +675,7 @@ function companionedStarts(
     best = [a, b];
     span = separation;
   }
-  return best && span >= MIN_COMPANIONED_HOME_DISTANCE ? best : chosen;
+  return best && span >= MIN_HOME_DISTANCE ? best : chosen;
 }
 
 /**
@@ -743,6 +743,106 @@ export function giveLoneHomesCompany(
   }
 }
 
+/**
+ * Moves one neutral city on a home's land to the shore, so that land has a port on the main ocean. Of all
+ * neutral cities on the land and legal shore squares, takes the shortest move. Returns whether a city moved.
+ */
+function moveCityToShore(
+  tiles: Terrain[], positions: Coord[], home: number, pair: readonly [number, number], layout: CampaignLayout,
+  minSpacing: number, width: number, height: number,
+): boolean {
+  const world = {width, height, tiles};
+  const {label} = floodSizes(tiles, width, height, 'land');
+  const landOf = (p: Coord) => label[p.y * width + p.x]!;
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const homeLand = landOf(positions[home]!);
+  const fitsCity = citySquareTest(tiles, layout, true, width, height);
+  const lakeside = lakesideTest(tiles, width, height);
+  const shore: Coord[] = [];
+  for (let y = 2; y < height - 2; y++) for (let x = 2; x < width - 2; x++) {
+    const p = {x, y};
+    if (landOf(p) === homeLand && isCoastal(world, p) && fitsCity(p) && !lakeside(p)) shore.push(p);
+  }
+  for (let spacing = minSpacing; spacing >= MIN_MOVED_CITY_SPACING; spacing--) {
+    let best: {city: number; square: Coord; steps: number} | undefined;
+    positions.forEach((from, city) => {
+      if (city === pair[0] || city === pair[1] || landOf(from) !== homeLand) return;
+      for (const square of shore) {
+        const steps = distance(from, square);
+        if (best && steps >= best.steps) continue;
+        if (positions.some((q, i) => i !== city && distance(square, q) < spacing)) continue;
+        best = {city, square, steps};
+      }
+    });
+    if (best) {
+      positions[best.city] = best.square;
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * The homes of a standard-size map, moving neutral cities where that is needed. Homes are settled when each
+ * has company and they are at least MIN_HOME_DISTANCE apart. The chosen pair is kept when it is settled, or
+ * when giveLoneHomesCompany settles it. Otherwise this takes the pair that can be settled with the fewest
+ * city moves, and of those the widest: a land with cities but no port gets a port, and a lone home gets
+ * company. Where no pair can be settled, the chosen pair stays. Changes `positions` in place.
+ */
+export function settleHomes(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], layout: CampaignLayout,
+  minSpacing: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): [number, number] {
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const apart = ([a, b]: readonly [number, number]) => distance(positions[a]!, positions[b]!);
+  const settle = (cities: Coord[], pair: [number, number]): [number, number] => {
+    cities.forEach((p, i) => { positions[i] = p; });
+    return pair;
+  };
+  const kept = positions.slice();
+  giveLoneHomesCompany(tiles, kept, chosen, layout, minSpacing, width, height);
+  if (apart(chosen) >= MIN_HOME_DISTANCE && startsHaveCompany(tiles, kept, chosen, width, height)) return settle(kept, chosen);
+
+  const connected = (cities: Coord[], pair: [number, number]) => {
+    try {
+      // A copy: oceanConnectedStarts can move cities when it finds no connected pair.
+      const checked = oceanConnectedStarts(tiles, cities.slice(), pair, minSpacing, width, height);
+      return checked[0] === pair[0] && checked[1] === pair[1];
+    } catch {
+      return false;
+    }
+  };
+  const pairs: Array<[number, number]> = [];
+  for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
+    if (apart([a, b]) >= MIN_HOME_DISTANCE) pairs.push([a, b]);
+  }
+  pairs.sort((p, q) => apart(q) - apart(p));
+  const world = {width, height, tiles};
+  const {label} = floodSizes(tiles, width, height, 'land');
+  const ocean = mainOceanLabel(tiles, width, height);
+  const landOf = (p: Coord) => label[p.y * width + p.x]!;
+  // touchesMainOcean is true of an inland square, so the coast is asked for first.
+  const isPort = (p: Coord) => isCoastal(world, p) && touchesMainOcean(world, p, ocean.label, ocean.oceanId);
+  const hasPort = (cities: Coord[], pair: [number, number], home: number) => {
+    const opponent = pair[0] === home ? pair[1] : pair[0];
+    return cities.some((p, i) => i !== opponent && landOf(p) === landOf(cities[home]!) && isPort(p));
+  };
+  let best: {cities: Coord[]; pair: [number, number]; moves: number} | undefined;
+  for (const pair of pairs) {
+    const cities = positions.slice();
+    for (const home of pair) {
+      if (!hasPort(cities, pair, home)) moveCityToShore(tiles, cities, home, pair, layout, minSpacing, width, height);
+    }
+    giveLoneHomesCompany(tiles, cities, pair, layout, minSpacing, width, height);
+    const moves = cities.filter((p, i) => p !== positions[i]).length;
+    if (best && moves >= best.moves) continue;
+    if (!startsHaveCompany(tiles, cities, pair, width, height) || !connected(cities, pair)) continue;
+    best = {cities, pair, moves};
+    if (moves <= 1) break;
+  }
+  return best ? settle(best.cities, best.pair) : settle(kept, chosen);
+}
+
 export function placeCampaignCities(
   tiles: Terrain[],
   layout: CampaignLayout,
@@ -798,7 +898,7 @@ export function placeCampaignCities(
   if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing, width, height);
   if (options.requireOceanPorts && (options.settleHomes ?? true)) {
     pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);
-    giveLoneHomesCompany(tiles, positions, pair, layout, options.minSpacing, width, height);
+    pair = settleHomes(tiles, positions, pair, layout, options.minSpacing, width, height);
   }
   return {positions, pair};
 }
