@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: plan only. No code is written.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company (branch `map/home-company`). PR 2 and step 2 of the Ellipse plan are not started.
 
 ## Observe
 
@@ -154,4 +154,16 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 
 ## Done notes
 
-None yet.
+### PR 1 — homes with company (v0.13.20, 2026-12-24)
+
+- Built as planned: `landCompanyTest`, `startsHaveCompany`, `companionedStarts` and the `withCompany` filter in `fairTinyStarts`, all in `src/engine/mapgen.ts`; probe `scripts/diagnose-home-company.mjs` (it also takes `--seeds <layout>` for one line per seed).
+- Probe, 60 seeds, lone-home maps before and after. Standard size, sparse: 14, 40, 52 to 1, 0, 4. Standard size, standard density: 4, 14, 27 to 0, 0, 0. Medium sparse: 3, 25, 42 to 0, 4, 16. Small sparse: 8, 25, 35 to 1, 10, 24. Tiny sparse: 2, 11, 25 to 1, 1, 7. The "before" counts for Small and Tiny differ by one or two from the table under Observe, which came from a different probe.
+- No map whose homes had company changed (checked per seed, standard size, sparse, all three layouts).
+- **Homes closer than half the old distance** (standard size, sparse; seed, old distance, new distance). Continents: 8 (85, 11). Islands: 7 (91, 37), 11 (84, 34), 24 (95, 46). Archipelago: 12 (74, 27), 14 (71, 16), 15 (75, 26), 19 (90, 42), 21 (81, 34), 24 (79, 39), 25 (69, 25), 34 (84, 27), 39 (74, 34), 46 (71, 32), 47 (80, 12), 48 (87, 19), 54 (80, 36), 56 (74, 36), 57 (93, 44). Listed in the PR for Edward, as the Risks section asks.
+- Close homes make short games: classic grade 2 finishes Continents seed 8 in 44 rounds and Archipelago seed 47 in 26. A minimum distance for the new pair is not in the plan; it is a question for Edward.
+- Play check, 160 rounds, classic: Islands seed 7 at grade 2, Blue captures 4 cities and builds 4 transports, Red captures 3 (grade 1: 4 and 4). Islands seed 11 at grade 2: 9 and 12.
+- Still lone after PR 1, standard size, sparse: Continents 4, 8; Archipelago 8, 14, 31, 41, 47, 48, 60. These are for PR 2.
+- **Minimum distance (Edward, 2026-12-25): 24 squares.** `companionedStarts` returns the pair already chosen when its best pair with company is closer than `MIN_COMPANIONED_HOME_DISTANCE` (24, Chebyshev). Standard size only; `fairTinyStarts` keeps its half-of-widest rule. This sends four seeds to PR 2: Continents 8 (11 squares) and Archipelago 14 (16), 47 (12), 48 (19). Lone-home maps, standard size, sparse, are now 2, 0 and 7; medians 71, 69 and 69. The counts in the lines above were measured before the floor. Test: "homes are not moved close together to give them company" (fails with the constant set to 0).
+- Not from this PR: Continents seeds 5, 37 and 49 have homes 22, 14 and 23 squares apart on `main` as well (their pair already had company, so `companionedStarts` does not touch it). A question for a later PR if Edward wants a floor for every map.
+- The smaller-map test asserts the rule exactly (company wherever an ocean-connected pair with company exists) and does not compare against a count.
+- Mutation check: with `companionedStarts` returning `chosen` at once and `fairTinyStarts` ignoring `withCompany`, the three new outcome tests fail; restored after.

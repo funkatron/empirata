@@ -618,6 +618,66 @@ export function oceanConnectedStarts(
   throw new Error('Cannot place two ocean-connected starts at the requested city spacing');
 }
 
+/**
+ * A test for whether a pair of homes has company: each home's land (land squares joined by any of the eight
+ * steps) holds at least one city that is neither home. Two homes on one land need one neutral city there.
+ * The land is labelled once, so the test is cheap to call for every pair.
+ */
+function landCompanyTest(
+  tiles: Terrain[], positions: readonly Coord[], width: number, height: number,
+): (pair: readonly [number, number]) => boolean {
+  const {label} = floodSizes(tiles, width, height, 'land');
+  const lands = positions.map(p => label[p.y * width + p.x]!);
+  return pair => pair.every(home =>
+    lands.some((land, i) => i !== pair[0] && i !== pair[1] && land === lands[home]));
+}
+
+/** Whether each of the two homes has another city on its land (see landCompanyTest). */
+export function startsHaveCompany(
+  tiles: Terrain[], positions: readonly Coord[], pair: readonly [number, number],
+  width = MAP_WIDTH, height = MAP_HEIGHT,
+): boolean {
+  return landCompanyTest(tiles, positions, width, height)(pair);
+}
+
+/**
+ * The least distance (in squares, counting a diagonal step as one) between homes that companionedStarts will
+ * choose on a standard-size map. Closer homes end the game in a few dozen rounds (Edward, 2026-12-25).
+ */
+const MIN_COMPANIONED_HOME_DISTANCE = 24;
+
+/**
+ * Homes with company for a standard-size map: the pair already chosen when it has company, else the pair
+ * farthest apart among those that have company and can reach each other by sea. A home alone on its land
+ * leaves the classic computer building armies with nowhere to send them. Falls back to the pair already
+ * chosen when no pair qualifies, or when the best such pair is closer than MIN_COMPANIONED_HOME_DISTANCE.
+ */
+function companionedStarts(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
+  width: number, height: number,
+): [number, number] {
+  const company = landCompanyTest(tiles, positions, width, height);
+  if (company(chosen)) return chosen;
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  let best: [number, number] | undefined;
+  let span = -1;
+  for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
+    const separation = distance(positions[a]!, positions[b]!);
+    if (separation <= span || !company([a, b])) continue;
+    let checked: [number, number];
+    try {
+      // A copy: oceanConnectedStarts can move cities when it finds no connected pair.
+      checked = oceanConnectedStarts(tiles, positions.slice(), [a, b], minSpacing, width, height);
+    } catch {
+      continue;
+    }
+    if (checked[0] !== a || checked[1] !== b) continue;
+    best = [a, b];
+    span = separation;
+  }
+  return best && span >= MIN_COMPANIONED_HOME_DISTANCE ? best : chosen;
+}
+
 export function placeCampaignCities(
   tiles: Terrain[],
   layout: CampaignLayout,
@@ -674,6 +734,7 @@ export function placeCampaignCities(
     }
   }
   if (options.requireOceanPorts) pair = oceanConnectedStarts(tiles, positions, pair, options.minSpacing, width, height);
+  if (options.requireOceanPorts) pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);
   return {positions, pair};
 }
 
@@ -709,8 +770,9 @@ export function startImbalance(positions: readonly Coord[], pair: readonly [numb
 
 /**
  * Starts for a Tiny map: the most even pair (see startImbalance) among pairs that can reach each other by sea and
- * are at least half as far apart as the farthest such pair; ties go to the pair farther apart. Falls back to the
- * pair already chosen when no other qualifies.
+ * are at least half as far apart as the farthest such pair; ties go to the pair farther apart. Where any such
+ * pair gives each home another city on its land, only those pairs are considered. Falls back to the pair already
+ * chosen when no other qualifies.
  */
 function fairTinyStarts(
   tiles: Terrain[], positions: Coord[], chosen: [number, number], minSpacing: number,
@@ -725,8 +787,12 @@ function fairTinyStarts(
     usable.push({pair, separation: distance(positions[a]!, positions[b]!), imbalance: startImbalance(positions, pair)});
   }
   if (!usable.length) return chosen;
-  const widest = Math.max(...usable.map(u => u.separation));
-  const apart = usable.filter(u => u.separation * 2 >= widest);
+  // Prefer pairs whose homes each have another city on their land, where the map has any.
+  const company = landCompanyTest(tiles, positions, width, height);
+  const withCompany = usable.filter(u => company(u.pair));
+  const inUse = withCompany.length ? withCompany : usable;
+  const widest = Math.max(...inUse.map(u => u.separation));
+  const apart = inUse.filter(u => u.separation * 2 >= widest);
   apart.sort((p, q) => p.imbalance - q.imbalance || q.separation - p.separation);
   return apart[0]!.pair;
 }

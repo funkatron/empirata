@@ -7,8 +7,10 @@ import {
   importSave,
   makeCampaignMap,
   mapRecipeFromCampaign,
+  oceanConnectedStarts,
   parseMapRecipe,
   serializeMapRecipe,
+  startsHaveCompany,
 } from '../dist/engine/index.js';
 
 test('Smaller sizes build the grid at that size, with knowledge to match', () => {
@@ -73,4 +75,29 @@ test('On a smaller grid, land keeps away from the edge of the map', () => {
     }
     assert.ok(edgeLand / edge < 0.5 * (land / all), `${size} ${layout}: edge ${edgeLand}/${edge}, all ${land}/${all}`);
   }
+});
+
+test('on a smaller map a home has company where a fair pair allows it', () => {
+  let possible = 0, maps = 0;
+  for (const size of ['medium', 'small']) for (let seed = 1; seed <= 20; seed++) {
+    const game = makeCampaignMap('islands', seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse', size});
+    const tiles = game.tiles.map(tile => (tile === 'sea' ? 'sea' : 'land'));
+    const positions = game.cities.map(city => city.position);
+    const homes = ['blue', 'red'].map(side => game.cities.findIndex(city => city.owner === side));
+    const company = pair => startsHaveCompany(tiles, positions, pair, game.width, game.height);
+    const connected = (a, b) => {
+      const checked = oceanConnectedStarts(tiles, positions.map(p => ({...p})), [a, b], 2, game.width, game.height);
+      return checked[0] === a && checked[1] === b;
+    };
+    maps++;
+    let allowed = false;
+    for (let a = 0; a < positions.length && !allowed; a++) for (let b = a + 1; b < positions.length && !allowed; b++) {
+      allowed = company([a, b]) && connected(a, b);
+    }
+    if (!allowed) continue;
+    possible++;
+    assert.ok(company(homes), `${size} islands seed ${seed}: a home is the only city on its land`);
+  }
+  assert.equal(maps, 40);
+  assert.ok(possible >= 25, `only ${possible} of 40 maps had a pair with company`);
 });

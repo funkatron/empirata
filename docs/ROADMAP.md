@@ -12,7 +12,7 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.13.19):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
+**Product (v0.13.20):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
 
 ### Shipped since v0.12.3 (2026-12-15)
 
@@ -20,7 +20,7 @@ Unlike the period before it, this one changed both the classic computer and the 
 
 - **Classic computer, traced against the DOS program:** transports carry armies again (0.12.25); path planning uses the original passability tables (0.12.26); city production follows the `0x3490` tree (0.12.27); the per-turn reset of force heading for a city, and fighters turning home on low fuel (0.12.29); single steps use the original move test (0.12.30).
 - **Orders as in the manual:** Escort is for ships only and follows behind (0.13.8, 0.13.10); Go Home for ships and fighters (0.13.9); carrier patrols (0.13.11); flight paths, also drawn on the map (0.13.12, 0.13.13); Go Random (0.13.14).
-- **Maps:** a Tiny density, then map sizes Normal, Medium, Small and Tiny, and a round limit as lab settings (0.12.19, 0.12.28); fairer Tiny starts and new dice on New game (0.12.23); no cities beside lakes (0.13.17); one sea on Organic maps (0.13.18); the Ellipse generator retired from play (0.13.19).
+- **Maps:** a Tiny density, then map sizes Normal, Medium, Small and Tiny, and a round limit as lab settings (0.12.19, 0.12.28); fairer Tiny starts and new dice on New game (0.12.23); no cities beside lakes (0.13.17); one sea on Organic maps (0.13.18); the Ellipse generator retired from play (0.13.19); homes chosen so each has a neutral city on its land (0.13.20).
 - **Watching and playing:** computer turns run in slices and faster with large armies (0.12.4–0.12.8); match statistics with per-round charts, also at the end of your own games (0.12.9, 0.12.10, 0.12.16); routes and three-round trails while watching (0.12.31–0.12.33); route lines drawn by the rules that move the unit (0.13.2–0.13.4).
 - **Sound:** effects, then recordings set to a common loudness, in live matches and in Safari (0.12.11–0.12.15, 0.12.24).
 - **Interface and site:** a centred map with a chart frame (0.12.18); one finger drags the map (0.12.20); no text under 12 px (0.13.5, 0.13.6); tapping, Next and the N key open Selection (0.13.15, 0.13.16); the site published as a folder with fingerprinted addresses (0.12.13, 0.12.17); a webpage at the site root with the game at `/play/` (0.13.0, 0.13.1).
@@ -49,7 +49,7 @@ Each item needs its own OODA plan under `agents/` before code changes.
 5. **Computer vs computer match statistics** ([Priority 2](#priority-2--computer-versus-computer-observability)): done. 0.12.9 added the nine per-side counters (Overview panel and game-over dialog); 0.12.10 added the map seed and per-round charts of cities held and units alive; 0.12.16 shows the same summary in the game-over dialog of games with a human.
 6. **Accessibility gaps:** no light theme, and map contents reach screen readers only through the cursor readout. Text under 12 px was raised in v0.13.5 (`agents/text-size-ooda-2026-12-20.md`).
 7. **Ellipse generator, remaining steps** ([agents/retire-ellipse-ooda-plan.md](../agents/retire-ellipse-ooda-plan.md), Follow-ups): ten unit test files moved to Organic on 2026-12-24. Still to move: the smokes and `scripts/bench-rounds.mjs`, then the seed-pinned baselines (classic tests, held-out evaluation, golden parity), then the defaults, then the generator itself.
-8. **A neutral city on each home's land** (Edward, 2026-12-24): on standard-size Organic maps a home city is often the only city on its landmass, and the classic computer with one city then builds only armies for a long time. Organic maps are to put at least one neutral city on each home's land. This changes maps for existing seeds, so it should land before the seed-pinned baselines are regenerated.
+8. **A neutral city on each home's land** (Edward, 2026-12-24; [agents/home-land-city-ooda-plan.md](../agents/home-land-city-ooda-plan.md)): v0.13.20 chooses homes that each have a neutral city on their land, where a pair of cities allows it (lone-home maps at the standard size, sparse, of 60 seeds: Continents 14 to 2, Islands 40 to 0, Archipelago 52 to 7; homes chosen for company are at least 24 squares apart). Still open: where no pair has company, move a city onto the lone home's land (PR 2 of the plan); then the seed-pinned baselines are recorded once.
 9. **German review:** the German catalog is a draft awaiting a native speaker. A review sheet (one row per string) is with Edward; fold its changes back into `src/i18n/de/`.
 
 ### Manual checks for Edward

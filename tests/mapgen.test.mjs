@@ -6,7 +6,9 @@ import {
   generateOrganicTerrain,
   mainOceanLabel,
   makeCampaignMap,
+  oceanConnectedStarts,
   placeCampaignCities,
+  startsHaveCompany,
   tilesToAscii,
 } from '../dist/engine/index.js';
 
@@ -144,4 +146,151 @@ test('both homes can reach a city on the same navigable ocean without crossing t
       }
     }
   }
+});
+
+/** A hand-drawn map: '#' is land, '.' is sea, and a digit is land holding the city with that index. */
+function drawnMap(rows) {
+  const width = rows[0].length, height = rows.length;
+  const tiles = [], positions = [];
+  rows.forEach((row, y) => [...row].forEach((mark, x) => {
+    tiles.push(mark === '.' ? 'sea' : 'land');
+    if (mark >= '0' && mark <= '9') positions[Number(mark)] = {x, y};
+  }));
+  return {tiles, positions, width, height};
+}
+const company = (rows, pair) => {
+  const map = drawnMap(rows);
+  return startsHaveCompany(map.tiles, map.positions, pair, map.width, map.height);
+};
+
+test('homes have company only when each home\'s land holds a city that is neither home', () => {
+  const twoIslands = [
+    '............',
+    '.###...###..',
+    '.#0#...#1#..',
+    '.###...###..',
+    '............',
+    '.###...###..',
+    '.#2#...#3#..',
+    '............',
+  ];
+  assert.equal(company(twoIslands, [0, 1]), false, 'one city on each island');
+  const secondCities = [
+    '............',
+    '.###...###..',
+    '.#0#...#1#..',
+    '.#2#...#3#..',
+    '.###...###..',
+    '............',
+    '............',
+    '............',
+  ];
+  assert.equal(company(secondCities, [0, 1]), true, 'each island has a second city');
+  assert.equal(company(secondCities, [0, 2]), false, 'both homes alone on one island');
+  const shared = [
+    '............',
+    '.#########..',
+    '.#0##2##1#..',
+    '.#########..',
+    '............',
+    '.###........',
+    '.#3#........',
+    '............',
+  ];
+  assert.equal(company(shared, [0, 1]), true, 'two homes on one land share one neutral city');
+});
+
+test('land that touches only at a corner counts as one land', () => {
+  const corner = [
+    '............',
+    '.##.........',
+    '.0#.........',
+    '...#2.......',
+    '...##.......',
+    '.......###..',
+    '.......1#3..',
+    '............',
+  ];
+  assert.equal(company(corner, [0, 1]), true);
+});
+
+const START_LAYOUTS = ['continents', 'islands', 'archipelago'];
+const chebyshev = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+/** The cities, homes and land labels of a new Organic map, worked out here and not by the engine's own helper. */
+function readStarts(game) {
+  const tiles = game.tiles.map(tile => (tile === 'sea' ? 'sea' : 'land'));
+  const label = new Int32Array(tiles.length).fill(-1);
+  let lands = 0;
+  for (let start = 0; start < tiles.length; start++) {
+    if (tiles[start] !== 'land' || label[start] !== -1) continue;
+    const queue = [start];
+    label[start] = lands;
+    for (let at = 0; at < queue.length; at++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = queue[at] % game.width + dx, y = Math.floor(queue[at] / game.width) + dy;
+      const next = y * game.width + x;
+      if (x < 0 || y < 0 || x >= game.width || y >= game.height || tiles[next] !== 'land' || label[next] !== -1) continue;
+      label[next] = lands;
+      queue.push(next);
+    }
+    lands++;
+  }
+  const positions = game.cities.map(city => city.position);
+  const land = positions.map(p => label[p.y * game.width + p.x]);
+  const homes = ['blue', 'red'].map(side => game.cities.findIndex(city => city.owner === side)).sort((a, b) => a - b);
+  const hasCompany = pair => pair.every(home => land.some((l, i) => i !== pair[0] && i !== pair[1] && l === land[home]));
+  const connected = (a, b) => {
+    const checked = oceanConnectedStarts(tiles, positions.map(p => ({...p})), [a, b], 2, game.width, game.height);
+    return checked[0] === a && checked[1] === b;
+  };
+  return {positions, homes, hasCompany, connected};
+}
+function pairs(count) {
+  const all = [];
+  for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) all.push([a, b]);
+  return all;
+}
+
+// The engine's floor for homes chosen for company (MIN_COMPANIONED_HOME_DISTANCE in src/engine/mapgen.ts).
+const MIN_COMPANIONED_HOME_DISTANCE = 24;
+
+test('a home is not alone on its land where the map allows it', () => {
+  let possible = 0, maps = 0;
+  for (const layout of START_LAYOUTS) for (let seed = 1; seed <= 30; seed++) {
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
+    const {positions, homes, hasCompany, connected} = readStarts(game);
+    maps++;
+    const farEnough = ([a, b]) => chebyshev(positions[a], positions[b]) >= MIN_COMPANIONED_HOME_DISTANCE;
+    if (!pairs(positions.length).some(pair => farEnough(pair) && hasCompany(pair) && connected(...pair))) continue;
+    possible++;
+    assert.ok(hasCompany(homes), `${layout} seed ${seed}: a home is the only city on its land`);
+  }
+  assert.equal(maps, 90);
+  assert.ok(possible >= 60, `only ${possible} of 90 maps had a pair with company`);
+});
+
+test('homes are not moved close together to give them company', () => {
+  // Continents seed 8 and Archipelago seeds 14, 47 and 48: the widest pair with company is 11 to 19 squares apart.
+  for (const [layout, seed] of [['continents', 8], ['archipelago', 14], ['archipelago', 47], ['archipelago', 48]]) {
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
+    const {positions, homes} = readStarts(game);
+    const apart = chebyshev(positions[homes[0]], positions[homes[1]]);
+    assert.ok(apart >= MIN_COMPANIONED_HOME_DISTANCE, `${layout} seed ${seed}: homes ${apart} squares apart`);
+  }
+});
+
+test('a map whose homes already had company keeps its homes', () => {
+  let kept = 0;
+  for (let seed = 1; seed <= 10; seed++) {
+    const game = makeCampaignMap('continents', seed, 'ai-vs-ai', false, {algorithm: 'organic-v1', density: 'sparse'});
+    const {positions, homes, hasCompany, connected} = readStarts(game);
+    let widest;
+    for (const [a, b] of pairs(positions.length)) {
+      if (!connected(a, b)) continue;
+      if (!widest || chebyshev(positions[a], positions[b]) > chebyshev(positions[widest[0]], positions[widest[1]])) widest = [a, b];
+    }
+    if (!widest || !hasCompany(widest)) continue;
+    kept++;
+    assert.deepEqual(homes, widest, `continents seed ${seed}`);
+  }
+  assert.ok(kept >= 5, `only ${kept} of 10 maps had company at the widest pair`);
 });
