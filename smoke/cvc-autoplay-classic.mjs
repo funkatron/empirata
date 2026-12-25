@@ -33,7 +33,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, 
     if (!nodes.has(key)) nodes.set(key, { textContent: '', hidden: true, disabled: false });
     return nodes.get(key);
   };
-  let game = makeCampaignMap('continents', 77, 'ai-vs-ai', false, { density: 'sparse' });
+  let game = makeCampaignMap('continents', 77, 'ai-vs-ai', false, { algorithm: 'organic-v1', density: 'sparse' });
   const c = vm.createContext({
     t,
     game,
@@ -94,7 +94,7 @@ function harness({ repeat = true, roundsPerAdvance = 1, finishRound = Infinity, 
 
 test('Classic campaign CvC survives through first production waves (seed 42)', () => {
   const h = harness({ repeat: true, roundsPerAdvance: 1 });
-  h.run('game=makeCampaignMap("continents", 42, "ai-vs-ai", false, { density: "sparse" });');
+  h.run('game=makeCampaignMap("continents", 42, "ai-vs-ai", false, { algorithm: "organic-v1", density: "sparse" });');
   h.run('startRoundPlayback(true)');
   for (let i = 0; i < 200 && h.game().round < 10; i++) {
     if (h.timers() === 0) break;
@@ -172,7 +172,7 @@ test("against the computer, its turn runs in slices and nothing can change the g
   const h = harness({ now: () => (clock += 1000) });
   // The slice under test draws through the real renderer and selection; stand those in.
   h.run('paint=()=>{};selectFirstAwaiting=()=>{};syncUndoButton=()=>{};');
-  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { algorithm: "organic-v1", aiPolicy: { kind: "classic-dos", grade: 1 } });');
   for (let i = 0; i < 40; i++) h.run('game=advanceLabRound(game)');
   const before = exportSave(h.game());
   const expected = exportSave(advanceLabRound(h.game()));
@@ -197,11 +197,11 @@ test("a computer turn in progress is dropped when the game is replaced", () => {
   let clock = 0;
   const h = harness({ now: () => (clock += 1000) });
   h.run('paint=()=>{};selectFirstAwaiting=()=>{};syncUndoButton=()=>{};');
-  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  h.run('game=makeCampaignMap("continents", 11, "user-vs-computer", false, { algorithm: "organic-v1", aiPolicy: { kind: "classic-dos", grade: 1 } });');
   for (let i = 0; i < 40; i++) h.run('game=advanceLabRound(game)');
   h.run('computerTakesTurn()');
   h.step();
-  h.run('game=makeCampaignMap("continents", 12, "user-vs-computer", false, { aiPolicy: { kind: "classic-dos", grade: 1 } });');
+  h.run('game=makeCampaignMap("continents", 12, "user-vs-computer", false, { algorithm: "organic-v1", aiPolicy: { kind: "classic-dos", grade: 1 } });');
   const replaced = exportSave(h.game());
   h.step();
   assert.equal(h.timers(), 0, 'the old turn stops');

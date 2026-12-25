@@ -66,7 +66,7 @@ test('every label drawn on the map is at least 12 px, from Fit to fully zoomed i
   // are wide enough.
   const stack=await page.evaluate(async()=>{
     const engine=await import('../engine/index.js');
-    const game=engine.makeCampaignMap('continents',83);
+    const game=engine.makeCampaignMap('continents',83,'user-vs-computer',false,{algorithm:'organic-v1'});
     const home=game.cities.find(city=>city.owner==='blue').position;
     const army=engine.makeRulesLab().units.find(unit=>unit.kind==='army');
     for(const id of ['stack-a','stack-b'])game.units.push({...structuredClone(army),id,owner:'blue',position:{...home}});
