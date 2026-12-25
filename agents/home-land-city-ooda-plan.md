@@ -2,7 +2,7 @@
 
 Edward, 12-24: on Organic maps a home city is often alone on its landmass, and the classic computer then builds only armies for a long time. He chose "Neutral city on home land": Organic maps are to put at least one neutral city on each home's land. He also asked for a plan for step 2 of `agents/retire-ellipse-ooda-plan.md` (moving the seed-pinned baselines to Organic). The map change comes first, because it changes which cities are homes on many seeds, and the baselines should be recorded once.
 
-Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company (branch `map/home-company`). PR 2 and step 2 of the Ellipse plan are not started.
+Status: PR 1 built as v0.13.20, with a 24-square minimum between homes chosen for company; PR 2 built as v0.13.21 (branch `map/move-city`). Step 2 of the Ellipse plan is not started.
 
 ## Observe
 
@@ -167,3 +167,15 @@ After PR 1 (and PR 2 if it changes maps). One PR per group. For each test: name 
 - Not from this PR: Continents seeds 5, 37 and 49 have homes 22, 14 and 23 squares apart on `main` as well (their pair already had company, so `companionedStarts` does not touch it). A question for a later PR if Edward wants a floor for every map.
 - The smaller-map test asserts the rule exactly (company wherever an ocean-connected pair with company exists) and does not compare against a count.
 - Mutation check: with `companionedStarts` returning `chosen` at once and `fairTinyStarts` ignoring `withCompany`, the three new outcome tests fail; restored after.
+
+### PR 2 — move a city (v0.13.21, 2026-12-25)
+
+- Built as planned, with three differences:
+  - `giveLoneHomesCompany` is exported, so the hand-drawn tests can call it (as `startsHaveCompany` is).
+  - `citySquareTest` does not test for lakes. `placeCampaignCities` must test lakes after its shuffle to keep every existing map, so `giveLoneHomesCompany` calls `lakesideTest` itself.
+  - The two tests from PR 1 that read homes off the finished map now compare against `placeCampaignCities(..., {settleHomes: false})`, because a moved city changes which pairs have company.
+- Probe, 60 seeds, lone-home maps before and after. Standard size, sparse: 2, 0, 7 to 0, 0, 2. Medium sparse: 0, 4, 16 to 0, 0, 1. Small sparse: 1, 10, 24 to 0, 0, 1. Tiny sparse: 1, 1, 7 to 0, 0, 1. Standard density: none before or after.
+- Maps where a city moved, standard size, sparse: Continents 4, 8; Archipelago 8, 14, 31, 41, 47, 48, 60 (two cities on 8, 41 and 48). No other seed's cities changed (compared per seed against `settleHomes: false`, both densities).
+- **Still lone: Archipelago 14 and 47.** Blue's island on seed 14 is three squares, all within one step of the home; Red's on seed 47 is one square. No square is two steps from the home, so nothing moves there. A question for Edward: leave them, or choose other homes on such maps.
+- Play check, classic grade 2, 160 rounds, transports built by Blue and Red: Continents 8: 4 and 3 (before: 0 and 3). Continents 4: 4 and 0. Archipelago 48: 5 and 5.
+- Mutation check: with `giveLoneHomesCompany` returning at once, four tests fail (the hand-drawn move, the two generated-map tests, the small-map test); restored after.
