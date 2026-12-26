@@ -4,7 +4,7 @@ import { classicMarkForeignChart, classicSeedLegacyCityTally } from './ai/classi
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
 import { report, unitRef } from './reports.js';
 import { clonePlain } from './clone.js';
-import type { City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
+import type { ChartSource, City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
 import { STATS } from './units.js';
 
@@ -465,26 +465,83 @@ function cachedCells(game:Game,k:Knowledge):readonly PlayerCell[] {
   // cell is the same frozen object as before, so only the changed ones are made again.
   const cells=Object.freeze(sameCities&&hit!.terrain.length===k.terrain.length
     ?patchCells(game,k,hit!):buildCells(game,k,true));
-  const intel=new Map<string,CityIntel>();
-  for(const id in k.cities) intel.set(id,{...k.cities[id]!});
+  // What was just found equal to the snapshot is kept; only what differs is copied again.
+  let intel=hit?.intel;
+  if(!sameCities||!intel){
+    intel=new Map<string,CityIntel>();
+    for(const id in k.cities) intel.set(id,{...k.cities[id]!});
+  }
   cellCache.set(k,{cells,width:game.width,cities:game.cities,cityCount:game.cities.length,
-    terrain:k.terrain.slice(),visible:k.visible.slice(),intel});
+    terrain:sameTerrain?hit!.terrain:k.terrain.slice(),visible:k.visible.slice(),intel});
   return cells;
 }
 
 /** `buildCells(game,k,true)`, reusing the cells of `old` whose terrain and visibility did not change. */
 function patchCells(game:Game,k:Knowledge,old:CellCache):PlayerCell[] {
-  const visible=new Set(k.visible);
-  const cityByCell=citiesByCell(game);
+  const visible=new Uint8Array(k.terrain.length);
+  for(const cell of k.visible)if(cell>=0&&cell<visible.length)visible[cell]=1;
+  let cityByCell:Map<number,City>|null=null;
   const cells=new Array<PlayerCell>(k.terrain.length);
   for(let i=0;i<cells.length;i++){
-    const terrain=k.terrain[i]!,was=old.cells[i]!,seen=visible.has(i);
+    const terrain=k.terrain[i]!,was=old.cells[i]!,seen=visible[i]===1;
     if(terrain===old.terrain[i]&&seen===was.visible){cells[i]=was;continue;}
-    const actual=cityByCell.get(i);
+    const actual=(cityByCell??=citiesByCell(game)).get(i);
     const intel=actual?(k.cities[actual.id]??null):null;
     cells[i]=Object.freeze({terrain,visible:seen,city:terrain===null?null:(intel?Object.freeze({...intel}):null)});
   }
   return cells;
+}
+
+/**
+ * A frozen deep copy of a live unit or city, with its keys in order, so that a later look can tell without
+ * allocating whether the live object still equals it. `inner` holds the same for each value that is an object.
+ */
+type Snapshot={copy:object; keys:string[]; inner:Array<Snapshot|null>};
+/**
+ * The last copy made of each live unit and city for a shared view. Most units do not change between two
+ * views of a computer's turn, and those views share one frozen copy instead of each making its own.
+ */
+const snapshots=new WeakMap<object,Snapshot>();
+
+/** `clonePlain(live)`, frozen at every depth, with the record `stillEquals` reads. */
+function takeSnapshot(live:object):Snapshot {
+  const keys:string[]=[],inner:Array<Snapshot|null>=[];
+  const from=live as Record<string,unknown>;
+  const copy:Record<string,unknown>=Array.isArray(live)?(new Array(live.length) as unknown as Record<string,unknown>):{};
+  // An array is copied index by index, holes included, as `clonePlain` does.
+  const names=Array.isArray(live)?Array.from(live,(_,i)=>String(i)):Object.keys(live);
+  for(const key of names){
+    const value=from[key];
+    const nested=value!==null&&typeof value==='object'?takeSnapshot(value):null;
+    copy[key]=nested?nested.copy:value;
+    keys.push(key);inner.push(nested);
+  }
+  return {copy:Object.freeze(copy),keys,inner};
+}
+
+/** True while the live object has the same keys in the same order, and the same values, as the copy. */
+function stillEquals(live:object,snapshot:Snapshot):boolean {
+  const copy=snapshot.copy as Record<string,unknown>,from=live as Record<string,unknown>;
+  if(Array.isArray(live)!==Array.isArray(copy))return false;
+  let at=0;
+  for(const key in from){
+    if(snapshot.keys[at]!==key)return false;
+    const value=from[key],nested=snapshot.inner[at]!;
+    if(nested){
+      if(value===null||typeof value!=='object'||!stillEquals(value,nested))return false;
+    }else if(value!==copy[key])return false;
+    at++;
+  }
+  return at===snapshot.keys.length;
+}
+
+/** A frozen copy of a live unit or city as it is now, shared with earlier views while it has not changed. */
+function sharedCopy<T extends object>(live:T):T {
+  const kept=snapshots.get(live);
+  if(kept&&stillEquals(live,kept))return kept.copy as T;
+  const made=takeSnapshot(live);
+  snapshots.set(live,made);
+  return made.copy as T;
 }
 
 /** The sole reader contract for player UI and future AI. Returns fresh, mutable cells. */
@@ -494,10 +551,23 @@ export function getPlayerView(game:Game,faction:FactionId):PlayerView {
 
 /**
  * Same view, but `cells` is a shared, frozen grid reused while the faction's knowledge is
- * unchanged. For engine AI readers that never mutate the view (classic executor helpers).
+ * unchanged, and each of `ownUnits` and `ownCities` is a frozen copy shared with earlier views
+ * while that unit or city is unchanged. For engine AI readers that never mutate the view
+ * (classic executor helpers). A write to one of these throws.
  */
 export function getPlayerViewShared(game:Game,faction:FactionId):PlayerView {
   return playerView(game,faction,true);
+}
+
+/**
+ * What a chart is drawn from, as `getPlayerViewShared` would give it at this moment, but without copying the
+ * side's units and reports: `enemies` and `ownUnits` are the live objects. Only for a reader that takes what
+ * it needs and returns before the game changes again; anything kept must come from a view.
+ */
+export function getChartSourceShared(game:Game,faction:FactionId):ChartSource {
+  if(!game.players.some(p=>p.id===faction)) throw new Error('Unknown faction');
+  const k=game.knowledge[faction];
+  return {cells:cachedCells(game,k),enemies:k.sightings,ownUnits:game.units.filter(u=>u.owner===faction)};
 }
 
 /** Copies of the newest `count` events the faction may read, oldest first, found from the end of the log. */
@@ -516,8 +586,8 @@ function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
   const cells=shared?(cachedCells(game,k) as PlayerCell[]):buildCells(game,k,false);
   const fresh=new Set(k.freshEnemies);
   return {width:game.width,height:game.height,active:game.active,round:game.round,cells,
-    ownCities:game.cities.filter(c=>c.owner===faction).map(c=>clonePlain(c)),
-    ownUnits:game.units.filter(u=>u.owner===faction).map(u=>clonePlain(u)),
+    ownCities:game.cities.filter(c=>c.owner===faction).map(c=>shared?sharedCopy(c):clonePlain(c)),
+    ownUnits:game.units.filter(u=>u.owner===faction).map(u=>shared?sharedCopy(u):clonePlain(u)),
     enemies:k.sightings.map(s=>{
       const damage=knownDamageNow(k.seenDamage?.[s.id],s.kind,game.round);
       return damage>0?{...clonePlain(s),stale:!fresh.has(s.id),damageAtLeast:damage}:{...clonePlain(s),stale:!fresh.has(s.id)};

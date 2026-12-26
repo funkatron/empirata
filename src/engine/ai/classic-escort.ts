@@ -2,7 +2,7 @@ import type { Coord, Game, Unit } from '../types.js';
 import { dosAiModeFlags, type DosComputerGrade } from './classic-grades.js';
 import { classicShipHunt } from './classic-hunt.js';
 import { classicCityOrderKeeps, classicShipCityOrder } from './classic-city-order.js';
-import { classicRouteStep, classicUnitReachableGoal } from './classic-path.js';
+import { classicRouteStep, classicUnitReachableGoals } from './classic-path.js';
 import { nextRandom15 } from '../rng.js';
 import { STATS } from '../units.js';
 import { directions, playable } from '../world.js';
@@ -113,6 +113,7 @@ export function classicStationWindowGoal(
   const baseY = center.y - radius;
   const baseX = center.x - radius;
   let rng = game.rng;
+  const reachable = classicUnitReachableGoals(game, unit, grade);
 
   for (let probe = 0; probe < CLASSIC_ESCORT_STATION_PROBE_COUNT; probe++) {
     const drawY = nextRandom15(rng);
@@ -125,7 +126,7 @@ export function classicStationWindowGoal(
 
     const p = { x, y };
     if (!playable(game, p)) continue;
-    if (!classicUnitReachableGoal(game, unit, p, grade)) continue;
+    if (!reachable(p)) continue;
     return { game: { ...game, rng }, goal: p };
   }
   return { game: { ...game, rng }, goal: null };
@@ -251,13 +252,14 @@ export function classicWarshipAttachTransport(
   const draw = nextRandom15(game.rng);
   const next: Game = { ...game, rng: draw.next };
   const first = draw.value % units.length;
+  const reachable = classicUnitReachableGoals(next, warship, grade);
   for (let n = 0; n < units.length; n++) {
     const ship = units[(first + n) % units.length]!;
     if (ship.id === warship.id || ship.owner !== warship.owner || ship.kind !== 'transport' || ship.aboard) {
       continue;
     }
     if (ship.position.x === warship.position.x && ship.position.y === warship.position.y) continue;
-    if (!classicUnitReachableGoal(next, warship, ship.position, grade)) continue;
+    if (!reachable(ship.position)) continue;
     return { game: next, targetId: ship.id };
   }
   return { game: next, targetId: null };

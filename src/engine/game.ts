@@ -2,7 +2,7 @@ import { gameOutcome } from './presentation.js';
 import { cityRef, report, typeRef, unitRef, type ReportArgs, type ReportCode } from './reports.js';
 import type { City, Coord, FactionId, Game, Unit, UnitOrder, UnitType } from './types.js';
 import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, capacity, isShip } from './units.js';
-import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
+import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, inMap, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
 import {resolveCombat,resolveCityAssault} from './combat.js';
 import {assignFreshDosSlot, resolveCargoOverload} from './cargo-overload.js';
@@ -410,12 +410,19 @@ export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[
 function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   const knowledge=game.knowledge[unit.owner];
   const goal=index(game,destination),start=index(game,unit.position);
-  const visited=new Set<number>([start]),queue=[start],parent=new Map<number,number>();
+  // One entry per square instead of sets and a map; squares are visited in the same order.
+  const cells=game.width*game.height;
+  const visited=new Uint8Array(cells),parent=new Int32Array(cells).fill(-1),queue=[start];
+  visited[start]=1;
   const fresh=new Set(knowledge.freshEnemies);
-  const visibleEnemies=new Set(knowledge.sightings
-    .filter(s=>fresh.has(s.id)).map(s=>index(game,s.position)));
-  const friendly=new Set(game.units.filter(u=>!u.aboard&&u.owner===unit.owner&&u.id!==unit.id).map(u=>index(game,u.position)));
+  const visibleEnemies=new Uint8Array(cells);
+  for(const s of knowledge.sightings)if(fresh.has(s.id))visibleEnemies[index(game,s.position)]=1;
+  const friendly=new Uint8Array(cells);
+  for(const u of game.units)if(!u.aboard&&u.owner===unit.owner&&u.id!==unit.id)friendly[index(game,u.position)]=1;
   const cities=new Map(game.cities.filter(c=>knowledge.cities[c.id]!==undefined).map(c=>[index(game,c.position),c]));
+  // Squares holding a city this side knows as its own, where a friendly unit does not block the way.
+  const ownCityAt=new Uint8Array(cells);
+  for(const city of game.cities)if(knowledge.cities[city.id]?.owner===unit.owner&&inMap(game,city.position))ownCityAt[index(game,city.position)]=1;
   const domain=STATS[unit.kind].domain;
   for(let head=0;head<queue.length;head++){
     const here=queue[head]!;if(here===goal)break;
@@ -425,7 +432,7 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
       if(!playable(game,pos))continue;
       const k=index(game,pos);
       const carrierLanding=k===goal&&unit.kind==='fighter'&&game.units.some(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&equal(u.position,pos));
-      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!carrierLanding&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
+      if(visited[k]||visibleEnemies[k]||(friendly[k]&&!carrierLanding&&!ownCityAt[k]))continue;
       const terrain=knowledge.terrain[k];
       const city=knowledge.terrain[k]!==null?cities.get(k):undefined;
       // Only use ownership learned from this player's knowledge.
@@ -435,12 +442,12 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
         if(domain==='sea'&&terrain!=='sea'&&!city)continue;
         if(domain==='sea'&&city&&!directions.some(d=>knowledge.terrain[index(game,{x:pos.x+d.x,y:pos.y+d.y})]==='sea'))continue;
       }
-      visited.add(k);parent.set(k,here);queue.push(k);
+      visited[k]=1;parent[k]=here;queue.push(k);
     }
   }
-  if(!visited.has(goal))return null;
+  if(!visited[goal])return null;
   let cursor=goal;
-  while(parent.get(cursor)!==start){const previous=parent.get(cursor);if(previous===undefined)return null;cursor=previous;}
+  while(parent[cursor]!==start){const previous=parent[cursor]!;if(previous===-1)return null;cursor=previous;}
   return {x:cursor%game.width,y:Math.floor(cursor/game.width)};
 }
 /**

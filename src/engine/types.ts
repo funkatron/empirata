@@ -149,6 +149,15 @@ export type Game = {
   events: GameEvent[];
 };
 export type PlayerCell = { terrain: Terrain | null; visible: boolean; city: CityIntel | null };
+/**
+ * The part of a side's view its chart is drawn from: what it has charted, the enemies it has reported, and
+ * its own units. A full `PlayerView` is one; so is `getChartSourceShared`, which makes no copies.
+ */
+export type ChartSource = {
+  cells: readonly PlayerCell[];
+  enemies: ReadonlyArray<Pick<Sight, 'position' | 'owner' | 'kind' | 'observedRound'>>;
+  ownUnits: ReadonlyArray<Pick<Unit, 'position' | 'kind' | 'aboard'>>;
+};
 export type PlayerView = {
   width: number; height: number; active: FactionId; round: number;
   cells: PlayerCell[];

@@ -1,4 +1,4 @@
-import type { Coord, Game, PlayerView, Unit, UnitType } from '../types.js';
+import type { ChartSource, Coord, Game, Unit, UnitType } from '../types.js';
 import { capacity } from '../units.js';
 import { cityAt, directions, playable, terrainAt } from '../world.js';
 import type { DosComputerGrade } from './classic-grades.js';
@@ -54,7 +54,7 @@ const CLASS: Record<UnitType, number> = {
  */
 export function classicDangerProbe(
   game: Pick<Game, 'width' | 'height'>,
-  view: PlayerView,
+  view: Pick<ChartSource, 'cells' | 'enemies'>,
   unit: Unit,
   pos: Coord,
   grade: DosComputerGrade,
