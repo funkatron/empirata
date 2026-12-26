@@ -4,9 +4,10 @@ import {cityRef,typeRef,unitRef} from '../dist/engine/reports.js';
 const army=unitRef({id:'u1',owner:'blue',kind:'army'}),ship=unitRef({id:'u2',owner:'blue',kind:'transport'});
 const fighter=unitRef({id:'u3',owner:'red',kind:'fighter'}),carrier=unitRef({id:'u4',owner:'red',kind:'carrier'});
 const city=cityRef('c7');
-const A='u1 (Blue 1st Infantry Division)',T='u2 (BNS Zeilin (AP-2))',F='u3 (Red 3rd Fighter Squadron “Vipers”)',C='u4 (RNS Lexington (CV-4))';
+const A='u1 (Blue 1st Mechanized Infantry Division)',T='u2 (BNS Zeilin (AP-2))',F='u3 (Red 3rd Fighter Squadron “Vipers”)',C='u4 (RNS Lexington (CV-4))';
 
-/** The English every code must keep: these are the sentences the engine wrote before codes existed. */
+/** The English every code must keep: these are the sentences the engine wrote before codes existed, with the army's
+ *  name as it is since 0.13.29. */
 export const ENGLISH=[
   ['lab.loaded',{},'Rules laboratory loaded. Manual-based combat and city assaults are active; cargo and autopilot orders are unfinished.'],
   ['lab.policy',{policy:'classic',grade:1},'Computer policy: Classic DOS · computer grade 1 (ALG-AI-003). Classic mode is staged; incompleteness is expected.'],

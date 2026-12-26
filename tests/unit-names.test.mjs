@@ -4,7 +4,7 @@ import {unitName,unitLabel,UNIT_TYPES,makeCloseQuartersLab,makeRulesLab,
   getPlayerView,exportSave,importSave,moveUnit,selectProduction,advanceLabRound} from '../dist/engine/index.js';
 
 test('Conventional formations and ship designations cover every unit and faction',()=>{
-  const expected={army:/Infantry Division$/,fighter:/Fighter Squadron “.+”$/,
+  const expected={army:/Mechanized Infantry Division$/,fighter:/Fighter Squadron “.+”$/,
     destroyer:/\(DD-1\)$/,transport:/\(AP-1\)$/,submarine:/\(SS-1\)$/,
     cruiser:/\(CA-1\)$/,carrier:/\(CV-1\)$/,battleship:/\(BB-1\)$/};
   for(const owner of ['blue','red','green'])for(const kind of UNIT_TYPES){
@@ -12,13 +12,13 @@ test('Conventional formations and ship designations cover every unit and faction
     assert.match(unitName(identity),expected[kind]);
     assert.equal(unitLabel(identity),`u1 (${unitName(identity)})`);
   }
-  assert.equal(unitName({id:'u1',owner:'blue',kind:'army'}),'Blue 1st Infantry Division');
+  assert.equal(unitName({id:'u1',owner:'blue',kind:'army'}),'Blue 1st Mechanized Infantry Division');
   assert.equal(unitName({id:'u1',owner:'red',kind:'destroyer'}),'RNS Fletcher (DD-1)');
 });
 
 test('Formation ordinals handle teens and names remain distinct beyond ship-name pools',()=>{
   for(const [n,suffix] of [[2,'2nd'],[3,'3rd'],[4,'4th'],[11,'11th'],[12,'12th'],[13,'13th'],[21,'21st'],[22,'22nd'],[23,'23rd'],[111,'111th']]){
-    assert.ok(unitName({id:`u${n}`,kind:'army',owner:'blue'}).includes(`${suffix} Infantry`));
+    assert.ok(unitName({id:`u${n}`,kind:'army',owner:'blue'}).includes(`${suffix} Mechanized Infantry`));
   }
   for(const kind of UNIT_TYPES){
     const names=Array.from({length:2000},(_,i)=>unitName({id:`u${i+1}`,kind,owner:'blue'}));

@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.29 — Armies are mechanized infantry
+
+- An army's name now reads *Blue 1st Mechanized Infantry Division* (it was *Blue 1st Infantry Division*). In German: *1. Panzergrenadierdivision (Blau)*, a draft like the rest of the German.
+- Numbers do not change, so a unit keeps its number in a saved game. Reports written before this version keep the old name where the game stored it as text.
+- Play is the same. Saved games differ from earlier versions only in that name.
+
 ## Version 0.13.28 — Room between the parts of the Selection panel
 
 - The Selection panel's parts no longer touch: there are 12 px between blocks, a group label such as **Orders** has 16 px above it and 8 px below, and a hint sits 8 px under what it explains. This is the spacing the rev 7 design drew.
@@ -1261,7 +1267,7 @@ Every unit has a stable military-style display name in inspection, cargo selecti
 
 | Unit | Naming pattern | Example |
 | --- | --- | --- |
-| Army | Numbered infantry division | Blue 1st Infantry Division |
+| Army | Numbered mechanized infantry division | Blue 1st Mechanized Infantry Division |
 | Fighter | Numbered fighter squadron with nickname | Blue 1st Fighter Squadron “Eagles” |
 | Destroyer | Naval personnel; DD hull designation | BNS Fletcher (DD-1) |
 | Transport | Historic troop transport names; AP designation | BNS Harris (AP-1) |

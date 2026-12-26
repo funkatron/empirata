@@ -13,8 +13,8 @@ export const NAMES_EN={
   'unitType.cruiser':'Cruiser',
   'unitType.carrier':'Carrier',
   'unitType.battleship':'Battleship',
-  // "Blue 3rd Infantry Division". {n} chooses the ordinal ending; {ordinal} is printed.
-  'unit.army':'{faction} {n, selectordinal, one {{ordinal}st} two {{ordinal}nd} few {{ordinal}rd} other {{ordinal}th}} Infantry Division',
+  // "Blue 3rd Mechanized Infantry Division". {n} chooses the ordinal ending; {ordinal} is printed.
+  'unit.army':'{faction} {n, selectordinal, one {{ordinal}st} two {{ordinal}nd} few {{ordinal}rd} other {{ordinal}th}} Mechanized Infantry Division',
   // "Red 3rd Fighter Squadron “Vipers”".
   'unit.fighter':'{faction} {n, selectordinal, one {{ordinal}st} two {{ordinal}nd} few {{ordinal}rd} other {{ordinal}th}} Fighter Squadron “{squadron}”',
   // "BNS Fletcher (DD-1)": navy prefix, ship name, hull code and number.
