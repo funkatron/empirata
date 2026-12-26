@@ -431,10 +431,14 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 /* Attack buttons are one group, so they sit as close as the order buttons do. */
 #inspector>.attack+.attack{margin-block-start:calc(var(--space-2) - var(--space-3))}
 /* On a wide, short screen (an iPad held sideways) the panel gives height back where it costs least: the picture
-   becomes a strip behind the name, and the readouts go two to a row. The same with the dock shown or hidden, so
+   becomes a strip behind a smaller name, the line under it sits closer, and the readouts go two to a row. The same with the dock shown or hidden, so
    hiding the dock does not move anything in the panel. */
 @media(min-width:1024px) and (max-height:900px){
-  #inspector .sel-banner .unit-portrait{aspect-ratio:6 / 1}
+  #inspector .sel-banner{display:flex;align-items:flex-end;min-height:56px}
+  #inspector .sel-banner .unit-portrait{position:absolute;inset:0;width:auto;height:auto;aspect-ratio:auto}
+  /* The name is in the flow here, so a name of two lines makes the strip taller instead of spilling out of it. */
+  #inspector .sel-banner .selection-title{position:relative;inset:auto;padding:var(--space-3) var(--space-4) var(--space-2);font-size:18px}
+  #inspector>.meta{margin-block:calc(var(--space-2) - var(--space-3))}
   #inspector .kv-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--space-4)}
 }
 .sel-banner{position:relative;flex:none;margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0}
