@@ -101,3 +101,24 @@ test('on a smaller map a home has company where a fair pair allows it', () => {
   assert.equal(maps, 40);
   assert.ok(possible >= 25, `only ${possible} of 40 maps had a pair with company`);
 });
+
+test('on a smaller map homes that would start close together start farther apart, with company', () => {
+  // Maps whose homes were 3 to 16 squares apart, and where an even enough pair farther apart exists.
+  const cases = [
+    [{size: 'medium', density: 'sparse'}, 17, [['continents', 5], ['continents', 23], ['islands', 2], ['islands', 8]]],
+    [{size: 'small', density: 'sparse'}, 8, [['continents', 14], ['continents', 18], ['archipelago', 57]]],
+    [{size: 'tiny', density: 'sparse'}, 5, [['continents', 27], ['islands', 55], ['archipelago', 11]]],
+    [{size: 'tiny', density: 'standard'}, 5, [['islands', 9], ['islands', 33], ['archipelago', 30]]],
+  ];
+  for (const [options, least, maps] of cases) for (const [layout, seed] of maps) {
+    const label = `${options.size} ${options.density} ${layout} seed ${seed}`;
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, options);
+    const tiles = game.tiles.map(tile => (tile === 'sea' ? 'sea' : 'land'));
+    const positions = game.cities.map(city => city.position);
+    const homes = ['blue', 'red'].map(side => game.cities.findIndex(city => city.owner === side));
+    const [blue, red] = homes.map(home => positions[home]);
+    const apart = Math.max(Math.abs(blue.x - red.x), Math.abs(blue.y - red.y));
+    assert.ok(apart >= least, `${label}: homes ${apart} squares apart`);
+    assert.ok(startsHaveCompany(tiles, positions, homes, game.width, game.height), `${label}: a home is alone`);
+  }
+});

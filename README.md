@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.23 — More room between homes on the smaller maps
+
+- On Medium, Small and Tiny maps the two homes now start farther apart where that keeps the starts even: at least 17 squares on Medium, 8 on Small and 5 on Tiny. Tiny density uses the Tiny distance.
+- Even starts come first. Where every pair farther apart would make the starts much less even, the map keeps its closer homes. On some maps one or more neutral cities move, so that both homes can reach the sea and have a city beside them.
+- Maps with closer homes, of 900 seeds each, before and after: Medium sparse 140 and 15, Small sparse 62 and 40, Tiny sparse 53 and 19, Tiny standard 28 and none, Tiny density 22 and 1. Medium and Small maps at standard density had none.
+- Only maps whose homes were too close change. Standard-size maps are as before. Saved games keep their cities and homes.
+
 ## Version 0.13.22 — Homes at a distance, and never alone
 
 - On every new standard-size Organic map, the two homes are now at least 24 squares apart, and each has a neutral city on its land.

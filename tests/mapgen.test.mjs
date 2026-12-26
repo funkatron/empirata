@@ -12,6 +12,7 @@ import {
   placeCampaignCities,
   resolveMapgenOptions,
   settleHomes,
+  settleSmallerHomes,
   startsHaveCompany,
   tilesToAscii,
 } from '../dist/engine/index.js';
@@ -389,6 +390,31 @@ test('a land with cities but no port gets one, so the homes can be on different 
   const moved = map.positions.flatMap((p, i) => (chebyshev(p, before[i]) ? [[i, chebyshev(p, before[i])]] : []));
   // One city takes the shortest way to a shore; the homes stay where they were.
   assert.deepEqual(moved, [[1, 2]]);
+});
+
+/** One long island with a city at each of these columns, in this order. */
+function islandRow(columns) {
+  const width = Math.max(...columns) + 4;
+  const sea = '.'.repeat(width);
+  const land = `..${'#'.repeat(width - 4)}..`;
+  const map = drawnMap([sea, sea, land, land, sea, sea]);
+  return {...map, positions: columns.map(x => ({x, y: 2}))};
+}
+
+test('on a smaller map close homes give way to an even pair farther apart', () => {
+  // Homes 0 and 1 are three squares apart; 0 and 3 are at the two ends, each with a neutral city three squares away.
+  const map = islandRow([2, 5, 20, 23]);
+  const before = structuredClone(map.positions);
+  assert.deepEqual(settleSmallerHomes(map.tiles, map.positions, [0, 1], 'islands', 3, 8, map.width, map.height), [0, 3]);
+  assert.deepEqual(map.positions, before, 'no city needs to move');
+});
+
+test('on a smaller map evenness comes before distance', () => {
+  // Homes 0 and 1 are close and even. Every pair 12 or more apart includes the far city, which has no neighbour.
+  const map = islandRow([10, 13, 7, 16, 30]);
+  const before = structuredClone(map.positions);
+  assert.deepEqual(settleSmallerHomes(map.tiles, map.positions, [0, 1], 'islands', 3, 12, map.width, map.height), [0, 1]);
+  assert.deepEqual(map.positions, before);
 });
 
 test('homes stay as chosen where no pair can be settled', () => {

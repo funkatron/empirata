@@ -642,10 +642,11 @@ export function startsHaveCompany(
 }
 
 /**
- * The least distance (in squares, counting a diagonal step as one) between homes on a standard-size map.
- * Closer homes end the game in a few dozen rounds (Edward, 2026-12-25).
+ * The least distance (in squares, counting a diagonal step as one) between homes, by map size. Closer homes
+ * end the game early. Tiny density uses the Tiny distance. The smaller sizes keep closer homes where moving
+ * them apart would make the starts much less even (Edward, 2026-12-25).
  */
-const MIN_HOME_DISTANCE = 24;
+export const MIN_HOME_DISTANCE: Readonly<Record<MapSize, number>> = {tiny: 5, small: 8, medium: 17, standard: 24};
 
 /**
  * Homes with company for a standard-size map: the pair already chosen when it has company, else the pair
@@ -676,7 +677,7 @@ function companionedStarts(
     best = [a, b];
     span = separation;
   }
-  return best && span >= MIN_HOME_DISTANCE ? best : chosen;
+  return best && span >= MIN_HOME_DISTANCE.standard ? best : chosen;
 }
 
 /**
@@ -784,26 +785,15 @@ function moveCityToShore(
 }
 
 /**
- * The homes of a standard-size map, moving neutral cities where that is needed. Homes are settled when each
- * has company and they are at least MIN_HOME_DISTANCE apart. The chosen pair is kept when it is settled, or
- * when giveLoneHomesCompany settles it. Otherwise this takes the pair that can be settled with the fewest
- * city moves, and of those the widest: a land with cities but no port gets a port, and a lone home gets
- * company. Where no pair can be settled, the chosen pair stays. Changes `positions` in place.
+ * The settled pair of homes that needs the fewest neutral cities moved, and of those the one with the lowest
+ * `cost`; ties go to the wider pair. A pair is settled when its homes are at least `minDistance` apart, can
+ * reach each other by sea and each has company. A land with cities but no port gets a port, and a lone home
+ * gets company. A pair whose cost is undefined is passed over. `positions` is not changed.
  */
-export function settleHomes(
-  tiles: Terrain[], positions: Coord[], chosen: [number, number], layout: CampaignLayout,
-  minSpacing: number, width = MAP_WIDTH, height = MAP_HEIGHT,
-): [number, number] {
-  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-  const apart = ([a, b]: readonly [number, number]) => distance(positions[a]!, positions[b]!);
-  const settle = (cities: Coord[], pair: [number, number]): [number, number] => {
-    cities.forEach((p, i) => { positions[i] = p; });
-    return pair;
-  };
-  const kept = positions.slice();
-  giveLoneHomesCompany(tiles, kept, chosen, layout, minSpacing, width, height);
-  if (apart(chosen) >= MIN_HOME_DISTANCE && startsHaveCompany(tiles, kept, chosen, width, height)) return settle(kept, chosen);
-
+function bestSettledPair(
+  tiles: Terrain[], positions: Coord[], layout: CampaignLayout, minSpacing: number, minDistance: number,
+  cost: (cities: Coord[], pair: [number, number]) => number | undefined, width: number, height: number,
+): {cities: Coord[]; pair: [number, number]} | undefined {
   const connected = (cities: Coord[], pair: [number, number]) => {
     try {
       // A copy: oceanConnectedStarts can move cities when it finds no connected pair.
@@ -815,9 +805,9 @@ export function settleHomes(
   };
   const pairs: Array<[number, number]> = [];
   for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
-    if (apart([a, b]) >= MIN_HOME_DISTANCE) pairs.push([a, b]);
+    if (homesApart(positions, [a, b]) >= minDistance) pairs.push([a, b]);
   }
-  pairs.sort((p, q) => apart(q) - apart(p));
+  pairs.sort((p, q) => homesApart(positions, q) - homesApart(positions, p));
   const world = {width, height, tiles};
   const {label} = floodSizes(tiles, width, height, 'land');
   const ocean = mainOceanLabel(tiles, width, height);
@@ -828,7 +818,7 @@ export function settleHomes(
     const opponent = pair[0] === home ? pair[1] : pair[0];
     return cities.some((p, i) => i !== opponent && landOf(p) === landOf(cities[home]!) && isPort(p));
   };
-  let best: {cities: Coord[]; pair: [number, number]; moves: number} | undefined;
+  let best: {cities: Coord[]; pair: [number, number]; moves: number; cost: number} | undefined;
   for (const pair of pairs) {
     const cities = positions.slice();
     for (const home of pair) {
@@ -836,12 +826,73 @@ export function settleHomes(
     }
     giveLoneHomesCompany(tiles, cities, pair, layout, minSpacing, width, height);
     const moves = cities.filter((p, i) => p !== positions[i]).length;
-    if (best && moves >= best.moves) continue;
+    const pairCost = cost(cities, pair);
+    if (pairCost === undefined) continue;
+    if (best && (moves > best.moves || (moves === best.moves && pairCost >= best.cost))) continue;
     if (!startsHaveCompany(tiles, cities, pair, width, height) || !connected(cities, pair)) continue;
-    best = {cities, pair, moves};
-    if (moves <= 1) break;
+    best = {cities, pair, moves, cost: pairCost};
   }
-  return best ? settle(best.cities, best.pair) : settle(kept, chosen);
+  return best;
+}
+
+/** The distance between two homes in squares, counting a diagonal step as one. */
+function homesApart(positions: Coord[], [a, b]: readonly [number, number]): number {
+  const p = positions[a]!, q = positions[b]!;
+  return Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y));
+}
+
+/** Puts `cities` into `positions` in place, keeping every index. */
+function replacePositions(positions: Coord[], cities: Coord[]): void {
+  cities.forEach((p, i) => { positions[i] = p; });
+}
+
+/**
+ * The homes of a standard-size map, moving neutral cities where that is needed. The chosen pair is kept when
+ * its homes have company and are far enough apart, or when giveLoneHomesCompany gives them company. Otherwise
+ * this takes the settled pair with the fewest city moves, and of those the widest. Where there is none, the
+ * chosen pair stays. Changes `positions` in place.
+ */
+export function settleHomes(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], layout: CampaignLayout,
+  minSpacing: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): [number, number] {
+  const kept = positions.slice();
+  giveLoneHomesCompany(tiles, kept, chosen, layout, minSpacing, width, height);
+  const settled = homesApart(kept, chosen) >= MIN_HOME_DISTANCE.standard && startsHaveCompany(tiles, kept, chosen, width, height);
+  const best = settled ? undefined : bestSettledPair(
+    tiles, positions, layout, minSpacing, MIN_HOME_DISTANCE.standard,
+    (cities, pair) => -homesApart(cities, pair), width, height,
+  );
+  replacePositions(positions, best?.cities ?? kept);
+  return best?.pair ?? chosen;
+}
+
+/** How much less even (see startImbalance) a smaller map's starts may become to put its homes farther apart. */
+const MAX_ADDED_IMBALANCE = 4;
+
+/**
+ * The homes of a smaller map, moving neutral cities where that is needed. The chosen pair is kept when its
+ * homes are at least `minDistance` apart. Otherwise this takes the settled pair with the fewest city moves,
+ * and of those the most even, as long as the starts become no less even than MAX_ADDED_IMBALANCE allows.
+ * Evenness comes before distance (Edward, 2026-12-25): where no pair fits, the chosen pair stays. Changes
+ * `positions` in place.
+ */
+export function settleSmallerHomes(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], layout: CampaignLayout,
+  minSpacing: number, minDistance: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): [number, number] {
+  const kept = positions.slice();
+  giveLoneHomesCompany(tiles, kept, chosen, layout, minSpacing, width, height);
+  const limit = startImbalance(kept, chosen) + MAX_ADDED_IMBALANCE;
+  const best = homesApart(kept, chosen) >= minDistance ? undefined : bestSettledPair(
+    tiles, positions, layout, minSpacing, minDistance,
+    (cities, pair) => {
+      const imbalance = startImbalance(cities, pair);
+      return imbalance <= limit ? imbalance : undefined;
+    }, width, height,
+  );
+  replacePositions(positions, best?.cities ?? kept);
+  return best?.pair ?? chosen;
 }
 
 export function placeCampaignCities(
@@ -989,8 +1040,8 @@ export function generateTinyCampaign(
     try {
       const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        const pair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing);
-        giveLoneHomesCompany(tiles, placed.positions, pair, layout, minSpacing);
+        const fair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing);
+        const pair = settleSmallerHomes(tiles, placed.positions, fair, layout, minSpacing, MIN_HOME_DISTANCE.tiny);
         return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {
@@ -1044,8 +1095,8 @@ export function generateSizedCampaign(
         cityCount, minSpacing, requireOceanPorts: true, settleHomes: false, width: w, height: h,
       });
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        const pair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h);
-        giveLoneHomesCompany(tiles, placed.positions, pair, layout, minSpacing, w, h);
+        const fair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h);
+        const pair = settleSmallerHomes(tiles, placed.positions, fair, layout, minSpacing, MIN_HOME_DISTANCE[size], w, h);
         return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {
