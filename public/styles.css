@@ -421,6 +421,13 @@ body.docked .canvas-holder:has(#orderBanner:not([hidden])) #selectionCard{visibi
 
 /* Rev 7 Selection (unit): portrait banner with the name, meta line with a coordinate chip, readouts,
    order grids (icon over label), and Combat apart with Attack in the warning colour. */
+/* What Selection shows sits one level down, in #inspector, so the panel body's gap never reached it and every
+   block touched the next. The same rhythm is set here: 12 px between blocks; a group label has 16 px above it
+   and 8 px below, so it reads with the controls it names; a hint sits 8 px under what it explains. */
+#inspector{display:flex;flex-direction:column;gap:var(--space-3)}
+:where(#inspector)>*{margin:0}
+#inspector>.grp{margin-block:var(--space-1) calc(var(--space-2) - var(--space-3))}
+#inspector>.hint{margin-block-start:calc(var(--space-2) - var(--space-3))}
 .sel-banner{position:relative;flex:none;margin:calc(-1 * var(--space-4)) calc(-1 * var(--space-4)) 0}
 .sel-banner .unit-portrait{display:block;width:100%;aspect-ratio:3 / 1;border-radius:0;box-shadow:none}
 .sel-banner::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 35%,var(--panel) 100%);pointer-events:none}
@@ -596,8 +603,9 @@ body.cvc #turnStatus{visibility:hidden;pointer-events:none}
 .option-row :is(select,input[type=number]){--box-height:32px;--box-inset:calc((var(--tap) - var(--box-height))/2);border-block:var(--box-inset) solid transparent;border-inline:0;border-radius:var(--radius-2)/calc(var(--radius-2) + var(--box-inset));background-clip:padding-box;box-shadow:inset 0 0 0 1px var(--line-strong)}
 /* The system's arrow sits against the edge of the box. This one is the interface's chevron, a control's inner
    space (--space-3) in from the edge. A data image cannot read a custom property, so its stroke repeats --ink. */
-.option-row select{appearance:none;-webkit-appearance:none;padding-inline-end:calc(var(--space-3) + 16px + var(--space-2));background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23e6eef3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right var(--space-3) center;background-size:16px 16px}
-.option-row select:dir(rtl){background-position:left var(--space-3) center}
+.option-row select{padding-inline-end:calc(var(--space-3) + 16px + var(--space-2))}
+:is(.option-row select,#inspector .flight-path){appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23e6eef3' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right var(--space-3) center;background-size:16px 16px}
+:is(.option-row select,#inspector .flight-path):dir(rtl){background-position:left var(--space-3) center}
 /* On the narrowest phones the longest choice ("Standard · 100×60") only fits beside its label with tighter spacing. */
 @media(max-width:360px){
   .option-rows>.option-row{gap:var(--space-2)}
@@ -644,4 +652,4 @@ body:not(.live-match) :is(#matchLinks,#matchLinkStatus,#leaveNote){display:none}
 .invite-actions{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2)}
 .invite-actions button[hidden]{display:none}.invite-actions:has(>[hidden]){grid-template-columns:1fr}
 .invite-dialog .invite-later{font-size:12px}
-#inspector .flight-path{min-height:var(--tap);font-size:13px;margin-top:var(--space-1)}
+#inspector .flight-path{min-height:var(--tap);font-size:13px;margin-top:calc(var(--space-2) - var(--space-3));padding-inline:var(--space-3) calc(var(--space-3) + 16px + var(--space-2))}

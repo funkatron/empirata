@@ -463,3 +463,34 @@ for(const engine of engines)for(const locale of locales){
     }
   });
 }
+
+// Selection's blocks keep the panel rhythm: 12 px apart, a group label 16 px below what precedes it and 8 px above
+// the controls it names, a hint 8 px under what it explains. The opening lab selects an army beside two targets.
+for(const engine of engines){
+  test(`Selection spaces its blocks in ${engine}`,async()=>{
+    const server=await serve();
+    const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
+    const browser=skipFirstVisit(await playwright[engine].launch({headless:true,...(executablePath?{executablePath}:{})}));
+    try{
+      const page=await browser.newPage({viewport:{width:1440,height:1000}});
+      await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+      await page.waitForFunction(()=>document.querySelector('#inspector .order-grid'));
+      const blocks=await page.evaluate(()=>[...document.querySelector('#inspector').children]
+        .filter(block=>block.getClientRects().length>0)
+        .map(block=>{
+          const box=block.getBoundingClientRect();
+          return {kind:block.classList.contains('grp')?'label':block.classList.contains('hint')?'hint':'block',top:box.top,bottom:box.bottom};
+        }));
+      assert.ok(blocks.filter(block=>block.kind==='label').length>=3&&blocks.some(block=>block.kind==='hint'),
+        'the panel shows its order groups, Combat and a hint');
+      for(let i=1;i<blocks.length;i++){
+        const above=blocks[i-1],block=blocks[i],gap=Math.round(block.top-above.bottom);
+        const want=block.kind==='label'?16:block.kind==='hint'||above.kind==='label'?8:12;
+        assert.equal(gap,want,`block ${i} (${block.kind}) sits ${want} px under block ${i-1} (${above.kind})`);
+      }
+    }finally{
+      await browser.close();
+      server.close();
+    }
+  });
+}
