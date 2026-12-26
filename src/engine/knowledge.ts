@@ -30,12 +30,168 @@ export function canDetect(observer:Unit['kind']|'city', target:Unit['kind']):boo
 /** The observer's own square, then its neighbours: the order cells are first seen in. */
 const SIGHT_OFFSETS=[{x:0,y:0},...directions];
 const SEES_SURFACE=1,SEES_SUBMARINE=2,SEES_ARMY_OR_FIGHTER=4;
+/** Not a target class: set where an own fighter is on or beside the square, which reveals a city's production. */
+const FIGHTER_OVERHEAD=8;
+const COVERAGE_BITS=[SEES_SURFACE,SEES_SUBMARINE,SEES_ARMY_OR_FIGHTER,FIGHTER_OVERHEAD] as const;
 const ALL_KINDS=['army','fighter','destroyer','transport','submarine','cruiser','carrier','battleship'] as const;
 /** Which coverage class a target kind falls in; derived from `canDetect` so the two cannot drift. */
 const TARGET_FLAG=Object.fromEntries(ALL_KINDS.map(kind=>[kind,
   kind==='submarine'?SEES_SUBMARINE:kind==='army'||kind==='fighter'?SEES_ARMY_OR_FIGHTER:SEES_SURFACE])) as Record<Unit['kind'],number>;
 const OBSERVER_FLAGS=Object.fromEntries((['city',...ALL_KINDS] as const).map(observer=>[observer,
   ALL_KINDS.reduce((flags,target)=>canDetect(observer,target)?flags|TARGET_FLAG[target]:flags,0)])) as Record<Unit['kind']|'city',number>;
+
+/** The coverage flags a unit of this kind gives the squares it sees. */
+function unitObserverFlags(kind:Unit['kind']):number {
+  return kind==='fighter'?OBSERVER_FLAGS.fighter|FIGHTER_OVERHEAD:OBSERVER_FLAGS[kind];
+}
+
+/**
+ * What one side's observers cover, kept between refreshes so that a refresh only redoes the squares around
+ * observers that changed. It hangs on the side's live Knowledge object, like `cellCache`: the computer's turn
+ * replaces the game object with a shallow copy for each random draw, and those copies share their knowledge.
+ * It is never saved and never trusted: every refresh compares it with the live cities and units
+ * (`syncSight`), so a game edited in place is still read correctly, and a deep copy of a game starts from
+ * nothing.
+ */
+type SightCache={
+  width:number; height:number; cellCount:number;
+  /** Observers covering each square, per coverage bit: `counts[bitIndex*cellCount+cell]`. */
+  counts:Uint16Array;
+  /** The coverage byte `updateKnowledge` reads: a bit is set while its count is above zero. */
+  coverage:Uint8Array;
+  /** Squares with any coverage, ascending. */
+  visible:number[];
+  cityX:number[]; cityY:number[]; cityOwned:Uint8Array;
+  /** Indexes into `game.cities` of the city that counts at its square (the first listed there, as `cityAt`). */
+  cityWinners:number[];
+  /** That city's square. */
+  cityCell:Int32Array;
+  unitX:number[]; unitY:number[];
+  /** A unit's observer flags, or 0 while it does not observe for this side (another owner's, or aboard). */
+  unitFlags:Uint8Array;
+};
+const sightCaches=new WeakMap<Knowledge,SightCache>();
+
+/** Position of `cell` in the ascending list, or where it would be inserted. */
+function lowerBound(sorted:number[],cell:number):number {
+  let low=0,high=sorted.length;
+  while(low<high){
+    const middle=(low+high)>>1;
+    if(sorted[middle]!<cell)low=middle+1;else high=middle;
+  }
+  return low;
+}
+
+/** Adds (`delta` 1) or removes (`delta` -1) one observer at a position. `trackVisible` keeps `visible` in step. */
+function applyObserver(sight:SightCache,x:number,y:number,flags:number,delta:1|-1,trackVisible:boolean):void {
+  for(const d of SIGHT_OFFSETS){
+    const q={x:x+d.x,y:y+d.y};
+    if(!inMap(sight,q))continue;
+    const cell=q.y*sight.width+q.x;
+    const before=sight.coverage[cell]!;
+    let after=before;
+    for(let bit=0;bit<COVERAGE_BITS.length;bit++){
+      const flag=COVERAGE_BITS[bit]!;
+      if(!(flags&flag))continue;
+      const at=bit*sight.cellCount+cell;
+      const count=sight.counts[at]!+delta;
+      sight.counts[at]=count;
+      if(count>0)after|=flag;else after&=~flag;
+    }
+    if(after===before)continue;
+    sight.coverage[cell]=after;
+    if(!trackVisible)continue;
+    if(before===0)sight.visible.splice(lowerBound(sight.visible,cell),0,cell);
+    else if(after===0)sight.visible.splice(lowerBound(sight.visible,cell),1);
+  }
+}
+
+function buildSight(game:Game,faction:FactionId):SightCache {
+  const cellCount=game.tiles.length,cityCount=game.cities.length,unitCount=game.units.length;
+  const sight:SightCache={width:game.width,height:game.height,cellCount,
+    counts:new Uint16Array(COVERAGE_BITS.length*cellCount),coverage:new Uint8Array(cellCount),visible:[],
+    cityX:new Array<number>(cityCount),cityY:new Array<number>(cityCount),
+    cityOwned:new Uint8Array(cityCount),cityWinners:[],cityCell:new Int32Array(cityCount),
+    unitX:new Array<number>(unitCount),unitY:new Array<number>(unitCount),
+    unitFlags:new Uint8Array(unitCount)};
+  const winnerAt=new Map<number,number>();
+  for(let i=0;i<cityCount;i++){
+    const city=game.cities[i]!,owned=city.owner===faction?1:0;
+    sight.cityX[i]=city.position.x;sight.cityY[i]=city.position.y;sight.cityOwned[i]=owned;
+    if(owned)applyObserver(sight,city.position.x,city.position.y,OBSERVER_FLAGS.city,1,false);
+    // Same rule as `citiesByCell`: a city off the map is on no square, and the first city listed at a square wins.
+    const p=city.position;
+    if(!inMap(game,p)){sight.cityCell[i]=-1;continue;}
+    const cell=index(game,p);
+    sight.cityCell[i]=cell;
+    if(!winnerAt.has(cell)){winnerAt.set(cell,i);sight.cityWinners.push(i);}
+  }
+  for(let i=0;i<unitCount;i++){
+    const unit=game.units[i]!,flags=unit.owner===faction&&!unit.aboard?unitObserverFlags(unit.kind):0;
+    sight.unitX[i]=unit.position.x;sight.unitY[i]=unit.position.y;sight.unitFlags[i]=flags;
+    if(flags)applyObserver(sight,unit.position.x,unit.position.y,flags,1,false);
+  }
+  for(let cell=0;cell<cellCount;cell++)if(sight.coverage[cell])sight.visible.push(cell);
+  return sight;
+}
+
+/**
+ * Brings the kept coverage up to date with the live game, slot by slot: what matters is the observer in each
+ * place of the city and unit lists, not which unit it is. Returns false, leaving it half done, when a list
+ * changed length or a city is somewhere else, so the caller builds it again.
+ */
+function resyncSight(sight:SightCache,game:Game,faction:FactionId):boolean {
+  if(sight.width!==game.width||sight.height!==game.height||sight.cellCount!==game.tiles.length||
+    sight.cityX.length!==game.cities.length||sight.unitX.length!==game.units.length)return false;
+  for(let i=0;i<game.cities.length;i++){
+    const city=game.cities[i]!;
+    if(city.position.x!==sight.cityX[i]||city.position.y!==sight.cityY[i])return false;
+    const owned=city.owner===faction?1:0;
+    if(owned===sight.cityOwned[i])continue;
+    applyObserver(sight,city.position.x,city.position.y,OBSERVER_FLAGS.city,owned?1:-1,true);
+    sight.cityOwned[i]=owned;
+  }
+  for(let i=0;i<game.units.length;i++){
+    const unit=game.units[i]!;
+    const flags=unit.owner===faction&&!unit.aboard?unitObserverFlags(unit.kind):0,was=sight.unitFlags[i]!;
+    const x=unit.position.x,y=unit.position.y;
+    if(flags===was&&x===sight.unitX[i]&&y===sight.unitY[i])continue;
+    if(was)applyObserver(sight,sight.unitX[i]!,sight.unitY[i]!,was,-1,true);
+    if(flags)applyObserver(sight,x,y,flags,1,true);
+    sight.unitX[i]=x;sight.unitY[i]=y;sight.unitFlags[i]=flags;
+  }
+  return true;
+}
+
+/** This side's coverage for the game as it is now. */
+function syncSight(game:Game,faction:FactionId):SightCache {
+  const knowledge=game.knowledge[faction];
+  const kept=sightCaches.get(knowledge);
+  if(kept&&resyncSight(kept,game,faction))return kept;
+  const built=buildSight(game,faction);
+  sightCaches.set(knowledge,built);
+  return built;
+}
+
+/**
+ * The order squares are first seen in when every observer is read in turn (own cities, then own units, each
+ * its own square and then its neighbours), for the squares in `wanted` only. New cities enter the chart in
+ * this order.
+ */
+function firstSeenRank(game:Game,faction:FactionId,wanted:Set<number>):Map<number,number> {
+  const rank=new Map<number,number>();
+  const see=(position:Coord):void=>{
+    for(const d of SIGHT_OFFSETS){
+      const q={x:position.x+d.x,y:position.y+d.y};
+      if(!inMap(game,q))continue;
+      const cell=index(game,q);
+      if(wanted.has(cell)&&!rank.has(cell))rank.set(cell,rank.size);
+    }
+  };
+  for(const c of game.cities)if(c.owner===faction)see(c.position);
+  for(const u of game.units)if(u.owner===faction&&!u.aboard)see(u.position);
+  return rank;
+}
 
 export function emptyKnowledge(game:Game): Knowledge {
   return {terrain:Array.from({length:game.tiles.length},()=>null),visible:[], sightings:[],freshEnemies:[],cities:{}};
@@ -45,45 +201,44 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
   const trackCityTally=isClassicDosPolicy(resolveAiPolicy(game));
   if(trackCityTally) classicSeedLegacyCityTally(game, faction);
   const k=game.knowledge[faction];
-  const visible=new Set<number>();
   // Terrain sight and target detection differ: submarines do not detect armies
   // or adjacent fighters. Cities, destroyers and cruisers detect submarines
   // (Interstel manual pp. 22–24, 26). `canDetect` gives three coverage classes, so each
   // seen cell carries three flags instead of one set per target kind.
-  const coverage=new Uint8Array(game.tiles.length);
-  const cover=(position:Coord,flags:number):void=>{
-    for(const d of SIGHT_OFFSETS){
-      const q={x:position.x+d.x,y:position.y+d.y};
-      if(!inMap(game,q))continue;
-      const cell=index(game,q);
-      if(!coverage[cell])visible.add(cell);
-      coverage[cell]=coverage[cell]!|flags;
-    }
-  };
-  for(const c of game.cities)if(c.owner===faction)cover(c.position,OBSERVER_FLAGS.city);
-  for(const u of game.units)if(u.owner===faction&&!u.aboard)cover(u.position,OBSERVER_FLAGS[u.kind]);
+  const sight=syncSight(game,faction);
+  const coverage=sight.coverage;
   const detected=(kind:Unit['kind'],cell:number)=>(coverage[cell]!&TARGET_FLAG[kind])!==0;
   const freshEnemies=new Set<string>();
   const previousSightings=new Map(k.sightings.map(s=>[s.id,s]));
-  const cityByCell=citiesByCell(game);
   const firstForeignCities: Coord[]=[];
-  for(const i of visible) {
-    k.terrain[i]=game.tiles[i] ?? null;
-    const pos={x:i%game.width,y:Math.floor(i/game.width)};
-    const city=cityByCell.get(i);
-    if(city){
-      const known=k.cities[city.id];
-      const isOwned=city.owner===faction;
-      const spyPresent=game.units.some(u=>u.owner===faction&&u.kind==='fighter'&&!u.aboard&&
-        Math.max(Math.abs(u.position.x-pos.x),Math.abs(u.position.y-pos.y))<=1);
-      const revealProduction=isOwned||spyPresent;
-      const intel:CityIntel={id:city.id,owner:city.owner,
-        production:revealProduction?city.production:(known?.production??null),
-        productionKnown:revealProduction||(known?.productionKnown??false)};
-      k.cities[city.id]=intel;
-      if(trackCityTally && city.owner!==faction && classicMarkForeignChart(game, faction, city.id)) {
-        firstForeignCities.push({...city.position});
-      }
+  for(const cell of sight.visible){
+    const terrain=game.tiles[cell]??null;
+    if(k.terrain[cell]!==terrain)k.terrain[cell]=terrain;
+  }
+  const seenCities:number[]=[];
+  let uncharted=0;
+  for(const ci of sight.cityWinners){
+    if(!coverage[sight.cityCell[ci]!])continue;
+    seenCities.push(ci);
+    if(!(game.cities[ci]!.id in k.cities))uncharted++;
+  }
+  if(uncharted>1){
+    // Two cities charted in one refresh enter `k.cities` in the order their squares are first seen.
+    const rank=firstSeenRank(game,faction,new Set(seenCities.map(ci=>sight.cityCell[ci]!)));
+    seenCities.sort((a,b)=>rank.get(sight.cityCell[a]!)!-rank.get(sight.cityCell[b]!)!);
+  }
+  for(const ci of seenCities){
+    const city=game.cities[ci]!;
+    const known=k.cities[city.id];
+    const isOwned=city.owner===faction;
+    const spyPresent=(coverage[sight.cityCell[ci]!]!&FIGHTER_OVERHEAD)!==0;
+    const revealProduction=isOwned||spyPresent;
+    const intel:CityIntel={id:city.id,owner:city.owner,
+      production:revealProduction?city.production:(known?.production??null),
+      productionKnown:revealProduction||(known?.productionKnown??false)};
+    k.cities[city.id]=intel;
+    if(trackCityTally && city.owner!==faction && classicMarkForeignChart(game, faction, city.id)) {
+      firstForeignCities.push({...city.position});
     }
   }
   for(const enemy of game.units){
@@ -101,7 +256,7 @@ export function updateKnowledge(game:Game, faction:FactionId): void {
     // If this square is visible and the type is detectable, stale enemy reports are disproven.
     if(detected(sight.kind,index(game,sight.position)) && !freshEnemies.has(id)) previousSightings.delete(id);
   }
-  k.visible=Array.from(visible).sort((a,b)=>a-b);
+  k.visible=sight.visible.slice();
   k.freshEnemies=Array.from(freshEnemies);
   k.sightings=Array.from(previousSightings.values()).sort((a,b)=>a.id.localeCompare(b.id));
   if(k.seenDamage){
@@ -165,13 +320,16 @@ export function updateAllKnowledge(game:Game,activateSentries=true):void {
   // ALG-012 wake set [D]: Sentry, Patrol-from, Wait (`skip` in Empirata UI).
   const wakesOnContact=(kind:typeof game.units[number]['order']['kind'])=>
     kind==='sentry'||kind==='patrol'||kind==='skip';
-  const freshSets:Partial<Record<string,Set<string>>>={};
+  // Where each side has an enemy in sight now, worked out once per side instead of once per unit.
+  const contacts:Partial<Record<string,Coord[]>>={};
+  const contactsOf=(owner:FactionId):Coord[]=>{
+    const knowledge=game.knowledge[owner],fresh=new Set(knowledge.freshEnemies);
+    return knowledge.sightings.filter(s=>fresh.has(s.id)).map(s=>s.position);
+  };
   for(const unit of game.units){
     if(unit.aboard||!wakesOnContact(unit.order.kind))continue;
-    const knowledge=game.knowledge[unit.owner];
-    const fresh=freshSets[unit.owner]??=new Set(knowledge.freshEnemies);
-    if(!knowledge.sightings.some(s=>fresh.has(s.id)&&
-      Math.max(Math.abs(s.position.x-unit.position.x),Math.abs(s.position.y-unit.position.y))<=1))continue;
+    const inSight=contacts[unit.owner]??=contactsOf(unit.owner);
+    if(!inSight.some(p=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y))<=1))continue;
     const order=unit.order.kind;
     unit.order={kind:'none'};
     report(game,unit.owner,'system','order.woken',{unit:unitRef(unit),order});
