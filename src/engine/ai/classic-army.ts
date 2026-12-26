@@ -112,16 +112,23 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
   const goal = index(game, to);
   if (start === goal) return 'here';
   const budget = classicPathBudget(from, to);
-  const parent = new Map<number, number>();
-  const visited = new Set<number>([start]);
-  const queue: Array<{ idx: number; depth: number }> = [{ idx: start, depth: 0 }];
-  for (let head = 0; head < queue.length; head++) {
-    const { idx: here, depth } = queue[head]!;
+  // One entry per square instead of a map, a set and a queue of objects; squares are visited in the same order.
+  const cells = game.width * game.height;
+  const parent = new Int32Array(cells);
+  const depthOf = new Int16Array(cells);
+  const visited = new Uint8Array(cells);
+  const queue = new Int32Array(cells + 1);
+  let tail = 0;
+  visited[start] = 1;
+  queue[tail++] = start;
+  for (let head = 0; head < tail; head++) {
+    const here = queue[head]!;
     if (here === goal) {
       let cursor = goal;
-      while (parent.get(cursor) !== start) cursor = parent.get(cursor)!;
+      while (parent[cursor] !== start) cursor = parent[cursor]!;
       return { x: cursor % game.width, y: Math.floor(cursor / game.width) };
     }
+    const depth = depthOf[here]!;
     if (depth >= budget) continue;
     const x = here % game.width;
     const y = Math.floor(here / game.width);
@@ -129,11 +136,12 @@ export function classicLandPath2AD8(game: Game, view: PlayerView, from: Coord, t
       const pos = { x: x + d.x, y: y + d.y };
       if (!playable(game, pos)) continue;
       const k = index(game, pos);
+      if (visited[k]) continue;
       if (k !== goal && !classicLandTable2AD8Passable(game, view, pos)) continue;
-      if (visited.has(k)) continue;
-      visited.add(k);
-      parent.set(k, here);
-      queue.push({ idx: k, depth: depth + 1 });
+      visited[k] = 1;
+      parent[k] = here;
+      depthOf[k] = depth + 1;
+      queue[tail++] = k;
     }
   }
   return null;

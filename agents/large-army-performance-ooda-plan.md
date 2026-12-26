@@ -186,3 +186,46 @@ Same scenario after this PR, 19.6 s: `updateAllKnowledge` 44.8% inclusive (`upda
 ### Remaining cost
 
 Same scenario after this PR, about 12 s: `getPlayerViewShared` 33%, `chartSearch` 21%, `updateAllKnowledge` 11% (was 42%). Next candidate: `getPlayerViewShared`. Not measured: an iPad.
+
+## PR 8: cheaper views and path searches (0.13.26, 2026-12-26)
+
+Built on PR 7. Edward asked for the next largest costs after it.
+
+### Observe
+
+- After PR 7, Continents seed 17 from 250 units: `getPlayerViewShared` 32% (copying every own unit and city for each view 11%; checking and patching the cell grid 11%), `chartSearch` 20%, `executeStandingOrders` 17% (mostly `routeStep`).
+- By caller, views: army activation 9%, the legal-direction sweep 7%, `chartSearch` 7.5%, the turn loop 5%.
+- By caller, `chartSearch`: route steps 11%, escort station probes 5.6% (one search per probe, up to 20 probes).
+- `chartSearch` and the legal-direction sweep (`classicResolveLegalDirection`, through `classicDangerProbe`) read only the chart: cells, reported enemies, and for the search the own units' squares. Neither keeps anything after it returns.
+- Army activation does keep a view across `setOrder` and passes it on, so it needs a real snapshot (PR 5).
+- Wall time on the cloud machine varied by 10 to 25% between hours on this day. Builds were compared in alternation, by CPU time and by profile share.
+
+### Decide
+
+Only changes that give every reader exactly what it had.
+
+- **Chart read in place.** `getChartSourceShared(game,faction)` in `src/engine/knowledge.ts` returns `ChartSource` (`src/engine/types.ts`): the shared cells, the live sightings and the live own units, with no copies. `chartSearch` and `classicResolveLegalDirection` use it. `classicChartGlyphs` and `classicDangerProbe` take a `ChartSource`; a `PlayerView` is one.
+- **Shared copies of unchanged units and cities.** In a shared view, each of `ownUnits` and `ownCities` is a frozen deep copy kept per live object (`sharedCopy`). It is reused while the live object still has the same keys in the same order and the same values (`stillEquals`), and made again otherwise. A view is still a snapshot. A write to one throws. `getPlayerView` is unchanged and still gives private copies.
+- **One search for later escort probes.** `classicUnitReachableGoals` in `classic-path.ts`: the first goal gets its own search, which stops early and usually succeeds; from the second goal on, one search to the deepest budget answers them all (`classicChartPathCosts`, PR 3). Used by `classicStationWindowGoal` and `classicWarshipAttachTransport`.
+- **Per-square arrays instead of sets, maps and objects**, same visiting order: `chartSearch` (rim test on whole numbers, work space kept between searches), `classicLandPath2AD8`, and `routeStep` in `game.ts`, which also marks own-city squares once instead of scanning the cities for each friendly square.
+- **Cell grid:** `patchCells` marks seen squares in a byte array and looks up cities only for changed squares; `cachedCells` keeps the parts of its snapshot it has just found equal.
+- Tried and dropped: a spread-based `clonePlain` (no gain), and patching a `slice()` of the old frozen grid (three times slower than the loop).
+- Not done: `knowledgeRoutePath` keeps its sets and maps; it draws route lines and is the reference the new route test compares with.
+
+### Act
+
+1. Done when: saved games equal PR 7 and `main` for the seven games. They do (Node 24, PR 7 build and this one in the same run):
+   - big Continents: `fc02638d47c5`, 14.5 s to 10.3 s.
+   - big Islands: `8a61e49632e1`, 12.7 s to 10.5 s.
+   - islands 7 grade 2 sparse, 200 rounds: `0058e8294da9`, 10.6 s to 9.0 s.
+   - continents 11 grade 1 standard, 120 rounds: `e9591865130a`, 4.8 s to 3.1 s.
+   - archipelago 5 modern, 120 rounds: `e3cd03dca5ee`, 6.6 s both.
+   - skirmish lab, 100 rounds: `97ac36bc6567`, 16.2 s both (modern computer; its planner is 47% of that game).
+   - small continents 7 grade 2, 150 rounds: `0cd99518b9c1`, 1.0 s and 0.9 s.
+2. Nobody writes to a shared copy, and none ends up inside a game: a build that records every write to one, and every frozen object found in the units or cities at each refresh, recorded nothing over the seven games and the 1,043 tests that existed then.
+3. `tests/view-and-search.test.mjs` (new, 10 tests): the shared view equals a fresh view in every field and key order through 40 rounds; 17 kinds of in-place change reach new views and leave earlier views alone; writes throw; cells follow a chart that changes and changes back; glyphs from the chart read in place equal glyphs from a view; goal after goal answers as single searches do; the land search equals a plain walk; a Move To order follows the drawn route, may end in an own city holding a unit, and goes around an enemy in sight. With `tests/classic-chart-search.test.mjs` and the standing-order tests, 21 deliberate breaks in `dist/` each fail at least one test.
+4. Round time at 250 to 330 units, Continents 17, alternating runs: median about 560 ms to about 390 ms. Islands 7 at 250 units: about 465 ms to about 375 ms. The machine was slower in this hour than when PR 7 was measured (PR 7's build: 470 ms then, 560 ms now), so compare within a row only.
+
+### Remaining cost
+
+Continents scenario after this PR: army activation 24% (its views are most of `getPlayerViewShared`, 22%), `chartSearch` 16%, `updateAllKnowledge` 15%, `executeStandingOrders` 14%, whole-game copies at turn boundaries 5%. No single item stands out now. Further gains would need army activation to stop taking a full view after each order change, which touches classic decision code. Not measured: an iPad.

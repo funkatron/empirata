@@ -1,4 +1,4 @@
-import type { FactionId, Game, PlayerView, Unit, UnitType } from '../types.js';
+import type { ChartSource, FactionId, Game, Unit, UnitType } from '../types.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { dosAiGradeBFlag } from './classic-grades.js';
 import { classicDosPlayerIndex } from './classic-glyph.js';
@@ -67,7 +67,7 @@ function unitGlyph(slot: number, kind: UnitType, overSea: boolean): number {
  * city shows as the city whatever is inside. Where no city stands, an own unit
  * not aboard shows; else the latest enemy sighting; else the terrain.
  */
-export function classicChartGlyphs(game: Game, view: PlayerView, faction: FactionId): Uint8Array {
+export function classicChartGlyphs(game: Game, view: ChartSource, faction: FactionId): Uint8Array {
   const glyphs = new Uint8Array(game.width * game.height);
   for (let i = 0; i < glyphs.length; i++) {
     const cell = view.cells[i];

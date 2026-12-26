@@ -3,7 +3,7 @@ import { directions } from '../world.js';
 import type { DosComputerGrade } from './classic-grades.js';
 import { classicPathBudget } from './classic-passability.js';
 import { classicRandomRotationBias, classicRotateDirectionIndex } from './classic-order-tick.js';
-import { getPlayerViewShared } from '../knowledge.js';
+import { getChartSourceShared } from '../knowledge.js';
 import { classicDangerProbe, classicMoveCheck } from './classic-move-check.js';
 import { classicChartGlyphs, classicChartTable, type ClassicChartTable } from './classic-chart-mask.js';
 import { index, playable } from '../world.js';
@@ -54,6 +54,10 @@ export function classicArmyReachableOnChart(
   return false;
 }
 
+/** Work space of `chartSearch`, kept between searches. A search never runs inside another. */
+let searchQueue = new Int32Array(0);
+let searchBlocked = new Uint8Array(0);
+
 /** Deepest search `classicPathBudget` allows. */
 const MAX_PATH_BUDGET = 125;
 
@@ -87,12 +91,20 @@ function chartSearch(
   const cells = game.width * game.height;
   const depth = new Int16Array(cells).fill(-1);
   const parent = new Int32Array(cells).fill(-1);
-  const blocked = new Uint8Array(cells);
-  const view = getPlayerViewShared(game, unit.owner);
-  const glyphs = classicChartGlyphs(game, view, unit.owner);
+  if (searchQueue.length !== cells) {
+    searchQueue = new Int32Array(cells);
+    searchBlocked = new Uint8Array(cells);
+  } else searchBlocked.fill(0);
+  const blocked = searchBlocked;
+  const queue = searchQueue;
+  // The search ends before the game changes again, so it reads the chart in place instead of a copied view.
+  const glyphs = classicChartGlyphs(game, getChartSourceShared(game, unit.owner), unit.owner);
   const table = classicChartTable(game, unit, grade, dos);
   const startIdx = index(game, unit.position);
-  const queue = new Int32Array(cells);
+  // `playable` for whole-number squares: inside the rim.
+  const width = game.width;
+  const lastX = width - 1;
+  const lastY = game.height - 1;
   let tail = 0;
   depth[startIdx] = 0;
   queue[tail++] = startIdx;
@@ -101,12 +113,13 @@ function chartSearch(
     if (here === goalIdx) break;
     const d = depth[here]!;
     if (d >= budget) continue;
-    const x = here % game.width;
-    const y = Math.floor(here / game.width);
+    const x = here % width;
+    const y = Math.floor(here / width);
     for (const direction of directions) {
-      const pos = { x: x + direction.x, y: y + direction.y };
-      if (!playable(game, pos)) continue;
-      const k = index(game, pos);
+      const nx = x + direction.x;
+      const ny = y + direction.y;
+      if (!(nx > 0 && ny > 0 && nx < lastX && ny < lastY)) continue;
+      const k = ny * width + nx;
       if (depth[k] !== -1 || blocked[k]) continue;
       // `0x1B01A` / `0x1AD18` [D]: the goal square is reached whatever its glyph.
       const onGoal = k === goalIdx;
@@ -190,6 +203,28 @@ export function classicChartPathCosts(
   };
 }
 
+/**
+ * `classicUnitReachableGoal` for a caller that tries one goal after another while nothing moves. The first
+ * goal gets its own search, which stops as soon as it is reached and is usually the only one needed. From
+ * the second goal on, one search to the deepest budget answers them all (`classicChartPathCosts`).
+ */
+export function classicUnitReachableGoals(
+  game: Game,
+  unit: Unit,
+  grade: DosComputerGrade,
+): (destination: Coord) => boolean {
+  let first = true;
+  let costs: ((destination: Coord) => number | null) | null = null;
+  return destination => {
+    if (first) {
+      first = false;
+      return classicUnitReachableGoal(game, unit, destination, grade);
+    }
+    costs ??= classicChartPathCosts(game, unit, grade);
+    return costs(destination) !== null;
+  };
+}
+
 /** The squares from the unit's square to `goalIdx`, or null when the search did not reach it. */
 function chartPath(game: Game, search: ChartSearch, startIdx: number, goalIdx: number): Coord[] | null {
   if (search.depth[goalIdx] === -1) return null;
@@ -269,7 +304,8 @@ export function classicResolveLegalDirection(
   preferredIndex: number,
   grade: DosComputerGrade,
 ): ClassicLegalDirectionResult {
-  const view = getPlayerViewShared(game, unit.owner);
+  // The sweep only reads the chart and returns, so it needs no copied view.
+  const view = getChartSourceShared(game, unit.owner);
   // DOS sweep: first probe is the preferred dir, then ±1 around the DOS ring.
   // No rim/border special case exists in `0x4C52` [D]; border tiles fail the tile probe.
   const bias = classicRandomRotationBias(unit);
