@@ -503,6 +503,18 @@ for(const engine of engines){
       assert.ok(clear.height>=TAP,`Clear's target is ${clear.height} px tall`);
       assert.equal(clear.touches,false,'Clear\'s target overlaps no other button');
       assert.deepEqual(clear.rows,[1,1],'each order group is one row');
+
+      // On a wide, short screen the readouts sit side by side: each value nearer its own label than the next one's.
+      const short=await browser.newPage({viewport:{width:1194,height:834}});
+      await short.goto(`http://127.0.0.1:${server.address().port}/play/`);
+      await short.waitForFunction(()=>document.querySelector('#inspector .kv-list'));
+      const pairs=await short.evaluate(()=>[...document.querySelectorAll('#inspector .kv')].map(pair=>{
+        const label=pair.querySelector('span').getBoundingClientRect(),value=pair.querySelector('b').getBoundingClientRect();
+        return {top:Math.round(label.top),labelLeft:label.left,labelRight:label.right,valueLeft:value.left,valueRight:value.right};
+      }));
+      assert.ok(pairs.length>=2&&pairs[0].top===pairs[1].top,'two readouts share a line');
+      const own=pairs[0].valueLeft-pairs[0].labelRight,next=pairs[1].labelLeft-pairs[0].valueRight;
+      assert.ok(own>0&&next>=3*own,`a value is ${own} px from its label and ${next} px from the next label`);
     }finally{
       await browser.close();
       server.close();
