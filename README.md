@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.24 — Faster rounds with large armies
+
+- A round with many units takes about half the time it did. Units following standing orders no longer copy the whole game for each square they move.
+- Measured on a watched game with 250 to 330 units (Continents, seed 17, grade 2): a round took about 1.5 seconds and now takes about 0.75. With 250 units on Islands seed 7: about 0.6 seconds, now about 0.5.
+- Nothing about play changes: seven test games give the same saved game as before, square for square.
+
 ## Version 0.13.23 — More room between homes on the smaller maps
 
 - On Medium, Small and Tiny maps the two homes now start farther apart where that keeps the starts even: at least 17 squares on Medium, 8 on Small and 5 on Tiny. Tiny density uses the Tiny distance.

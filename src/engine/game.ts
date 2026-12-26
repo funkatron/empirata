@@ -540,6 +540,7 @@ export function classicComputerMoves(game:Game,faction:FactionId):boolean {
 function classicComputerTurn(game:Game):boolean {
   return classicComputerMoves(game,game.active);
 }
+/** Runs the active side's standing orders on `game` itself: the caller passes a copy it owns. */
 function executeStandingOrders(game:Game):Game {
   let g=game;
   const ordered=g.units.filter(u=>u.owner===g.active&&['move-to','go-direction','patrol','go-home','escort','random'].includes(u.order.kind)).map(u=>u.id);
@@ -624,7 +625,9 @@ function executeStandingOrders(game:Game):Game {
         break;
       }
       try{
-        const moved=unit.aboard&&unit.kind==='fighter'?launchFighter(g,id,step):moveUnit(g,id,step);
+        // `g` is this function's own copy, so the step changes it in place. A refused step throws before it
+        // changes anything (tests/standing-orders-in-place.test.mjs), which the catch below relies on.
+        const moved=unit.aboard&&unit.kind==='fighter'?launchFighter(g,id,step,true):moveUnit(g,id,step,undefined,true);
         const newUnit=moved.units.find(u=>u.id===id);
         if(newUnit){
           if(nextOrder.kind==='move-to'&&equal(newUnit.position,nextOrder.destination))newUnit.order={kind:'none'};
