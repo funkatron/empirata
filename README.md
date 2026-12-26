@@ -17,6 +17,8 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 ## Version 0.13.27 — Smaller boxes in the Game menu's option rows
 
 - The select boxes and the seed box under **More options**, and the language box in Settings, are drawn 32 px tall with clear room above and below, instead of filling their rows. Each keeps its 44 px tap target.
+- The boxes under **More options** are all the same width and line up on both sides.
+- Each select box shows the game's own chevron, set in from the edge, in place of the system arrow.
 
 ## Version 0.13.26 — Cheaper views and path searches for the computer
 

@@ -131,13 +131,23 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
       .map(control=>{
         const style=getComputedStyle(control),height=control.getBoundingClientRect().height;
         const room=parseFloat(style.borderTopWidth),below=parseFloat(style.borderBottomWidth);
+        const edges=control.getBoundingClientRect();
         return {name:control.id,target:Math.round(height),box:Math.round(height-room-below),room,below,
-          clear:style.borderTopColor==='rgba(0, 0, 0, 0)'&&style.backgroundClip==='padding-box'};
+          clear:style.borderTopColor==='rgba(0, 0, 0, 0)'&&style.backgroundClip==='padding-box',
+          left:Math.round(edges.left),right:Math.round(edges.right),select:control.tagName==='SELECT',
+          arrow:style.backgroundImage!=='none'&&style.appearance==='none',arrowAt:style.backgroundPosition,endRoom:parseFloat(style.paddingRight)};
       }));
     assert.ok(drawn.length>=6,'the Play tab shows its option rows');
     for(const control of drawn){
       assert.deepEqual({target:control.target,box:control.box,room:control.room,below:control.below,clear:control.clear},
         {target:TAP,box:32,room:6,below:6,clear:true},`${control.name} is a 32 px box centred in a 44 px target`);
+    }
+    assert.deepEqual([...new Set(drawn.map(control=>`${control.left}-${control.right}`))].length,1,
+      `the boxes of one group share their left and right edges: ${JSON.stringify(drawn.map(control=>[control.name,control.left,control.right]))}`);
+    for(const control of drawn.filter(box=>box.select)){
+      assert.ok(control.arrow,`${control.name} draws the interface's chevron in place of the system arrow`);
+      assert.match(control.arrowAt,/100% - 12px/,`${control.name}: the chevron is 12 px in from the edge`);
+      assert.ok(control.endRoom>=12+16+8,`${control.name}: its text stops clear of the chevron`);
     }
     await page.locator('#campaignDensity').focus();
     await page.keyboard.press('Tab');
