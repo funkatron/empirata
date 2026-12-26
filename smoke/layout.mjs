@@ -174,7 +174,8 @@ for(const engine of engines)for(const locale of locales){
           assertFits(playing,`${label} playing`);
           assert.ok(await page.locator('#nextCount').textContent(),`${label}: Next shows its count`);
 
-          assert.equal(playing.orderButtons.filter(b=>/Button$/.test(b.id)).length,9,`${label}: Selection shows the nine order buttons`);
+          assert.equal(playing.orderButtons.filter(b=>/Button$/.test(b.id)).length,8,`${label}: Selection shows eight order buttons in its two rows`);
+          assert.ok(await page.locator('#inspector .grp-line #clearButton').isVisible(),`${label}: Clear sits on the Other orders label line`);
           // Targeting an order uses the same status line as messages and waits.
           assert.deepEqual(playing.statusShows,['statusMessage'],`${label}: a message shows at start`);
           await page.locator('#moveToButton').click();
@@ -457,6 +458,63 @@ for(const engine of engines)for(const locale of locales){
           await page.close();
         });
       }
+    }finally{
+      await browser.close();
+      server.close();
+    }
+  });
+}
+
+// Selection's blocks keep the panel rhythm: 12 px apart, a group label 16 px below what precedes it and 8 px above
+// the controls it names, a hint 8 px under what it explains, Attack buttons 8 px apart. Clear's small button has a
+// full-size target that reaches no other control. The opening lab selects an army beside two targets.
+for(const engine of engines){
+  test(`Selection spaces its blocks in ${engine}`,async()=>{
+    const server=await serve();
+    const executablePath=engine==='chromium'?process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH:undefined;
+    const browser=skipFirstVisit(await playwright[engine].launch({headless:true,...(executablePath?{executablePath}:{})}));
+    try{
+      const page=await browser.newPage({viewport:{width:1440,height:1000}});
+      await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+      await page.waitForFunction(()=>document.querySelector('#inspector .order-grid'));
+      const blocks=await page.evaluate(()=>[...document.querySelector('#inspector').children]
+        .filter(block=>block.getClientRects().length>0)
+        .map(block=>{
+          const box=block.getBoundingClientRect();
+          const label=block.classList.contains('grp')||block.classList.contains('grp-line');
+          return {kind:label?'label':block.classList.contains('hint')?'hint':block.classList.contains('attack')?'attack':'block',top:box.top,bottom:box.bottom};
+        }));
+      assert.ok(blocks.filter(block=>block.kind==='label').length>=3&&blocks.some(block=>block.kind==='hint'),
+        'the panel shows its order groups, Combat and a hint');
+      for(let i=1;i<blocks.length;i++){
+        const above=blocks[i-1],block=blocks[i],gap=Math.round(block.top-above.bottom);
+        const want=block.kind==='label'?16:block.kind==='hint'||above.kind==='label'||(block.kind==='attack'&&above.kind==='attack')?8:12;
+        assert.equal(gap,want,`block ${i} (${block.kind}) sits ${want} px under block ${i-1} (${above.kind})`);
+      }
+      const clear=await page.evaluate(()=>{
+        const button=document.querySelector('#clearButton'),box=button.getBoundingClientRect();
+        const reach=getComputedStyle(button,'::after'),px=side=>-parseFloat(reach[side]);
+        const target={top:box.top-px('top'),bottom:box.bottom+px('bottom'),left:box.left-px('left'),right:box.right+px('right')};
+        const others=[...document.querySelectorAll('#inspector button')].filter(other=>other!==button).map(other=>other.getBoundingClientRect());
+        return {height:target.bottom-target.top,
+          touches:others.some(o=>o.left<target.right&&o.right>target.left&&o.top<target.bottom&&o.bottom>target.top),
+          rows:[...document.querySelectorAll('#inspector .order-grid')].map(grid=>new Set([...grid.children].map(b=>Math.round(b.getBoundingClientRect().top))).size)};
+      });
+      assert.ok(clear.height>=TAP,`Clear's target is ${clear.height} px tall`);
+      assert.equal(clear.touches,false,'Clear\'s target overlaps no other button');
+      assert.deepEqual(clear.rows,[1,1],'each order group is one row');
+
+      // On a wide, short screen the readouts sit side by side: each value nearer its own label than the next one's.
+      const short=await browser.newPage({viewport:{width:1194,height:834}});
+      await short.goto(`http://127.0.0.1:${server.address().port}/play/`);
+      await short.waitForFunction(()=>document.querySelector('#inspector .kv-list'));
+      const pairs=await short.evaluate(()=>[...document.querySelectorAll('#inspector .kv')].map(pair=>{
+        const label=pair.querySelector('span').getBoundingClientRect(),value=pair.querySelector('b').getBoundingClientRect();
+        return {top:Math.round(label.top),labelLeft:label.left,labelRight:label.right,valueLeft:value.left,valueRight:value.right};
+      }));
+      assert.ok(pairs.length>=2&&pairs[0].top===pairs[1].top,'two readouts share a line');
+      const own=pairs[0].valueLeft-pairs[0].labelRight,next=pairs[1].labelLeft-pairs[0].valueRight;
+      assert.ok(own>0&&next>=3*own,`a value is ${own} px from its label and ${next} px from the next label`);
     }finally{
       await browser.close();
       server.close();

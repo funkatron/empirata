@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.28 — Room between the parts of the Selection panel
+
+- The Selection panel's parts no longer touch: there are 12 px between blocks, a group label such as **Orders** has 16 px above it and 8 px below, and a hint sits 8 px under what it explains. This is the spacing the rev 7 design drew.
+- **Clear** moved from a row of its own to the end of the **Other orders** label line, as a small button with a full-size tap target. Each order group is now one row of four.
+- On a wide, short screen (an iPad held sideways) the picture is a strip behind the name and the readouts sit side by side, each value next to its own label, so a unit beside two targets still fits without scrolling at 1194 × 834.
+- A city's **Flight path** box shows the game's chevron, set in from the edge, like the boxes in the Game menu.
+
 ## Version 0.13.27 — Smaller boxes in the Game menu's option rows
 
 - The select boxes and the seed box under **More options**, and the language box in Settings, are drawn 32 px tall with clear room above and below, instead of filling their rows. Each keeps its 44 px tap target.
