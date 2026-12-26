@@ -17,7 +17,8 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 ## Version 0.13.28 — Room between the parts of the Selection panel
 
 - The Selection panel's parts no longer touch: there are 12 px between blocks, a group label such as **Orders** has 16 px above it and 8 px below, and a hint sits 8 px under what it explains. This is the spacing the rev 7 design drew.
-- With a unit beside two targets the panel is about 130 px taller, so on a short screen such as an iPad held sideways it scrolls to reach **Combat**.
+- **Clear** moved from a row of its own to the end of the **Other orders** label line, as a small button with a full-size tap target. Each order group is now one row of four.
+- On a wide, short screen (an iPad held sideways) the picture is a strip behind the name and the readouts sit two to a row, so a unit beside two targets still fits without scrolling at 1194 × 834.
 - A city's **Flight path** box shows the game's chevron, set in from the edge, like the boxes in the Game menu.
 
 ## Version 0.13.27 — Smaller boxes in the Game menu's option rows
