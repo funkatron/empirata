@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.25 — Sight is refreshed only where it changed
+
+- A round with many units takes about 40% less time. After each step the game used to work out again everything each side can see; now it redoes only the squares around the cities and units that changed.
+- Measured on a watched game with 250 to 330 units (Continents, seed 17, grade 2): a round took about 0.77 seconds and now takes about 0.47. With 250 units on Islands seed 7: about 0.5 seconds, now about 0.43. These are from a cloud machine, not an iPad.
+- Nothing about play changes: seven test games give the same saved game as before, square for square.
+
 ## Version 0.13.24 — Faster rounds with large armies
 
 - A round with many units takes about half the time it did. Units following standing orders no longer copy the whole game for each square they move.

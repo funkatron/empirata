@@ -136,3 +136,53 @@ Profile total 14.76 s → 11.03 s. Top: `classicRouteStep` 11.4%, `classicTilePa
 ### Remaining cost
 
 Same scenario after this PR, 19.6 s: `updateAllKnowledge` 44.8% inclusive (`updateKnowledge` 28.5% self). It recomputes what every side can see after every single step. `getPlayerViewShared` 20.7%, `chartSearch` 12.3%. Next candidate: refresh sight only around the unit that moved. That changes when sightings are found within a turn unless done exactly, so it needs its own plan.
+
+## PR 7: sight refreshed only where it changed (0.13.25, 2026-12-26)
+
+### Observe
+
+- `main` 0.13.24, Continents seed 17 from 250 units, 25 rounds: `updateAllKnowledge` 42% of the time. By line in `src/engine/knowledge.ts`: sorting the 600 to 800 seen squares on every step 12.5%; each unit on Sentry, Patrol or Wait scanning every sighting 8.4%; each seen city scanning every unit for a fighter beside it 6%; marking the 9 squares around every observer 4%; the loop over seen squares 4%.
+- A refresh has effects that depend on order, which is why "only around the mover" could not simply report new sightings:
+  - `classicRememberHuntSighting` and `classicRememberArmyLocation` run for every enemy in sight on every refresh, in `game.units` order. A square pushed out of a full ring, or cleared by `classicForgetArmyRingSquare`, comes back at the next refresh.
+  - New cities enter `k.cities` in the order their squares are first seen (own cities, then own units, each its own square and then `directions`). Key order is part of the save.
+- The computer's turn replaces the game object with a shallow copy for each random draw (`g = { ...g, rng: draw.next }` in `classic-executor.ts`). Those copies share their knowledge objects. Public ops make deep copies.
+- Knowledge is also edited in place outside `updateKnowledge` (`adjudication.ts`, tests).
+
+### Orient
+
+- Only the coverage (which squares a side's cities and units cover, and with which detection class) is expensive and changes little per step. Everything that has an order-dependent effect is cheap once the coverage is known, so it can stay as it is.
+- Kept state has to be right without trusting any caller, because there is no reliable "game changed" stamp.
+
+### Decide
+
+- Edward chose the changed-only refresh directly, without a separate "same refresh, cheaper" PR first (2026-12-26).
+- `SightCache` in `src/engine/knowledge.ts`, one per live Knowledge object in a `WeakMap` (like `cellCache`), never saved:
+  - `counts`: observers covering each square, per coverage bit; `coverage`: the byte `updateKnowledge` already read; `visible`: seen squares, ascending.
+  - A slot-by-slot record of the city list (position, owned) and unit list (position, observer flags; 0 for another side's unit or one aboard).
+- `syncSight(game,faction)` compares that record with the live lists on every refresh (`resyncSight`) and adds or removes only the observers that differ (`applyObserver`). If a list changed length or a city is elsewhere, it builds from nothing (`buildSight`). So an in-place edit, a shallow copy and a deep copy are all read correctly; a deep copy only costs one full build.
+- A fourth coverage bit, `FIGHTER_OVERHEAD`, replaces the per-city scan for a fighter. It is not a target class.
+- `updateKnowledge` then does, every refresh and in the old order: terrain for seen squares; intel for seen cities; the loop over every enemy unit (sightings and the classic memory calls); stale sightings; `k.visible` as a copy of the kept list; the damage record; the sailing-order reset.
+- Seen cities are read in city-list order. That differs from first-seen order only when two or more are new to the chart in one refresh; then `firstSeenRank` replays the observers to order them.
+- The wake loop works out each side's enemies in sight once, instead of once per waiting unit. Same test, same unit order, same reports.
+- Not done: nothing is skipped for a side whose observers did not change. Its enemies may have moved, and the memory calls must run.
+
+### Act
+
+1. Done when: saved games equal `main` for the seven games of PR 6. They do, on Node 24 (hash, time on `main` and on the branch):
+   - big Continents (25 rounds from 250 units): `fc02638d47c5`, 19.9 s to 11.6 s.
+   - big Islands (25 rounds from 251 units): `8a61e49632e1`, 12.4 s to 10.1 s.
+   - islands 7 grade 2 sparse, 200 rounds: `0058e8294da9`, 10.5 s to 8.9 s.
+   - continents 11 grade 1 standard, 120 rounds: `e9591865130a`, 5.4 s to 3.6 s.
+   - archipelago 5 modern, 120 rounds: `e3cd03dca5ee`, 5.5 s both.
+   - skirmish lab, 100 rounds: `97ac36bc6567`, 13.0 s and 13.1 s.
+   - small continents 7 grade 2, 150 rounds: `0cd99518b9c1`, 0.9 s both.
+   - Also equal: the Islands save after 311 rounds played by each build.
+2. In-place edits against `main`: three runs of 3,000 random edits (move, board, city owner, unit removed, added, changed sides, orders, chart replaced, terrain cleared), each followed by a refresh; the saves after every step hash the same on both builds.
+3. `tests/sight-refresh.test.mjs`: 800 in-place edits, each refresh equal to a deep copy's refresh and to sight worked out by hand; a 60-round game against sight by hand; first-seen order of cities charted together; the fighter rule on 9 squares and its three exceptions; waking on 9 squares, not at 2, not aboard, not for a stale report. In `dist/`, each of these fails at least one test: ignoring a unit's move; never dropping a square from `visible`; not removing a count; skipping the comparison with the live lists; ignoring a list's length, a city's owner or a city's position; dropping the first-seen order; dropping the fighter bit; waking on stale reports; waking only on the unit's own square.
+   - Two checks were removed because breaking them changed nothing: matching units and cities by id, and recording the side. The record is by slot, so neither can make it wrong.
+4. `npm run lint` clean; `npm test` on Node 24: 1,043 pass, engine coverage 97.2% lines, 94.9% branches.
+5. Round time at 250 to 330 units, Continents 17: median about 770 ms to about 470 ms. Islands 7 at 250 units: about 495 ms to about 425 ms.
+
+### Remaining cost
+
+Same scenario after this PR, about 12 s: `getPlayerViewShared` 33%, `chartSearch` 21%, `updateAllKnowledge` 11% (was 42%). Next candidate: `getPlayerViewShared`. Not measured: an iPad.
