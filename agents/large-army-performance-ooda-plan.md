@@ -102,3 +102,37 @@ Profile total 14.76 s → 11.03 s. Top: `classicRouteStep` 11.4%, `classicTilePa
   - A view's last 30 events are found from the end of the log.
 - Act: save hashes unchanged (`aedc7e0b58e8d5e0`, `621767f471dd8d11`, `e0f45cf464b01e14`); wall 22.7 → 21.7 s, 44.4 → 41.7 s, 18.1 → 15.8 s (noise about 5%). Tests: events equal filter-and-slice for both sides through 60 rounds; contact step unchanged for kinds without masks.
 - Not done, and why: the remaining cost is validating the cell cache and cloning units for every view (about 2,000 views a round at 138 units). Cutting it needs a reliable "game changed" stamp on every mutation path, or readers that take less than a full view. Both are design changes with parity risk.
+
+## PR 6: standing orders move on one copy (0.13.24, 2026-12-25)
+
+### Observe
+
+- A scenario with many units, so a measurement does not have to play 170 to 300 rounds first: `node scripts/large-army-scenario.mjs [layout] [seed] [units] [rounds]`. It plays until the game holds that many units and keeps the save under `data/` (not in git), named with the package version.
+- The three save hashes above no longer match on any build: the classic computer has changed since 0.12.8 and those games now play out differently (islands 7 reaches 298 units by round 380, where it had 138).
+- Profile, Continents seed 17, grade 2, standard density, 25 rounds from 250 units (round 170): `structuredClone` 48.7% self. Nearly all of it was `own` in `moveUnitRules`, called from `executeStandingOrders`: one copy of the whole game for each square a unit moved under a standing order. Islands seed 7 from 250 units: 20.7%.
+
+### Orient
+
+- `executeStandingOrders` already works on a copy its caller made (`endTurn`, `runMoveToOrders`). The copy per step only protected the `catch`, which relies on a refused step leaving the game as it was.
+- Read through: on every path a standing order can reach (`moveUnitRules`, `embarkArmy`, `boardFighter`, `launchFighterRules`), every `throw` comes before the first change. A standing order never steps onto a hostile unit or a foreign city, so combat and capture are not reached.
+
+### Decide
+
+- `executeStandingOrders` passes `mutable` to `moveUnit` and `launchFighter`. One line of behaviour; the rest is a test that holds the rule in place.
+
+### Act
+
+1. Done when: saved games equal `main` for seven games. They do (hash, time before and after):
+   - big Continents (25 rounds from 250 units): `fc02638d47c5`, 38.7 s to 18.1 s.
+   - big Islands (25 rounds from 251 units): `8a61e49632e1`, 16.5 s to 13.6 s.
+   - islands 7 grade 2 sparse, 200 rounds: `0058e8294da9`, 21.6 s to 11.9 s.
+   - continents 11 grade 1 standard, 120 rounds: `e9591865130a`, 14.1 s to 4.4 s.
+   - archipelago 5 modern, 120 rounds: `e3cd03dca5ee`, 5.8 s to 5.6 s.
+   - skirmish lab, 100 rounds: `97ac36bc6567`, 13.5 s to 13.1 s.
+   - small continents 7 grade 2, 150 rounds: `0cd99518b9c1`, 0.8 s both.
+2. `tests/standing-orders-in-place.test.mjs`: five kinds of refused step leave a game unchanged when it may be changed in place; an order stopped by a refusal loses only its order; the game passed to `runMoveToOrders` is not changed. In `dist/`, a change placed before a refusal fails two tests, and removing the caller's copy fails two.
+3. Round time at 250 to 330 units, Continents 17: median 1,469 ms to about 750 ms.
+
+### Remaining cost
+
+Same scenario after this PR, 19.6 s: `updateAllKnowledge` 44.8% inclusive (`updateKnowledge` 28.5% self). It recomputes what every side can see after every single step. `getPlayerViewShared` 20.7%, `chartSearch` 12.3%. Next candidate: refresh sight only around the unit that moved. That changes when sightings are found within a turn unless done exactly, so it needs its own plan.
