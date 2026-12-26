@@ -19,8 +19,9 @@ export const NAMES_DE={
   'unitType.cruiser':'Kreuzer',
   'unitType.carrier':'Flugzeug\u00adträger',
   'unitType.battleship':'Schlacht\u00adschiff',
-  // "3. Infanteriedivision (Blau)". {n} is only needed for English ordinal endings.
-  'unit.army':'{ordinal}. Infanteriedivision ({faction})',
+  // "3. Panzergrenadierdivision (Blau)": the German army's word for mechanized infantry. {n} is only needed for
+  // English ordinal endings.
+  'unit.army':'{ordinal}. Panzer\u00adgrenadier\u00addivision ({faction})',
   // "3. Jagdstaffel „Vipers“ (Rot)".
   'unit.fighter':'{ordinal}. Jagdstaffel „{squadron}“ ({faction})',
   // Navy prefix, ship name, hull code and number: unchanged from English.

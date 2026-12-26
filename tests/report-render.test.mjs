@@ -63,17 +63,17 @@ test('lab notes are recognised by code exactly as they were by text',()=>{
   }
 });
 
-/** The naming code from before names came from the catalog. */
+/** The ordinal endings of the naming code from before names came from the catalog. */
 function oldOrdinal(n){const last=n%100;return `${n}${last>=11&&last<=13?'th':n%10===1?'st':n%10===2?'nd':n%10===3?'rd':'th'}`;}
-test('unit names from the catalog are the names units have always had',()=>{
+test('unit names from the catalog keep their numbering and endings; armies are Mechanized Infantry since 0.13.29',()=>{
   const FACTION={blue:'Blue',red:'Red',green:'Green'};
   for(const owner of ['blue','red','green'])for(let n=1;n<=1200;n++){
     const army=unitName({id:`u${n}`,owner,kind:'army'});
-    assert.equal(army,`${FACTION[owner]} ${oldOrdinal(n)} Infantry Division`);
+    assert.equal(army,`${FACTION[owner]} ${oldOrdinal(n)} Mechanized Infantry Division`);
     assert.match(unitName({id:`u${n}`,owner,kind:'fighter'}),new RegExp(`^${FACTION[owner]} ${oldOrdinal(n)} Fighter Squadron “[A-Za-z]+”$`));
     assert.match(unitName({id:`u${n}`,owner,kind:'battleship'}),new RegExp(`\\(BB-${n}\\)$`));
   }
-  assert.equal(engine.localUnitName({id:'u21',owner:'red',kind:'army'},'en'),'Red 21st Infantry Division');
+  assert.equal(engine.localUnitName({id:'u21',owner:'red',kind:'army'},'en'),'Red 21st Mechanized Infantry Division');
   assert.equal(factionName('green','en'),'Green');
   assert.deepEqual(UNIT_TYPES.map(k=>unitTypeName(k,'en')),UNIT_TYPES.map(k=>engine.STATS[k].name));
 });

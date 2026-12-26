@@ -65,7 +65,7 @@ test('Cargo losses name the lost unit instead of its internal id',()=>{
  const lost=unitLabel({id:'u51',owner:'blue',kind:'army'});
  const shown=readableReport(`${lost} was lost when ${unitLabel(ship)} exceeded capacity.`,[ship],[]);
  assert.ok(!/\bu\d+\b/.test(shown),shown);
- assert.match(shown,/^Blue 51st Infantry Division was lost/);
+ assert.match(shown,/^Blue 51st Mechanized Infantry Division was lost/);
 });
 
 test('Displayed reports never contain raw unit ids for a full lab round',()=>{
@@ -83,14 +83,14 @@ test('Standing-order movement reports name the unit, never its internal id',()=>
  const result=runMoveToOrders(setOrder(g,'u1',{kind:'move-to',destination:{x:6,y:24}}));
  const report=result.events.find(e=>e.code==='order.noRoute');
  assert.ok(report,'an unreachable destination clears the order with a report');
- assert.equal(report.message,'u1 (Blue 1st Infantry Division): no safe route; standing order cleared.');
- assert.equal(readableReport(report.message,result.units,result.cities),'Blue 1st Infantry Division: no safe route; standing order cleared.');
+ assert.equal(report.message,'u1 (Blue 1st Mechanized Infantry Division): no safe route; standing order cleared.');
+ assert.equal(readableReport(report.message,result.units,result.cities),'Blue 1st Mechanized Infantry Division: no safe route; standing order cleared.');
 });
 
 test('Older saved movement reports that start with a bare id show the unit name',()=>{
  const army={id:'u104',owner:'blue',kind:'army'};
  assert.deepEqual(reportParts('u104: no safe route; standing order cleared.',[army],[]),[
-  {unit:'u104',name:'Blue 104th Infantry Division'},
+  {unit:'u104',name:'Blue 104th Mechanized Infantry Division'},
   {text:': no safe route; standing order cleared.'},
  ]);
  // A unit this faction no longer knows is not named, and its id is never shown.

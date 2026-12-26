@@ -25,7 +25,7 @@ export interface ReportNames {
   city(city:string):string;
   type(type:UnitType):string;
 }
-/** The names the engine has always written: `u3 (Blue 3rd Infantry Division)`, raw city ids. */
+/** The names the engine writes into stored reports: `u3 (Blue 3rd Mechanized Infantry Division)`, raw city ids. */
 export const ENGINE_NAMES:ReportNames={unit:unitLabel,city:id=>id,type:type=>STATS[type].name};
 
 /** The text of a report in `locale`, with names shown by `names`. */
