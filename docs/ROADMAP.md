@@ -12,7 +12,7 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.13.26):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
+**Product (v0.13.27):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
 
 ### Shipped since v0.12.3 (2026-12-15)
 

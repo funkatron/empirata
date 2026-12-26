@@ -122,6 +122,29 @@ test('keyboard focus shows a solid ring, and Game menu controls are full-size ta
       assert.deepEqual(small,[],`every control on the Game menu's ${tab} tab is at least 44 px tall`);
       if(tab==='Saved')await page.keyboard.press('Escape');
     }
+
+    // A select or number box in an option row is drawn smaller than its target, with clear room above and below.
+    await page.locator('#gameTabPlay').click();
+    await page.locator('#campaignSeedSource').selectOption('custom');
+    const drawn=await page.evaluate(()=>[...document.querySelectorAll('#gamePanelPlay .option-row :is(select,input[type=number])')]
+      .filter(control=>control.getClientRects().length>0)
+      .map(control=>{
+        const style=getComputedStyle(control),height=control.getBoundingClientRect().height;
+        const room=parseFloat(style.borderTopWidth),below=parseFloat(style.borderBottomWidth);
+        return {name:control.id,target:Math.round(height),box:Math.round(height-room-below),room,below,
+          clear:style.borderTopColor==='rgba(0, 0, 0, 0)'&&style.backgroundClip==='padding-box'};
+      }));
+    assert.ok(drawn.length>=6,'the Play tab shows its option rows');
+    for(const control of drawn){
+      assert.deepEqual({target:control.target,box:control.box,room:control.room,below:control.below,clear:control.clear},
+        {target:TAP,box:32,room:6,below:6,clear:true},`${control.name} is a 32 px box centred in a 44 px target`);
+    }
+    await page.locator('#campaignDensity').focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    const boxRing=await page.evaluate(()=>({id:document.activeElement.id,shadow:getComputedStyle(document.activeElement).boxShadow}));
+    assert.equal(boxRing.id,'campaignDensity');
+    assert.match(boxRing.shadow,/0px 0px 0px 2px inset/,'a focused box shows a 2 px ring on its drawn edge');
   }finally{
     await browser.close();
     server.close();
