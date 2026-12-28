@@ -1,4 +1,4 @@
-import type { Coord, Game, UnitOrder } from './types.js';
+import type { Coord, FightRecord, Game, GameEvent, UnitOrder } from './types.js';
 import { updateAllKnowledge } from './knowledge.js';
 import { STATS, isShip } from './units.js';
 import { STAT_KEYS } from './stats.js';
@@ -118,6 +118,13 @@ export function importSave(json:string):Game {
     playerIds.add(p.id);
   }
   const validOwner=(owner:unknown)=>owner===null||(typeof owner==='string'&&playerIds.has(owner));
+  const validFighter=(side:unknown)=>{const f=side as NonNullable<FightRecord['defender']>|null;
+    return !!f&&playerIds.has(f.owner)&&Object.hasOwn(STATS,f.kind)&&finiteInt(f.damage)&&f.damage>=0;};
+  for(const {fight} of g.events as GameEvent[]){
+    if(fight===undefined)continue;
+    if(!fight||!validPosition(fight.from)||!validPosition(fight.at)||!validFighter(fight.attacker)||(fight.defender!==null&&!validFighter(fight.defender))||
+      typeof fight.hits!=='string'||!/^[ad]*$/.test(fight.hits)||typeof fight.attackerWon!=='boolean')throw new Error('Invalid fight record.');
+  }
   const cityIds=new Set<string>();
   const cityPositions=new Set<number>();
   for(const city of g.cities){

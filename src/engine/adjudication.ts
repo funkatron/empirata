@@ -7,7 +7,7 @@ import { cityRef, report, unitRef, type ReportArgs, type ReportCode } from './re
  * These functions must not be wired to an ordinary game's automatic combat flow
  * until the probability resolver has been validated against the original.
  */
-import type { Coord, FactionId, Game, Unit } from './types.js';
+import type { Coord, FactionId, FightRecord, Game, Unit } from './types.js';
 import {STATS, movementAllowance} from './units.js';
 import {resolveCargoOverload} from './cargo-overload.js';
 import {playable, terrainAt, cityAt, equal, isCoastal} from './world.js';
@@ -22,8 +22,9 @@ export type CaptureRecord = {armyId:string; cityId:string; outcome:'captured'|'r
 function oneStep(a:Coord,b:Coord):boolean {
   return Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y))===1;
 }
-function log(g:Game, owner:FactionId, code:ReportCode, args:ReportArgs):void {
+function log(g:Game, owner:FactionId, code:ReportCode, args:ReportArgs, fight?:FightRecord):void {
   report(g,owner,'combat',code,args);
+  if(fight)g.events.at(-1)!.fight=fight;
   if(g.events.length>300)g.events.shift();
 }
 function ready(g:Game, unitId:string, type?:string):Unit {
@@ -94,6 +95,10 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   if(!defender)throw new Error('Target does not exist.');
   const {advances}=legalAttack(g,attacker,defender);
   let defeated:Unit|null=null;
+  const fight:FightRecord={from:{...attacker.position},at:{...defender.position},
+    attacker:{owner:attacker.owner,kind:attacker.kind,damage:attacker.damage},
+    defender:{owner:defender.owner,kind:defender.kind,damage:defender.damage},
+    hits:record.hits.map(by=>by==='attacker'?'a':'d').join(''),attackerWon:false};
   const damageBefore=new Map([[attacker.id,attacker.damage],[defender.id,defender.damage]]);
   for(let i=0;i<record.hits.length;i++){
     const by=record.hits[i];
@@ -130,8 +135,9 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
       else if(attacker.fuel<=0)removeUnitAndCargo(g,attacker.id);
     }
   }
-  log(g,winningOwner,'combat.won',{winner:unitRef(winner),loser:unitRef(defeated),advanced:advances&&winner.id===attacker.id});
-  log(g,lostOwner,'combat.lost',{loser:unitRef(defeated),winner:unitRef(winner)});
+  fight.attackerWon=winner.id===attacker.id;
+  log(g,winningOwner,'combat.won',{winner:unitRef(winner),loser:unitRef(defeated),advanced:advances&&winner.id===attacker.id},fight.attackerWon?undefined:fight);
+  log(g,lostOwner,'combat.lost',{loser:unitRef(defeated),winner:unitRef(winner)},fight.attackerWon?fight:undefined);
   updateAllKnowledge(g);
   return g;
 }
@@ -144,10 +150,12 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
   if(city.owner===army.owner)throw new Error('City is already friendly.');
   if(!oneStep(army.position,city.position))throw new Error('The army must be adjacent to the city.');
   if(!playable(g,city.position))throw new Error('The city is outside the playable map.');
+  const fight:FightRecord={from:{...army.position},at:{...city.position},attacker:{owner:army.owner,kind:'army',damage:0},
+    defender:null,hits:'',attackerWon:record.outcome==='captured'};
   if(record.outcome==='repelled'){
     removeUnitAndCargo(g,army.id,city.owner);
     log(g,army.owner,'city.attackFailed',{army:unitRef(army),city:cityRef(city.id)});
-    if(city.owner)log(g,city.owner,'city.repelled',{city:cityRef(city.id)});
+    if(city.owner)log(g,city.owner,'city.repelled',{city:cityRef(city.id)},fight);
   } else {
     const previousOwner=city.owner;
     // All units occupying a captured city are destroyed; cargo perishes with its ship.
@@ -177,7 +185,7 @@ export function adjudicateCityCapture(game:Game, record:CaptureRecord,mutable=fa
           production:null,productionKnown:false};
       }
       // The loss notification is known even when the city's sight is removed.
-      log(g,previousOwner,'city.lost',{city:cityRef(city.id)});
+      log(g,previousOwner,'city.lost',{city:cityRef(city.id)},fight);
     }
   }
   updateAllKnowledge(g);

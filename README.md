@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.36 — Replay the attacks on you
+
+- **Replay attacks** in Reports shows each attack on your units and cities in the last turn again on the map: who attacked from where, each hit as it fell, and the outcome. Tap the button again, or the map, to stop.
+- The button says when nobody attacked you. With Reduce Motion on, each attack goes straight to its outcome.
+- Attacks made before this version cannot be replayed: the game did not keep how they went.
+
 ## Version 0.13.35 — Name your ships
 
 - Select a ship and tap **Name** beside Clear to give it a name of up to 16 characters: *BNS Sea Vixen (DD-2)*. It keeps its prefix and hull number, so reports stay unambiguous. Save an empty name to bring back the one the game gave it.

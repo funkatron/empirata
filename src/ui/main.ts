@@ -16,6 +16,8 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
 import {shipListHtml} from './ship-list.js';
+import {replayFrames,type ReplayFrame} from './attack-replay.js';
+import {drawUnit} from './map-art.js';
 import {seatSoundCues,soundCues,type SeatMoment} from './sound-cues.js';
 import {playCues,setSoundSettings,soundSettings,unlockSoundOnFirstGesture} from './sound.js';
 import {resignModal} from './resign.js';
@@ -36,7 +38,7 @@ import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,make
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isCityDensity,PLAY_ALGORITHM,playRecipe,wasEllipse,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
-import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,MapRecipe,MapSize,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
+import type {AiPolicy,CampaignLayout,CampaignMode,City,CityDensity,Coord,FactionId,Game,GameEvent,MapRecipe,MapSize,SavedGameMeta,Unit,UnitType,PlayerView} from '../engine/index.js';
 import {attachLiveMatch} from '../multiplayer/multiplayer-match-page.js';
 import type {LiveMatch,LiveStatus,MatchCommand} from '../multiplayer/multiplayer-match-page.js';
 import {MARK,ownerColor} from './palette.js';
@@ -543,6 +545,7 @@ function selectFirstAwaiting():void {
   focus(item.position);refresh();
 }
 function nextAwaiting():void {
+  stopReplay();
   if(game.scenario==='ai-vs-ai')return;
   const items=awaitingItems();
   if(!items.length){uiMessage(t('notice.allOrdered'));return;}
@@ -575,6 +578,68 @@ function paintPlayerMarkers():void {
   }
   ctx.restore();
 }
+/** The attack replay that is running: which attack, its pictures and the one shown. */
+let replay:{attacks:readonly GameEvent[];index:number;frames:ReplayFrame[];frame:number;timer:number}|null=null;
+const REPLAY_START_MS=900,REPLAY_HIT_MS=450,REPLAY_END_MS=1800;
+function syncReplayButton():void {
+  const button=el('replayAttacks') as HTMLButtonElement,count=view.attacks?.length??0;
+  button.disabled=!replay&&!count;
+  setHtmlIfChanged(button,replay?`${lineIcon('pause')}<span>${t('replay.stop')}</span>`:`${lineIcon('play')}<span>${count?t('replay.button',{count}):t('replay.none')}</span>`);
+}
+function stopReplay():void {
+  if(!replay)return;
+  window.clearTimeout(replay.timer);
+  replay=null;syncReplayButton();schedulePaint();
+}
+/** Show attack `index`, then the ones after it. With Reduce Motion each goes straight to its outcome. */
+function showAttack(attacks:readonly GameEvent[],index:number):void {
+  const event=attacks[index],fight=event?.fight;
+  if(!event||!fight){stopReplay();return;}
+  const all=replayFrames(fight),frames=matchMedia('(prefers-reduced-motion: reduce)').matches?all.slice(-1):all;
+  const running={attacks,index,frames,frame:0,timer:0};
+  replay=running;
+  syncReplayButton();focus(fight.at);
+  const values={n:index+1,total:attacks.length};
+  const show=():void=>{
+    const picture=frames[running.frame]!;
+    uiMessage(picture.done?t('replay.end',{...values,report:readableEvent(event,[...view.ownUnits,...view.enemies],reportsGame().cities,uiLocale())}):t('replay.start',{...values,...fight.at}));
+    schedulePaint();
+    running.timer=window.setTimeout(()=>{
+      if(replay!==running)return;
+      running.frame++;
+      if(running.frame<frames.length)show();else showAttack(attacks,index+1);
+    },picture.done?REPLAY_END_MS:running.frame===0?REPLAY_START_MS:REPLAY_HIT_MS);
+  };
+  show();
+}
+/** The replayed attack over the map: both sides on their squares with the strength they have left. */
+function paintReplay():void {
+  if(!replay)return;
+  const fight=replay.attacks[replay.index]!.fight!,picture=replay.frames[replay.frame]!,s=tileSize;
+  const corner=(p:Coord)=>({x:p.x*s-cameraX,y:p.y*s-cameraY});
+  const from=corner(fight.from),at=corner(fight.at);
+  const fighter=(where:{x:number;y:number},side:{owner:string;kind:UnitType},left:number,struck:boolean,lost:boolean):void=>{
+    ctx.fillStyle=MARK.outline;ctx.fillRect(where.x,where.y,s,s);
+    ctx.globalAlpha=lost?.35:1;
+    drawUnit(ctx,side.kind,where.x,where.y,s,ownerColor(side.owner));
+    ctx.globalAlpha=1;
+    ctx.font=`bold ${Math.max(12,s*.34)}px ui-monospace, monospace`;ctx.textAlign='right';ctx.textBaseline='top';
+    ctx.strokeStyle=MARK.outline;ctx.lineWidth=3;ctx.fillStyle=MARK.stackCount;
+    ctx.strokeText(String(left),where.x+s-2,where.y+1);ctx.fillText(String(left),where.x+s-2,where.y+1);
+    if(struck||lost){
+      ctx.strokeStyle=MARK.combat;ctx.lineWidth=Math.max(2,s*.08);ctx.beginPath();
+      ctx.moveTo(where.x+s*.2,where.y+s*.2);ctx.lineTo(where.x+s*.8,where.y+s*.8);
+      ctx.moveTo(where.x+s*.8,where.y+s*.2);ctx.lineTo(where.x+s*.2,where.y+s*.8);ctx.stroke();
+    }
+  };
+  ctx.save();
+  fighter(from,fight.attacker,picture.attacker,picture.struck==='attacker',picture.done&&!fight.attackerWon);
+  if(fight.defender)fighter(at,fight.defender,picture.defender??0,picture.struck==='defender',picture.done&&fight.attackerWon);
+  ctx.strokeStyle=MARK.combat;ctx.lineWidth=Math.max(2,s*.07);
+  ctx.strokeRect(from.x+1,from.y+1,s-2,s-2);ctx.strokeRect(at.x+1,at.y+1,s-2,s-2);
+  ctx.beginPath();ctx.moveTo(from.x+s/2,from.y+s/2);ctx.lineTo(at.x+s/2,at.y+s/2);ctx.setLineDash([s*.12,s*.1]);ctx.stroke();
+  ctx.restore();
+}
 function setProductionMap(on:boolean):void {
   productionMap=on;
   (el('productionMap') as HTMLInputElement).checked=on;
@@ -583,6 +648,7 @@ function setProductionMap(on:boolean):void {
 function refreshOverview():void {
   if(productionMap&&selectedUnit)setProductionMap(false);
   setHtmlIfChanged(el('shipList'),shipListHtml(view));
+  syncReplayButton();
 }
 function buildRenderParams():RenderParams{
   const displayUnits=productionMap?[]:[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
@@ -590,7 +656,7 @@ function buildRenderParams():RenderParams{
   const map=game.campaignMap;
   const frame={title:t('frame.title'),map:map?t('stats.seed',{layout:map.layout,seed:String(map.seed)}):''};
   return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),productionMap,
-    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
+    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintReplay();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
 function paintMapCursor():void {
@@ -756,6 +822,7 @@ function startRoundPlayback(repeat:boolean):void {
   playback=setTimeout(tick,repeat?750:0);
 }
 function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string|null=t('undo.action.last'),command?:MatchCommand):boolean {
+  stopReplay();
   if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return false;}
   if(computerTurn!==null){uiMessage(t('notice.computerMoving'));return false;}
   if(liveMatch&&seated()){
@@ -1346,6 +1413,7 @@ function revealForRing(unit:Unit):void {
   clamp();paint();
 }
 function startOrderMode(kind:OrderModeKind,unitId:string,target:Coord|null=null):void {
+  stopReplay();
   if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return;}
   if(!target&&orderMode?.kind===kind&&orderMode.unitId===unitId){cancelOrderMode();return;}
   orderMode={kind,unitId,target:target?{...target}:null};
@@ -1438,6 +1506,7 @@ function stepOrAttack(unit:Unit,pos:Coord):void {
   }
 }
 function tapTile(pos:Coord,allowPicker=true):void {
+  stopReplay();
   if(allowPicker&&zoomToCellForTap(pos))return;
   clearOrderPath();
   if(game.scenario==='ai-vs-ai'){
@@ -2320,6 +2389,11 @@ el('spectatorOrderGoals').addEventListener('change',()=>{
 });
 el('labOrderGoals').addEventListener('change',()=>{
   setOrderGoalsFrom(el('labOrderGoals') as HTMLInputElement);
+});
+el('replayAttacks').addEventListener('click',()=>{
+  if(replay){stopReplay();return;}
+  cancelOrderMode();setProductionMap(false);
+  showAttack(view.attacks??[],0);
 });
 el('productionMap').addEventListener('change',()=>{
   setProductionMap((el('productionMap') as HTMLInputElement).checked);

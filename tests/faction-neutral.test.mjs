@@ -12,6 +12,7 @@ function flip(g){
  for(const k of Object.values(n.knowledge)){for(const s of k.sightings)s.owner=side(s.owner);for(const c of Object.values(k.cities))c.owner=side(c.owner);}
  for(const e of n.events){
   e.recipient=side(e.recipient);e.message=message(e.message);
+  for(const fighter of [e.fight?.attacker,e.fight?.defender])if(fighter)fighter.owner=side(fighter.owner);
   // Report arguments name units by owner, and resignations name factions.
   for(const [name,arg] of Object.entries(e.args??{})){
    if(arg&&typeof arg==='object'&&'unit' in arg)arg.unit.owner=side(arg.unit.owner);
