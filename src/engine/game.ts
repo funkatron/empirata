@@ -106,6 +106,44 @@ export function unloadShip(game:Game,shipId:string):Game {
   updateAllKnowledge(g);
   return g;
 }
+/** In `contactWatch.known`: the fighter was already woken for its fuel. */
+const FUEL_CONTACT='fuel';
+/** Manual p. 40: a fighter on Go Direction wakes "ten spaces out", with half its fuel left to fly back. */
+const FIGHTER_TURN_BACK_FUEL=MAX_FIGHTER_FUEL/2;
+/** What a unit's side knows to be beside it: enemy units in sight and cities it does not own, by id. */
+function adjacentContacts(g:Game,unit:Unit):string[] {
+  const knowledge=g.knowledge[unit.owner],fresh=new Set(knowledge.freshEnemies);
+  const beside=(p:Coord)=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y))<=1;
+  const contacts=[
+    ...knowledge.sightings.filter(s=>fresh.has(s.id)&&beside(s.position)).map(s=>s.id),
+    ...g.cities.filter(c=>beside(c.position)&&knowledge.cities[c.id]!==undefined&&knowledge.cities[c.id]!.owner!==unit.owner).map(c=>c.id),
+  ];
+  if(unit.kind==='fighter'&&unit.order.kind==='go-direction'&&(unit.fuel??0)<=FIGHTER_TURN_BACK_FUEL)contacts.push(FUEL_CONTACT);
+  return contacts;
+}
+/** Start watching for contacts under the order just given. What is already beside the unit does not stop it. */
+function watchContacts(g:Game,unit:Unit):void {
+  if(['none','sentry','skip'].includes(unit.order.kind))delete unit.contactWatch;
+  else unit.contactWatch={known:adjacentContacts(g,unit)};
+}
+/**
+ * Manual pp. 25-26, 40, 45: a unit on Move To or Go Direction wakes beside an enemy unit or a city, and the player may
+ * then attack, go round, or let it carry on. The order stays. Only orders a person gave are watched.
+ */
+function stopsForContact(g:Game,unit:Unit):boolean {
+  const watch=unit.contactWatch;
+  if(!watch||(unit.order.kind!=='move-to'&&unit.order.kind!=='go-direction'))return false;
+  if(watch.stopped)return true;
+  const contacts=adjacentContacts(g,unit),found=contacts.find(id=>!watch.known.includes(id));
+  watch.known=contacts;
+  if(found===undefined)return false;
+  watch.stopped=true;
+  const enemy=g.knowledge[unit.owner].sightings.find(s=>s.id===found);
+  if(found===FUEL_CONTACT)log(g,unit.owner,'fuel','order.stoppedForFuel',{unit:unitRef(unit),fuel:unit.fuel??0});
+  else if(enemy)log(g,unit.owner,'movement','order.stoppedByUnit',{unit:unitRef(unit),enemy:unitRef(enemy)});
+  else log(g,unit.owner,'movement','order.stoppedByCity',{unit:unitRef(unit),city:cityRef(found)});
+  return true;
+}
 export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):Game {
   if(order.kind==='load-ship')return loadShip(game,unitId);
   if(order.kind==='unload-ship')return unloadShip(game,unitId);
@@ -156,6 +194,7 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
       unit.order={kind:'go-home',destination:{...order.destination}};
     }else unit.order={kind:'go-home'};
   }else unit.order={kind:order.kind};
+  if(!mutable)watchContacts(g,unit);
   if(order.kind==='skip'){settleFighterLoiter(g,unit);unit.spent=movementAllowance(unit);updateAllKnowledge(g);}
   return g;
 }
@@ -360,6 +399,7 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
     }
   }
   if(unit.order.kind!=='none'&&unit.order.kind!=='skip')unit.order={kind:'none'};
+  delete unit.contactWatch;
   if(unit.kind==='fighter') {
     unit.fuel=(unit.fuel??MAX_FIGHTER_FUEL)-1;
     if(city?.owner===unit.owner) unit.fuel=MAX_FIGHTER_FUEL; // Timing to be verified.
@@ -557,20 +597,28 @@ export function classicComputerMoves(game:Game,faction:FactionId):boolean {
   if(faction!=='red') return false;
   return game.scenario==='user-vs-computer'||game.scenario==='ai-invasion'||game.scenario==='close-quarters';
 }
-/** Classic computer movement belongs to the executor, including its defer wave. Human escort still uses standing orders. */
-function classicComputerTurn(game:Game):boolean {
-  return classicComputerMoves(game,game.active);
+/**
+ * Classic computer movement belongs to the executor, including its defer wave. An order a person gave (it has a
+ * `contactWatch`) is stepped here, also for a live match's human Red seat.
+ */
+function classicComputerSteps(game:Game,unit:Unit):boolean {
+  return !unit.contactWatch&&classicComputerMoves(game,game.active);
 }
-/** Runs the active side's standing orders on `game` itself: the caller passes a copy it owns. */
-function executeStandingOrders(game:Game):Game {
+/**
+ * Runs the active side's standing orders on `game` itself: the caller passes a copy it owns. `only` limits it to
+ * those units; `pressOn` keeps fighters from stopping, for a last run after which they would burn their moves in the air.
+ */
+function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false):Game {
   let g=game;
-  const ordered=g.units.filter(u=>u.owner===g.active&&['move-to','go-direction','patrol','go-home','escort','random'].includes(u.order.kind)).map(u=>u.id);
+  const ordered=g.units.filter(u=>u.owner===g.active&&(!only||only.has(u.id))&&['move-to','go-direction','patrol','go-home','escort','random'].includes(u.order.kind)).map(u=>u.id);
   for(const id of ordered){
     for(let attempt=0;attempt<10;attempt++){
       const unit=g.units.find(u=>u.id===id);
       if(!unit||unit.spent>=movementAllowance(unit))break;
       const order=unit.order;
       if(order.kind!=='move-to'&&order.kind!=='go-direction'&&order.kind!=='patrol'&&order.kind!=='go-home'&&order.kind!=='escort'&&order.kind!=='random')break;
+      if(!(pressOn&&unit.kind==='fighter')&&stopsForContact(g,unit))break;
+      const watch=unit.contactWatch;
       let step:Coord|null=null;
       let nextOrder:UnitOrder=structuredClone(order);
       if(order.kind==='go-direction'){
@@ -579,7 +627,7 @@ function executeStandingOrders(game:Game):Game {
         // A pinned city is DOS order 8. The classic executor takes that one step
         // and docks in port. Standing orders still sail an unpinned go-home.
         if(order.destination)break;
-        if(!classicComputerTurn(g)){
+        if(!classicComputerSteps(g,unit)){
           const home=goHomeTarget(g,unit);
           if(!home){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
           step=routeStep(g,unit,home);
@@ -592,7 +640,7 @@ function executeStandingOrders(game:Game):Game {
         }
       }else if(order.kind==='random'){
         // The classic computer steps its own order 2 in the executor.
-        if(classicComputerTurn(g))break;
+        if(classicComputerSteps(g,unit))break;
         if(unit.aboard){unit.order={kind:'none'};break;}
         if(randomWakes(g,unit)){unit.order={kind:'none'};log(g,unit.owner,'movement','order.contact',{unit:unitRef(unit)});break;}
         const pick=randomStep(g,unit);
@@ -602,7 +650,7 @@ function executeStandingOrders(game:Game):Game {
       }else if(order.kind==='escort'){
         // DOS order 0xC on a computer ship is stepped by the classic executor.
         // Standing orders would spend the whole move allowance first.
-        if(classicComputerTurn(g))break;
+        if(classicComputerSteps(g,unit))break;
         const target=g.units.find(other=>other.id===order.targetId&&other.owner===unit.owner&&!other.aboard);
         if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement','order.escortUnavailable',{unit:unitRef(unit)});break;}
         const candidates=escortSquares(g,unit,target);
@@ -656,7 +704,7 @@ function executeStandingOrders(game:Game):Game {
           // Manual p. 41: a wandering army boards a transport, and its wandering ends there.
           else if(nextOrder.kind==='random'&&newUnit.aboard)newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&g.cities.some(city=>city.owner===newUnit.owner&&equal(city.position,newUnit.position)))newUnit.order={kind:'none'};
-          else newUnit.order=nextOrder;
+          else{newUnit.order=nextOrder;if(watch)newUnit.contactWatch=watch;}
         }
         g=moved;
       }catch{
@@ -665,6 +713,8 @@ function executeStandingOrders(game:Game):Game {
         break;
       }
     }
+    const done=g.units.find(u=>u.id===id);
+    if(done?.order.kind==='none')delete done.contactWatch;
   }
   return g;
 }
@@ -695,8 +745,10 @@ function followFlightPaths(g:Game):void {
     if(!target||target.owner!==city.owner||city.owner===null){delete city.flightPath;continue;}
     if(city.owner!==g.active)continue;
     for(const unit of g.units)
-      if(unit.owner===g.active&&unit.kind==='fighter'&&!unit.aboard&&unit.order.kind==='none'&&equal(unit.position,city.position))
+      if(unit.owner===g.active&&unit.kind==='fighter'&&!unit.aboard&&unit.order.kind==='none'&&equal(unit.position,city.position)){
         unit.order={kind:'move-to',destination:{...target.position}};
+        watchContacts(g,unit);
+      }
   }
 }
 function beginTurn(g:Game):void {
@@ -763,8 +815,18 @@ function repairIdleDockedShips(g:Game):void {
     dockShip(g,unit);
   }
 }
+/**
+ * Units that stopped beside a contact and got no other order carry on when their player ends the turn. A ship or army
+ * that meets something new on the way stops again, for the player's next turn.
+ */
+function resumeStoppedUnits(g:Game):Game {
+  const stopped=g.units.filter(u=>u.owner===g.active&&u.contactWatch?.stopped);
+  if(!stopped.length)return g;
+  for(const unit of stopped)delete unit.contactWatch!.stopped;
+  return executeStandingOrders(g,new Set(stopped.map(u=>u.id)),true);
+}
 export function endTurn(game:Game):Game {
-  const g=clone(game),currentIndex=g.players.findIndex(p=>p.id===g.active);
+  const g=resumeStoppedUnits(clone(game)),currentIndex=g.players.findIndex(p=>p.id===g.active);
   repairIdleDockedShips(g);
   ensureStats(g);
   for(const unit of g.units)if(unit.owner===g.active&&!unit.aboard&&unit.spent===0&&unit.order.kind==='none')countStat(g,g.active,'idleTurns');

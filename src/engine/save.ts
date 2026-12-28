@@ -152,6 +152,11 @@ export function importSave(json:string):Game {
         (p.metric!=='sea'&&p.metric!=='city')||!finiteInt(p.bestDistance)||p.bestDistance<0||!finiteInt(p.cargo)||p.cargo<0)
         throw new Error('Invalid AI mission progress.');
     }
+    if(u.contactWatch!==undefined){
+      const w=u.contactWatch;
+      if(!w||!Array.isArray(w.known)||w.known.some(id=>typeof id!=='string')||(w.stopped!==undefined&&w.stopped!==true))
+        throw new Error('Invalid contact watch.');
+    }
     if(u.classicWander!==undefined){
       const w=u.classicWander;
       if(!w||!Number.isInteger(w.direction)||w.direction<0||w.direction>7)

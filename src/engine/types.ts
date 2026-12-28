@@ -21,6 +21,11 @@ export type Unit = {
   id: string; owner: FactionId; kind: UnitType; position: Coord;
   damage: number; spent: number; fuel: number | null; order: UnitOrder;
   aboard: string | null;
+  /**
+   * Set while a unit follows an order a person gave it. `known`: enemy units and foreign cities beside it that no
+   * longer stop it, by id. `stopped`: it halted beside something new and waits for the player (manual pp. 25-26, 45).
+   */
+  contactWatch?: { known: string[]; stopped?: true };
   /** DOS unit slot `0..999` (`1E46:077B` lowest free). Overload walks these downward. */
   dosSlot?: number;
   /** Classic DOS AI only: idle wander heading (`ES:24A`, order `0x10`), engine `directions` index 0–7. */

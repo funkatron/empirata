@@ -518,10 +518,10 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
     }
   }
 }
-/** Player units still able to move with no standing order, then cities producing nothing. */
+/** Player units still able to move that have no standing order or stopped beside a contact, then cities producing nothing. */
 function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
   if(game.scenario==='ai-vs-ai'||gameOutcome(game).state==='finished')return [];
-  const units=view.ownUnits.filter(u=>!u.aboard&&u.order.kind==='none'&&movementAllowance(u)-u.spent>0)
+  const units=view.ownUnits.filter(u=>!u.aboard&&(u.order.kind==='none'||u.contactWatch?.stopped)&&movementAllowance(u)-u.spent>0)
     .map(u=>({unit:u.id,position:u.position}));
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
   return [...units,...cities];
@@ -1543,6 +1543,10 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   for(const [button,kind] of [['moveToButton','move-to'],['directionButton','go-direction'],['patrolButton','patrol'],['escortButton','escort']] as const){
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
+  document.getElementById('continueButton')?.addEventListener('click',()=>{
+    // Giving the same order again marks what is beside the unit as seen, so it moves on at once.
+    if(unit)dispatch(()=>runMoveToOrders(setOrder(game,unit.id,unit.order)),false,t('undo.action.order',{unit:localUnitName(unit,uiLocale())}),{op:'setOrder',unitId:unit.id,order:unit.order});
+  });
   document.getElementById('homeButton')?.addEventListener('click',()=>{
     if(unit&&!goHomeTarget(game,unit)){uiMessage(t('notice.noHomeInReach'));return;}
     if(unit&&dispatch(()=>runMoveToOrders(setOrder(game,unit.id,{kind:'go-home'})),false,t('undo.action.last'),{op:'setOrder',unitId:unit.id,order:{kind:'go-home'}}))
@@ -1622,12 +1626,12 @@ function refreshSeat(seat:LiveStatus):void {
   const chart=chartFor(view);
   const inspectorKey=[
     'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
-    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.position.x},${unit.position.y}`:'',
+    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
-    if(unit)inspector.innerHTML=selectedUnitBlock(view,unit);
+    if(unit)inspector.innerHTML=selectedUnitBlock(view,unit,false);
     else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false});
     else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
@@ -1719,7 +1723,7 @@ function refresh():void {
   const inspector=el('inspector');
   const inspectorKey=[
     game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
-    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.position.x},${unit.position.y}`:'',
+    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){

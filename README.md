@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.32 — Units stop beside enemies
+
+- A unit on **Move To** or **Go Direction** stops when it comes beside an enemy unit you can see, or a city that is not yours. It keeps its order and waits for you: attack, give a new order, or press **Continue** in the Selection panel. If you do nothing, it carries on when you end the turn.
+- Each enemy or city stops a unit once, and what was already beside it when you gave the order does not stop it.
+- A fighter on **Go Direction** also stops with half its fuel left, so you can bring it back. Before, it flew on until it crashed.
+- Stopped units count on **End turn** and **Next** as awaiting orders.
+- In a live match, Red's **Escort** and **Go Random** orders are now carried out. They were given and then ignored.
+
 ## Version 0.13.31 — Armies attack from their transports
 
 - An army aboard a transport can attack an enemy army or fighter on land beside the ship, or a city, without landing first. If it wins the fight it goes ashore; a captured city takes it as its garrison. Ships still cannot be attacked from a transport.
