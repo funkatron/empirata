@@ -2506,7 +2506,8 @@ const warReportDialog=el('warReportDialog') as HTMLDialogElement;
 el('warReportButton').addEventListener('click',()=>{
   const ended=finishedGame(),seat=seatedNow(),war=seat&&!ended?seat.war:warFacts(ended??game,viewerFaction());
   if(!war)return;
-  el('warReportBody').innerHTML=warReportHtml(view,war);
+  // The revealed world is not what the player explored.
+  el('warReportBody').innerHTML=warReportHtml(ended&&finalMap==='world'?getPlayerView(ended,playerFaction()):view,war);
   warReportDialog.showModal();
 });
 el('warReportClose').addEventListener('click',()=>warReportDialog.close());

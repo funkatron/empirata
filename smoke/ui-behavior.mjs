@@ -608,6 +608,16 @@ test('a finished game shows the whole world, what you knew, or what Red knew',as
   const map=page.getByLabel('Map shows');
   assert.equal(await map.inputValue(),'world');
   assert.equal(await page.locator('#threatCount').textContent(),String(red),'every Red unit is in sight');
+  const explored=async()=>{
+    await page.getByRole('button',{name:'War report'}).click();
+    const text=await page.locator('#warReportBody .kv').nth(1).locator('b').textContent();
+    await page.keyboard.press('Escape');
+    return text;
+  };
+  const shownWithWorld=await explored();
+  assert.notEqual(shownWithWorld,'100%','the war report counts what you explored, not what the end reveals');
+  await map.selectOption({label:'What you knew'});
+  assert.equal(await explored(),shownWithWorld);
   await map.selectOption({label:'What Red knew'});
   assert.equal(await page.locator('#unitCount').textContent(),String(red),'Red\'s own units are counted as in Red\'s game');
   await map.selectOption({label:'What you knew'});
