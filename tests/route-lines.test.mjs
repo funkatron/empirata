@@ -71,13 +71,13 @@ test("a computer unit's line starts with the step the computer takes, and is nev
   assert.ok(checked > 10, `${checked} computer orders`);
 });
 
-test("a live match's Red seat is a person: its line follows routeStep", () => {
+test("a live match's Red seat is a person: its line follows a person's route", () => {
   const g = makeCampaignMap('continents', 7, 'user-vs-computer', false, { size: 'small', aiPolicy: CLASSIC });
   const city = g.cities.find(c => c.owner === 'red');
   const d = { x: city.position.x + 6, y: city.position.y };
   const unit = { id: 'seat', kind: 'army', owner: 'red', position: { ...city.position }, order: { kind: 'move-to', destination: d }, spent: 0, aboard: null, hits: 1, fuel: null };
   g.units.push(unit);
-  assert.deepEqual(unitOrderPath(g, unit, false), knowledgeRoutePath(g, unit, d));
+  assert.deepEqual(unitOrderPath(g, unit, false), knowledgeRoutePath(g, unit, d, true));
   assert.deepEqual(unitOrderPath(g, unit), classicRoutePath(g, unit, d, CLASSIC.grade));
 });
 
@@ -120,4 +120,66 @@ test("a person's escort draws the route to its station near its target, and sail
   const beside = { ...escort, position: { x: 19, y: 15 } };
   g.units = [transport, beside];
   assert.equal(unitOrderPath(g, beside), null);
+});
+
+/** Open sea with one Blue destroyer, all of it explored, for looking at the shape of its route. */
+function openSea(position, land = []) {
+  const g = makeRulesLab();
+  g.tiles.fill('sea');
+  g.cities = [];
+  for (const { x, y } of land) g.tiles[y * g.width + x] = 'land';
+  const ship = { id: 'd1', kind: 'destroyer', owner: 'blue', position, order: { kind: 'none' }, spent: 0, aboard: null, damage: 0, fuel: null };
+  g.units = [ship];
+  updateAllKnowledge(g, false);
+  g.knowledge.blue.terrain = g.tiles.map(tile => (tile === 'sea' ? 'sea' : 'land'));
+  return { g, ship };
+}
+const stepsOf = path => path.slice(1).map((p, i) => `${p.x - path[i].x},${p.y - path[i].y}`);
+const bendsIn = path => stepsOf(path).filter((step, i, all) => i > 0 && step !== all[i - 1]).length;
+const chebyshev = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+test("a person's route on open ground is as short as can be and bends once at most", () => {
+  const from = { x: 20, y: 15 };
+  const { g, ship } = openSea(from);
+  for (let dy = -12; dy <= 12; dy++) for (let dx = -12; dx <= 12; dx++) {
+    if (!dx && !dy) continue;
+    const to = { x: from.x + dx, y: from.y + dy };
+    if (to.x < 1 || to.y < 1 || to.x >= g.width - 1 || to.y >= g.height - 1) continue;
+    const path = knowledgeRoutePath(g, ship, to);
+    assert.equal(path.length - 1, chebyshev(from, to), `steps to ${to.x},${to.y}`);
+    assert.ok(bendsIn(path) <= 1, `${dx},${dy}: ${stepsOf(path).join(' ')}`);
+    // Never outside the box between the two squares: no swinging out and back.
+    assert.ok(path.every(p => p.x >= Math.min(from.x, to.x) && p.x <= Math.max(from.x, to.x) &&
+      p.y >= Math.min(from.y, to.y) && p.y <= Math.max(from.y, to.y)), `${dx},${dy}: ${stepsOf(path).join(' ')}`);
+  }
+});
+
+test("a person's unit sails the line that was drawn, round land included", () => {
+  const wall = Array.from({ length: 9 }, (_, i) => ({ x: 26, y: 11 + i }));
+  const { g, ship } = openSea({ x: 20, y: 15 }, wall);
+  const to = { x: 34, y: 16 };
+  const line = knowledgeRoutePath(g, ship, to);
+  assert.ok(line.every(p => !wall.some(w => w.x === p.x && w.y === p.y)));
+  ship.order = { kind: 'move-to', destination: to };
+  let game = g;
+  const sailed = [];
+  for (let round = 0; round < 10 && sailed.at(-1)?.x !== to.x; round++) {
+    game = runMoveToOrders(game);
+    sailed.push(game.units[0].position);
+    game.units[0].spent = 0;
+  }
+  assert.deepEqual(sailed.at(-1), to);
+  assert.ok(sailed.length > 2);
+  for (const at of sailed) assert.ok(line.some(p => p.x === at.x && p.y === at.y), `${at.x},${at.y} is on the line`);
+});
+
+test('a computer under the modern policy keeps its own route, drawn and moved', () => {
+  const { g, ship } = openSea({ x: 20, y: 15 });
+  const to = { x: 32, y: 15 };
+  g.scenario = 'ai-vs-ai';
+  g.aiPolicy = { kind: 'modern-experimental' };
+  ship.order = { kind: 'move-to', destination: to };
+  const line = unitOrderPath(g, ship);
+  assert.deepEqual(line, knowledgeRoutePath(g, ship, to, false));
+  assert.notDeepEqual(line, knowledgeRoutePath(g, ship, to, true), 'this goal tells the two rules apart');
 });

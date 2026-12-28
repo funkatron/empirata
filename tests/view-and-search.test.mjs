@@ -258,13 +258,13 @@ test('a Move To order goes around an enemy unit in sight',()=>{
   const g=makeRulesLab();
   const army=g.units.find(u=>u.owner==='blue'&&u.kind==='army');
   const {x,y}=army.position;
-  // The search tries the square up and to the right first, so that is where the enemy stands.
-  const enemyAt={x:x+1,y:y-1},around={x:x+1,y},destination={x:x+2,y};
+  // The route runs straight, so the enemy stands in the middle of it.
+  const enemyAt={x:x+1,y},around={x:x+1,y:y-1},destination={x:x+2,y};
   for(const p of [enemyAt,around,destination])assert.equal(g.tiles[p.y*g.width+p.x],'land',`${p.x},${p.y} is land`);
   g.units=g.units.filter(u=>u.owner==='blue');
   const ordered=setOrder(g,army.id,{kind:'move-to',destination});
   const open=knowledgeRoutePath(ordered,ordered.units.find(u=>u.id===army.id),destination);
-  assert.deepEqual(open[1],enemyAt,'with nobody there the route starts up and to the right');
+  assert.deepEqual(open[1],enemyAt,'with nobody there the route runs straight');
   ordered.units.push({id:'blocker',owner:'red',kind:'army',position:{...enemyAt},damage:0,spent:0,fuel:null,order:{kind:'none'},aboard:null});
   updateAllKnowledge(ordered,false);
   assert.deepEqual(ordered.knowledge.blue.freshEnemies,['blocker'],'blue sees the enemy');
