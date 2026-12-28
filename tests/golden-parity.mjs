@@ -169,9 +169,12 @@ export const GOLDEN = {
     // (246472f2c0ae7329 with 90 draws, 3833fcb56c28b16f with 22).
     // v0.13.29: the same name change as classic. Draw counts stay; with the old name put back
     // the hashes are the v0.13.21 ones (1e72281c5c35ec4e, d965788e6af467d6).
-    continents: { hash: '3fd9842ff995022d', draws: 50 },
+    // v0.13.36: a report of an attack keeps how the fight went (`fight`), for the replay. Report data only: the draw
+    // counts stay, and removing `fight` from the events restores the previous hashes (3fd9842ff995022d,
+    // 9abfd4fd689f128b). The classic pair does not change: its last 300 reports hold no attack between the sides.
+    continents: { hash: '1b57f351bec339fc', draws: 50 },
     // v0.13.30: the same port rule as classic. Draw counts stay.
-    islands: { hash: '9abfd4fd689f128b', draws: 38 },
+    islands: { hash: '75f8d48fa508cfcc', draws: 38 },
   },
 };
 

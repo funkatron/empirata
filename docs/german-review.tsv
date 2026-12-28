@@ -328,7 +328,7 @@ help.otherTopics.label	Messages	f635acd479f2
 help.overview	Messages	60d90d20aab4
 help.overview.body	Messages	5b57607c35b0
 help.reports	Messages	7c5c1b0f3af3
-help.reports.body	Messages	20eb2c85cb3a
+help.reports.body	Messages	6095bbd47af2
 help.selection	Messages	dbcbcfb7358a
 help.selection.body	Messages	79b96475000b
 help.title	Messages	215fcd031cda
@@ -538,6 +538,11 @@ readout.damage	Messages	d490ebac8c88
 readout.fuel	Messages	13b85d809a37
 readout.movesLeft	Messages	83adee3f25ef
 readout.ofTotal	Messages	ee3a36b7348e
+replay.button	Messages	bf2a91ffd116
+replay.none	Messages	c09b606a3ebd
+replay.stop	Messages	5e8d5f60a15f
+replay.start	Messages	56da4923298f
+replay.end	Messages	5eb09e27cfa0
 reports.heading	Messages	3cf73bcb7b47
 reports.none	Messages	dc922545be00
 resign.computer	Messages	ea831f0f4c15

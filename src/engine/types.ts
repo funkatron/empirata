@@ -113,6 +113,17 @@ export type Knowledge = {
    */
   classicCityTally?: Record<string, number>;
 };
+/**
+ * How an attack on a side's unit or city went, kept with that side's report so it can be replayed (manual p. 37).
+ * `hits` is the exchange in order: `a` where the attacker scored, `d` where the defender did. A city has none.
+ */
+export type FightRecord = {
+  from: Coord; at: Coord;
+  attacker: { owner: FactionId; kind: UnitType; damage: number };
+  /** Null: a city was attacked. `damage` is what each side had before the fight. */
+  defender: { owner: FactionId; kind: UnitType; damage: number } | null;
+  hits: string; attackerWon: boolean;
+};
 export type GameEvent = {
   id: number; round: number; recipient: FactionId | null;
   kind: 'production' | 'movement' | 'system' | 'fuel' | 'repair' | 'combat';
@@ -120,6 +131,8 @@ export type GameEvent = {
   message: string;
   /** The message and its arguments, for showing the report in the player's language (reports.ts). */
   code?: ReportCode; args?: ReportArgs;
+  /** On the attacked side's report only. */
+  fight?: FightRecord;
 };
 import type { AiPolicy } from './ai/classic-grades.js';
 import type { ReportArgs, ReportCode } from './reports.js';
@@ -173,4 +186,6 @@ export type PlayerView = {
   cells: PlayerCell[];
   ownCities: City[]; ownUnits: Unit[]; enemies: Array<Sight & { stale: boolean; damageAtLeast?: number }>;
   events: GameEvent[];
+  /** Attacks on this side in the other sides' latest turns, oldest first. */
+  attacks?: GameEvent[];
 };

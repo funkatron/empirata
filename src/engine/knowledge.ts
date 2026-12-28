@@ -570,6 +570,14 @@ export function getChartSourceShared(game:Game,faction:FactionId):ChartSource {
   return {cells:cachedCells(game,k),enemies:k.sightings,ownUnits:game.units.filter(u=>u.owner===faction)};
 }
 
+/**
+ * Copies of the attacks on `faction` in the other sides' latest turns. The first player's opponents moved in the
+ * round before; everyone else's have moved, or are moving, in this one.
+ */
+function latestAttacksOn(game:Game,faction:FactionId):Game['events'] {
+  const since=game.players[0]?.id===faction?game.round-1:game.round;
+  return game.events.filter(e=>e.fight!==undefined&&e.recipient===faction&&e.round>=since).map(e=>structuredClone(e));
+}
 /** Copies of the newest `count` events the faction may read, oldest first, found from the end of the log. */
 function lastEventsFor(game:Game,faction:FactionId,count:number):Game['events'] {
   const found:Game['events']=[];
@@ -592,5 +600,5 @@ function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
       const damage=knownDamageNow(k.seenDamage?.[s.id],s.kind,game.round);
       return damage>0?{...clonePlain(s),stale:!fresh.has(s.id),damageAtLeast:damage}:{...clonePlain(s),stale:!fresh.has(s.id)};
     }),
-    events:lastEventsFor(game,faction,30)};
+    events:lastEventsFor(game,faction,30),attacks:latestAttacksOn(game,faction)};
 }

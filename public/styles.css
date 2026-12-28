@@ -125,6 +125,9 @@ body:not(.cvc) .kv-cvc{display:none}
 body.cvc .kv-player{display:none}
 
 .lab-toggle{display:flex;align-items:center;gap:var(--space-2);min-height:var(--tap);font-size:12px;color:var(--muted);cursor:pointer}
+.replay-button{display:flex;align-items:center;justify-content:center;gap:var(--space-2);width:100%;min-height:var(--tap);margin:0;font:700 12px/16px var(--font-mono)}
+.replay-button svg{width:16px;height:16px;flex:none}
+body.cvc .replay-button{display:none}
 .lab-toggle input{width:20px;height:20px;margin:0}
 
 .unit-heading {
