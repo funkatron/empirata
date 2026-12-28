@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.37 — Orders for a group
+
+- Select a unit, tap **Group** beside its orders, then tap the opposite corner of a box on the map. One order then goes to every unit in the box that it fits: Move To, Sentry, Skip move, Go Home, Go Random, Load, Unload or Clear.
+- The panel counts the group by type, and turns off orders that fit none of its units. Units aboard ships are not in the group. One Undo takes the order back from all of them.
+- Units sent to the same place queue behind each other, so several armies can board one transport with a single Move To. Before, those in the back row lost their order.
+
 ## Version 0.13.36 — Replay the attacks on you
 
 - **Replay attacks** in Reports shows each attack on your units and cities in the last turn again on the map: who attacked from where, each hit as it fell, and the outcome. Tap the button again, or the map, to stop.

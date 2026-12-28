@@ -17,6 +17,7 @@ import {
   selectProduction,
   setFlightPath,
   setOrder,
+  orderGroup,
   stayUnit,
   unloadShip,
   nameShip,
@@ -71,6 +72,7 @@ const COMMAND_OPS = [
   'moveUnit',
   'stayUnit',
   'setOrder',
+  'orderGroup',
   'selectProduction',
   'setFlightPath',
   'loadShip',
@@ -138,6 +140,9 @@ function canonicalCommand(command: MatchCommand): string {
   if (command.op === 'setOrder') {
     return JSON.stringify({ op: 'setOrder', unitId: command.unitId, order: canonicalOrder(command.order) });
   }
+  if (command.op === 'orderGroup') {
+    return JSON.stringify({ op: 'orderGroup', unitIds: [...command.unitIds], order: canonicalOrder(command.order) });
+  }
   if (command.op === 'selectProduction') {
     return JSON.stringify({ op: 'selectProduction', cityId: command.cityId, kind: command.kind });
   }
@@ -174,6 +179,10 @@ function runCommand(game: Game, command: MatchCommand): Game {
   if (command.op === 'moveUnit') return moveUnit(game, command.unitId, command.to, new Set(command.protectedCargo));
   if (command.op === 'stayUnit') return stayUnit(game, command.unitId);
   if (command.op === 'setOrder') return setOrder(game, command.unitId, command.order);
+  if (command.op === 'orderGroup') {
+    if (!Array.isArray(command.unitIds) || command.unitIds.some(id => typeof id !== 'string')) throw new Error('Invalid group.');
+    return orderGroup(game, command.unitIds, command.order).game;
+  }
   if (command.op === 'selectProduction') return selectProduction(game, command.cityId, command.kind);
   if (command.op === 'setFlightPath') return setFlightPath(game, command.cityId, command.targetId);
   if (command.op === 'loadShip') return loadShip(game, command.shipId);

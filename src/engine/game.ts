@@ -168,14 +168,31 @@ function stopsForContact(g:Game,unit:Unit):boolean {
   else log(g,unit.owner,'movement','order.stoppedByCity',{unit:unitRef(unit),city:cityRef(found)});
   return true;
 }
-export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):Game {
-  if(order.kind==='load-ship')return loadShip(game,unitId,mutable);
+/** The orders a group can be given at once. Each of its units takes the order if it could be given it alone. */
+export const GROUP_ORDERS:readonly UnitOrder['kind'][]=['move-to','sentry','skip','none','go-home','random','load-ship','unload-ship'];
+/**
+ * One order to several units (manual p. 42, Group Survey). It reaches every unit it fits; `given` is how many.
+ * Throws when it fits none of them.
+ */
+export function orderGroup(game:Game,unitIds:readonly string[],order:UnitOrder):{game:Game;given:number} {
+  if(!GROUP_ORDERS.includes(order.kind))throw new Error('This order cannot be given to a group.');
+  let g=clone(game),given=0;
+  for(const id of new Set(unitIds)){
+    try{g=setOrder(g,id,structuredClone(order),true,false);given++;}
+    catch{/* The order does not fit this unit; a refused order changes nothing. */}
+  }
+  if(!given)throw new Error('No unit in the group can take this order.');
+  return {game:g,given};
+}
+/** `mutable` changes `game` itself. `byComputer`: a computer side gives the order, so the rules for a person's orders do not apply. */
+export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false,byComputer=mutable):Game {
+  if(order.kind==='load-ship')return loadShip(game,unitId,byComputer);
   if(order.kind==='unload-ship')return unloadShip(game,unitId);
   if(!['sentry','skip','none','random','move-to','go-direction','patrol','go-home','escort'].includes(order.kind)) throw new RuleNotImplemented('STANDING_ORDERS','This standing order is not implemented yet.');
   const g=own(game,mutable),unit=g.units.find(u=>u.id===unitId);
   if(!unit||unit.owner!==g.active) throw new Error('Unit not available to the active player.');
   // Manual p. 41: a fighter cannot Go Random (lest it run out of fuel). The computer passes mutable and keeps its own fighter orders.
-  if(!mutable&&order.kind==='random'&&unit.kind==='fighter')throw new Error('A fighter cannot go random.');
+  if(!byComputer&&order.kind==='random'&&unit.kind==='fighter')throw new Error('A fighter cannot go random.');
   if(order.kind==='sentry'&&unit.kind==='fighter'&&!unit.aboard&&
     cityAt(g,unit.position)?.owner!==unit.owner)
     throw new Error('Sentry requires a fighter to be based in a friendly city or aboard a carrier.');
@@ -185,7 +202,7 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
       throw new Error('Move To destination exceeds remaining fighter fuel.');
     if(equal(unit.position,order.destination))unit.order={kind:'none'};
     else unit.order={kind:'move-to',destination:{...order.destination}};
-    const carrier=!mutable&&unit.kind==='fighter'&&!cityAt(g,order.destination)?
+    const carrier=!byComputer&&unit.kind==='fighter'&&!cityAt(g,order.destination)?
       g.units.find(u=>u.kind==='carrier'&&u.owner===unit.owner&&!u.aboard&&equal(u.position,order.destination)):undefined;
     if(carrier&&unit.order.kind==='move-to')unit.order.carrierId=carrier.id;
   }else if(order.kind==='go-direction'){
@@ -214,14 +231,14 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
   }else if(order.kind==='go-home'){
     if(!g.cities.some(city=>city.owner===unit.owner))throw new Error('No friendly home city.');
     // A person's Go Home follows the DOS routine (see goHomeTarget). The computer passes mutable.
-    if(!mutable&&!order.destination&&!goHomeTarget(g,unit))
+    if(!byComputer&&!order.destination&&!goHomeTarget(g,unit))
       throw new Error(isShip(unit.kind)||unit.kind==='fighter'?'No friendly city or carrier within reach.':'Armies cannot go home.');
     if(order.destination){
       if(!playable(g,order.destination))throw new Error('Destination must be inside the playable map.');
       unit.order={kind:'go-home',destination:{...order.destination}};
     }else unit.order={kind:'go-home'};
   }else unit.order={kind:order.kind};
-  if(!mutable)watchContacts(g,unit);
+  if(!byComputer)watchContacts(g,unit);
   if(order.kind!=='skip')delete unit.wokenAboard;
   if(order.kind==='skip'){settleFighterLoiter(g,unit);unit.spent=movementAllowance(unit);updateAllKnowledge(g);}
   return g;
@@ -449,8 +466,13 @@ function boardsShipAt(game:Game,unit:Unit,pos:Coord):boolean {
   const ship=unit.kind==='fighter'?'carrier':unit.kind==='army'?'transport':null;
   return ship!==null&&game.units.some(u=>u.owner===unit.owner&&u.kind===ship&&!u.aboard&&equal(u.position,pos));
 }
+/** Units on a Move To to the same square queue: one behind the other, they do not close the route for each other. */
+const queuesWith=(other:Unit,destination:Coord):boolean=>other.order.kind==='move-to'&&equal(other.order.destination,destination);
 /** The whole route `routeStep` plans, for drawing a person's route line (same rules, same order). */
 export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[]|null {
+  return planRoutePath(game,unit,destination,false)??planRoutePath(game,unit,destination,true);
+}
+function planRoutePath(game:Game,unit:Unit,destination:Coord,queueing:boolean):Coord[]|null {
   const knowledge=game.knowledge[unit.owner];
   const goal=index(game,destination),start=index(game,unit.position);
   if(start===goal)return [{...unit.position}];
@@ -458,7 +480,7 @@ export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[
   const fresh=new Set(knowledge.freshEnemies);
   const visibleEnemies=new Set(knowledge.sightings
     .filter(s=>fresh.has(s.id)).map(s=>index(game,s.position)));
-  const friendly=new Set(game.units.filter(u=>!u.aboard&&u.owner===unit.owner&&u.id!==unit.id).map(u=>index(game,u.position)));
+  const friendly=new Set(game.units.filter(u=>!u.aboard&&u.owner===unit.owner&&u.id!==unit.id&&!(queueing&&queuesWith(u,destination))).map(u=>index(game,u.position)));
   const cities=new Map(game.cities.filter(c=>knowledge.cities[c.id]!==undefined).map(c=>[index(game,c.position),c]));
   const domain=STATS[unit.kind].domain;
   for(let head=0;head<queue.length;head++){
@@ -497,8 +519,9 @@ export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[
 /** Route through the player's remembered map, not the real hidden terrain.
  * Unknown cells are considered for exploration and validated one step at a time.
  * No automated combat, assault or cargo loading is permitted.
+ * `queueing` leaves out own units bound for the same square, to tell a queue from a route that does not exist.
  */
-function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
+function routeStep(game:Game,unit:Unit,destination:Coord,queueing=false):Coord|null {
   const knowledge=game.knowledge[unit.owner];
   const goal=index(game,destination),start=index(game,unit.position);
   // One entry per square instead of sets and a map; squares are visited in the same order.
@@ -509,7 +532,7 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
   const visibleEnemies=new Uint8Array(cells);
   for(const s of knowledge.sightings)if(fresh.has(s.id))visibleEnemies[index(game,s.position)]=1;
   const friendly=new Uint8Array(cells);
-  for(const u of game.units)if(!u.aboard&&u.owner===unit.owner&&u.id!==unit.id)friendly[index(game,u.position)]=1;
+  for(const u of game.units)if(!u.aboard&&u.owner===unit.owner&&u.id!==unit.id&&!(queueing&&queuesWith(u,destination)))friendly[index(game,u.position)]=1;
   const cities=new Map(game.cities.filter(c=>knowledge.cities[c.id]!==undefined).map(c=>[index(game,c.position),c]));
   // Squares holding a city this side knows as its own, where a friendly unit does not block the way.
   const ownCityAt=new Uint8Array(cells);
@@ -721,6 +744,13 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
           destination=route.outbound?route.from:route.to;
         }
         step=routeStep(g,unit,destination);
+        if(!step&&order.kind==='move-to'&&unit.contactWatch){
+          // Only units bound for the same square are in the way (a group on its way to one ship, say): close up, and
+          // wait behind the next one. Manual p. 46: once round the obstacle, the unit goes on to its target.
+          step=routeStep(g,unit,destination,true);
+          const ahead=step;
+          if(ahead&&g.units.some(u=>!u.aboard&&u.owner===unit.owner&&equal(u.position,ahead)&&queuesWith(u,destination)))break;
+        }
       }
       if(!step||!playable(g,step)){
         unit.order={kind:'none'};

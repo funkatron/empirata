@@ -26,7 +26,7 @@ export function ownedUnitHtml(owner:string|null|undefined,kind:UnitType):string 
   return t('unit.withOwner',{owner:ownerName(owner),kind});
 }
 /** Prose with the last two words joined, so a line never ends with one word alone. */
-function noOrphan(sentence:string):string {
+export function noOrphan(sentence:string):string {
   return sentence.replace(/ (\S+)$/,'\u00a0$1');
 }
 
@@ -143,7 +143,7 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit,canContinue=true):st
   ${stoppedNotice(unit,canContinue)}
   ${possible!==null?cargoGroup(unit,cargo,possible):''}
   ${unit.aboard?`<p class="hint">${noOrphan(t('inspector.embarked'))}</p>`:''}
-  <p class="grp">${t('inspector.orders')}</p>
+  <div class="grp-line"><p class="grp">${t('inspector.orders')}</p>${unit.aboard?'':`<button type="button" id="groupButton" class="grp-action" aria-label="${t('group.button.label')}">${lineIcon('group',{size:16})}<span>${t('group.button')}</span></button>`}</div>
   <div class="order-grid">${orderButton('moveToButton','moveTo','order.moveTo',true)}${orderButton('sentryButton','sentry','order.sentry')}${orderButton('skipButton','next','order.skip')}${orderButton('homeButton','goHome','order.goHome',false,STATS[unit.kind].domain==='land'?'order.goHomeNotArmies':undefined)}</div>
   <div class="grp-line"><p class="grp">${t('inspector.otherOrders')}</p>${isShip(unit.kind)?`<button type="button" id="nameShipButton" class="grp-action" aria-label="${t('ship.name.label')}">${lineIcon('rename',{size:16})}<span>${t('ship.name')}</span></button>`:''}<button type="button" id="clearButton" class="grp-action">${lineIcon('clear',{size:16})}<span>${t('order.clear')}</span></button></div>
   <div class="order-grid">${orderButton('directionButton','direction','order.direction',true)}${orderButton('patrolButton','patrol','order.patrol',true)}${orderButton('escortButton','escort','order.escort',true,isShip(unit.kind)?undefined:'order.escortShipsOnly')}${orderButton('randomButton','random','order.random',false,unit.kind==='fighter'?'order.randomNotFighters':undefined)}</div>

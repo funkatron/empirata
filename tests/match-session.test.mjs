@@ -387,3 +387,16 @@ test('a seat can name its own ship; a name that is not text is refused', () => {
   assert.equal(named.seat.view.ownUnits.find(u => u.id === ship.id).name, 'Sea Vixen');
   assert.equal(send('name-2', { bad: true }).ok, false);
 });
+
+test('a seat can give one order to several units; a malformed group is refused', () => {
+  const { session, tokens } = humanMatch();
+  const unit = placeArmy(session, 'blue');
+  session.game.units.push({ ...structuredClone(unit), id: 'blue-army-2' });
+  const send = (commandId, unitIds, order) => applyCommand(session, tokens.blue, {
+    commandId, revision: session.revision, command: { op: 'orderGroup', unitIds, order },
+  });
+  assert.equal(send('group-1', 'blue-army', { kind: 'sentry' }).ok, false);
+  const given = send('group-2', [unit.id, 'blue-army-2'], { kind: 'sentry' });
+  assert.equal(given.ok, true);
+  assert.deepEqual(given.seat.view.ownUnits.map(u => u.order.kind), ['sentry', 'sentry']);
+});

@@ -75,6 +75,11 @@ export function isPanelOpen(id:string):boolean{
   return toggleFor(id)?.getAttribute('aria-pressed')==='true';
 }
 
+/** On narrow layouts a panel covers the map: close it when the next tap belongs on the map. */
+export function uncoverMap():void{
+  if(matchMedia(NARROW_QUERY).matches)for(const id of PRIORITY)if(isPanelOpen(id))setPanelOpen(id,false);
+}
+
 /** Narrow layouts keep only the highest-priority open panel. */
 function enforceNarrow():void{
   if(!matchMedia(NARROW_QUERY).matches)return;
