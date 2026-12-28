@@ -134,8 +134,12 @@ export const GOLDEN = {
     // v0.13.21: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a
     // rule change: on the Ellipse maps the same engine still gives the previous values
     // (bfec0afbbd04070f with 17648 draws, 44cfa1f0a0285eb0 with 11605).
-    continents: { hash: '5f6c585fcc891eff', draws: 20568 },
-    islands: { hash: 'a93bea45041c7856', draws: 11810 },
+    // v0.13.29: armies are named "Mechanized Infantry Division". Reports store unit names, so the
+    // save hash moves; the draw counts stay, and with the old name put back in the save the
+    // hashes are the v0.13.21 ones (5f6c585fcc891eff, a93bea45041c7856). A name change, not a
+    // gameplay change.
+    continents: { hash: 'b62e8f39a1e4208f', draws: 20568 },
+    islands: { hash: '1023a26382efea1a', draws: 11810 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -159,8 +163,10 @@ export const GOLDEN = {
     // v0.13.21: golden parity moved from Ellipse to Organic maps (seed 17). A map change, not a
     // rule change: on the Ellipse maps the same engine still gives the previous values
     // (246472f2c0ae7329 with 90 draws, 3833fcb56c28b16f with 22).
-    continents: { hash: '1e72281c5c35ec4e', draws: 50 },
-    islands: { hash: 'd965788e6af467d6', draws: 38 },
+    // v0.13.29: the same name change as classic. Draw counts stay; with the old name put back
+    // the hashes are the v0.13.21 ones (1e72281c5c35ec4e, d965788e6af467d6).
+    continents: { hash: '3fd9842ff995022d', draws: 50 },
+    islands: { hash: 'a499bbc1cfd2963b', draws: 38 },
   },
 };
 

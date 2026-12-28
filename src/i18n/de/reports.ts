@@ -1,7 +1,7 @@
 // German text of the reports the engine writes (ICU MessageFormat). DRAFT: awaiting review by a native speaker.
 // Translator notes:
 // - {unit}, {ship}, {army}, {fighter}, {carrier}, {cargo}, {winner}, {loser} are unit names
-//   such as "3. Infanteriedivision (Blau)" or "BNS Fletcher (DD-1)": treat them as nouns
+//   such as "3. Panzergrenadierdivision (Blau)" or "BNS Fletcher (DD-1)": treat them as nouns
 //   without an article. {city} and {objective} are city names. {type} is a unit type ("Armee").
 // - Saved reports keep the language they were written in; only new reports use this catalog.
 // - "ALG-AI-…" codes are internal references and stay as they are.

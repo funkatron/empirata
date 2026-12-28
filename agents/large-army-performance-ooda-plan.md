@@ -229,3 +229,7 @@ Only changes that give every reader exactly what it had.
 ### Remaining cost
 
 Continents scenario after this PR: army activation 24% (its views are most of `getPlayerViewShared`, 22%), `chartSearch` 16%, `updateAllKnowledge` 15%, `executeStandingOrders` 14%, whole-game copies at turn boundaries 5%. No single item stands out now. Further gains would need army activation to stop taking a full view after each order change, which touches classic decision code. Not measured: an iPad.
+
+## Note for later comparisons: army names changed in 0.13.29
+
+Reports store unit names, so every save hash recorded above (PR 1 to PR 8) is for builds up to 0.13.28. From 0.13.29 an army is "Mechanized Infantry Division". To compare a newer build with one of those records, put the old name back in the save text before hashing: `save.replaceAll('Mechanized Infantry Division','Infantry Division')`. Checked on the four golden games: with that, the hashes are the old ones and the random draw counts are unchanged (`tests/golden-parity.mjs`).
