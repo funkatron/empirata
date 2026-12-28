@@ -12,7 +12,7 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.13.44):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
+**Product (v0.13.45):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
 
 ### Shipped since v0.12.3 (2026-12-15)
 
@@ -21,7 +21,7 @@ Unlike the period before it, this one changed both the classic computer and the 
 - **Classic computer, traced against the DOS program:** transports carry armies again (0.12.25); path planning uses the original passability tables (0.12.26); city production follows the `0x3490` tree (0.12.27); the per-turn reset of force heading for a city, and fighters turning home on low fuel (0.12.29); single steps use the original move test (0.12.30).
 - **Orders as in the manual:** Escort is for ships only and follows behind (0.13.8, 0.13.10); Go Home for ships and fighters (0.13.9); carrier patrols (0.13.11); flight paths, also drawn on the map (0.13.12, 0.13.13); Go Random (0.13.14).
 - **Maps:** a Tiny density, then map sizes Normal, Medium, Small and Tiny, and a round limit as lab settings (0.12.19, 0.12.28); fairer Tiny starts and new dice on New game (0.12.23); no cities beside lakes (0.13.17); one sea on Organic maps (0.13.18); the Ellipse generator retired from play (0.13.19); homes chosen so each has a neutral city on its land (0.13.20).
-- **Watching and playing:** computer turns run in slices and faster with large armies (0.12.4–0.12.8); match statistics with per-round charts, also at the end of your own games (0.12.9, 0.12.10, 0.12.16); routes and three-round trails while watching (0.12.31–0.12.33); route lines drawn by the rules that move the unit (0.13.2–0.13.4).
+- **Watching and playing:** computer turns run in slices and faster with large armies (0.12.4–0.12.8); match statistics with per-round charts, also at the end of your own games (0.12.9, 0.12.10, 0.12.16); routes and three-round trails while watching (0.12.31–0.12.33; since 0.13.45 only the selected unit leaves a trail); route lines drawn by the rules that move the unit (0.13.2–0.13.4).
 - **Sound:** effects, then recordings set to a common loudness, in live matches and in Safari (0.12.11–0.12.15, 0.12.24).
 - **Interface and site:** a centred map with a chart frame (0.12.18); one finger drags the map (0.12.20); no text under 12 px (0.13.5, 0.13.6); tapping, Next and the N key open Selection (0.13.15, 0.13.16); the site published as a folder with fingerprinted addresses (0.12.13, 0.12.17); a webpage at the site root with the game at `/play/` (0.13.0, 0.13.1).
 - **Checks:** 1018 engine and UI unit tests in 175 files, engine coverage 97.10% lines and 94.58% branches (2026-12-24). Every pull request runs lint, the unit tests with the coverage gate, the bundle smokes and ten Chromium browser smokes; WebKit smokes run on `main` and do not block deploy. The `verify` job's limit is 12 minutes: the unit tests take about six of them.

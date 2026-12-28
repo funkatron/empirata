@@ -140,7 +140,7 @@ test('Observer speed, progress and cancellation in the browser',async t=>{
   }
 });
 
-test('Watching computers, order destinations also draw every shown unit\'s route and last-round trail',async()=>{
+test('Watching computers, order destinations draw every shown unit\'s route, and only the selected unit leaves a trail',async()=>{
   const server=await serve();
   let browser;
   try{
@@ -171,14 +171,28 @@ test('Watching computers, order destinations also draw every shown unit\'s route
     assert.ok(expected>1,`the fixture needs several routes, the engine has ${expected}`);
     const on=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
     assert.equal(on,expected);
-    // Every shown unit that moved last round also leaves a trail.
-    const trails=await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn());
+    // Nobody leaves a trail until a unit is selected; then that unit alone does, one line for each round it moved in.
+    const trails=()=>page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn());
     assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailRounds()),3);
-    assert.ok(trails>expected,`expected more last-round trails than routes, saw ${trails} trails and ${expected} routes`);
+    assert.equal(await trails(),0);
+    const selected=await page.evaluate(async()=>{
+      const engine=await import('/engine/index.js'),probe=window.empirataMapPaintProbe;
+      const game=await engine.loadLocal();
+      const at=p=>game.units.filter(u=>!u.aboard&&u.position.x===p.x&&u.position.y===p.y).length
+        +game.cities.filter(c=>c.position.x===p.x&&c.position.y===p.y).length;
+      const counts=[];
+      for(const unit of game.units.filter(u=>!u.aboard&&at(u.position)===1&&(engine.unitOrderPath(game,u)?.length??0)>1)){
+        probe.selectMapCell(unit.position);
+        counts.push(probe.trailsDrawn());
+        if(counts.at(-1)>0)break;
+      }
+      return counts;
+    });
+    assert.ok(selected.at(-1)>=1&&selected.at(-1)<=3,`a selected unit that moved leaves one to three lines, saw ${selected}`);
     await toggle.click();
     const off=await page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
     assert.ok(off<=1,`only a selected unit's route may stay with destinations off, saw ${off}`);
-    assert.equal(await page.evaluate(()=>window.empirataMapPaintProbe.trailsDrawn()),0);
+    assert.equal(await trails(),selected.at(-1),'like its route, the selected unit\'s trail does not depend on the setting');
     // Undo goes back a round another way than playing it, so the kept trails no longer fit and are dropped.
     await toggle.click();
     await page.locator('#undoButton').click();

@@ -18,3 +18,11 @@
 
 11. Tick the box and press +1 three times. Each unit shows up to three trail segments; the newest is brightest.
 12. Press Undo: all trails go away until the next round is played.
+
+## v0.13.45: a trail for the selected unit only
+
+This replaces steps 8 to 11: trails are no longer drawn for every unit.
+
+13. Press +1 three times with nothing selected: dashed routes, no solid trails.
+14. Tap a unit that moved: up to three solid lines behind it, the newest brightest. Tap another: the trail moves to it.
+15. Untick the box: the selected unit keeps its route and its trail.
