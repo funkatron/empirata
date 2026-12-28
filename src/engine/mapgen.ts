@@ -1114,6 +1114,34 @@ function fairTinyStarts(
 }
 
 /**
+ * The homes of a smaller map whose lands keep the manual's rules for cities (see cityRuleBreaks). A map that
+ * keeps them with its first homes is left as it is. Otherwise cities move first, the homes among them, and the
+ * homes are chosen again, so that the starts stay as even as the map allows (Edward, 2026-12-28). Settling the
+ * new homes can move a city off a land, so the rules are applied once more around them. The first homes stay
+ * where the new ones would be closer than `minDistance` and the first are not. Changes `positions` in place.
+ */
+function settleValidHomes(
+  tiles: Terrain[], positions: Coord[], chosen: [number, number], layout: CampaignLayout,
+  minSpacing: number, minDistance: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): [number, number] {
+  const settle = (from: [number, number]) => settleSmallerHomes(
+    tiles, positions, fairTinyStarts(tiles, positions, from, minSpacing, width, height),
+    layout, minSpacing, minDistance, width, height,
+  );
+  const first = settle(chosen);
+  if (!cityRuleBreaks(tiles, positions, width, height).length) return first;
+  const withFirst = positions.slice();
+  validateCities(tiles, positions, [], layout, minSpacing, width, height);
+  const pair = settle(first);
+  validateCities(tiles, positions, pair, layout, minSpacing, width, height);
+  if (homesApart(positions, pair) >= minDistance || homesApart(withFirst, first) < minDistance) return pair;
+  validateCities(tiles, withFirst, first, layout, minSpacing, width, height);
+  if (cityRuleBreaks(tiles, withFirst, width, height).length) return pair;
+  replacePositions(positions, withFirst);
+  return first;
+}
+
+/**
  * A Tiny map: organic terrain generated for a small region and set in the middle of the usual 100×60 grid.
  * The grid itself does not change, so saves, the classic computer and the interface work as on any map.
  * A lab setting for short games; not an Interstel 2.05 map size.
@@ -1139,8 +1167,7 @@ export function generateTinyCampaign(
     try {
       const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        const fair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing);
-        const pair = settleSmallerHomes(tiles, placed.positions, fair, layout, minSpacing, MIN_HOME_DISTANCE.tiny);
+        const pair = settleValidHomes(tiles, placed.positions, placed.pair, layout, minSpacing, MIN_HOME_DISTANCE.tiny);
         return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {
@@ -1194,8 +1221,7 @@ export function generateSizedCampaign(
         cityCount, minSpacing, requireOceanPorts: true, settleHomes: false, width: w, height: h,
       });
       if (placed.positions.length >= Math.min(cityCount, 4)) {
-        const fair = fairTinyStarts(tiles, placed.positions, placed.pair, minSpacing, w, h);
-        const pair = settleSmallerHomes(tiles, placed.positions, fair, layout, minSpacing, MIN_HOME_DISTANCE[size], w, h);
+        const pair = settleValidHomes(tiles, placed.positions, placed.pair, layout, minSpacing, MIN_HOME_DISTANCE[size], w, h);
         return {tiles, positions: placed.positions, pair};
       }
     } catch (error) {

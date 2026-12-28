@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.44 — The city rules on smaller maps
+
+- **Medium, Small and Tiny** maps, and Tiny density, now also keep the manual's two rules: no city alone on an island bigger than one square, and a port on every land with cities.
+- On a map that needed a repair, some neutral cities move and the two homes may be chosen again, so that the starts stay as even as before. A map that already kept the rules is unchanged.
+- As in 0.13.43, saved games keep their maps, and an old seed gives the same land.
+
 ## Version 0.13.43 — No city alone, no land without a port
 
 - On new standard-size maps every city has another city on its land, unless it stands on a one-square island, and every land with cities has a port. The original's manual requires both (pp. 58, 63), and its map builder also moved cities it did not like (p. 62).
