@@ -31,7 +31,7 @@ import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityOdds,unitOdds} from './attack-odds.js';
-import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,type DiscardedProduction} from './inspector-panel.js';
+import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -606,6 +606,13 @@ function giveGroupOrder(order:Unit['order']):void {
   if(!done&&!seatedNow())return;
   endGroup();
   if(done)uiMessage(t('group.given',{order:label,given,count:ids.length}));
+}
+function clearCityOrders(city:City):void {
+  const ids=unitsInCity(view.ownUnits,city).filter(u=>u.order.kind!=='none').map(u=>u.id);
+  if(!ids.length)return;
+  const order={kind:'none'} as const;
+  if(dispatch(()=>orderGroup(game,ids,order).game,false,t('undo.action.orderFor',{order:t('order.clear'),unit:t('group.name',{count:ids.length})}),{op:'orderGroup',unitIds:ids,order}))
+    uiMessage(t('notice.cityCleared',{count:ids.length,city:cityName(city.id)}));
 }
 function paintGroup():void {
   if(!group)return;
@@ -1712,6 +1719,7 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
       lastInspectorKey='';refresh();
     }
   }));
+  document.getElementById('clearCityButton')?.addEventListener('click',()=>{if(city)clearCityOrders(city);});
   document.getElementById('productionUndo')?.addEventListener('click',()=>undo());
   for(const [button,kind] of [['sentryButton','sentry'],['clearButton','none'],['skipButton','skip'],['randomButton','random']] as const){
     const target=document.getElementById(button);
@@ -1774,13 +1782,13 @@ function refreshSeat(seat:LiveStatus):void {
     group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
     'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
-    city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
+    city?`${city.production}|${city.progress}|${city.firstCycle}|${unitsInCity(view.ownUnits,city).map(u=>`${u.id}:${u.order.kind}`).join(',')}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
     if(group)inspector.innerHTML=groupBlock(view,group);
     else if(unit)inspector.innerHTML=selectedUnitBlock(view,unit,false);
-    else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false});
+    else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false,units:unitsInCity(view.ownUnits,city)});
     else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
   }
@@ -1874,13 +1882,13 @@ function refresh():void {
     group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
     game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
-    city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
+    city?`${city.production}|${city.progress}|${city.firstCycle}|${unitsInCity(view.ownUnits,city).map(u=>`${u.id}:${u.order.kind}`).join(',')}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
     if(group)inspector.innerHTML=groupBlock(view,group);
     else if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
-    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city,{discarded:discardedAt(city.id),undoAvailable:!seated()});
+    else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city,{discarded:discardedAt(city.id),undoAvailable:!seated(),units:unitsInCity(view.ownUnits,city)});
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
