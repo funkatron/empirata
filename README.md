@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.40 — The whole map when a game ends
+
+- When a game is over, the map shows the **whole world**: all land and sea, every city and every unit. **Map shows** in Overview switches to what you knew, or what your opponent knew. Tap an enemy unit or city to see its orders or production. This is the original game's View command (manual pp. 52–53).
+- A **live match** now says how it ended, with the same result, statistics, sound and map as a game on this device. Before, the page went on waiting for the other side. This includes campaigns against the computer on a match server.
+- You can export the final game of a live match.
+
 ## Version 0.13.39 — War report
 
 - **War report** in Overview sums up your side: cities held of all there are, how much of the world you have explored, and for each unit type how many are being built, the turns to the first, how many you have, how many enemies you destroyed and how many you lost.

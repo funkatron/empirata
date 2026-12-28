@@ -1,7 +1,7 @@
 import type { CampaignLayout, CityDensity, MapAlgorithm } from '../engine/mapgen.js';
 import type { DosComputerGrade } from '../engine/ai/classic-grades.js';
-import type { Coord, FactionId, PlayerView, UnitOrder, UnitType } from '../engine/types.js';
 import type { WarFacts } from '../engine/stats.js';
+import type { Coord, FactionId, Game, PlayerView, UnitOrder, UnitType } from '../engine/types.js';
 import type { MapRecipe } from '../engine/map-recipe.js';
 
 export type CreateMatchRequest = {
@@ -49,6 +49,8 @@ export type SeatView = {
   map?: MapRecipe | null;
   /** For the war report. Older servers leave it out. */
   war?: WarFacts;
+  /** The finished game, once the match is over: no orders are left to give, so nothing in it is secret. */
+  final?: Game;
 };
 
 export type MatchCreated = {

@@ -7,6 +7,7 @@ import { clonePlain } from './clone.js';
 import type { ChartSource, City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
 import { STATS } from './units.js';
+import { gameOutcome } from './presentation.js';
 
 /**
  * The least damage a faction can count on for an enemy unit now: what it saw at `entry.round`, less one point
@@ -547,6 +548,23 @@ function sharedCopy<T extends object>(live:T):T {
 /** The sole reader contract for player UI and future AI. Returns fresh, mutable cells. */
 export function getPlayerView(game:Game,faction:FactionId):PlayerView {
   return playerView(game,faction,false);
+}
+
+/**
+ * The whole world, for `faction` to look over once a game is finished (manual pp. 52-53, View). `ownUnits`,
+ * `ownCities` and the reports stay that side's; every other unit is an enemy in plain sight. Refused while the
+ * game runs: it holds what fog hides.
+ */
+export function getWorldView(game:Game,faction:FactionId):PlayerView {
+  if(gameOutcome(game).state!=='finished')throw new Error('The whole world is shown only once the game is finished.');
+  const cities=citiesByCell(game);
+  return {...getPlayerView(game,faction),
+    cells:game.tiles.map((terrain,i)=>{
+      const city=cities.get(i);
+      return {terrain,visible:true,city:city?{id:city.id,owner:city.owner,production:city.production,productionKnown:true}:null};
+    }),
+    enemies:game.units.filter(u=>u.owner!==faction&&!u.aboard).map(u=>({id:u.id,kind:u.kind,owner:u.owner,position:{...u.position},
+      observedRound:game.round,stale:false,...(u.damage>0?{damageAtLeast:u.damage}:{})}))};
 }
 
 /**

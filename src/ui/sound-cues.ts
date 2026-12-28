@@ -39,8 +39,8 @@ export function soundCues(before:Game,after:Game,listener:FactionId|null):Cue[] 
   return PRIORITY.filter(cue=>heard.has(cue)).slice(0,MAX_CUES_PER_CHANGE);
 }
 
-/** What a seat in a live match knows at one moment: its own side's recent reports, and whether it is its turn. */
-export type SeatMoment={events:readonly GameEvent[];yourTurn:boolean};
+/** What a seat in a live match knows at one moment: its own side's recent reports, whether it is its turn, and how the match ended for it. */
+export type SeatMoment={events:readonly GameEvent[];yourTurn:boolean;result?:'won'|'lost'|null};
 /**
  * The sounds for a live match going from one server update to the next. The server sends a seat only its own
  * side's reports, so every new one is the listener's. `before` is null for the first update after opening or
@@ -54,6 +54,7 @@ export function seatSoundCues(before:SeatMoment|null,after:SeatMoment):Cue[] {
     const cue=event.id>seen&&event.code?OWN[event.code]:undefined;
     if(cue)heard.add(cue);
   }
+  if(after.result&&!before.result)heard.add(after.result==='won'?'victory':'defeat');
   if(!before.yourTurn&&after.yourTurn)heard.add('turnStart');
   return PRIORITY.filter(cue=>heard.has(cue)).slice(0,MAX_CUES_PER_CHANGE);
 }

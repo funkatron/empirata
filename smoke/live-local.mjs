@@ -1,9 +1,10 @@
 /** Browser smoke: a match server must not block local play, and a seat can be left and rejoined. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { createSession, storedFromSession } from '../dist/multiplayer/multiplayer-match-session.js';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
 import { fakeAudio, skipFirstVisit, waitForAsync } from './browser.mjs';
 
@@ -346,6 +347,41 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await browser?.close();
     server.closeAllConnections?.();
     server.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a live match that ends says who won and shows the whole world', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-end-')), link = 'b'.repeat(43);
+  const { session } = createSession('11111111-1111-4111-8111-111111111111', { layout: 'islands', algorithm: 'organic-v1',
+    density: 'sparse', seed: 11, opponent: 'computer', grade: 1, email: null }, { blue: link, red: null });
+  session.game.classicResignPending = { computer: 'red', human: 'blue', round: 1 };
+  const cities = session.game.cities.filter(city => city.owner).length;
+  await writeFile(join(directory, `${session.id}.json`), JSON.stringify(storedFromSession(session)));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/#seat=${link}`);
+    await page.click('#resignAccept');
+    await page.getByRole('dialog', { name: 'You won' }).waitFor({ state: 'visible' });
+    await page.click('#endgameInspect');
+    assert.equal(await page.getByLabel('Map shows').inputValue(), 'world');
+    assert.equal(await page.locator('#cityCount').textContent(), String(cities));
+    assert.ok(await page.locator('#nextRound').isDisabled());
+    // The result is still there after coming back to the match.
+    await page.reload();
+    await page.getByRole('dialog', { name: 'You won' }).waitFor({ state: 'visible' });
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
     await rm(directory, { recursive: true, force: true });
   }
 });

@@ -78,6 +78,8 @@
 .endgame-dialog #endgameDetail{font-size:13px;line-height:1.7;color:var(--muted)}
 .endgame-actions{display:grid;gap:10px;margin-top:var(--space-5)}
 .endgame-actions button{min-height:var(--tap);white-space:normal}
+/* Phones push a .primary button to the end of the header; in a dialog it stays as wide as the others. */
+.endgame-actions .primary{margin-inline:0;padding:var(--space-3);font-size:inherit}
 /* The actions stay at the foot of the dialog while the statistics scroll above them. On a short screen they would
    cover most of it, so there they scroll with the rest. 28px is the dialog's padding. */
 @media(min-height:560px){.endgame-actions{position:sticky;bottom:-28px;margin-bottom:-28px;padding:var(--space-3) 0 28px;border-top:1px solid var(--line-soft);background:var(--panel)}}
@@ -178,9 +180,7 @@ body.live-match.your-turn #turnStatus{
 body.live-match #importSave,
 body.live-match #exportSave,
 body.live-match #importMapRecipe,
-body.live-match #gameTabLab,
-body.live-match #resultExport,
-body.live-match #endgameExport{display:none}
+body.live-match #gameTabLab{display:none}
 body:not(.match-server) #copyDiagnostics,
 body:not(.live-match) #leaveMatch{display:none}
 #leaveLink{width:100%;box-sizing:border-box;font:12px var(--font-mono);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:5px;padding:6px}
@@ -345,9 +345,12 @@ body.cvc .ship-section,body.cvc .production-toggle{display:none}
 .group-kinds svg{flex:none}
 .war-button{margin-top:var(--space-3)}
 body.cvc .war-button{display:none}
+.final-map{display:grid;gap:var(--space-1);margin-block:var(--space-3)}
+.final-map[hidden]{display:none}
+.final-map label{font-size:12.5px;color:var(--ink)}
+.final-map select{min-height:var(--tap);font-size:13px}
 .war-dialog{width:min(560px,calc(100vw - 24px))}
 .war-dialog h2{margin:0 0 var(--space-3);font:700 24px var(--font-serif);color:var(--brand)}
-.war-dialog .primary{justify-self:stretch;width:100%}
 .war-table thead th{width:auto;vertical-align:bottom}
 .war-type{display:flex;align-items:center;gap:var(--space-1)}
 .war-type svg{flex:none}
