@@ -120,6 +120,7 @@ The table above records the state at `731f043` (2026-10-30). Since then:
 | MF-09 unit cap | Closed | ALG-007: production stops at 1000 units, cargo included (`DOS_UNIT_SLOT_LIMIT`) |
 | MF-10 Flight Paths, Go Random | Done | City flight paths exist (`setFlightPath`; idle fighters in the city get Move To at turn start; at most 20 squares; dropped when a city is lost). They are set from the city panel and drawn on the map with an arrowhead (v0.13.13). A player's fighter cannot take Go Random (manual p. 41: "lest it run out of fuel"); the computer's fighter orders are unchanged. Since v0.13.14 armies and ships can Go Random from the Selection panel: they wake beside an enemy unit or a city that is not theirs, never step onto an enemy, and an army may board an own transport with room. `tests/go-random.test.mjs` `tests/flight-paths.test.mjs` |
 | MF-11 fighter Move To fuel | Closed | Fighter order-assignment follow-up below |
+| MF-13 Entering an own port | Done (v0.13.30) | Any number of units may be in a city (scan p. 26; DOS `12C2:099C`: an own city is a legal move). A docked transport or carrier no longer refuses or takes aboard a unit entering the port, and a carrier can launch into an own city that holds units. Found in the 2026-12-27 manual pass. `tests/own-port-entry.test.mjs` |
 
 ## Follow-up order
 

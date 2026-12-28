@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.30 — Your ports let your units in
+
+- An army can always enter your own port. Before, a full transport docked there refused it with *Transport is full*, and a transport with room took it aboard at once.
+- A fighter can always land in your own port and refuel. Before, a full carrier docked there refused it, even on its last fuel. A carrier at sea can also launch a fighter into your port when other units are there.
+- To board a ship in port, use **Load**, or sail: a transport or carrier still takes waiting units with it when it leaves. At sea, moving onto the ship boards it, as before.
+- The computer follows the same rule, so its games can differ from earlier versions for the same seed.
+
 ## Version 0.13.29 — Armies are mechanized infantry
 
 - An army's name now reads *Blue 1st Mechanized Infantry Division* (it was *Blue 1st Infantry Division*). In German: *1. Panzergrenadierdivision (Blau)*, a draft like the rest of the German.

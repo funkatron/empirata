@@ -138,7 +138,9 @@ export const GOLDEN = {
     // save hash moves; the draw counts stay, and with the old name put back in the save the
     // hashes are the v0.13.21 ones (5f6c585fcc891eff, a93bea45041c7856). A name change, not a
     // gameplay change.
-    continents: { hash: 'b62e8f39a1e4208f', draws: 20568 },
+    // v0.13.30: a unit entering its own port goes ashore instead of boarding, or being refused by, a ship docked
+    // there (manual p. 26, 12C2:099C). Continents uses 200 fewer draws. Islands does not change.
+    continents: { hash: 'd3606a977052132c', draws: 20368 },
     islands: { hash: '1023a26382efea1a', draws: 11810 },
   },
   modern: {
@@ -166,7 +168,8 @@ export const GOLDEN = {
     // v0.13.29: the same name change as classic. Draw counts stay; with the old name put back
     // the hashes are the v0.13.21 ones (1e72281c5c35ec4e, d965788e6af467d6).
     continents: { hash: '3fd9842ff995022d', draws: 50 },
-    islands: { hash: 'a499bbc1cfd2963b', draws: 38 },
+    // v0.13.30: the same port rule as classic. Draw counts stay.
+    islands: { hash: '9abfd4fd689f128b', draws: 38 },
   },
 };
 

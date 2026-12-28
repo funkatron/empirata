@@ -228,9 +228,9 @@ function launchFighterRules(game:Game,fighterId:string,to:Coord,mutable=false):G
   if(fighter.spent>=movementAllowance(fighter))throw new Error('Fighter has no movement remaining.');
   if(!playable(g,to)||Math.max(Math.abs(to.x-carrier.position.x),Math.abs(to.y-carrier.position.y))!==1)
     throw new Error('Launch square must be adjacent to the carrier.');
-  if(g.units.some(u=>!u.aboard&&equal(u.position,to)))
-    throw new Error('Launch square must be free of hostile or occupied contacts.');
   const launchCity=cityAt(g,to);
+  if(launchCity?.owner!==fighter.owner&&g.units.some(u=>!u.aboard&&equal(u.position,to)))
+    throw new Error('Launch square must be free of hostile or occupied contacts.');
   if(launchCity&&launchCity.owner!==fighter.owner){
     fighter.aboard=null;fighter.position={...to};
     loseFighterOverForeignCity(g,fighter,launchCity.id);
@@ -295,9 +295,12 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
   const domain=STATS[unit.kind].domain;
   const city=cityAt(g,to);
   const occupants=g.units.filter(u=>!u.aboard&&equal(u.position,to));
-  const boarding=occupants.find(u=>u.owner===unit.owner&&u.kind==='transport');
+  // A city holds any number of its owner's units (manual p. 26; DOS `12C2:099C`), so a unit entering its own
+  // port goes ashore: a docked ship cannot refuse it, and takes it aboard only by Load Ship or on leaving.
+  const enteringOwnCity=city?.owner===unit.owner;
+  const boarding=enteringOwnCity?undefined:occupants.find(u=>u.owner===unit.owner&&u.kind==='transport');
   if(unit.kind==='army'&&boarding)return embarkArmy(g,id,boarding.id,mutable);
-  const friendlyCarrier=occupants.find(u=>u.owner===unit.owner&&u.kind==='carrier');
+  const friendlyCarrier=enteringOwnCity?undefined:occupants.find(u=>u.owner===unit.owner&&u.kind==='carrier');
   if(unit.kind==='fighter'&&friendlyCarrier)return boardFighter(g,id,friendlyCarrier.id,mutable);
   const enemy=occupants.find(u=>u.owner!==unit.owner);
   // Original rules allow armies to engage hostile ships in adjacent water, but
