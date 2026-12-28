@@ -162,6 +162,9 @@ diagnosticsCopy.copy	Page	f16124e610a9
 diagnosticsDialog.close	Page	8901917b6cd6
 shipNameTitle.nameThisShip	Page	7e5a31ac87ec
 shipNameDialog.shipName	Page	435ff302c38c
+warReportButton.warReport	Page	fc8d05f7f9da
+warReportTitle.warReport	Page	fc8d05f7f9da
+warReportClose.close	Page	8901917b6cd6
 shipNameHint.hint	Page	3e20518907cb
 shipNameSave.save	Page	1671a49c28b9
 shipNameCancel.cancel	Page	9152eb9ad90b
@@ -339,7 +342,7 @@ help.orders.body	Messages	182bc6f4600d
 help.otherTopics	Messages	71ac06a5d9c7
 help.otherTopics.label	Messages	f635acd479f2
 help.overview	Messages	60d90d20aab4
-help.overview.body	Messages	5b57607c35b0
+help.overview.body	Messages	413d8bdcdeb2
 help.reports	Messages	7c5c1b0f3af3
 help.reports.body	Messages	6095bbd47af2
 help.selection	Messages	dbcbcfb7358a
@@ -638,6 +641,18 @@ undo.action.newGame	Messages	1a6a66769342
 undo.action.order	Messages	a8faf2d6eadb
 undo.action.orderFor	Messages	4c0e5bb52177
 undo.action.production	Messages	5f15c821e8a5
+war.building	Messages	2f8cb04de90b
+war.cities	Messages	36b3d795d97a
+war.citiesOf	Messages	e552b42c7cd1
+war.destroyed	Messages	c7dc00e82e2a
+war.explored	Messages	b7aa0d644040
+war.lost	Messages	aa523f2808c1
+war.none	Messages	54b86c97000f
+war.note	Messages	ef53515b8ec2
+war.percent	Messages	47ab9c43380f
+war.serving	Messages	20047273c244
+war.since	Messages	e2fc7caa7cda
+war.soonest	Messages	0e52ff6bc688
 undo.button.endTurn	Messages	2563a371724e
 undo.button.next	Messages	39f2472e06b7
 undo.button.previousGame	Messages	52a0df1c71c4

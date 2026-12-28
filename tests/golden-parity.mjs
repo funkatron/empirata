@@ -142,8 +142,11 @@ export const GOLDEN = {
     // there (manual p. 26, 12C2:099C). Continents uses 200 fewer draws. Islands does not change.
     // v0.13.31: armies attack cities, armies and fighters from a transport (0x1F376, mask 0xC0). Continents uses 944
     // fewer draws. Islands parts from v0.13.30 at round 131 and ends on the same draw count by chance.
-    continents: { hash: 'a9fb9e7c2ae96c3a', draws: 19424 },
-    islands: { hash: '98185079fecc1e64', draws: 11810 },
+    // v0.13.39: match statistics also count losses and kills by unit type (`stats.byType`), for the war report.
+    // Counters only: the draw counts stay, and removing `byType` restores the previous hashes
+    // (a9fb9e7c2ae96c3a, 98185079fecc1e64).
+    continents: { hash: '92ef29c4cbcf90c1', draws: 19424 },
+    islands: { hash: 'f0054e8871c2d245', draws: 11810 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -172,9 +175,12 @@ export const GOLDEN = {
     // v0.13.36: a report of an attack keeps how the fight went (`fight`), for the replay. Report data only: the draw
     // counts stay, and removing `fight` from the events restores the previous hashes (3fd9842ff995022d,
     // 9abfd4fd689f128b). The classic pair does not change: its last 300 reports hold no attack between the sides.
-    continents: { hash: '1b57f351bec339fc', draws: 50 },
+    // v0.13.39: match statistics also count losses and kills by unit type (`stats.byType`), for the war report.
+    // Counters only: the draw counts stay, and removing `byType` restores the previous hashes
+    // (1b57f351bec339fc, 75f8d48fa508cfcc).
+    continents: { hash: '97389bf5e8b960ab', draws: 50 },
     // v0.13.30: the same port rule as classic. Draw counts stay.
-    islands: { hash: '75f8d48fa508cfcc', draws: 38 },
+    islands: { hash: 'd16ec588066057db', draws: 38 },
   },
 };
 

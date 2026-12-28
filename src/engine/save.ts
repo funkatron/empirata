@@ -90,6 +90,13 @@ export function importSave(json:string):Game {
       if(Object.keys(counters).length!==STAT_KEYS.length||STAT_KEYS.some(key=>!finiteInt(counters[key])||(counters[key] as number)<0))
         throw new Error('Invalid match statistics.');
     }
+    if(stats.byType!==undefined){
+      const {since,sides}=stats.byType??{};
+      const validTally=(tally:unknown)=>!!tally&&typeof tally==='object'&&Object.entries(tally).every(([kind,count])=>Object.hasOwn(STATS,kind)&&finiteInt(count)&&count>=0);
+      if(!finiteInt(since)||since<1||!sides||typeof sides!=='object'||
+        !Object.entries(sides).every(([faction,side])=>validFaction(faction)&&!!side&&validTally(side.lost)&&validTally(side.destroyed)))
+        throw new Error('Invalid match statistics.');
+    }
     if(stats.history!==undefined){
       if(!Array.isArray(stats.history))throw new Error('Invalid match statistics.');
       let last=0;

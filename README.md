@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.39 — War report
+
+- **War report** in Overview sums up your side: cities held of all there are, how much of the world you have explored, and for each unit type how many are being built, the turns to the first, how many you have, how many enemies you destroyed and how many you lost.
+- It works during a game, also in a live match: it shows nothing about your opponent. This is the original game's War Report (manual p. 51).
+- A game saved before this version counts destroyed and lost from the next round on, and the report says so.
+
 ## Version 0.13.38 — Clear orders for a whole city
 
 - Select a city that holds units: **Clear orders** clears the orders of all of them at once, for example to wake every army on sentry. The line above the flight path says how many of the units there have orders.

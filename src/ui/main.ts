@@ -16,6 +16,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
 import {shipListHtml} from './ship-list.js';
+import {warReportHtml} from './war-report.js';
 import {boxBounds,groupBlock,unitsInBox,type GroupBox} from './group.js';
 import {replayFrames,type ReplayFrame} from './attack-replay.js';
 import {drawUnit} from './map-art.js';
@@ -34,7 +35,7 @@ import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
-import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
+import {endTurn,labRoundSteps,exportSave,getPlayerView,warFacts,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,nameShip,orderGroup,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
@@ -2012,7 +2013,7 @@ canvas.addEventListener('pointercancel',ev=>finishPointer(ev,true));
 el('fitWorld').addEventListener('click',fitWorld);
 canvas.addEventListener('wheel',ev=>{ev.preventDefault();beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
 document.addEventListener('keydown',ev=>{
-  if(stackDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
+  if(stackDialog.open||warReportDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
   if(target.matches('input,textarea,select,[contenteditable="true"]'))return;
   if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!ev.shiftKey){ev.preventDefault();undo();return;}
@@ -2456,6 +2457,14 @@ el('replayAttacks').addEventListener('click',()=>{
   cancelOrderMode();setProductionMap(false);
   showAttack(view.attacks??[],0);
 });
+const warReportDialog=el('warReportDialog') as HTMLDialogElement;
+el('warReportButton').addEventListener('click',()=>{
+  const seat=seatedNow(),war=seat?seat.war:warFacts(game,viewerFaction());
+  if(!war)return;
+  el('warReportBody').innerHTML=warReportHtml(view,war);
+  warReportDialog.showModal();
+});
+el('warReportClose').addEventListener('click',()=>warReportDialog.close());
 el('productionMap').addEventListener('change',()=>{
   setProductionMap((el('productionMap') as HTMLInputElement).checked);
   if(productionMap){cancelOrderMode();clearOrderPath();selectedUnit=null;uiMessage(t('notice.productionMap'));}

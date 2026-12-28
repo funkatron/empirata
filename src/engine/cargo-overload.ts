@@ -1,5 +1,5 @@
 import type { Game, Unit } from './types.js';
-import { countStat } from './stats.js';
+import { countLostUnit } from './stats.js';
 import { capacity } from './units.js';
 import { cityAt } from './world.js';
 import { resolveAiPolicy } from './ai/policy.js';
@@ -98,7 +98,7 @@ export function resolveCargoOverload(game: Game, ship: Unit): string[] {
   }
   if (!doomed.length) return [];
   const doomedSet = new Set(doomed);
-  countStat(game, ship.owner, 'unitsLost', doomed.length);
+  doomed.forEach(() => countLostUnit(game, ship.owner, cargoKind));
   game.units = game.units.filter(unit => !doomedSet.has(unit.id));
   return doomed;
 }

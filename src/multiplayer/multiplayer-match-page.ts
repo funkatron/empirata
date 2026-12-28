@@ -1,4 +1,5 @@
 import type { FactionId } from '../engine/types.js';
+import type { WarFacts } from '../engine/stats.js';
 import type { MapRecipe } from '../engine/map-recipe.js';
 import {
   clearSeatToken,
@@ -29,6 +30,8 @@ export type LiveStatus = {
   orderPaths: SeatView['orderPaths'];
   /** The match's map recipe, or null from a server that does not send it. */
   map: MapRecipe | null;
+  /** For the war report; null from a server that does not send it. */
+  war: WarFacts | null;
 };
 
 export type LiveMatch = {
@@ -93,6 +96,7 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
     statusText,
     orderPaths: seat.orderPaths,
     map: seat.map ?? null,
+    war: seat.war ?? null,
   };
 }
 
