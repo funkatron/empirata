@@ -509,16 +509,14 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   if(game.scenario!=='ai-vs-ai'&&!goalsOn)return;
   const path=pathForSelection();
   const pathId=overlayUnitId();
-  if(goalsOn&&game.scenario==='ai-vs-ai'&&lastRoundTrailsGame===game){
+  if(pathId&&game.scenario==='ai-vs-ai'&&lastRoundTrailsGame===game){
+    // The selected unit only: with large armies, everyone's trails hid the map (Edward, 2026-12-28).
     // Only the watched side's own units: where an enemy went last round was not seen.
+    const unit=view.ownUnits.find(own=>own.id===pathId&&!own.aboard);
     // Oldest first, so last round's line lies on top.
-    recentTrails.forEach((trails,i)=>{
-      const age=recentTrails.length-1-i;
-      for(const unit of view.ownUnits){
-        if(unit.aboard)continue;
-        const trail=trails.get(unit.id);
-        if(trail)drawTrail(trail,ownerColor(unit.owner),age);
-      }
+    if(unit)recentTrails.forEach((trails,i)=>{
+      const trail=trails.get(unit.id);
+      if(trail)drawTrail(trail,ownerColor(unit.owner),recentTrails.length-1-i);
     });
   }
   if(goalsOn)drawFlightPaths(view.ownCities);
@@ -781,7 +779,7 @@ function publishMapPaintProbe():void {
     selectionPathLength(){const path=pathForSelection();return path?path.length:0;},
     /** Unit routes drawn by the last paint. */
     pathsDrawn(){paint();return pathsDrawn;},
-    /** Last-round trails drawn by a fresh paint. */
+    /** The selected unit's trail lines drawn by a fresh paint, one for each recent round it moved in. */
     trailsDrawn(){paint();return trailsDrawn;},
     /** How many finished rounds of trails are kept. */
     trailRounds(){return lastRoundTrailsGame===game?recentTrails.length:0;},

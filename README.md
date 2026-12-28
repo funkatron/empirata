@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.45 — Trails for the selected unit only
+
+- While you watch computers, the solid lines that show where units went in the last three rounds are now drawn for the **selected unit only**. With large armies, everyone's trails hid the map: one Archipelago game drew 822 of them at round 464. Tap a unit to see its trail.
+- The dashed routes ahead still show for every unit, with the same setting in Overview. With that setting off, a selected unit shows both its route and its trail.
+
 ## Version 0.13.44 — The city rules on smaller maps
 
 - **Medium, Small and Tiny** maps, and Tiny density, now also keep the manual's two rules: no city alone on an island bigger than one square, and a port on every land with cities.
