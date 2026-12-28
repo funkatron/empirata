@@ -488,6 +488,8 @@ function drawCandidate(pos:Coord):void {
   ctx.beginPath();ctx.roundRect(px+inset,py+inset,tileSize-2*inset,tileSize-2*inset,r);ctx.stroke();
   ctx.restore();
 }
+/** Whether the map may show any unit's orders. A player sees only their own side's until the finished world is open to them. */
+const showsAllOrders=():boolean=>game.scenario==='ai-vs-ai'||finalMap==='world'&&finishedGame()!==null;
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
   pathsDrawn=0;trailsDrawn=0;
   const seat=seatedNow();
@@ -521,15 +523,17 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
   }
   if(goalsOn)drawFlightPaths(view.ownCities);
   if(goalsOn){
-    const shown=new Set(displayUnits.map(seen=>seen.id));
+    const own=new Set(view.ownUnits.map(unit=>unit.id));
+    const ordered=showsAllOrders()?displayUnits:displayUnits.filter(seen=>own.has(seen.id));
+    const shown=new Set(ordered.map(seen=>seen.id));
     for(const id of [...unitPathCache.keys()])if(!shown.has(id))unitPathCache.delete(id);
-    for(const seen of displayUnits){
+    for(const seen of ordered){
       const unit=game.units.find(u=>u.id===seen.id&&!u.aboard);
       if(!unit||unit.id===pathId)continue;
       const route=cachedUnitPath(unit);
       if(route)drawPathOverlay(route,ownerColor(unit.owner),true);
     }
-    for(const seen of displayUnits){
+    for(const seen of ordered){
       const unit=game.units.find(u=>u.id===seen.id&&!u.aboard);
       if(!unit)continue;
       const goals=unitOrderGoals(game,unit);
