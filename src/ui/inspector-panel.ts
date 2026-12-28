@@ -72,12 +72,16 @@ function orderButton(id:string,icon:LineIconName,label:UiKey,pressable=false,una
   return `<button type="button" id="${id}" class="vb"${state}>${lineIcon(icon,{size:16})}<span>${t(label)}</span></button>`;
 }
 
-/** Visible things a unit could attack from where it stands: enemy units, and for an army, cities it does not own. */
+/**
+ * Visible things a unit could attack from where it stands: enemy units, and for an army, cities it does not own.
+ * An army aboard a transport attacks what stands on land beside the ship, while it has a move left.
+ */
 export function attackTargets(view:PlayerView,unit:Unit):{at:{x:number,y:number},html:string}[] {
-  if(unit.aboard)return [];
+  if(unit.aboard&&(unit.kind!=='army'||unit.spent>=movementAllowance(unit)))return [];
   const adjacent=(p:{x:number,y:number})=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y))===1;
   const targets:{at:{x:number,y:number},html:string}[]=[];
-  for(const enemy of view.enemies)if(!enemy.stale&&adjacent(enemy.position))
+  const reachable=(p:{x:number,y:number})=>!unit.aboard||view.cells[p.y*view.width+p.x]?.terrain==='land';
+  for(const enemy of view.enemies)if(!enemy.stale&&adjacent(enemy.position)&&reachable(enemy.position))
     targets.push({at:enemy.position,html:ownedUnitHtml(enemy.owner,enemy.kind)});
   if(unit.kind==='army')view.cells.forEach((cell,index)=>{
     const at={x:index%view.width,y:Math.floor(index/view.width)};

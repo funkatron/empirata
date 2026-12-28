@@ -44,6 +44,15 @@ test('Combat sits apart with one Attack per visible target beside the unit',()=>
   const carrier=selectedUnitBlock(view,own('u9'));
   assert.ok(!carrier.includes('grp-combat')&&!carrier.includes('data-attack'));
 });
+test('An army aboard a transport can attack what stands on land beside it, while it has a move left',()=>{
+  // The Red army (10,25) and neutral Oakridge (10,24) are on land; the Red submarine is at sea.
+  const army=extra=>({...own('u1'),aboard:'ship',...extra});
+  const targets=unit=>attackTargets(view,unit).map(t=>`${t.at.x},${t.at.y}`).sort();
+  assert.deepEqual(targets(army({})),['10,24','10,25']);
+  assert.deepEqual(targets(army({spent:1})),[]);
+  assert.deepEqual(targets(army({position:{x:7,y:25}})),[],'a ship is out of reach');
+});
+
 
 test('Panels carry no explanatory notes; the spectator view has values and no controls',()=>{
   assert.ok(!selectedUnitBlock(view,own('u2')).includes('Tap a neighbouring square'));

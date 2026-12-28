@@ -140,8 +140,10 @@ export const GOLDEN = {
     // gameplay change.
     // v0.13.30: a unit entering its own port goes ashore instead of boarding, or being refused by, a ship docked
     // there (manual p. 26, 12C2:099C). Continents uses 200 fewer draws. Islands does not change.
-    continents: { hash: 'd3606a977052132c', draws: 20368 },
-    islands: { hash: '1023a26382efea1a', draws: 11810 },
+    // v0.13.31: armies attack cities, armies and fighters from a transport (0x1F376, mask 0xC0). Continents uses 944
+    // fewer draws. Islands parts from v0.13.30 at round 131 and ends on the same draw count by chance.
+    continents: { hash: 'a9fb9e7c2ae96c3a', draws: 19424 },
+    islands: { hash: '98185079fecc1e64', draws: 11810 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.

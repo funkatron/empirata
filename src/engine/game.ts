@@ -178,7 +178,17 @@ export function embarkArmy(game:Game,armyId:string,transportId:string,mutable=fa
   updateAllKnowledge(g);
   return g;
 }
-/** Release an army from a transport into an adjacent legal land square. */
+/**
+ * An army attacks from its transport (Edward, 2026-12-27; DOS `0x1F376` on a transport glyph). It leaves the ship on
+ * the ship's own square and fights from there: a win puts it ashore, a captured city takes it as its garrison.
+ */
+function assaultFromTransport(g:Game,army:Unit,city:City|null,enemy:Unit|undefined):Game {
+  army.aboard=null;army.order={kind:'none'};
+  const after=city?resolveCityAssault(g,army.id,city.id,true):resolveCombat(g,army.id,enemy!.id,true);
+  if(city?city.owner===army.owner:after.units.some(u=>u.id===army.id))countStat(after,army.owner,'armiesLanded');
+  return after;
+}
+/** Release an army from a transport into an adjacent legal land square, or attack what holds that square. */
 function disembarkArmyRules(game:Game,armyId:string,to:Coord,mutable=false):Game {
   const g=own(game,mutable),army=g.units.find(u=>u.id===armyId);
   if(!army||army.owner!==g.active||army.kind!=='army'||!army.aboard)
@@ -190,9 +200,10 @@ function disembarkArmyRules(game:Game,armyId:string,to:Coord,mutable=false):Game
     throw new Error('Landing must be adjacent to the transport.');
   const city=cityAt(g,to);
   if(terrainAt(g,to)!=='land'&&!city)throw new Error('An army must disembark onto land.');
-  if(city&&city.owner!==army.owner)throw new Error('Capture hostile cities manually after landing.');
-  if(g.units.some(u=>!u.aboard&&equal(u.position,to)&&(!city||u.owner!==army.owner)))
-    throw new Error('Landing square occupied.');
+  if(city&&city.owner!==army.owner)return assaultFromTransport(g,army,city,undefined);
+  const enemy=g.units.find(u=>!u.aboard&&u.owner!==army.owner&&equal(u.position,to));
+  if(enemy)return assaultFromTransport(g,army,null,enemy);
+  if(!city&&g.units.some(u=>!u.aboard&&equal(u.position,to)))throw new Error('Landing square occupied.');
   army.aboard=null;army.position={...to};army.spent++;army.order={kind:'none'};
   countStat(g,army.owner,'armiesLanded');
   log(g,army.owner,'movement','cargo.landed',{army:unitRef(army),ship:unitRef(ship)});

@@ -14,6 +14,13 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.31 — Armies attack from their transports
+
+- An army aboard a transport can attack an enemy army or fighter on land beside the ship, or a city, without landing first. If it wins the fight it goes ashore; a captured city takes it as its garrison. Ships still cannot be attacked from a transport.
+- Select the army in the transport's cargo list, then tap the target or use its **Attack** button. The preview with the odds comes first, as for any attack.
+- The computer does the same, as the original program does. Its landings at defended coasts used to be refused.
+- A city alone on a one-square island can now be captured. There was no land to step onto before, so nobody could take one.
+
 ## Version 0.13.30 — Your ports let your units in
 
 - An army can always enter your own port. Before, a full transport docked there refused it with *Transport is full*, and a transport with room took it aboard at once.
