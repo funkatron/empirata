@@ -6,7 +6,7 @@ import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
-import {advanceLabRound,exportSave,makeCampaignMap,makeCloseQuartersLab} from '../dist/engine/index.js';
+import {advanceLabRound,exportSave,getPlayerView,makeCampaignMap,makeCloseQuartersLab,setOrder} from '../dist/engine/index.js';
 
 const GRACE_MS=3000;
 let server,browser;
@@ -657,6 +657,27 @@ test('leaving a campaign you lead adds a win to the service record; looking at a
   await startLab(page,'classicGame');
   await openSavedGames(page);
   assert.deepEqual((await record.locator('tbody tr').innerText()).split(/\t|\n/).map(s=>s.trim()).filter(Boolean),['Computer grade 2','1','1','0','0']);
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
+test('the map draws the routes of your own units, and an enemy\'s only once the game is over',async()=>{
+  const {page,errors}=await openGame();
+  const load=game=>page.locator('#saveFile').setInputFiles({name:'game.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  const routes=()=>page.evaluate(()=>window.empirataMapPaintProbe.pathsDrawn());
+  const start=makeCloseQuartersLab(),seen=getPlayerView(start,'blue').enemies.find(u=>u.kind==='army');
+  const away={x:seen.position.x+4,y:seen.position.y};
+  const enemyMoves={...setOrder({...start,active:'red'},seen.id,{kind:'move-to',destination:away}),active:'blue'};
+  await load(enemyMoves);
+  await page.waitForFunction(id=>document.querySelector('#threatCount').textContent!=='0'&&document.querySelector('#toast').textContent.includes('imported'),seen.id);
+  assert.equal(await routes(),0,'an enemy\'s orders are not yours to see');
+  const own=start.units.find(u=>u.owner==='blue'&&u.kind==='army');
+  await load(setOrder(enemyMoves,own.id,{kind:'move-to',destination:{x:own.position.x,y:own.position.y-3}}));
+  await page.waitForFunction(()=>window.empirataMapPaintProbe.pathsDrawn()>0);
+  assert.equal(await routes(),1,'your own unit\'s route');
+  await load({...enemyMoves,roundLimit:1,round:2});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  assert.equal(await routes(),1,'the finished world shows every order');
   assert.deepEqual(errors,[]);
   await page.close();
 });

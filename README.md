@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.42 — Enemy routes stay hidden
+
+- **Show order paths** draws the routes of your own units only. In a game against the computer on this device it also drew those of enemy units you saw or remembered, from where they really were, which gave away what fog hides.
+- Once a game on this device is over, the whole world shows every unit's route. Watching computers play is unchanged, and live matches never showed enemy routes.
+
 ## Version 0.13.41 — Service record
 
 - The Game menu's **Saved** tab keeps your **service record**: wars, won, lost and drawn, with a row for each kind of opponent. It counts campaigns against the computer and matches with another player, from this version on, and stays on this device.
