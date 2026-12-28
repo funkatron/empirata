@@ -352,6 +352,8 @@ body.cvc .war-button{display:none}
 .war-dialog{width:min(560px,calc(100vw - 24px))}
 .war-dialog h2{margin:0 0 var(--space-3);font:700 24px var(--font-serif);color:var(--brand)}
 .war-table thead th{width:auto;vertical-align:bottom}
+.record-table{margin:0}
+.record-table thead th{width:auto}
 .war-type{display:flex;align-items:center;gap:var(--space-1)}
 .war-type svg{flex:none}
 @media(max-width:480px){.war-dialog{padding-inline:var(--space-4)}.war-table th,.war-table td{padding-inline:3px}.war-table tbody th{overflow-wrap:normal}}

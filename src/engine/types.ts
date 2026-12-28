@@ -153,6 +153,8 @@ export type Game = {
   classicHuntMemory?: Partial<Record<FactionId, Partial<Record<ClassicHuntKind, Array<Coord | null>>>>>;
   /** Classic AI `0x1EA94`: twenty remembered enemy-army squares. Slot 19 fills first. */
   classicArmyRing?: Partial<Record<FactionId, Array<Coord | null>>>;
+  /** Tells one played campaign from another, for the service record. Absent in games started before 0.13.41. */
+  playId?: string;
   /** Match statistics (stats.ts). Absent in saves from before they existed. */
   stats?: MatchStats;
   campaignMap?: {

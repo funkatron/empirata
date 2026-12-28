@@ -145,6 +145,8 @@ campaignSeedHint.randomPicksANew	Page	cff1a4f202d6
 currentGameCallout.currentGame	Page	a9b80af1ba2d
 startCampaign.startNewCampaign	Page	49db61ef9094
 savedGamesHint.thisDeviceKeepsThe	Page	43a3010c22d4
+serviceRecord.heading	Page	ee8e5df715dd
+serviceRecord.hint	Page	e3bdf7807a95
 exportSave.exportJson	Page	b8ed2eb1281f
 importSave.importJson	Page	3adcceeb358b
 copyMapSeed.copyMapSeed	Page	d27e2ff7377b
@@ -534,6 +536,13 @@ playback.play	Messages	fff8cc567b35
 playback.progress	Messages	92d680225a14
 playback.progressRound	Messages	fe487906bb0c
 policy.label	Messages	851be6d1c32c
+record.draw	Messages	28c0d7851c0d
+record.empty	Messages	3d690073392b
+record.lost	Messages	aa523f2808c1
+record.opponent	Messages	4c4502efb121
+record.total	Messages	35cb769e8e4b
+record.wars	Messages	8b12e6257fc5
+record.won	Messages	efd19975f06b
 production.change	Messages	55e887a17fe2
 flightPath.label	Messages	f1d8d6848466
 flightPath.none	Messages	54b86c97000f

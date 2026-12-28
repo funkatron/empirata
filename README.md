@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.41 — Service record
+
+- The Game menu's **Saved** tab keeps your **service record**: wars, won, lost and drawn, with a row for each kind of opponent. It counts campaigns against the computer and matches with another player, from this version on, and stays on this device.
+- As in the original game (manual pp. 37, 39), a game you leave counts once a side holds more cities than are still neutral: the side with more cities wins. Go back and finish it, and the new result replaces the old one. A live match counts only when it is over.
+- The original showed an average difficulty; here each computer grade has its own row instead. Lab games and computer vs computer do not count.
+
 ## Version 0.13.40 — The whole map when a game ends
 
 - When a game is over, the map shows the **whole world**: all land and sea, every city and every unit. **Map shows** in Overview switches to what you knew, or what your opponent knew. Tap an enemy unit or city to see its orders or production. This is the original game's View command (manual pp. 52–53).

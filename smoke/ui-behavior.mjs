@@ -6,7 +6,7 @@ import test,{after,before} from 'node:test';
 import assert from 'node:assert/strict';
 import {launchSmokeBrowser,openLab} from './browser.mjs';
 import {serve} from './serve.mjs';
-import {advanceLabRound,exportSave,makeCloseQuartersLab} from '../dist/engine/index.js';
+import {advanceLabRound,exportSave,makeCampaignMap,makeCloseQuartersLab} from '../dist/engine/index.js';
 
 const GRACE_MS=3000;
 let server,browser;
@@ -636,6 +636,27 @@ test('the war report opens from Overview, sums up your side, and closes with Esc
   assert.equal(String(serving),own);
   await page.keyboard.press('Escape');
   await report.waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
+test('leaving a campaign you lead adds a win to the service record; looking at a finished game adds nothing',async()=>{
+  const {page,errors}=await openGame();
+  const load=game=>page.locator('#saveFile').setInputFiles({name:'game.json',mimeType:'application/json',buffer:Buffer.from(exportSave(game))});
+  const record=page.locator('#serviceRecord');
+  const leading=makeCampaignMap('islands',11,'user-vs-computer',false,{algorithm:'organic-v1',density:'standard',aiPolicy:{kind:'classic-dos',grade:2}});
+  for(const city of leading.cities)if(!city.owner)city.owner='blue';
+  await load({...leading,playId:'looked-at',roundLimit:1,round:2});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  await page.locator('#endgameInspect').click();
+  await load({...leading,playId:'left'});
+  await page.locator('#gameResult').waitFor({state:'hidden'});
+  await openSavedGames(page);
+  assert.equal(await record.locator('tbody tr').count(),0,'a finished game that was only loaded was not played here');
+  await closeMenu(page);
+  await startLab(page,'classicGame');
+  await openSavedGames(page);
+  assert.deepEqual((await record.locator('tbody tr').innerText()).split(/\t|\n/).map(s=>s.trim()).filter(Boolean),['Computer grade 2','1','1','0','0']);
   assert.deepEqual(errors,[]);
   await page.close();
 });
