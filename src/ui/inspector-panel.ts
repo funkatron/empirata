@@ -122,7 +122,16 @@ function unitReadouts(unit:Unit):[UiKey,string][] {
   return rows;
 }
 
-export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
+/** Why a unit on orders waits for the player, with Continue where the game can run the order at once. */
+function stoppedNotice(unit:Unit,canContinue:boolean):string {
+  if(!unit.contactWatch?.stopped)return '';
+  const forFuel=unit.contactWatch.known.length===1&&unit.contactWatch.known[0]==='fuel';
+  const button=canContinue?`<button type="button" id="continueButton" class="grp-action">${lineIcon('next',{size:16})}<span>${t('order.continue')}</span></button>`:'';
+  return `<div class="grp-line"><p class="grp">${t('inspector.stoppedLabel')}</p>${button}</div>
+  <p class="hint">${noOrphan(t(forFuel?'inspector.stoppedForFuel':'inspector.stopped'))}</p>`;
+}
+/** `canContinue` is false in a live match, where an order only runs from the next turn. */
+export function selectedUnitBlock(view:PlayerView,unit:Unit,canContinue=true):string {
   const possible=capacity(unit);
   const cargo=view.ownUnits.filter(u=>u.aboard===unit.id);
   const rows=unitReadouts(unit);
@@ -130,6 +139,7 @@ export function selectedUnitBlock(view:PlayerView,unit:Unit):string {
   return `${unitHeading(unit)}
   <div class="meta"><span>${ownerName(unit.owner)} · ${text(typeName(unit.kind))} · ${noOrphan(orderStatus(view,unit))}</span>${coordinateChip(unit.position)}</div>
   ${readouts(rows)}
+  ${stoppedNotice(unit,canContinue)}
   ${possible!==null?cargoGroup(unit,cargo,possible):''}
   ${unit.aboard?`<p class="hint">${noOrphan(t('inspector.embarked'))}</p>`:''}
   <p class="grp">${t('inspector.orders')}</p>

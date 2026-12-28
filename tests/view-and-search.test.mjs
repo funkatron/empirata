@@ -268,7 +268,8 @@ test('a Move To order goes around an enemy unit in sight',()=>{
   ordered.units.push({id:'blocker',owner:'red',kind:'army',position:{...enemyAt},damage:0,spent:0,fuel:null,order:{kind:'none'},aboard:null});
   updateAllKnowledge(ordered,false);
   assert.deepEqual(ordered.knowledge.blue.freshEnemies,['blocker'],'blue sees the enemy');
-  const after=runMoveToOrders(ordered);
+  // Ordered with the enemy already in sight, so the contact does not stop the army (contact-stop.test.mjs).
+  const after=runMoveToOrders(setOrder(ordered,army.id,{kind:'move-to',destination}));
   assert.deepEqual(after.units.find(u=>u.id===army.id).position,around);
   assert.ok(after.units.some(u=>u.id==='blocker'),'nobody was attacked');
 });

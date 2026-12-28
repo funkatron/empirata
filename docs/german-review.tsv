@@ -315,7 +315,7 @@ help.names.body	Messages	58e86e364cb3
 help.observing	Messages	8ba5550c0e06
 help.observing.body	Messages	0c32b6a0419d
 help.orders	Messages	754f170c9df8
-help.orders.body	Messages	71442fc21287
+help.orders.body	Messages	89cea44bed6e
 help.otherTopics	Messages	71ac06a5d9c7
 help.otherTopics.label	Messages	f635acd479f2
 help.overview	Messages	60d90d20aab4
@@ -339,6 +339,9 @@ inspector.combatFinal	Messages	48c3b5fd312c
 inspector.embarked	Messages	5b6d753015e0
 inspector.empty	Messages	8d6802bef41f
 inspector.empty.observer	Messages	7516d70055f3
+inspector.stoppedLabel	Messages	f66b04c14dd4
+inspector.stopped	Messages	acc84c55ec84
+inspector.stoppedForFuel	Messages	d4973f2a563a
 inspector.orders	Messages	754f170c9df8
 inspector.otherOrders	Messages	77478e2effe3
 match.error.full	Messages	adfbb198d57e
@@ -431,6 +434,7 @@ notice.undid	Messages	c9fc5f18ddd2
 notice.unloadHint	Messages	52c2e3d9ff85
 notice.unloading	Messages	7e9ea58538dd
 notice.zoomedIn	Messages	5edc22ee7448
+order.continue	Messages	13a3bfdc7d0d
 order.clear	Messages	96718e5a3edd
 order.direction	Messages	95a309ed4748
 order.escort	Messages	fce66e78bfc1
@@ -636,6 +640,9 @@ order.escortUnavailable	Reports	fcb462525d8d
 order.noRoute	Reports	422f8e470c5f
 order.contact	Reports	db25ced6806a
 order.interrupted	Reports	961ceffcd1eb
+order.stoppedByUnit	Reports	369c547cd847
+order.stoppedByCity	Reports	380fadf76fee
+order.stoppedForFuel	Reports	4da61b6d6249
 order.woken	Reports	177cace0fb99
 combat.won	Reports	8f49735a4cc4
 combat.lost	Reports	1eef7f4376c9
