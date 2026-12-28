@@ -184,6 +184,7 @@ export const PAGE_EN={
   'spectatorTerrain.showEntireMap':'Show entire map beneath fog (75%)',
   'spectatorOrderGoals.showOrderDestinations':'Show order destinations and routes on map',
   'labOrderGoals.showOrderPaths':'Show order paths',
+  'productionMap.showProductionMap':'Show production map',
   'languageSection.language':'Language',
   'interfaceLanguage.interfaceLanguage':'Interface language',
   'interfaceLanguage.automaticBrowser':'Automatic (browser)',

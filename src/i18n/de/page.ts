@@ -189,6 +189,7 @@ export const PAGE_DE={
   'spectatorTerrain.showEntireMap':'Ganze Karte unter dem Nebel zeigen (75 %)',
   'spectatorOrderGoals.showOrderDestinations':'Befehlsziele und -wege auf der Karte zeigen',
   'labOrderGoals.showOrderPaths':'Befehlswege zeigen',
+  'productionMap.showProductionMap':'Produktionskarte zeigen',
   'languageSection.language':'Sprache',
   'interfaceLanguage.interfaceLanguage':'Sprache der Oberfläche',
   'interfaceLanguage.automaticBrowser':'Automatisch (Browser)',

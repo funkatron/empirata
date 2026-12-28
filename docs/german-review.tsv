@@ -195,6 +195,7 @@ page.includeLabMessages	Page	5c45fb7cadd8
 spectatorTerrain.showEntireMap	Page	eda1beeeeb85
 spectatorOrderGoals.showOrderDestinations	Page	c9b27dd088b9
 labOrderGoals.showOrderPaths	Page	f390a0c6576a
+productionMap.showProductionMap	Page	933dc4151c27
 languageSection.language	Page	58042ab44616
 interfaceLanguage.interfaceLanguage	Page	813aab934036
 interfaceLanguage.automaticBrowser	Page	ab062aecabe0
@@ -320,7 +321,7 @@ help.orders.body	Messages	89cea44bed6e
 help.otherTopics	Messages	71ac06a5d9c7
 help.otherTopics.label	Messages	f635acd479f2
 help.overview	Messages	60d90d20aab4
-help.overview.body	Messages	0fcd7709e5da
+help.overview.body	Messages	5b57607c35b0
 help.reports	Messages	7c5c1b0f3af3
 help.reports.body	Messages	20eb2c85cb3a
 help.selection	Messages	dbcbcfb7358a
@@ -373,6 +374,7 @@ next.label	Messages	da081a6fe4f0
 next.none	Messages	bb030853d20b
 next.title	Messages	a53cbe3e3cc6
 notice.advanceFailed	Messages	87e038e9242b
+notice.productionMap	Messages	6f9536299ab9
 notice.allOrdered	Messages	7165c1b3db42
 notice.attackHint	Messages	2e5d796c9a78
 notice.autosaveFailed	Messages	6075ce0ecee6
@@ -567,6 +569,9 @@ spectator.now.both	Messages	1c3b63a9f9b4
 spectator.now.one	Messages	e52351c4d98a
 spectator.totals	Messages	1f582ade6162
 spectator.viewing	Messages	bdb6eeb8f59d
+ships.heading	Messages	a18fdd3f7141
+ships.line	Messages	1183f12bc5c3
+ships.none	Messages	6be55fb9f3fd
 stats.armiesLanded	Messages	d7b6fcfbe2a4
 stats.armiesLoaded	Messages	f00028a4db7e
 stats.chart.label	Messages	e331b4407e7e

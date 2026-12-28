@@ -1,4 +1,5 @@
 import type {FactionId,Game,PlayerView} from '../engine/index.js';
+import {productionFigure,type MapFigure} from './production-map.js';
 import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
 import {coastMaskAt} from './coast-shape.js';
 import {unitAlpha} from './pick-dim.js';
@@ -22,6 +23,8 @@ export interface RenderParams {
   spectatorCity: string|null;
   /** While an order is picking a unit (Escort), the ids it can take; every other unit is drawn dimmed. */
   pickable?: ReadonlySet<string>|null;
+  /** Show each of the viewer's cities as the unit it builds, with the turns left, and no units (manual p. 47). */
+  productionMap?: boolean;
   postPaint: (() => void)|null;
   /** Words for the chart frame drawn around a map smaller than the view: the sheet title and the map's name. */
   frame?: {title:string;map:string};
@@ -159,9 +162,10 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     const sx=Math.max(0,Math.floor(p.cameraX/p.tileSize)),ex=Math.min(p.game.width,Math.ceil((p.cameraX+w)/p.tileSize));
     const sy=Math.max(0,Math.floor(p.cameraY/p.tileSize)),ey=Math.min(p.game.height,Math.ceil((p.cameraY+h)/p.tileSize));
     const loadedShips=new Set(p.view.ownUnits.flatMap(u=>u.aboard?[u.aboard]:[]));
-    const displayUnits=[...p.view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
-      ...p.view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
-    const unitsByCell=new Map<number,Array<(typeof displayUnits)[number]>>();
+    const displayUnits:MapFigure[]=p.productionMap?p.view.ownCities.flatMap(city=>productionFigure(city)??[]):
+      [...p.view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
+        ...p.view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
+    const unitsByCell=new Map<number,MapFigure[]>();
     for(const unit of displayUnits){
       const index=unit.position.y*p.view.width+unit.position.x;
       const stack=unitsByCell.get(index)??[];
@@ -203,13 +207,14 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       drawOwnerMark(ctx,u.owner,p.viewer,px,py,p.tileSize);
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;
-      if(count>1&&p.tileSize>=20){
+      const label=u.label??(count>1?String(count):null);
+      if(label!==null&&p.tileSize>=20){
         ctx.font=`bold ${Math.max(12,p.tileSize*.3)}px ui-monospace, monospace`;
         ctx.textAlign='right';ctx.textBaseline='top';
         ctx.strokeStyle=MARK.outline;ctx.lineWidth=2.5;ctx.lineJoin='round';
         ctx.fillStyle=MARK.stackCount;
-        ctx.strokeText(String(count),px+p.tileSize-2,py+2);
-        ctx.fillText(String(count),px+p.tileSize-2,py+2);
+        ctx.strokeText(label,px+p.tileSize-2,py+2);
+        ctx.fillText(label,px+p.tileSize-2,py+2);
       }
       if(u.id===p.selectedUnit||u.id===p.spectatorContact){ctx.strokeStyle=MARK.selected;ctx.lineWidth=2.3;ctx.strokeRect(px+1,py+1,Math.max(1,p.tileSize-2),Math.max(1,p.tileSize-2));}
     }
