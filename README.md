@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.35 — Name your ships
+
+- Select a ship and tap **Name** beside Clear to give it a name of up to 16 characters: *BNS Sea Vixen (DD-2)*. It keeps its prefix and hull number, so reports stay unambiguous. Save an empty name to bring back the one the game gave it.
+- The name shows everywhere the ship does, and in reports written after you name it. In a live match, your opponent sees it in the reports of fights with that ship.
+- Names keep letters of any language, digits, spaces and plain punctuation.
+
 ## Version 0.13.34 — Your ships, and a production map
 
 - **Overview** lists your ships with type, damage and place, the most damaged first. Tap a name to select the ship, or its coordinates to center the map there.

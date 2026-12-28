@@ -21,6 +21,7 @@ export type MatchCommand =
   | { op: 'setFlightPath'; cityId: string; targetId: string | null }
   | { op: 'loadShip'; shipId: string }
   | { op: 'unloadShip'; shipId: string }
+  | { op: 'nameShip'; shipId: string; name: string }
   | { op: 'embarkArmy'; armyId: string; transportId: string }
   | { op: 'disembarkArmy'; armyId: string; to: Coord }
   | { op: 'boardFighter'; fighterId: string; carrierId: string }

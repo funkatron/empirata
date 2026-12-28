@@ -32,7 +32,7 @@ import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitNa
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
+  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,nameShip,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isCityDensity,PLAY_ALGORITHM,playRecipe,wasEllipse,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
@@ -1536,6 +1536,21 @@ function discardedAt(cityId:string):DiscardedProduction|null {
   const top=undoStack.at(-1)?.discarded;
   return top?.cityId===cityId?top:null;
 }
+let namingShip:string|null=null;
+function openShipNameDialog(ship:Unit):void {
+  namingShip=ship.id;
+  const input=el('shipName') as HTMLInputElement;
+  input.value=ship.name??'';
+  (el('shipNameDialog') as HTMLDialogElement).showModal();
+  input.focus();input.select();
+}
+el('shipNameCancel').addEventListener('click',()=>(el('shipNameDialog') as HTMLDialogElement).close());
+el('shipNameForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  (el('shipNameDialog') as HTMLDialogElement).close();
+  const ship=view.ownUnits.find(u=>u.id===namingShip),name=(el('shipName') as HTMLInputElement).value;
+  if(ship)dispatch(()=>nameShip(game,ship.id,name),false,t('undo.action.last'),{op:'nameShip',shipId:ship.id,name});
+});
 function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   const inspector=el('inspector');
   inspector.querySelectorAll<HTMLButtonElement>('.cargoButton').forEach(button=>button.addEventListener('click',()=>{
@@ -1555,6 +1570,7 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   for(const [button,kind] of [['moveToButton','move-to'],['directionButton','go-direction'],['patrolButton','patrol'],['escortButton','escort']] as const){
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
+  document.getElementById('nameShipButton')?.addEventListener('click',()=>{if(unit)openShipNameDialog(unit);});
   document.getElementById('continueButton')?.addEventListener('click',()=>{
     // Giving the same order again marks what is beside the unit as seen, so it moves on at once.
     if(unit)dispatch(()=>runMoveToOrders(setOrder(game,unit.id,unit.order)),false,t('undo.action.order',{unit:localUnitName(unit,uiLocale())}),{op:'setOrder',unitId:unit.id,order:unit.order});
@@ -1639,7 +1655,7 @@ function refreshSeat(seat:LiveStatus):void {
   const chart=chartFor(view);
   const inspectorKey=[
     'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
-    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.position.x},${unit.position.y}`:'',
+    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
@@ -1737,7 +1753,7 @@ function refresh():void {
   const inspector=el('inspector');
   const inspectorKey=[
     game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
-    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.position.x},${unit.position.y}`:'',
+    unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){

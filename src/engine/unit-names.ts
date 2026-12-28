@@ -2,7 +2,17 @@ import type { FactionId, UnitType } from './types.js';
 import { catalogFor } from '../i18n/catalog.js';
 import { formatMessage, type Locale } from '../i18n/format.js';
 
-type Identity = { id:string; owner:FactionId; kind:UnitType };
+type Identity = { id:string; owner:FactionId; kind:UnitType; name?:string };
+/** Manual p. 25: a ship's name has up to 16 characters and can have several words. */
+export const SHIP_NAME_MAX=16;
+/**
+ * A typed ship name as the game keeps it: letters, digits, spaces and plain punctuation, at most 16 characters.
+ * Nothing that means something in HTML gets through, because names from a live match's other player are shown too.
+ */
+export function cleanShipName(typed:string):string {
+  const kept=typed.normalize('NFC').replace(/[^\p{L}\p{M}\p{N} .,'’!?#+-]/gu,' ').replace(/ +/g,' ').trim();
+  return [...kept].slice(0,SHIP_NAME_MAX).join('').trim();
+}
 // Fictional faction navy prefixes; names follow conventional-era US patterns.
 const PREFIX = {blue:'BNS',red:'RNS',green:'GNS'} as const;
 const SHIPS = {
@@ -40,7 +50,7 @@ export function localUnitName(unit:Identity,locale:Locale):string {
   if(unit.kind==='army')return formatMessage(locale,names['unit.army'],{faction:factionName(unit.owner,locale),n,ordinal});
   if(unit.kind==='fighter')return formatMessage(locale,names['unit.fighter'],{faction:factionName(unit.owner,locale),n,ordinal,squadron:SQUADRONS[(n-1)%SQUADRONS.length]!});
   const ship=SHIPS[unit.kind];
-  return formatMessage(locale,names['unit.ship'],{prefix:PREFIX[unit.owner],ship:ship.names[(n-1)%ship.names.length]!,hull:ship.hull,ordinal});
+  return formatMessage(locale,names['unit.ship'],{prefix:PREFIX[unit.owner],ship:unit.name??ship.names[(n-1)%ship.names.length]!,hull:ship.hull,ordinal});
 }
 /** The English name of a unit (as reports store it). One argument, so it can be passed to `map`. */
 export function unitName(unit:Identity):string { return localUnitName(unit,'en'); }
