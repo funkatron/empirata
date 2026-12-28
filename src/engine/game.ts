@@ -468,10 +468,92 @@ function boardsShipAt(game:Game,unit:Unit,pos:Coord):boolean {
 }
 /** Units on a Move To to the same square queue: one behind the other, they do not close the route for each other. */
 const queuesWith=(other:Unit,destination:Coord):boolean=>other.order.kind==='move-to'&&equal(other.order.destination,destination);
-/** The whole route `routeStep` plans, for drawing a person's route line (same rules, same order). */
-export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[]|null {
-  return planRoutePath(game,unit,destination,false)??planRoutePath(game,unit,destination,true);
+/** The route a unit's order will follow, for drawing its line: `straightRoute` for a person's, `routeStep`'s for a computer's. */
+export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord,byPerson=personSteers(game,unit)):Coord[]|null {
+  const plan=byPerson?straightRoute:planRoutePath;
+  return plan(game,unit,destination,false)??plan(game,unit,destination,true);
 }
+/**
+ * A test for whether a square may be entered on the way to `destination`, by what the unit's side remembers of the
+ * map. The same rules as `routeStep`: unexplored squares count as open, and no fight or assault is planned.
+ */
+function routeSquareTest(game:Game,unit:Unit,destination:Coord,queueing:boolean):(k:number)=>boolean {
+  const knowledge=game.knowledge[unit.owner],domain=STATS[unit.kind].domain,goal=index(game,destination);
+  const fresh=new Set(knowledge.freshEnemies);
+  const enemies=new Set(knowledge.sightings.filter(s=>fresh.has(s.id)).map(s=>index(game,s.position)));
+  const friends=new Set(game.units.filter(u=>!u.aboard&&u.owner===unit.owner&&u.id!==unit.id&&!(queueing&&queuesWith(u,destination))).map(u=>index(game,u.position)));
+  const cityOwners=new Map(game.cities.flatMap(c=>{
+    const known=knowledge.cities[c.id];
+    return known?[[index(game,c.position),known.owner] as const]:[];
+  }));
+  const boards=boardsShipAt(game,unit,destination);
+  return k=>{
+    const pos={x:k%game.width,y:Math.floor(k/game.width)};
+    if(!playable(game,pos)||enemies.has(k))return false;
+    const boarding=k===goal&&boards,ownCity=cityOwners.get(k)===unit.owner;
+    if(friends.has(k)&&!boarding&&!ownCity)return false;
+    const terrain=knowledge.terrain[k]??null;
+    if(terrain===null)return true;
+    if(cityOwners.has(k)&&!ownCity)return false;
+    if(ownCity)return domain!=='sea'||directions.some(d=>knowledge.terrain[index(game,{x:pos.x+d.x,y:pos.y+d.y})]==='sea');
+    return domain==='air'||terrain===domain||boarding;
+  };
+}
+/**
+ * A person's route: the fewest steps, and among those the fewest diagonal ones, so it never swings out and back.
+ * Where that still leaves a choice it takes the square nearest the destination, which puts the diagonal part first
+ * and leaves one bend on open ground. The choice depends only on the square the unit is on, so a unit that plans
+ * again at every step keeps to the line that was drawn. The original's own choice among equal routes is not traced.
+ */
+function straightRoute(game:Game,unit:Unit,destination:Coord,queueing:boolean):Coord[]|null {
+  const goal=index(game,destination),start=index(game,unit.position);
+  if(start===goal)return [{...unit.position}];
+  const enters=routeSquareTest(game,unit,destination,queueing);
+  if(!enters(goal))return null;
+  const at=(k:number):Coord=>({x:k%game.width,y:Math.floor(k/game.width)});
+  const slant=(d:Coord)=>d.x&&d.y?1:0;
+  // Steps and diagonal steps from each square to the destination, worked out from the destination back.
+  const cells=game.width*game.height;
+  const steps=new Int32Array(cells).fill(-1),slants=new Int32Array(cells),queue=[goal];
+  steps[goal]=0;
+  for(let head=0;head<queue.length;head++){
+    const here=queue[head]!;
+    if(steps[start]!==-1&&steps[here]!>=steps[start]!)break;
+    const to=at(here);
+    for(const d of directions){
+      const from={x:to.x+d.x,y:to.y+d.y};
+      if(!playable(game,from))continue;
+      const k=index(game,from),turned=slants[here]!+slant(d);
+      if(steps[k]===-1){
+        if(k!==start&&!enters(k))continue;
+        steps[k]=steps[here]!+1;slants[k]=turned;queue.push(k);
+      }else if(steps[k]===steps[here]!+1&&turned<slants[k]!)slants[k]=turned;
+    }
+  }
+  if(steps[start]===-1)return null;
+  const path:Coord[]=[{...unit.position}];
+  for(let k=start;k!==goal;){
+    const here=at(k);
+    let best:Coord|null=null,away=Infinity;
+    for(const d of directions){
+      const next={x:here.x+d.x,y:here.y+d.y};
+      if(!playable(game,next))continue;
+      const n=index(game,next);
+      if(steps[n]!==steps[k]!-1||slants[n]!+slant(d)!==slants[k])continue;
+      const distance=(next.x-destination.x)**2+(next.y-destination.y)**2;
+      if(distance<away){best=next;away=distance;}
+    }
+    if(!best)return null;
+    path.push(best);k=index(game,best);
+  }
+  return path;
+}
+/** The next square of a standing order's route: `straightRoute`'s for a person's order, `routeStep`'s for a computer's. */
+function orderStep(game:Game,unit:Unit,destination:Coord,queueing=false):Coord|null {
+  if(!personSteers(game,unit))return routeStep(game,unit,destination,queueing);
+  return straightRoute(game,unit,destination,queueing)?.[1]??null;
+}
+/** The whole route `routeStep` plans (same rules, same order). */
 function planRoutePath(game:Game,unit:Unit,destination:Coord,queueing:boolean):Coord[]|null {
   const knowledge=game.knowledge[unit.owner];
   const goal=index(game,destination),start=index(game,unit.position);
@@ -652,10 +734,17 @@ function randomStep(game:Game,unit:Unit):{step:Coord|null;rng:Game['rng']} {
  * A live match's human Red seat is the exception the caller knows about.
  */
 export function classicComputerMoves(game:Game,faction:FactionId):boolean {
-  if(!isClassicDosPolicy(resolveAiPolicy(game))) return false;
+  return isClassicDosPolicy(resolveAiPolicy(game))&&computerSide(game,faction);
+}
+/** Whether a computer plays `faction`, whichever policy it has. A live match's human Red seat counts as one here. */
+function computerSide(game:Game,faction:FactionId):boolean {
   if(game.scenario==='ai-vs-ai') return true;
   if(faction!=='red') return false;
   return game.scenario==='user-vs-computer'||game.scenario==='ai-invasion'||game.scenario==='close-quarters';
+}
+/** Whether a person gave this unit its order: any side no computer plays, and a match's human Red seat (`contactWatch`). */
+function personSteers(game:Game,unit:Unit):boolean {
+  return !!unit.contactWatch||!computerSide(game,unit.owner);
 }
 /**
  * Classic computer movement belongs to the executor, including its defer wave. An order a person gave (it has a
@@ -690,7 +779,7 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
         if(!classicComputerSteps(g,unit)){
           const home=goHomeTarget(g,unit);
           if(!home){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
-          step=routeStep(g,unit,home);
+          step=orderStep(g,unit,home);
         }else{
         const homes=g.cities.filter(city=>city.owner===unit.owner)
           .sort((a,b)=>Math.max(Math.abs(a.position.x-unit.position.x),Math.abs(a.position.y-unit.position.y))-
@@ -715,7 +804,7 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
         if(!target){unit.order={kind:'none'};log(g,unit.owner,'movement','order.escortUnavailable',{unit:unitRef(unit)});break;}
         const candidates=escortSquares(g,unit,target);
         if(!candidates.length)break; // stay beside the escorted unit; do not stack
-        for(const p of candidates){step=routeStep(g,unit,p);if(step)break;}
+        for(const p of candidates){step=orderStep(g,unit,p);if(step)break;}
       }else{
         if(order.kind!=='move-to'&&order.kind!=='patrol')break;
         if(order.kind==='patrol'&&order.carrierId){
@@ -743,11 +832,11 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
           nextOrder={...route,outbound:!route.outbound};
           destination=route.outbound?route.from:route.to;
         }
-        step=routeStep(g,unit,destination);
+        step=orderStep(g,unit,destination);
         if(!step&&order.kind==='move-to'&&unit.contactWatch){
           // Only units bound for the same square are in the way (a group on its way to one ship, say): close up, and
           // wait behind the next one. Manual p. 46: once round the obstacle, the unit goes on to its target.
-          step=routeStep(g,unit,destination,true);
+          step=orderStep(g,unit,destination,true);
           const ahead=step;
           if(ahead&&g.units.some(u=>!u.aboard&&u.owner===unit.owner&&equal(u.position,ahead)&&queuesWith(u,destination)))break;
         }

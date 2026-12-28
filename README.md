@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.47 — Straighter routes
+
+- A unit you send with **Move To**, Patrol, Escort or Go Home now takes a plain route: on open ground the diagonal part first, then straight, with one bend at most. Before, it could swing far out and come back.
+- Routes are **exactly as long as before**, and reach the same places: only the choice among equally short routes changed. The dashed line still shows the way the unit will go. Near coasts a route can still have several bends.
+- The computers' routes are unchanged.
+
 ## Version 0.13.46 — Ports in live matches, and quicker maps
 
 - In a **live match**, tapping a city with units on it now always shows a port as a port. The list looked at the game kept on this device instead of the match, so the picture and the word could be wrong.

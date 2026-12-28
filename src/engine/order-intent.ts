@@ -92,7 +92,7 @@ function unitPathDestination(game: Game, unit: Unit, grade: DosComputerGrade | n
 /**
  * A unit's route line, drawn by the rules that move it. A side the classic
  * executor moves (`byComputer`) follows `classicRouteStep`; any other side
- * follows `routeStep` on its remembered map, unexplored squares included.
+ * follows `knowledgeRoutePath` on its remembered map, unexplored squares included.
  * A live match passes `false` for its seats: Red there is a person, though the
  * game is set up as against the computer.
  */
@@ -107,16 +107,18 @@ export function unitOrderPath(
     return dest ? classicRoutePath(game, unit, dest, policy.grade) : null;
   }
   const order = unit.order;
+  // A seat the caller names as a person's, where the game is set up as against the computer.
+  const byPerson = !byComputer && classicComputerMoves(game, unit.owner) ? true : undefined;
   if (order.kind === 'escort') {
-    // `routeStep` heads for the first square beside the target it can reach.
+    // The unit heads for the first square beside the target it can reach.
     const target = game.units.find(t => t.id === order.targetId && t.owner === unit.owner && !t.aboard);
     if (!target) return null;
     for (const square of escortSquares(game, unit, target)) {
-      const path = knowledgeRoutePath(game, unit, square);
+      const path = knowledgeRoutePath(game, unit, square, byPerson);
       if (path) return path;
     }
     return null;
   }
   const dest = unitPathDestination(game, unit, null);
-  return dest ? knowledgeRoutePath(game, unit, dest) : null;
+  return dest ? knowledgeRoutePath(game, unit, dest, byPerson) : null;
 }
