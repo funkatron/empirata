@@ -1418,7 +1418,9 @@ function paintOrderPreview():void {
 function stepOrAttack(unit:Unit,pos:Coord):void {
   const cell=view.cells[pos.y*view.width+pos.x];
   const targetCity=cell?.city?.owner!==unit.owner?cell?.city:null;
-  if(dispatch(()=>moveUnit(game,unit.id,pos),false,t('undo.action.move',{unit:localUnitName(unit,uiLocale())}),{op:'moveUnit',unitId:unit.id,to:pos,protectedCargo:[]})&&targetCity){
+  const step=unit.aboard?()=>disembarkArmy(game,unit.id,pos):()=>moveUnit(game,unit.id,pos);
+  const command:MatchCommand=unit.aboard?{op:'disembarkArmy',armyId:unit.id,to:pos}:{op:'moveUnit',unitId:unit.id,to:pos,protectedCargo:[]};
+  if(dispatch(step,false,t('undo.action.move',{unit:localUnitName(unit,uiLocale())}),command)&&targetCity){
     const newlyOwned=view.ownCities.find(c=>c.id===targetCity.id);
     if(newlyOwned){selectedUnit=null;selectedCity=newlyOwned.id;refresh();}
   }
@@ -1467,6 +1469,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
   }
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
   const embarked=selectedUnit?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
+  if(embarked&&attackTargets(view,embarked).some(target=>target.at.x===pos.x&&target.at.y===pos.y)){
+    startOrderMode('attack',embarked.id,pos);return;
+  }
   if(embarked){
     const action=embarked.kind==='fighter'?launchFighter:disembarkArmy;
     let command:MatchCommand;

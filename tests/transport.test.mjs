@@ -34,11 +34,10 @@ test('Reject unrelated, remote, unfriendly and full transport boarding',()=>{
  assert.equal(capacity(a.units[1]),0);
  assert.throws(()=>embarkArmy(a,'u1','u2'),/full/);
 });
-test('Disembark rejects non-land squares and hostile landing cells',()=>{
+test('Disembark rejects non-land squares and landing cells held by an own unit',()=>{
  let g=embarkArmy(setup(),'u1','u2');g=advanceLabRound(g);
  assert.throws(()=>disembarkArmy(g,'u1',{x:6,y:25}),/land/);
- const enemy={...structuredClone(unit(g,'u3')),id:'block',position:{x:8,y:24}};
- g.units.push(enemy);
+ g.units.push({...structuredClone(unit(g,'u1')),id:'block',aboard:null,position:{x:8,y:24}});
  assert.throws(()=>disembarkArmy(g,'u1',{x:8,y:24}),/occupied/);
 });
 test('ALG-011 overloaded transport destroys surplus cargo and may move',()=>{

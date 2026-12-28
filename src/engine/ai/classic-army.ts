@@ -61,8 +61,9 @@ const CLASS_BIT: Readonly<Record<UnitType, number>> = Object.freeze({
   army: 0x80, fighter: 0x40, destroyer: 0x20, transport: 0x10,
   submarine: 0x08, cruiser: 0x04, carrier: 0x02, battleship: 0x01,
 });
-/** `0x1F376`: mask for an army on land (0xC0 when it stands on a transport glyph). */
+/** `0x1F376`: attack mask for an army on land, and for one on a transport glyph (armies and fighters only). */
 const ARMY_LAND_ATTACK_MASK = 0xf0;
+const ARMY_TRANSPORT_ATTACK_MASK = 0xc0;
 
 export type ClassicArmyActivation = { game: Game; step: Coord | null; wandered: boolean };
 
@@ -264,16 +265,17 @@ export function classicArmyExploreStep(game: Game, view: PlayerView, unit: Unit,
 }
 
 /**
- * `0x4A2A` with mask 0xF0: first adjacent enemy glyph (DOS 7 … 0) whose class bit is in the
+ * `0x4A2A` with mask 0xF0, or 0xC0 on a transport: first adjacent enemy glyph (DOS 7 … 0) whose class bit is in the
  * mask. An army skips a fighter over sea.
  */
 export function classicArmyAttackStep(game: Game, view: PlayerView, unit: Unit): Coord | null {
+  const mask = classicArmyOnTransportGlyph(game, unit) ? ARMY_TRANSPORT_ATTACK_MASK : ARMY_LAND_ATTACK_MASK;
   for (const dos of DOS_SCAN_7_TO_0) {
     const pos = neighbour(unit.position, dos);
     if (!playable(game, pos)) continue;
     const enemy = view.enemies.find(e => e.position.x === pos.x && e.position.y === pos.y);
     if (!enemy || enemy.owner === unit.owner) continue;
-    if (!(CLASS_BIT[enemy.kind] & ARMY_LAND_ATTACK_MASK)) continue;
+    if (!(CLASS_BIT[enemy.kind] & mask)) continue;
     if (enemy.kind === 'fighter' && view.cells[index(game, pos)]?.terrain === 'sea') continue;
     return pos;
   }

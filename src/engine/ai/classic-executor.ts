@@ -717,7 +717,7 @@ export function createClassicAiExecutor(ops: ClassicAiGameOps) {
           g = ops.disembarkArmy(g, unit.id, step, true);
           endedOnStay = false;
         } catch {
-          /* The class-3 step is not a legal landing. */
+          /* The class-3 step is neither a legal landing nor an attack. */
         }
         break;
       }
