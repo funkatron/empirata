@@ -338,7 +338,7 @@ function launchFighterRules(game:Game,fighterId:string,to:Coord,mutable=false):G
   if(arrival?.owner===fighter.owner)fighter.fuel=MAX_FIGHTER_FUEL;
   if(fighter.fuel<=0){
     g.units=g.units.filter(u=>u.id!==fighter.id);
-    countStat(g,fighter.owner,'unitsLost');
+    countLostUnit(g,fighter.owner,fighter.kind);
     log(g,fighter.owner,'fuel','fighter.noFuelAtLaunch',{fighter:unitRef(fighter)});
   }else log(g,fighter.owner,'movement','fighter.launched',{fighter:unitRef(fighter),carrier:unitRef(carrier)});
   updateAllKnowledge(g);return g;
@@ -357,7 +357,7 @@ function dockShip(g:Game,unit:Unit):void {
 /** Explicit stay action: consume remaining movement and apply one dock repair tick. */
 function loseFighterOverForeignCity(g:Game, unit:Unit, cityId:string):void {
   g.units=g.units.filter(u=>u.id!==unit.id);
-  countStat(g,unit.owner,'unitsLost');
+  countLostUnit(g,unit.owner,unit.kind);
   log(g,unit.owner,'combat','fighter.lostOverCity',{unit:unitRef(unit),city:cityRef(cityId)});
 }
 export function stayUnit(game:Game,id:string,mutable=false):Game {
@@ -453,7 +453,7 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
     if(city?.owner===unit.owner) unit.fuel=MAX_FIGHTER_FUEL; // Timing to be verified.
     else if(unit.fuel<=0){
       g.units=g.units.filter(u=>u.id!==unit.id);
-      countStat(g,unit.owner,'unitsLost');
+      countLostUnit(g,unit.owner,unit.kind);
       log(g,unit.owner,'fuel','fighter.crashed',{unit:unitRef(unit)});
     }
   }
@@ -871,7 +871,7 @@ export function applyFighterLoiterFuel(g:Game,unit:Unit,keepMovement=false):void
   if(remaining<=0)return;
   unit.fuel=(unit.fuel??MAX_FIGHTER_FUEL)-remaining;
   if(!keepMovement) unit.spent=movementAllowance(unit);
-  if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);countStat(g,unit.owner,'unitsLost');log(g,unit.owner,'fuel','fighter.crashedAirborne',{unit:unitRef(unit)});}
+  if(unit.fuel<=0){g.units=g.units.filter(u=>u.id!==unit.id);countLostUnit(g,unit.owner,unit.kind);log(g,unit.owner,'fuel','fighter.crashedAirborne',{unit:unitRef(unit)});}
 }
 /** Settle unused airborne movement before the owner's turn ends (human turns). */
 function settleFighterLoiter(g:Game,unit:Unit):void {
@@ -941,7 +941,7 @@ import { createClassicAiExecutor } from './ai/classic-executor.js';
 import { classicMoveCheck } from './ai/classic-move-check.js';
 import { classicRandomRotationBias, classicWanderHeadingRoll } from './ai/classic-order-tick.js';
 import { hasBlockingClassicResign } from './ai/classic-resign.js';
-import { countStat, ensureStats, recordRound } from './stats.js';
+import { countLostUnit,countStat, ensureStats, recordRound } from './stats.js';
 import { isClassicDosPolicy, resolveAiPolicy } from './ai/policy.js';
 
 /**

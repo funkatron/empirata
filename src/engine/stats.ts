@@ -1,4 +1,4 @@
-import type { FactionId, Game } from './types.js';
+import type { FactionId, Game, UnitType } from './types.js';
 
 /** What a side has done in a match so far. Never read by rules or by either computer policy. */
 export type SideStats = {
@@ -26,7 +26,12 @@ export type MatchStats = {
   sides: Partial<Record<FactionId, SideStats>>;
   /** One point per finished round, oldest first. Absent in a save from 0.12.9, which counted without it. */
   history?: RoundPoint[];
+  /** Losses and kills by unit type. Absent in a save from before 0.13.39 until the next unit is lost. */
+  byType?: { since: number; sides: Partial<Record<FactionId, UnitTallies>> };
 };
+export type UnitTally = Partial<Record<UnitType, number>>;
+/** A side's own units lost and enemy units destroyed, by type. */
+export type UnitTallies = { lost: UnitTally; destroyed: UnitTally };
 /** What each side held when a round ended. */
 export type RoundPoint = {
   round: number;
@@ -51,6 +56,31 @@ export function countStat(g: Game, faction: FactionId, key: keyof SideStats, amo
   const stats = ensureStats(g);
   const side = stats.sides[faction] ??= emptySide();
   side[key] += amount;
+}
+/** The round counts by unit type began in: later than round 1 when units were lost before they existed. */
+function typeCountsSince(game: Game): number {
+  const stats = game.stats;
+  if (stats?.byType) return stats.byType.since;
+  if (!stats) return game.round;
+  return Object.values(stats.sides).some(side => side.unitsLost || side.unitsDestroyed) ? game.round : stats.since;
+}
+/** Count one unit of `faction` lost, and destroyed by `creditTo` when another side brought that about. Mutates `g`. */
+export function countLostUnit(g: Game, faction: FactionId, kind: UnitType, creditTo: FactionId | null = null): void {
+  const byType = ensureStats(g).byType ??= { since: typeCountsSince(g), sides: {} };
+  const add = (side: FactionId, list: keyof UnitTallies): void => {
+    const tally = (byType.sides[side] ??= { lost: {}, destroyed: {} })[list];
+    tally[kind] = (tally[kind] ?? 0) + 1;
+  };
+  countStat(g, faction, 'unitsLost');
+  add(faction, 'lost');
+  if (!creditTo || creditTo === faction) return;
+  countStat(g, creditTo, 'unitsDestroyed');
+  add(creditTo, 'destroyed');
+}
+/** A side's losses and kills by unit type, and the round counting them began in. A copy. */
+export function unitTallies(game: Game, faction: FactionId): UnitTallies & { since: number } {
+  const side = game.stats?.byType?.sides[faction];
+  return { since: typeCountsSince(game), lost: { ...side?.lost }, destroyed: { ...side?.destroyed } };
 }
 /** A side's counters, all zero when nothing was counted yet. A copy. */
 export function sideStats(game: Game, faction: FactionId): SideStats {

@@ -7,6 +7,7 @@ import { clonePlain } from './clone.js';
 import type { ChartSource, City, CityIntel, Coord, FactionId, Game, Knowledge, PlayerCell, PlayerView, Terrain, Unit } from './types.js';
 import { directions, index, inMap } from './world.js';
 import { STATS } from './units.js';
+import { unitTallies } from './stats.js';
 
 /**
  * The least damage a faction can count on for an enemy unit now: what it saw at `entry.round`, less one point
@@ -600,5 +601,6 @@ function playerView(game:Game,faction:FactionId,shared:boolean):PlayerView {
       const damage=knownDamageNow(k.seenDamage?.[s.id],s.kind,game.round);
       return damage>0?{...clonePlain(s),stale:!fresh.has(s.id),damageAtLeast:damage}:{...clonePlain(s),stale:!fresh.has(s.id)};
     }),
-    events:lastEventsFor(game,faction,30),attacks:latestAttacksOn(game,faction)};
+    events:lastEventsFor(game,faction,30),attacks:latestAttacksOn(game,faction),
+    ...(shared?{}:{war:{cities:game.cities.length,...unitTallies(game,faction)}})};
 }

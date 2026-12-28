@@ -16,6 +16,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
 import {shipListHtml} from './ship-list.js';
+import {warReportHtml} from './war-report.js';
 import {boxBounds,groupBlock,unitsInBox,type GroupBox} from './group.js';
 import {replayFrames,type ReplayFrame} from './attack-replay.js';
 import {drawUnit} from './map-art.js';
@@ -2456,6 +2457,12 @@ el('replayAttacks').addEventListener('click',()=>{
   cancelOrderMode();setProductionMap(false);
   showAttack(view.attacks??[],0);
 });
+const warReportDialog=el('warReportDialog') as HTMLDialogElement;
+el('warReportButton').addEventListener('click',()=>{
+  el('warReportBody').innerHTML=warReportHtml(view);
+  warReportDialog.showModal();
+});
+el('warReportClose').addEventListener('click',()=>warReportDialog.close());
 el('productionMap').addEventListener('change',()=>{
   setProductionMap((el('productionMap') as HTMLInputElement).checked);
   if(productionMap){cancelOrderMode();clearOrderPath();selectedUnit=null;uiMessage(t('notice.productionMap'));}

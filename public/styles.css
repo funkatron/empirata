@@ -343,6 +343,15 @@ body.cvc .ship-section,body.cvc .production-toggle{display:none}
 .group-kinds li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;line-height:1.5}
 .group-kinds b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .group-kinds svg{flex:none}
+.war-button{margin-top:var(--space-3)}
+body.cvc .war-button{display:none}
+.war-dialog{width:min(560px,calc(100vw - 24px))}
+.war-dialog h2{margin:0 0 var(--space-3);font:700 24px var(--font-serif);color:var(--brand)}
+.war-dialog .primary{justify-self:stretch;width:100%}
+.war-table thead th{width:auto;vertical-align:bottom}
+.war-type{display:flex;align-items:center;gap:var(--space-1)}
+.war-type svg{flex:none}
+@media(max-width:480px){.war-dialog{padding-inline:var(--space-4)}.war-table th,.war-table td{padding-inline:3px}.war-table tbody th{overflow-wrap:normal}}
 .ship-section{margin-top:var(--space-4)}
 .ship-section .hint{margin:var(--space-2) 0 0}
 .ships{list-style:none;margin:var(--space-2) 0 0;padding:0}

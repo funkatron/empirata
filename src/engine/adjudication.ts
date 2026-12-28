@@ -12,7 +12,7 @@ import {STATS, movementAllowance} from './units.js';
 import {resolveCargoOverload} from './cargo-overload.js';
 import {playable, terrainAt, cityAt, equal, isCoastal} from './world.js';
 import {knownDamageNow, updateAllKnowledge} from './knowledge.js';
-import { countStat } from './stats.js';
+import { countLostUnit, countStat } from './stats.js';
 import {classicClearCityTally} from './ai/classic-tally.js';
 import {isClassicDosPolicy, resolveAiPolicy} from './ai/policy.js';
 
@@ -48,10 +48,7 @@ function removeUnitAndCargo(g:Game, id:string, creditTo:FactionId|null=null, cou
       doomed.add(unit.id);changed=true;
     }
   }
-  if(counted)for(const unit of g.units)if(doomed.has(unit.id)){
-    countStat(g,unit.owner,'unitsLost');
-    if(creditTo&&creditTo!==unit.owner)countStat(g,creditTo,'unitsDestroyed');
-  }
+  if(counted)for(const unit of g.units)if(doomed.has(unit.id))countLostUnit(g,unit.owner,unit.kind,creditTo);
   g.units=g.units.filter(u=>!doomed.has(u.id));
 }
 function legalAttack(g:Game,attacker:Unit,defender:Unit):{advances:boolean} {
