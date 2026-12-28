@@ -15,6 +15,7 @@ import {createRenderer} from './render.js';
 import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
+import {shipListHtml} from './ship-list.js';
 import {seatSoundCues,soundCues,type SeatMoment} from './sound-cues.js';
 import {playCues,setSoundSettings,soundSettings,unlockSoundOnFirstGesture} from './sound.js';
 import {resignModal} from './resign.js';
@@ -77,6 +78,8 @@ let observer:'blue'|'red'='blue';
 let spectatorMode:'both'|'blue'|'red'='both';
 // Observer-only preference; not part of game state or either AI's knowledge.
 let revealSpectatorTerrain=true;
+/** The production map is showing: cities as what they build, no units. Selecting a unit ends it. */
+let productionMap=false;
 let showSpectatorOrderGoals=true;
 let pathOverlayKey='';
 let pathOverlay:Coord[]|null=null;
@@ -572,12 +575,21 @@ function paintPlayerMarkers():void {
   }
   ctx.restore();
 }
+function setProductionMap(on:boolean):void {
+  productionMap=on;
+  (el('productionMap') as HTMLInputElement).checked=on;
+}
+/** Overview parts that a match with a person has in both its forms: on this device and live. */
+function refreshOverview():void {
+  if(productionMap&&selectedUnit)setProductionMap(false);
+  setHtmlIfChanged(el('shipList'),shipListHtml(view));
+}
 function buildRenderParams():RenderParams{
-  const displayUnits=[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
+  const displayUnits=productionMap?[]:[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
   const map=game.campaignMap;
   const frame={title:t('frame.title'),map:map?t('stats.seed',{layout:map.layout,seed:String(map.seed)}):''};
-  return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),
+  return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),productionMap,
     postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
@@ -1482,9 +1494,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
     }
     return;
   }
-  if(allowPicker&&showCityStack(pos))return;
+  if(allowPicker&&!productionMap&&showCityStack(pos))return;
   spectatorContact=null;spectatorCity=null;
-  const units=view.ownUnits.filter(u=>!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y);
+  const units=productionMap?[]:view.ownUnits.filter(u=>!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y);
   const cityHere=view.ownCities.find(c=>c.position.x===pos.x&&c.position.y===pos.y);
   if(units.length){
     // Cycling reaches the production screen even when friendly units occupy a city.
@@ -1617,6 +1629,7 @@ function refreshSeat(seat:LiveStatus):void {
   syncOrderModeUi();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
+  refreshOverview();
   el('scenarioName').title=t('scenario.liveMatch');
   el('scenarioName').textContent=t('scenario.liveMatch.banner');
   el('threatCount').textContent=String(view.enemies.filter(u=>!u.stale).length);
@@ -1714,6 +1727,7 @@ function refresh():void {
   syncOrderModeUi();syncUndoButton();
   el('cityCount').textContent=String(view.ownCities.length);
   el('unitCount').textContent=String(view.ownUnits.length);
+  refreshOverview();
   const policyBanner=game.campaignMap?` · ${aiPolicyLabel(resolveAiPolicy(game)).toLocaleUpperCase(uiLocale())}`:'';
   el('scenarioName').title=game.campaignMap?t('scenario.tooltip',{layout:game.campaignMap.layout,algorithm:game.campaignMap.algorithm??'ellipse-v1',density:game.campaignMap.density??'sparse',size:`${game.width}×${game.height}`,seed:String(game.campaignMap.seed),policy:policyBanner}):'';
   el('scenarioName').textContent=game.campaignMap?t('scenario.campaign',{cvc:game.scenario==='ai-vs-ai',layout:game.campaignMap.layout,seed:String(game.campaignMap.seed),policy:policyBanner}):t('scenario.lab',{scenario:selectKey(game.scenario??'classic-lab')});
@@ -2290,6 +2304,21 @@ el('spectatorOrderGoals').addEventListener('change',()=>{
 });
 el('labOrderGoals').addEventListener('change',()=>{
   setOrderGoalsFrom(el('labOrderGoals') as HTMLInputElement);
+});
+el('productionMap').addEventListener('change',()=>{
+  setProductionMap((el('productionMap') as HTMLInputElement).checked);
+  if(productionMap){cancelOrderMode();clearOrderPath();selectedUnit=null;uiMessage(t('notice.productionMap'));}
+  refresh();
+});
+el('shipList').addEventListener('click',ev=>{
+  const chip=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center]');
+  if(chip){const [x,y]=chip.dataset.center!.split(',').map(Number) as [number,number];focus({x,y});return;}
+  const id=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-ship]')?.dataset.ship;
+  const ship=view.ownUnits.find(u=>u.id===id);
+  if(!ship)return;
+  cancelOrderMode();
+  selectedUnit=ship.id;selectedCity=null;spectatorContact=null;spectatorCity=null;
+  focus(ship.position);refresh();openSelectionPanel();
 });
 el('spectatorTerrain').addEventListener('change',()=>{
   revealSpectatorTerrain=(el('spectatorTerrain') as HTMLInputElement).checked;

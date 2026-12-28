@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.34 — Your ships, and a production map
+
+- **Overview** lists your ships with type, damage and place, the most damaged first. Tap a name to select the ship, or its coordinates to center the map there.
+- **Show production map** in Overview replaces the units on the map with what each of your cities builds and the turns left. Tap a city to change it. The map returns to normal when you clear the box or select a unit.
+- Both follow the original game's Ship Report and Production Map.
+
 ## Version 0.13.33 — Boarding by the manual
 
 - **Move To** works for boarding: send an army to a transport and it goes aboard. A fighter sent to a carrier follows it when it sails; if the carrier gets out of range, the fighter stops and asks for orders.
