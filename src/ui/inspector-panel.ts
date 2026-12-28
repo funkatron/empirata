@@ -174,7 +174,18 @@ function producing(city:City):string {
   <div class="pbar" role="progressbar" aria-label="${t('production.progressLabel',{unit:text(name)})}" aria-valuemin="0" aria-valuemax="${turns}" aria-valuenow="${done}"><i style="width:${Math.round(100*done/turns)}%"></i></div></div>`;
 }
 
-export function selectedCityBlock(game:Game,city:City,options:{discarded?:DiscardedProduction|null;undoAvailable?:boolean}={}):string {
+/** Units standing in a city. Those aboard a ship are the ship's: clearing them would take back an Unload. */
+export function unitsInCity<U extends Pick<Unit,'position'|'aboard'>>(units:readonly U[],city:Pick<City,'position'>):U[] {
+  return units.filter(u=>!u.aboard&&u.position.x===city.position.x&&u.position.y===city.position.y);
+}
+/** Manual p. 36: Clear on a city clears the orders of all units in it. */
+function cityUnitsLine(units:readonly Unit[]):string {
+  if(!units.length)return '';
+  const ordered=units.filter(u=>u.order.kind!=='none').length;
+  return `<div class="grp-line"><p class="grp">${t('city.units',{count:units.length,ordered})}</p><button type="button" id="clearCityButton" class="grp-action" aria-label="${t('city.clearOrders.label')}"${ordered?'':' disabled'}>${lineIcon('clear',{size:16})}<span>${t('city.clearOrders')}</span></button></div>`;
+}
+
+export function selectedCityBlock(game:Game,city:City,options:{discarded?:DiscardedProduction|null;undoAvailable?:boolean;units?:readonly Unit[]}={}):string {
   const coastal=isCoastal(game,city.position);
   const undoAvailable=options.undoAvailable??true;
   const discarded=options.discarded;
@@ -195,6 +206,7 @@ export function selectedCityBlock(game:Game,city:City,options:{discarded?:Discar
   <p class="grp">${t('production.change')}</p>
   <div class="pgrid" role="group" aria-label="${t('production.label')}">${tiles}</div>
   <p class="hint">${noOrphan(hint)}</p>
+  ${cityUnitsLine(options.units??[])}
   ${flightPathField(game,city)}`;
 }
 

@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.38 — Clear orders for a whole city
+
+- Select a city that holds units: **Clear orders** clears the orders of all of them at once, for example to wake every army on sentry. The line above the flight path says how many of the units there have orders.
+- One Undo gives the orders back. Units aboard a ship in the port keep theirs. This is the original game's Clear Orders on a city (manual p. 36).
+
 ## Version 0.13.37 — Orders for a group
 
 - Select a unit, tap **Group** beside its orders, then tap the opposite corner of a box on the map. One order then goes to every unit in the box that it fits: Move To, Sentry, Skip move, Go Home, Go Random, Load, Unload or Clear.

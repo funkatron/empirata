@@ -262,6 +262,9 @@ city.knownOwner	Messages	101cacbe6f80
 city.port	Messages	8c3526d0bd47
 city.remembered	Messages	e91b6b1d9f7a
 city.unavailable	Messages	53ea76f88fb3
+city.units	Messages	ffb13bd07832
+city.clearOrders	Messages	93f0f26c8191
+city.clearOrders.label	Messages	b028eae7584a
 contact.gone	Messages	59f903228f26
 contact.hint	Messages	2c0ea4036d78
 coordinate.center	Messages	ee1a3a690806
@@ -447,6 +450,7 @@ notice.seedCopied	Messages	3a1e34765ab5
 notice.terrainHidden	Messages	e4743b93add9
 notice.terrainShown	Messages	857b1c40033b
 notice.computerMoving	Messages	72602bc6afdf
+notice.cityCleared	Messages	b42cb6560315
 notice.turnEnded	Messages	4a69d8bd705d
 notice.undid	Messages	c9fc5f18ddd2
 notice.unloadHint	Messages	52c2e3d9ff85
