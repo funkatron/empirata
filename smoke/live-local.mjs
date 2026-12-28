@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createSession, storedFromSession } from '../dist/multiplayer/multiplayer-match-session.js';
+import { isCoastal, updateAllKnowledge } from '../dist/engine/index.js';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
 import { fakeAudio, skipFirstVisit, waitForAsync } from './browser.mjs';
 
@@ -382,6 +383,48 @@ test('a live match that ends says who won and shows the whole world', { timeout:
     await page.reload();
     await page.getByRole('dialog', { name: 'You won' }).waitFor({ state: 'visible' });
     assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('in a live match the stack picker shows a port as a port, whatever the local game has on that square', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-port-')), link = 'c'.repeat(43);
+  const { session } = createSession('22222222-2222-4222-8222-222222222222', { layout: 'islands', algorithm: 'organic-v1',
+    density: 'sparse', seed: 11, opponent: 'computer', grade: 1, email: null }, { blue: link, red: null });
+  const { game } = session, home = game.cities.find(city => city.owner === 'blue').position;
+  assert.ok(isCoastal(game, home), 'the home on this map is a port');
+  game.units.push({ id: `u${game.nextId++}`, owner: 'blue', kind: 'army', position: { ...home }, damage: 0, spent: 0,
+    fuel: null, order: { kind: 'none' }, aboard: null });
+  updateAllKnowledge(game);
+  await writeFile(join(directory, `${session.id}.json`), JSON.stringify(storedFromSession(session)));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    const url = `http://127.0.0.1:${server.address().port}/play/`;
+    // The local game kept for later is all land, so no city on it is a port.
+    await page.goto(url);
+    await page.waitForFunction(() => window.empirataMapPaintProbe);
+    await page.evaluate(async () => {
+      const engine = await import('/engine/index.js'), local = engine.makeRulesLab();
+      local.tiles.fill('land');
+      await engine.saveLocally(local);
+    });
+    await page.goto(`${url}#seat=${link}`);
+    await page.reload();
+    await page.waitForSelector('body.live-match');
+    await page.waitForFunction(() => document.querySelector('#round').textContent === '1');
+    await page.evaluate(at => window.empirataMapPaintProbe.selectMapCell(at), home);
+    const city = page.locator('#stackChoices button[data-pick^="city:"]');
+    await city.waitFor({ state: 'visible' });
+    assert.match(await city.innerText(), /Blue port/);
   } finally {
     await browser?.close();
     server.closeAllConnections?.();

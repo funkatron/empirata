@@ -542,13 +542,15 @@ export function generateEllipseTerrain(
   return generateEllipseCampaign(layout, seed, 12, 7, width, height).tiles;
 }
 
-/** Choose starts using actual city sites and movement through playable squares. */
-export function oceanConnectedStarts(
-  tiles: Terrain[], positions: Coord[], preferred: [number, number], minSpacing: number,
-  width = MAP_WIDTH, height = MAP_HEIGHT,
-): [number, number] {
+/**
+ * Whether two cities can be the homes: each reaches a port on the navigable ocean overland without crossing the
+ * other. `port` says whether a square is beside that ocean. The sea is searched once, and the land once for each
+ * opponent asked about.
+ */
+function oceanReach(
+  tiles: Terrain[], positions: readonly Coord[], width: number, height: number,
+): {connects: (a: number, b: number) => boolean; port: (p: Coord) => boolean} {
   const index = (p: Coord) => p.y * width + p.x;
-  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y));
   // The sea-colored outer frame cannot be sailed through.
   const interior = tiles.slice();
   for (let i = 0; i < interior.length; i++) {
@@ -587,12 +589,22 @@ export function oceanConnectedStarts(
     if (!cache.has(opponent)) cache.set(opponent, reachable(opponent));
     return !!cache.get(opponent)![index(positions[home]!)];
   }
-  if (qualifies(preferred[0], preferred[1]) && qualifies(preferred[1], preferred[0])) return preferred;
+  return {port, connects: (a, b) => qualifies(a, b) && qualifies(b, a)};
+}
+
+/** Choose starts using actual city sites and movement through playable squares. */
+export function oceanConnectedStarts(
+  tiles: Terrain[], positions: Coord[], preferred: [number, number], minSpacing: number,
+  width = MAP_WIDTH, height = MAP_HEIGHT,
+): [number, number] {
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y));
+  const {connects, port} = oceanReach(tiles, positions, width, height);
+  if (connects(preferred[0], preferred[1])) return preferred;
   let best: [number, number] | undefined;
   let span = -1;
   for (let a = 0; a < positions.length; a++) for (let b = a+1; b < positions.length; b++) {
     const separation = distance(positions[a]!, positions[b]!);
-    if (separation > span && qualifies(a,b) && qualifies(b,a)) {
+    if (separation > span && connects(a, b)) {
       best = [a,b];
       span = separation;
     }
@@ -617,6 +629,21 @@ export function oceanConnectedStarts(
     }
   }
   throw new Error('Cannot place two ocean-connected starts at the requested city spacing');
+}
+
+/**
+ * A test for whether `oceanConnectedStarts` would keep a pair as it is, for asking about many pairs of one map.
+ * Where no pair at all is connected, that function moves cities to make one, so it is asked itself, on a copy.
+ */
+function connectedPairTest(
+  tiles: Terrain[], positions: readonly Coord[], minSpacing: number, width: number, height: number,
+): (a: number, b: number) => boolean {
+  const {connects} = oceanReach(tiles, positions, width, height);
+  if (positions.some((_, a) => positions.some((__, b) => a < b && connects(a, b)))) return connects;
+  return (a, b) => {
+    const checked = oceanConnectedStarts(tiles, positions.slice(), [a, b], minSpacing, width, height);
+    return checked[0] === a && checked[1] === b;
+  };
 }
 
 /**
@@ -1095,11 +1122,11 @@ function fairTinyStarts(
   width = MAP_WIDTH, height = MAP_HEIGHT,
 ): [number, number] {
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const connected = connectedPairTest(tiles, positions, minSpacing, width, height);
   const usable: Array<{pair: [number, number]; separation: number; imbalance: number}> = [];
   for (let a = 0; a < positions.length; a++) for (let b = a + 1; b < positions.length; b++) {
     const pair: [number, number] = [a, b];
-    const checked = oceanConnectedStarts(tiles, positions.slice(), pair, minSpacing, width, height);
-    if (checked[0] !== a || checked[1] !== b) continue;
+    if (!connected(a, b)) continue;
     usable.push({pair, separation: distance(positions[a]!, positions[b]!), imbalance: startImbalance(positions, pair)});
   }
   if (!usable.length) return chosen;

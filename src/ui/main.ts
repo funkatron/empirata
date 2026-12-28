@@ -1285,7 +1285,8 @@ function showCityStack(pos:Coord):boolean {
   const enemies=view.enemies.filter(u=>!u.stale&&atTile(u));
   if(!own.length&&!enemies.length)return false;
 
-  const picker=stackPickerHtml(view,{city:{...city,position:pos},coastal:isCoastal(game,pos),own,enemies,observing:game.scenario==='ai-vs-ai'});
+  // In a match `game` is the local game kept for later, so the coast is read from the map on screen.
+  const picker=stackPickerHtml(view,{city:{...city,position:pos},coastal:isCoastal(reportsGame(),pos),own,enemies,observing:game.scenario==='ai-vs-ai'});
   el('stackTitle').textContent=picker.title;
   el('stackChoices').innerHTML=picker.body;
   stackDialog.showModal();
