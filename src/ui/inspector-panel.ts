@@ -108,6 +108,7 @@ function cargoGroup(ship:Unit,cargo:Unit[],open:number):string {
   return `<p class="grp">${t('cargo.heading',{count:cargo.length,open,state})}</p>
   <div class="slots" style="--slots:${hold.spaces}" role="img" aria-label="${label}">${slots}</div>
   <p class="hint">${noOrphan(t('cargo.hold',{cargo:hold.cargo,spaces:hold.spaces,perHit:hold.perHit}))}</p>
+  ${cargo.length>open?`<p class="hint">${noOrphan(t('cargo.overloaded',{over:cargo.length-open}))}</p>`:''}
   ${cargo.length?`<ul class="cargo">${cargo.map(u=>`<li><button type="button" class="cargoButton nm" data-cargo="${text(u.id)}" aria-label="${t('cargo.select',{unit:text(localUnitName(u,uiLocale()))})}">${gameIcon(u.kind,u.owner,{size:16})}<span>${text(localUnitName(u,uiLocale()))}</span></button></li>`).join('')}</ul>`:''}
   <div class="order-grid cargo-orders">${orderButton('loadShipButton','load','order.load')}${orderButton('unloadShipButton','unload','order.unload')}</div>
   <p class="hint">${noOrphan(t('cargo.loadHint',{cargo:hold.cargo}))}</p>`;

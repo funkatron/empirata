@@ -152,6 +152,7 @@ export function importSave(json:string):Game {
         (p.metric!=='sea'&&p.metric!=='city')||!finiteInt(p.bestDistance)||p.bestDistance<0||!finiteInt(p.cargo)||p.cargo<0)
         throw new Error('Invalid AI mission progress.');
     }
+    if(u.wokenAboard!==undefined&&(u.wokenAboard!==true||u.aboard===null))throw new Error('Invalid unloading state.');
     if(u.contactWatch!==undefined){
       const w=u.contactWatch;
       if(!w||!Array.isArray(w.known)||w.known.some(id=>typeof id!=='string')||(w.stopped!==undefined&&w.stopped!==true))
@@ -222,6 +223,7 @@ export function importSave(json:string):Game {
       !g.cities.some(c=>c.owner===u.owner&&equal(c.position,u.position)))
       throw new Error('Sentry fighter requires a friendly base.');
     if(kind==='move-to'&&!validPosition((u.order as Extract<UnitOrder,{kind:'move-to'}>).destination))throw new Error('Invalid Move To destination.');
+    if(kind==='move-to'&&!['undefined','string'].includes(typeof (u.order as Extract<UnitOrder,{kind:'move-to'}>).carrierId))throw new Error('Invalid Move To carrier.');
     if(kind==='go-home'&&(u.order as Extract<UnitOrder,{kind:'go-home'}>).destination!==undefined&&
       !validPosition((u.order as Extract<UnitOrder,{kind:'go-home'}>).destination))
       throw new Error('Invalid repair destination.');
@@ -247,8 +249,10 @@ export function importSave(json:string):Game {
       const parent=g.units.find(v=>v.id===u.aboard);
       if(!parent||parent.id===u.id||parent.owner!==u.owner||!['transport','carrier'].includes(parent.kind)||
         (parent.kind==='transport'&&u.kind!=='army')||(parent.kind==='carrier'&&u.kind!=='fighter')||
-        !equal(u.position,parent.position)||parent.aboard)
+        parent.aboard)
         throw new Error('Invalid embarked unit.');
+      // Before 0.13.33 a ship that won a fight and advanced left its cargo's position behind. Cargo is where its ship is.
+      u.position={...parent.position};
     }
   }
   for(const u of g.units){

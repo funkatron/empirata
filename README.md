@@ -14,6 +14,14 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.33 — Boarding by the manual
+
+- **Move To** works for boarding: send an army to a transport and it goes aboard. A fighter sent to a carrier follows it when it sails; if the carrier gets out of range, the fighter stops and asks for orders.
+- An army that steps beside a transport on **Load** goes aboard at once, not at the start of the next turn.
+- A transport that is hit keeps the armies it no longer has room for until it moves, so you can land them first. The Selection panel says how many are over. A carrier still loses fighters over its capacity at once.
+- After **Unload**, the units aboard count on **End turn** and **Next** until they get an order or the ship moves.
+- Fixed: a loaded ship that won a fight and advanced left its cargo behind on the old square, and a game saved after that did not load. Such saves now load, with the cargo back on its ship.
+
 ## Version 0.13.32 — Units stop beside enemies
 
 - A unit on **Move To** or **Go Direction** stops when it comes beside an enemy unit you can see, or a city that is not yours. It keeps its order and waits for you: attack, give a new order, or press **Continue** in the Selection panel. If you do nothing, it carries on when you end the turn.

@@ -112,13 +112,17 @@ export function adjudicateCombat(game:Game, record:CombatRecord,mutable=false):G
   const lostOwner=defeated.owner,winningOwner=winner.owner;
   recordSeenDamage(g,lostOwner,winner,winner.damage-(damageBefore.get(winner.id)??winner.damage));
   removeUnitAndCargo(g,defeated.id,winningOwner);
-  // ALG-011: damaged transport/carrier retains highest-slot cargo first.
-  for(const id of resolveCargoOverload(g,winner)){
-    log(g,winner.owner,'cargo.lostOverCapacity',{cargo:unitRef({id,owner:winner.owner,kind:winner.kind==='carrier'?'fighter':'army'}),ship:unitRef(winner)});
+  // Manual p. 23: a carrier loses fighters over its capacity when it is hit. A transport (p. 22) loses its surplus
+  // armies only when it next moves, so they can be landed first; `moveUnit` does that. ALG-011 orders the losses.
+  if(winner.kind==='carrier')for(const id of resolveCargoOverload(g,winner)){
+    log(g,winner.owner,'cargo.lostOverCapacity',{cargo:unitRef({id,owner:winner.owner,kind:'fighter'}),ship:unitRef(winner)});
   }
   if(winner.id===attacker.id){
     attacker.spent++;
-    if(advances)attacker.position={...defender.position};
+    if(advances){
+      attacker.position={...defender.position};
+      for(const cargo of g.units)if(cargo.aboard===attacker.id)cargo.position={...defender.position};
+    }
     if(attacker.kind==='fighter'){
       attacker.fuel=(attacker.fuel??20)-1;
       const arrival=cityAt(g,attacker.position);
