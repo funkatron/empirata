@@ -1,6 +1,6 @@
 # Empirata: the two required map rules (OODA plan)
 
-December 28, 2026. Edward chose the recommended option for all four decisions. Status: PR 1 built as v0.13.43; PR 2 next.
+December 28, 2026. Edward chose the recommended option for all four decisions. Status: PR 1 built as v0.13.43, PR 2 as v0.13.44.
 
 ## Summary
 
@@ -176,3 +176,12 @@ Two PRs. Each leaves the build and tests green.
 - Golden parity: only Islands seed 17 moved, classic and modern, as expected.
 - No other pinned test needed a new seed.
 - Play, classic grade 2, 160 rounds, seeds 3, 7 and 17, three layouts, both densities (18 games): no side that captured cities before captures none now. Largest differences: Archipelago standard seed 3, Red 7 to 13 cities captured; Continents sparse seed 3, Red 2 to 6 captured and 0 to 3 transports.
+
+### PR 2: smaller sizes and Tiny density (v0.13.44, 2026-12-28)
+
+- Built as planned, with one addition in `settleValidHomes`: where the new homes would be closer than `MIN_HOME_DISTANCE` and the first homes are not, the first homes stay and cities move around them. Without it, Medium sparse Islands 24 and Small sparse Archipelago 57 fell one and two squares short.
+- Probe, 2,100 smaller maps: 0 break a rule, including the five the trial could not fix. Land and city counts are the same on all, and every map that kept the rules is identical.
+- Homes under the minimum distance: 7 maps, from 17. None is new.
+- Mean start imbalance is no more than 0.5 above 0.13.42 in any setting, and lower in most.
+- The rules test covers seeds 1 to 20 in all 21 settings, and the five cramped maps by name, all in `tests/map-size.test.mjs`.
+- No pinned test needed a new seed.

@@ -122,3 +122,59 @@ test('on a smaller map homes that would start close together start farther apart
     assert.ok(startsHaveCompany(tiles, positions, homes, game.width, game.height), `${label}: a home is alone`);
   }
 });
+
+/** The lands of a finished map that break the manual's city rules (pp. 58, 63), worked out here and not by the engine. */
+function brokenLands({width, height, tiles, cities}) {
+  const flood = start => {
+    const sea = tiles[start] === 'sea', seen = new Set([start]);
+    for (const i of seen) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = i % width + dx, y = Math.floor(i / width) + dy;
+      if (x >= 0 && y >= 0 && x < width && y < height && (tiles[y * width + x] === 'sea') === sea) seen.add(y * width + x);
+    }
+    return seen;
+  };
+  // The corner square is open water of the main ocean.
+  const ocean = flood(0);
+  const index = city => city.position.y * width + city.position.x;
+  const isPort = city => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => ocean.has(index(city) + dy * width + dx)));
+  const problems = [], done = new Set();
+  for (const city of cities) {
+    if (done.has(index(city))) continue;
+    const land = flood(index(city)), here = cities.filter(other => land.has(index(other)));
+    here.forEach(other => done.add(index(other)));
+    if (land.size === 1) continue;
+    if (here.length === 1) problems.push(`city alone at ${city.position.x},${city.position.y}`);
+    if (!here.some(isPort)) problems.push(`no port on the land of ${city.position.x},${city.position.y}`);
+  }
+  return problems;
+}
+const homeDistance = game => {
+  const [a, b] = ['blue', 'red'].map(side => game.cities.find(city => city.owner === side).position);
+  return Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+};
+
+test('a smaller map has no city alone on a bigger island and no land with cities but no port', () => {
+  const settings = [
+    ...['medium', 'small', 'tiny'].flatMap(size => ['standard', 'sparse'].map(density => ({size, density}))),
+    {density: 'tiny'},
+  ];
+  // Archipelago maps where a home stood alone on an island with no room for a second city.
+  const cramped = {'medium sparse': [16], 'small sparse': [43, 100], 'tiny sparse': [16, 81]};
+  for (const options of settings) for (const layout of ['continents', 'islands', 'archipelago']) {
+    const name = `${options.size ?? 'standard'} ${options.density}`;
+    const seeds = Array.from({length: 20}, (_, i) => i + 1);
+    if (layout === 'archipelago') seeds.push(...(cramped[name] ?? []));
+    for (const seed of seeds) {
+      assert.deepEqual(brokenLands(makeCampaignMap(layout, seed, 'ai-vs-ai', false, options)), [], `${name} ${layout} seed ${seed}`);
+    }
+  }
+});
+
+test('homes chosen again for the city rules do not come closer than the minimum where the first homes kept it', () => {
+  // Both maps needed a repair, and their most even new pair is one or two squares under the minimum.
+  for (const [size, layout, seed, least] of [['medium', 'islands', 24, 17], ['small', 'archipelago', 57, 8]]) {
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, {size, density: 'sparse'});
+    assert.ok(homeDistance(game) >= least, `${size} ${layout} seed ${seed}: homes ${homeDistance(game)} squares apart`);
+    assert.deepEqual(brokenLands(game), []);
+  }
+});
