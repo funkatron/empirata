@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {advanceLabRound,exportSave,getPlayerView,importSave,makeCampaignMap,sideStats,unitTallies,UNIT_TYPES} from '../dist/engine/index.js';
+import {advanceLabRound,exportSave,getPlayerView,importSave,makeCampaignMap,sideStats,unitTallies,UNIT_TYPES,warFacts} from '../dist/engine/index.js';
 import {exploredPercent,warReportHtml,warReportRow} from '../dist/ui/war-report.js';
 
 // Manual p. 51 (War Report, figure 15).
+const report=(g,side)=>warReportHtml(getPlayerView(g,side),warFacts(g,side));
 let played;
 /** A watched campaign in which both sides have lost and destroyed units. Each caller gets a copy. */
 function game(){
@@ -37,28 +38,28 @@ test('a save from before counts by type says from which round it counts',()=>{
   const g=game();delete g.stats.byType;
   const loaded=importSave(exportSave(g));
   assert.equal(unitTallies(loaded,'blue').since,loaded.round);
-  const html=warReportHtml(getPlayerView(loaded,'blue'));
+  const html=report(loaded,'blue');
   assert.match(html,new RegExp(`since round ${loaded.round}`));
-  assert.doesNotMatch(warReportHtml(getPlayerView(game(),'blue')),/since round/);
+  assert.doesNotMatch(report(game(),'blue'),/since round/);
 });
 test('each row counts the cities building a type, the turns to the first, and the units in service',()=>{
-  const view=getPlayerView(game(),'blue');
-  const rows=UNIT_TYPES.map(kind=>warReportRow(view,kind));
+  const g=game(),view=getPlayerView(g,'blue'),war=warFacts(g,'blue');
+  const rows=UNIT_TYPES.map(kind=>warReportRow(view,war,kind));
   assert.equal(rows.reduce((n,row)=>n+row.building,0),view.ownCities.filter(c=>c.production).length);
   assert.equal(rows.reduce((n,row)=>n+row.serving,0),view.ownUnits.length);
   const idle={...view,ownCities:[]};
-  assert.equal(warReportRow(idle,'army').soonest,null);
+  assert.equal(warReportRow(idle,war,'army').soonest,null);
   const city={...view.ownCities[0],production:'army',progress:2,firstCycle:true};
   const later={...city,progress:0};
-  assert.equal(warReportRow({...view,ownCities:[city,later]},'army').soonest,4,'an army takes 6 turns at first');
+  assert.equal(warReportRow({...view,ownCities:[city,later]},war,'army').soonest,4,'an army takes 6 turns at first');
 });
 test('the report holds nothing about the other side: only how many cities the world has',()=>{
-  const g=game(),before=warReportHtml(getPlayerView(g,'blue'));
+  const g=game(),before=report(g,'blue');
   assert.match(before,new RegExp(`of ${g.cities.length}<`));
   const hidden=game();
   hidden.units=hidden.units.filter(u=>u.owner!=='red');
   hidden.stats.byType.sides.red={lost:{},destroyed:{}};
-  assert.equal(warReportHtml(getPlayerView(hidden,'blue')),before);
+  assert.equal(report(hidden,'blue'),before);
 });
 test('explored is rounded down, so 100% means every square',()=>{
   const cells=Array.from({length:1000},(_,i)=>({terrain:i?'sea':null}));

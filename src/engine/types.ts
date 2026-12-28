@@ -136,7 +136,7 @@ export type GameEvent = {
 };
 import type { AiPolicy } from './ai/classic-grades.js';
 import type { ReportArgs, ReportCode } from './reports.js';
-import type { MatchStats, UnitTallies } from './stats.js';
+import type { MatchStats } from './stats.js';
 export type Game = {
   schema: 1; ruleset: 'interstel-2.05'; mode: 'rules-lab';
   scenario?: 'classic-lab' | 'close-quarters' | 'ai-invasion' | 'ai-vs-ai' | 'user-vs-computer';
@@ -188,6 +188,4 @@ export type PlayerView = {
   events: GameEvent[];
   /** Attacks on this side in the other sides' latest turns, oldest first. */
   attacks?: GameEvent[];
-  /** For the war report (manual p. 51): cities in the world, and this side's losses and kills by unit type. */
-  war?: { cities: number } & UnitTallies & { since: number };
 };

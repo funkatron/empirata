@@ -82,6 +82,15 @@ export function unitTallies(game: Game, faction: FactionId): UnitTallies & { sin
   const side = game.stats?.byType?.sides[faction];
   return { since: typeCountsSince(game), lost: { ...side?.lost }, destroyed: { ...side?.destroyed } };
 }
+/**
+ * What the war report (manual p. 51) says beyond a side's own view: how many cities the world has, which the
+ * original tells every player, and the side's tallies. Kept out of `PlayerView`, which holds only what a side knows
+ * and is what the computer plans from.
+ */
+export type WarFacts = UnitTallies & { cities: number; since: number };
+export function warFacts(game: Game, faction: FactionId): WarFacts {
+  return { cities: game.cities.length, ...unitTallies(game, faction) };
+}
 /** A side's counters, all zero when nothing was counted yet. A copy. */
 export function sideStats(game: Game, faction: FactionId): SideStats {
   return { ...emptySide(), ...game.stats?.sides[faction] };
