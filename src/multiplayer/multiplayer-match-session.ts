@@ -283,6 +283,7 @@ export function createSession(
     density: request.density,
     aiPolicy: { kind: 'classic-dos', grade: request.grade },
   });
+  game.playId = id;
   const session: MatchSession = {
     id,
     revision: 0,

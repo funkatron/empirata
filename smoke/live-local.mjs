@@ -374,6 +374,10 @@ test('a live match that ends says who won and shows the whole world', { timeout:
     assert.equal(await page.getByLabel('Map shows').inputValue(), 'world');
     assert.equal(await page.locator('#cityCount').textContent(), String(cities));
     assert.ok(await page.locator('#nextRound').isDisabled());
+    await page.click('#gameMenu');
+    await page.click('#gameTabSaved');
+    assert.match(await page.locator('#serviceRecord tbody').innerText(), /Computer grade 1\s+1\s+1\s+0\s+0/);
+    await page.keyboard.press('Escape');
     // The result is still there after coming back to the match.
     await page.reload();
     await page.getByRole('dialog', { name: 'You won' }).waitFor({ state: 'visible' });

@@ -17,6 +17,7 @@ import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
 import {shipListHtml} from './ship-list.js';
 import {warReportHtml} from './war-report.js';
+import {computerOpponent,readRecord,recordWar,serviceRecordHtml,warFor} from './service-record.js';
 import {boxBounds,groupBlock,unitsInBox,type GroupBox} from './group.js';
 import {replayFrames,type ReplayFrame} from './attack-replay.js';
 import {drawUnit} from './map-art.js';
@@ -907,6 +908,7 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     const snapshot=recordUndo?structuredClone(game):null;
     const draws=recordUndo?game.rng.draws:0;
     game=operation();
+    if(finishedGame())recordWar(warFor(game,playerFaction()));
     // An observer of a computer vs computer game hears both sides; a player hears their own side's reports.
     playCues(soundCues(previous,game,game.scenario==='ai-vs-ai'?null:playerFaction()));
     if(snapshot){
@@ -1039,6 +1041,9 @@ function computerTakesTurn():void {
 }
 /** Keep the outgoing game so a New game / scenario start can be undone (replaces confirm dialogs). */
 function rememberReplacedGame():void {
+  // Leaving a game that is well under way counts, as in the original; finishing it later replaces the result.
+  // A finished one was counted as it ended; one only loaded to look at was not played here.
+  if(!finishedGame())recordWar(warFor(game,playerFaction()));
   replacedSlot=keepCurrentGame();
   cancelEndTurnGrace();
   setCurrentSlot(null);
@@ -2364,6 +2369,7 @@ function openGameMenu():void{
   syncMenuFromMapOnScreen();
   syncCurrentGameNote();
   cancelDeleteConfirm();renamingSlot=null;savedMenu=null;renderSavedGames();
+  el('serviceRecord').innerHTML=serviceRecordHtml(readRecord());
   syncCampaignEmailField();
   syncMoreOptionsSummary();
   syncMatchLinks();
@@ -2460,6 +2466,7 @@ function startCampaign(layout?:CampaignLayout,seed?:number,mode?:CampaignMode,de
   applyAiPolicyToMenu(policy);
   pausePlayback();resultModal.reset();spectatorContact=null;spectatorCity=null;observer='blue';spectatorMode='both';orderMode=null;clearMapCursor();
   game=makeCampaignMap(layoutRaw,chosenSeed,chosenMode,false,{algorithm:PLAY_ALGORITHM,density:chosenDensity,size:chosenSize,aiPolicy:policy});
+  game.playId=newSlotId(Date.now());
   if(freshDice)game.rng={seed:randomCampaignSeed(),draws:0};
   const roundLimit=roundLimitChoice();
   if(roundLimit!==null)game.roundLimit=roundLimit;
@@ -2695,6 +2702,7 @@ function onMatchChange():void{
   const seat=liveMatch?.status()??null,moment:SeatMoment|null=seat?{events:seat.view.events,yourTurn:seat.yourTurn,result:seatResult(seat)}:null;
   if(moment)playCues(seatSoundCues(heardSeat,moment));
   heardSeat=moment;
+  if(seat?.final)recordWar(warFor(seat.final,seat.you,seat.opponent==='human'?'human':computerOpponent(seat.final)));
   syncSeatMode();
   refresh();
   const invite=liveMatch?liveMatch.takeInvite():null;

@@ -34,6 +34,7 @@ export type LiveStatus = {
   war: WarFacts | null;
   /** The finished game once the match is over, else null. */
   final: Game | null;
+  opponent: SeatView['opponent'];
 };
 
 export type LiveMatch = {
@@ -100,6 +101,7 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
     map: seat.map ?? null,
     war: seat.war ?? null,
     final: seat.final ?? null,
+    opponent: seat.opponent,
   };
 }
 
