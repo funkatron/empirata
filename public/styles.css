@@ -339,6 +339,10 @@ body.turn-ended #turnStatus{visibility:visible;pointer-events:auto}
 /* Rev 7 Overview: .kv readouts, then Show order paths as a checkbox line (Dock artboard). */
 .check-row{display:flex;align-items:center;gap:var(--space-2);min-height:var(--tap);padding-top:var(--space-1);font-size:12.5px;color:var(--ink);cursor:pointer}
 body.cvc .ship-section,body.cvc .production-toggle{display:none}
+.group-kinds{list-style:none;margin:0;padding:0}
+.group-kinds li{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;line-height:1.5}
+.group-kinds b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.group-kinds svg{flex:none}
 .ship-section{margin-top:var(--space-4)}
 .ship-section .hint{margin:var(--space-2) 0 0}
 .ships{list-style:none;margin:var(--space-2) 0 0;padding:0}

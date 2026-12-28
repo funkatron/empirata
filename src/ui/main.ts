@@ -16,6 +16,7 @@ import type {RenderParams} from './render.js';
 import {endgameModal} from './endgame.js';
 import {matchStatsHtml} from './match-stats.js';
 import {shipListHtml} from './ship-list.js';
+import {boxBounds,groupBlock,unitsInBox,type GroupBox} from './group.js';
 import {replayFrames,type ReplayFrame} from './attack-replay.js';
 import {drawUnit} from './map-art.js';
 import {seatSoundCues,soundCues,type SeatMoment} from './sound-cues.js';
@@ -25,7 +26,7 @@ import {combatSites,referenceTarget,reportsHtml} from './reports.js';
 import {uiLocale} from './locale.js';
 import {selectKey,t,translatePage} from './text.js';
 import type {UiKey} from '../i18n/catalog.js';
-import {initPanels,isPanelOpen,setPanelOpen} from './panels.js';
+import {initPanels,isPanelOpen,setPanelOpen,uncoverMap} from './panels.js';
 import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
@@ -34,7 +35,7 @@ import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitNa
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
-  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,nameShip,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
+  listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,nameShip,orderGroup,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
   isCampaignLayout,isCityDensity,PLAY_ALGORITHM,playRecipe,wasEllipse,isMapSize,classicResignPendingFor,respondClassicResign,hasBlockingClassicResign,resolveAiPolicy,unitOrderGoals,unitOrderPath,isCoastal,tinyRegionBounds} from '../engine/index.js';
@@ -82,6 +83,8 @@ let spectatorMode:'both'|'blue'|'red'='both';
 let revealSpectatorTerrain=true;
 /** The production map is showing: cities as what they build, no units. Selecting a unit ends it. */
 let productionMap=false;
+/** The box of a group order being given; no unit or city is selected meanwhile. */
+let group:GroupBox|null=null;
 let showSpectatorOrderGoals=true;
 let pathOverlayKey='';
 let pathOverlay:Coord[]|null=null;
@@ -546,6 +549,7 @@ function selectFirstAwaiting():void {
 }
 function nextAwaiting():void {
   stopReplay();
+  group=null;
   if(game.scenario==='ai-vs-ai')return;
   const items=awaitingItems();
   if(!items.length){uiMessage(t('notice.allOrdered'));return;}
@@ -576,6 +580,40 @@ function paintPlayerMarkers():void {
     for(let i=0;i<4;i++){const a=i*Math.PI/4;ctx.moveTo(cx-Math.cos(a)*r,cy-Math.sin(a)*r);ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);}
     ctx.stroke();
   }
+  ctx.restore();
+}
+function endGroup():void {
+  if(!group)return;
+  group=null;cancelOrderMode();refresh();
+}
+const groupUnits=()=>group?unitsInBox(view.ownUnits,group):[];
+function startGroup(unit:Unit):void {
+  if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return;}
+  cancelOrderMode();clearOrderPath();
+  group={from:{...unit.position},to:{...unit.position}};
+  selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;
+  refresh();uncoverMap();uiMessage(t('group.start'));
+}
+function giveGroupOrder(order:Unit['order']):void {
+  const ids=groupUnits().map(u=>u.id),kind=order.kind;
+  const label=t(kind==='none'?'order.clear':kind==='move-to'?'order.moveTo':kind==='sentry'?'order.sentry':kind==='skip'?'order.skip':kind==='go-home'?'order.goHome':kind==='random'?'order.random':kind==='load-ship'?'order.load':'order.unload');
+  let given=0;
+  const done=dispatch(()=>{
+    const result=orderGroup(game,ids,order);
+    given=result.given;
+    return ['move-to','go-home','random'].includes(kind)?runMoveToOrders(result.game):result.game;
+  },false,t('undo.action.orderFor',{order:label,unit:t('group.name',{count:ids.length})}),{op:'orderGroup',unitIds:ids,order});
+  if(!done&&!seatedNow())return;
+  endGroup();
+  if(done)uiMessage(t('group.given',{order:label,given,count:ids.length}));
+}
+function paintGroup():void {
+  if(!group)return;
+  const {x0,y0,x1,y1}=boxBounds(group),x=x0*tileSize-cameraX,y=y0*tileSize-cameraY,w=(x1-x0+1)*tileSize,h=(y1-y0+1)*tileSize;
+  ctx.save();
+  ctx.globalAlpha=.14;ctx.fillStyle=MARK.candidate;ctx.fillRect(x,y,w,h);ctx.globalAlpha=1;
+  ctx.lineWidth=4;ctx.strokeStyle=MARK.outline;ctx.strokeRect(x,y,w,h);
+  ctx.lineWidth=2;ctx.strokeStyle=MARK.selected;ctx.setLineDash([8,5]);ctx.strokeRect(x,y,w,h);
   ctx.restore();
 }
 /** The attack replay that is running: which attack, its pictures and the one shown. */
@@ -647,6 +685,7 @@ function setProductionMap(on:boolean):void {
 /** Overview parts that a match with a person has in both its forms: on this device and live. */
 function refreshOverview():void {
   if(productionMap&&selectedUnit)setProductionMap(false);
+  if(selectedUnit||selectedCity)group=null;
   setHtmlIfChanged(el('shipList'),shipListHtml(view));
   syncReplayButton();
 }
@@ -656,7 +695,7 @@ function buildRenderParams():RenderParams{
   const map=game.campaignMap;
   const frame={title:t('frame.title'),map:map?t('stats.seed',{layout:map.layout,seed:String(map.seed)}):''};
   return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),productionMap,
-    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintOrderPreview();paintReplay();paintMapCursor();}};
+    postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintGroup();paintOrderPreview();paintReplay();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
 function paintMapCursor():void {
@@ -1317,12 +1356,12 @@ function showTargetCard(unit:Unit,target:Coord,steps:number|null):void {
       targetCardKey=key;
     }
   }
-  const turns=steps===null?null:turnsToReach(steps,movementAllowance(unit));
+  const turns=steps===null||group?null:turnsToReach(steps,movementAllowance(unit));
   const escorted=mode.kind==='escort'?escortCandidates(unit).find(u=>u.position.x===target.x&&u.position.y===target.y):undefined;
   const key=attack?targetCardKey:`${mode.kind}|${unit.id}|${unit.position.x},${unit.position.y}|${target.x},${target.y}|${turns}|${escorted?.id??''}`;
   if(!attack&&key!==targetCardKey){
     const html=targetCardHtml({kind:mode.kind as Exclude<OrderModeKind,'attack'>,label:orderLabel(mode.kind),target,turns,
-      unit:{name:localUnitName(unit,uiLocale()),kind:unit.kind,owner:unit.owner,position:unit.position},
+      unit:{name:group?t('group.name',{count:groupUnits().length}):localUnitName(unit,uiLocale()),kind:unit.kind,owner:unit.owner,position:unit.position},
       ...(escorted?{escorted:{name:localUnitName(escorted,uiLocale()),kind:escorted.kind,owner:escorted.owner}}:{})});
     el('targetCardHead').innerHTML=html.head;
     el('targetCardSub').innerHTML=html.sub;
@@ -1451,6 +1490,7 @@ function commitOrderMode():void {
   const mode=orderMode,order=pendingOrder();
   if(!mode||!order)return;
   orderMode=null;syncOrderModeUi();
+  if(group){giveGroupOrder(order);return;}
   const name=knownUnitName(view,mode.unitId);
   if(dispatch(()=>runMoveToOrders(setOrder(game,mode.unitId,order)),false,t('undo.action.orderFor',{order:orderLabel(mode.kind),unit:name}),{op:'setOrder',unitId:mode.unitId,order}))
     uiMessage(t('notice.orderGiven',{order:orderLabel(mode.kind),unit:name}));
@@ -1549,6 +1589,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
     return;
   }
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
+  if(group){group.to={...pos};refresh();openSelectionPanel();return;}
   const embarked=selectedUnit?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
   if(embarked&&attackTargets(view,embarked).some(target=>target.at.x===pos.x&&target.at.y===pos.y)){
     startOrderMode('attack',embarked.id,pos);return;
@@ -1639,6 +1680,13 @@ function bindInspectorControls(unit:Unit|undefined,city:City|undefined):void {
   for(const [button,kind] of [['moveToButton','move-to'],['directionButton','go-direction'],['patrolButton','patrol'],['escortButton','escort']] as const){
     document.getElementById(button)?.addEventListener('click',()=>{if(unit)startOrderMode(kind,unit.id);});
   }
+  document.getElementById('groupButton')?.addEventListener('click',()=>{if(unit)startGroup(unit);});
+  document.getElementById('groupCancel')?.addEventListener('click',()=>{endGroup();uiMessage('');});
+  inspector.querySelectorAll<HTMLButtonElement>('button[data-group-order]').forEach(button=>button.addEventListener('click',()=>{
+    const kind=button.dataset.groupOrder as Unit['order']['kind'],first=groupUnits()[0];
+    if(kind==='move-to'){if(first){uncoverMap();startOrderMode('move-to',first.id);}}
+    else giveGroupOrder({kind} as Unit['order']);
+  }));
   document.getElementById('nameShipButton')?.addEventListener('click',()=>{if(unit)openShipNameDialog(unit);});
   document.getElementById('continueButton')?.addEventListener('click',()=>{
     // Giving the same order again marks what is beside the unit as seen, so it moves on at once.
@@ -1723,13 +1771,15 @@ function refreshSeat(seat:LiveStatus):void {
   const inspector=el('inspector');
   const chart=chartFor(view);
   const inspectorKey=[
+    group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
     'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
-    if(unit)inspector.innerHTML=selectedUnitBlock(view,unit,false);
+    if(group)inspector.innerHTML=groupBlock(view,group);
+    else if(unit)inspector.innerHTML=selectedUnitBlock(view,unit,false);
     else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false});
     else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
@@ -1821,13 +1871,15 @@ function refresh():void {
   const city=view.ownCities.find(c=>c.id===selectedCity);
   const inspector=el('inspector');
   const inspectorKey=[
+    group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
     game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}`:'',
   ].join('|');
   if(inspectorKey!==lastInspectorKey){
     lastInspectorKey=inspectorKey;
-    if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
+    if(group)inspector.innerHTML=groupBlock(view,group);
+    else if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
     else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city,{discarded:discardedAt(city.id),undoAvailable:!seated()});
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
@@ -1976,6 +2028,7 @@ document.addEventListener('keydown',ev=>{
     if(!helpCard.hidden&&helpCard.contains(target)){setHelpOpen(false);el('helpButton').focus();return;}
     clearMapCursor();
     if(orderMode){cancelOrderMode();return;}
+    if(group){endGroup();return;}
     selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;refresh();return;
   }
   if(ev.key==='+'||ev.key==='='){beginZoomGesture();zoom(3);return;}
