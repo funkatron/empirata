@@ -145,8 +145,10 @@ export const GOLDEN = {
     // v0.13.39: match statistics also count losses and kills by unit type (`stats.byType`), for the war report.
     // Counters only: the draw counts stay, and removing `byType` restores the previous hashes
     // (a9fb9e7c2ae96c3a, 98185079fecc1e64).
+    // v0.13.43: neutral cities move where a map broke the manual's city rules (pp. 58, 63). Islands seed 17 changes,
+    // Continents seed 17 does not. A map change, not a rule change.
     continents: { hash: '92ef29c4cbcf90c1', draws: 19424 },
-    islands: { hash: 'f0054e8871c2d245', draws: 11810 },
+    islands: { hash: 'cc75da128bee7e17', draws: 11810 },
   },
   modern: {
     // v0.7.32: the same shared conquest roll. Continents uses 2 more draws.
@@ -180,7 +182,8 @@ export const GOLDEN = {
     // (1b57f351bec339fc, 75f8d48fa508cfcc).
     continents: { hash: '97389bf5e8b960ab', draws: 50 },
     // v0.13.30: the same port rule as classic. Draw counts stay.
-    islands: { hash: 'd16ec588066057db', draws: 38 },
+    // v0.13.43: the same map change as classic. The draw count stays by chance.
+    islands: { hash: '4f1dcdf48c81a999', draws: 38 },
   },
 };
 
