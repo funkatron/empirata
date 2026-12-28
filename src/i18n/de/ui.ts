@@ -34,6 +34,7 @@ export const UI_DE={
   'cargo.hold':'Fasst unbeschädigt {spaces} {cargo, select, army {Armeen} other {Jäger}}. Jeder Schadenspunkt schließt {perHit, plural, one {einen Platz} other {zwei Plätze}} (gestreift). In einem eigenen Hafen wird pro Zug ein Treffer repariert.',
   'cargo.loadHint':'{cargo, select, army {Laden wartet hier und nimmt Armeen neben dem Transporter an Bord, bis er voll ist. Entladen weckt jede Armee an Bord, damit du jede mit einem eigenen Befehl an Land bringst.} other {Laden wartet hier und nimmt Jäger neben dem Träger an Bord, bis er voll ist. Entladen weckt jeden Jäger an Bord, damit du jeden mit einem eigenen Befehl starten lässt.}}',
   'cargo.select':'{unit} wählen',
+  'cargo.overloaded':'{over, plural, one {# Armee ist} other {# Armeen sind}} zu viel an Bord und {over, plural, one {geht} other {gehen}} verloren, wenn das Schiff fährt. Bringe sie vorher an Land.',
   'cargo.slots':'{cargo, select, army {{count, plural, one {# Armee} other {# Armeen}}} other {{count, plural, one {# Jäger} other {# Jäger}}}} an Bord{full, select, true {; voll} other {}}{lost, plural, =0 {} one {; # Platz bis zur Reparatur unbenutzbar} other {; # Plätze bis zur Reparatur unbenutzbar}}',
   'city.inland':'Binnenstadt',
   'city.knownOwner':'Bekannter Besitzer: {owner, select, blue {Blau} red {Rot} green {Grün} other {Neutral}}',

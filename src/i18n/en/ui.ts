@@ -23,6 +23,7 @@ export const UI_EN={
   'cargo.hold':'Holds {spaces} {cargo, select, army {armies} other {fighters}} when undamaged. Each hit of damage closes {perHit, plural, one {one space} other {two spaces}} (striped). Docked in a friendly port, it repairs one hit per turn.',
   'cargo.loadHint':'{cargo, select, army {Load waits here and takes aboard armies beside the transport until it is full. Unload wakes every army aboard so you can land each one with its own order.} other {Load waits here and takes aboard fighters beside the carrier until it is full. Unload wakes every fighter aboard so you can launch each one with its own order.}}',
   'cargo.select':'Select {unit}',
+  'cargo.overloaded':'{over, plural, one {# army is} other {# armies are}} over capacity and lost when the ship moves. Land {over, plural, one {it} other {them}} first.',
   'cargo.slots':'{cargo, select, army {{count, plural, one {# army} other {# armies}}} other {{count, plural, one {# fighter} other {# fighters}}}} aboard{full, select, true {; full} other {}}{lost, plural, =0 {} one {; # space out of use until repaired} other {; # spaces out of use until repaired}}',
   'city.inland':'Inland city',
   'city.knownOwner':'Known owner: {owner, select, blue {blue} red {red} green {green} other {Neutral}}',

@@ -518,10 +518,10 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
     }
   }
 }
-/** Player units still able to move that have no standing order or stopped beside a contact, then cities producing nothing. */
+/** Player units still able to move that have no standing order or stopped beside a contact, units Unload woke aboard a ship included, then cities producing nothing. */
 function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
   if(game.scenario==='ai-vs-ai'||gameOutcome(game).state==='finished')return [];
-  const units=view.ownUnits.filter(u=>!u.aboard&&(u.order.kind==='none'||u.contactWatch?.stopped)&&movementAllowance(u)-u.spent>0)
+  const units=view.ownUnits.filter(u=>(!u.aboard||u.wokenAboard)&&(u.order.kind==='none'||u.contactWatch?.stopped)&&movementAllowance(u)-u.spent>0)
     .map(u=>({unit:u.id,position:u.position}));
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
   return [...units,...cities];

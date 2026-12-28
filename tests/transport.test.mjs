@@ -52,10 +52,13 @@ test('ALG-011 overloaded transport destroys surplus cargo and may move',()=>{
  assert.equal(unit(moved,'u4'),undefined);
  assert.deepEqual(moved.rng,g.rng);
 });
-test('Cargo position and type are checked on save import',()=>{
+test('Save import puts cargo back on its ship and refuses the wrong kind of cargo',()=>{
  const g=embarkArmy(setup(),'u1','u2');
  assert.deepEqual(importSave(exportSave(g)),g);
- const bad=structuredClone(g);unit(bad,'u1').position={x:8,y:25};
+ // Before 0.13.33 a ship that won a fight and advanced left its cargo's position behind.
+ const stray=structuredClone(g);unit(stray,'u1').position={x:8,y:25};
+ assert.deepEqual(importSave(exportSave(stray)),g);
+ const bad=structuredClone(g);Object.assign(unit(bad,'u1'),{kind:'fighter',fuel:20});
  assert.throws(()=>importSave(exportSave(bad)),/embarked/i);
 });
 test('Transport docking at a friendly port unloads cargo',()=>{

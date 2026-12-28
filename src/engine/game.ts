@@ -74,6 +74,7 @@ function fillShip(g:Game,ship:Unit,portOnly=false,protectedCargo:ReadonlySet<str
     candidate.position={...ship.position};
     candidate.spent=movementAllowance(candidate);
     candidate.order={kind:'none'};
+    delete candidate.contactWatch;
     delete candidate.classicBoardClaim;
     if(candidate.kind==='fighter')candidate.fuel=MAX_FIGHTER_FUEL;
     occupied++;loaded++;
@@ -82,13 +83,27 @@ function fillShip(g:Game,ship:Unit,portOnly=false,protectedCargo:ReadonlySet<str
   if(occupied>=capacityNow&&ship.order.kind==='load-ship')ship.order={kind:'none'};
   return loaded;
 }
+/**
+ * Manual p. 44: an army that moves next to a loading transport is taken aboard. Only for a ship a person set to load:
+ * the computer's own loading keeps its schedule.
+ */
+function boardLoadingTransport(g:Game,army:Unit):void {
+  if(army.kind!=='army')return;
+  const beside=(ship:Unit)=>Math.max(Math.abs(ship.position.x-army.position.x),Math.abs(ship.position.y-army.position.y))<=1;
+  for(const ship of g.units){
+    if(ship.owner!==army.owner||ship.kind!=='transport'||ship.order.kind!=='load-ship'||!ship.contactWatch||!beside(ship))continue;
+    fillShip(g,ship);
+    if(army.aboard)return;
+  }
+}
 /** Station a troop transport or carrier for automatic loading until full. */
-export function loadShip(game:Game,shipId:string):Game {
+export function loadShip(game:Game,shipId:string,byComputer=false):Game {
   const g=clone(game),ship=g.units.find(u=>u.id===shipId);
   if(!ship||ship.owner!==g.active||ship.aboard||
      (ship.kind!=='transport'&&ship.kind!=='carrier'))
     throw new Error('Load Ship requires an active friendly transport or carrier.');
   ship.order={kind:'load-ship'};
+  if(!byComputer)ship.contactWatch={known:[]};
   fillShip(g,ship);
   updateAllKnowledge(g);
   return g;
@@ -100,7 +115,7 @@ export function unloadShip(game:Game,shipId:string):Game {
      (ship.kind!=='transport'&&ship.kind!=='carrier'))
     throw new Error('Unload Ship requires an active friendly transport or carrier.');
   const cargo=g.units.filter(u=>u.aboard===ship.id);
-  for(const unit of cargo)unit.order={kind:'none'};
+  for(const unit of cargo){unit.order={kind:'none'};unit.wokenAboard=true;}
   ship.order={kind:'none'};
   log(g,ship.owner,'movement','cargo.ready',{ship:unitRef(ship),count:cargo.length});
   updateAllKnowledge(g);
@@ -145,7 +160,7 @@ function stopsForContact(g:Game,unit:Unit):boolean {
   return true;
 }
 export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):Game {
-  if(order.kind==='load-ship')return loadShip(game,unitId);
+  if(order.kind==='load-ship')return loadShip(game,unitId,mutable);
   if(order.kind==='unload-ship')return unloadShip(game,unitId);
   if(!['sentry','skip','none','random','move-to','go-direction','patrol','go-home','escort'].includes(order.kind)) throw new RuleNotImplemented('STANDING_ORDERS','This standing order is not implemented yet.');
   const g=own(game,mutable),unit=g.units.find(u=>u.id===unitId);
@@ -161,6 +176,9 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
       throw new Error('Move To destination exceeds remaining fighter fuel.');
     if(equal(unit.position,order.destination))unit.order={kind:'none'};
     else unit.order={kind:'move-to',destination:{...order.destination}};
+    const carrier=!mutable&&unit.kind==='fighter'&&!cityAt(g,order.destination)?
+      g.units.find(u=>u.kind==='carrier'&&u.owner===unit.owner&&!u.aboard&&equal(u.position,order.destination)):undefined;
+    if(carrier&&unit.order.kind==='move-to')unit.order.carrierId=carrier.id;
   }else if(order.kind==='go-direction'){
     const {x,y}=order.direction;
     if(!Number.isInteger(x)||!Number.isInteger(y)||Math.max(Math.abs(x),Math.abs(y))!==1)throw new Error('Choose one of eight compass directions.');
@@ -195,6 +213,7 @@ export function setOrder(game:Game,unitId:string,order:UnitOrder,mutable=false):
     }else unit.order={kind:'go-home'};
   }else unit.order={kind:order.kind};
   if(!mutable)watchContacts(g,unit);
+  if(order.kind!=='skip')delete unit.wokenAboard;
   if(order.kind==='skip'){settleFighterLoiter(g,unit);unit.spent=movementAllowance(unit);updateAllKnowledge(g);}
   return g;
 }
@@ -222,7 +241,7 @@ export function embarkArmy(game:Game,armyId:string,transportId:string,mutable=fa
  * the ship's own square and fights from there: a win puts it ashore, a captured city takes it as its garrison.
  */
 function assaultFromTransport(g:Game,army:Unit,city:City|null,enemy:Unit|undefined):Game {
-  army.aboard=null;army.order={kind:'none'};
+  army.aboard=null;army.order={kind:'none'};delete army.wokenAboard;
   const after=city?resolveCityAssault(g,army.id,city.id,true):resolveCombat(g,army.id,enemy!.id,true);
   if(city?city.owner===army.owner:after.units.some(u=>u.id===army.id))countStat(after,army.owner,'armiesLanded');
   return after;
@@ -243,7 +262,7 @@ function disembarkArmyRules(game:Game,armyId:string,to:Coord,mutable=false):Game
   const enemy=g.units.find(u=>!u.aboard&&u.owner!==army.owner&&equal(u.position,to));
   if(enemy)return assaultFromTransport(g,army,null,enemy);
   if(!city&&g.units.some(u=>!u.aboard&&equal(u.position,to)))throw new Error('Landing square occupied.');
-  army.aboard=null;army.position={...to};army.spent++;army.order={kind:'none'};
+  army.aboard=null;army.position={...to};army.spent++;army.order={kind:'none'};delete army.wokenAboard;
   countStat(g,army.owner,'armiesLanded');
   log(g,army.owner,'movement','cargo.landed',{army:unitRef(army),ship:unitRef(ship)});
   updateAllKnowledge(g);
@@ -287,7 +306,7 @@ function launchFighterRules(game:Game,fighterId:string,to:Coord,mutable=false):G
     updateAllKnowledge(g);
     return g;
   }
-  fighter.aboard=null;fighter.position={...to};fighter.spent++;
+  fighter.aboard=null;fighter.position={...to};fighter.spent++;delete fighter.wokenAboard;
   fighter.fuel=(fighter.fuel??MAX_FIGHTER_FUEL)-1;
   const arrival=cityAt(g,to);
   if(arrival?.owner===fighter.owner)fighter.fuel=MAX_FIGHTER_FUEL;
@@ -390,7 +409,10 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
   // a friendly canal city must not consume a naval interceptor's remaining moves.
   if(city?.owner===unit.owner&&unit.damage>0)dockShip(g,unit);
   // Embarked units physically travel with the ship, but spend no movement themselves.
-  for(const cargo of g.units.filter(u=>u.aboard===unit.id))cargo.position={...to};
+  for(const cargo of g.units.filter(u=>u.aboard===unit.id)){cargo.position={...to};delete cargo.wokenAboard;}
+  // Fighters sent to this carrier follow it.
+  if(unit.kind==='carrier')for(const fighter of g.units)
+    if(fighter.order.kind==='move-to'&&fighter.order.carrierId===unit.id)fighter.order.destination={...to};
   if((unit.kind==='transport'||unit.kind==='carrier')&&city?.owner===unit.owner){
     for(const cargo of g.units.filter(u=>u.aboard===unit.id)){
       cargo.aboard=null;cargo.position={...to};
@@ -409,8 +431,14 @@ function moveUnitRules(game:Game,id:string,to:Coord,protectedCargo:ReadonlySet<s
       log(g,unit.owner,'fuel','fighter.crashed',{unit:unitRef(unit)});
     }
   }
+  boardLoadingTransport(g,unit);
   updateAllKnowledge(g);
   return g;
+}
+/** Whether an own ship on `pos` takes this unit: a fighter lands on a carrier, an army boards a transport (manual p. 42). */
+function boardsShipAt(game:Game,unit:Unit,pos:Coord):boolean {
+  const ship=unit.kind==='fighter'?'carrier':unit.kind==='army'?'transport':null;
+  return ship!==null&&game.units.some(u=>u.owner===unit.owner&&u.kind===ship&&!u.aboard&&equal(u.position,pos));
 }
 /** The whole route `routeStep` plans, for drawing a person's route line (same rules, same order). */
 export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[]|null {
@@ -431,13 +459,13 @@ export function knowledgeRoutePath(game:Game,unit:Unit,destination:Coord):Coord[
       const pos={x:x+direction.x,y:y+direction.y};
       if(!playable(game,pos))continue;
       const k=index(game,pos);
-      const carrierLanding=k===goal&&unit.kind==='fighter'&&game.units.some(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&equal(u.position,pos));
-      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!carrierLanding&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
+      const shipLanding=k===goal&&boardsShipAt(game,unit,pos);
+      if(visited.has(k)||visibleEnemies.has(k)||(friendly.has(k)&&!shipLanding&&!game.cities.some(city=>knowledge.cities[city.id]?.owner===unit.owner&&equal(city.position,pos))))continue;
       const terrain=knowledge.terrain[k];
       const city=knowledge.terrain[k]!==null?cities.get(k):undefined;
       if(city&&(!knowledge.cities[city.id]||knowledge.cities[city.id]!.owner!==unit.owner))continue;
       if(terrain!==null){
-        if(domain==='land'&&terrain!=='land'&&!city)continue;
+        if(domain==='land'&&terrain!=='land'&&!city&&!shipLanding)continue;
         if(domain==='sea'&&terrain!=='sea'&&!city)continue;
         if(domain==='sea'&&city&&!directions.some(d=>knowledge.terrain[index(game,{x:pos.x+d.x,y:pos.y+d.y})]==='sea'))continue;
       }
@@ -485,14 +513,14 @@ function routeStep(game:Game,unit:Unit,destination:Coord):Coord|null {
       const pos={x:x+direction.x,y:y+direction.y};
       if(!playable(game,pos))continue;
       const k=index(game,pos);
-      const carrierLanding=k===goal&&unit.kind==='fighter'&&game.units.some(u=>u.owner===unit.owner&&u.kind==='carrier'&&!u.aboard&&equal(u.position,pos));
-      if(visited[k]||visibleEnemies[k]||(friendly[k]&&!carrierLanding&&!ownCityAt[k]))continue;
+      const shipLanding=k===goal&&boardsShipAt(game,unit,pos);
+      if(visited[k]||visibleEnemies[k]||(friendly[k]&&!shipLanding&&!ownCityAt[k]))continue;
       const terrain=knowledge.terrain[k];
       const city=knowledge.terrain[k]!==null?cities.get(k):undefined;
       // Only use ownership learned from this player's knowledge.
       if(city&&(!knowledge.cities[city.id]||knowledge.cities[city.id]!.owner!==unit.owner))continue;
       if(terrain!==null){
-        if(domain==='land'&&terrain!=='land'&&!city)continue;
+        if(domain==='land'&&terrain!=='land'&&!city&&!shipLanding)continue;
         if(domain==='sea'&&terrain!=='sea'&&!city)continue;
         if(domain==='sea'&&city&&!directions.some(d=>knowledge.terrain[index(game,{x:pos.x+d.x,y:pos.y+d.y})]==='sea'))continue;
       }
@@ -669,6 +697,12 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
           // Back aboard: the next leg flies out again.
           if(unit.aboard&&!order.outbound){unit.order={...unit.order,outbound:true};continue;}
         }
+        if(order.kind==='move-to'&&order.carrierId){
+          // The carrier is gone, or too far for the fuel left: the fighter waits for its player instead of flying on.
+          const carrier=g.units.find(u=>u.id===order.carrierId&&u.owner===unit.owner);
+          const away=Math.max(Math.abs(order.destination.x-unit.position.x),Math.abs(order.destination.y-unit.position.y));
+          if(!carrier||away>(unit.fuel??0)){unit.order={kind:'none'};log(g,unit.owner,'movement','order.noRoute',{unit:unitRef(unit)});break;}
+        }
         // A carrier patrol's route was just moved with the carrier.
         const route=order.kind==='patrol'&&unit.order.kind==='patrol'?unit.order:order;
         let destination=route.kind==='move-to'?route.destination:(route.outbound?route.to:route.from);
@@ -701,6 +735,8 @@ function executeStandingOrders(game:Game,only?:ReadonlySet<string>,pressOn=false
         if(newUnit){
           if(nextOrder.kind==='move-to'&&equal(newUnit.position,nextOrder.destination))newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&newUnit.aboard)newUnit.order={kind:'none'};
+          // An army that reached a transport, or passed one that was loading.
+          else if(newUnit.kind==='army'&&newUnit.aboard)newUnit.order={kind:'none'};
           // Manual p. 41: a wandering army boards a transport, and its wandering ends there.
           else if(nextOrder.kind==='random'&&newUnit.aboard)newUnit.order={kind:'none'};
           else if(nextOrder.kind==='go-home'&&g.cities.some(city=>city.owner===newUnit.owner&&equal(city.position,newUnit.position)))newUnit.order={kind:'none'};

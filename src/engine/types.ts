@@ -4,7 +4,8 @@ export type UnitType = 'army' | 'fighter' | 'destroyer' | 'transport' | 'submari
 export type Coord = { x: number; y: number };
 export type UnitOrder =
   | { kind: 'none' | 'sentry' | 'skip' | 'random' | 'load-ship' | 'unload-ship' }
-  | { kind: 'move-to'; destination: Coord }
+  /** `carrierId`: a fighter sent to a carrier follows it (manual p. 45). `destination` is then the carrier's square. */
+  | { kind: 'move-to'; destination: Coord; carrierId?: string }
   | { kind: 'go-direction'; direction: Coord }
   /** `carrierId`: a fighter's patrol from a carrier, kept relative to the carrier (manual p. 46). */
   | { kind: 'patrol'; from: Coord; to: Coord; outbound: boolean; carrierId?: string }
@@ -26,6 +27,8 @@ export type Unit = {
    * longer stop it, by id. `stopped`: it halted beside something new and waits for the player (manual pp. 25-26, 45).
    */
   contactWatch?: { known: string[]; stopped?: true };
+  /** Unload Ship woke this unit: it asks for an order from the ship until the ship moves or it gets one (manual p. 52). */
+  wokenAboard?: true;
   /** DOS unit slot `0..999` (`1E46:077B` lowest free). Overload walks these downward. */
   dosSlot?: number;
   /** Classic DOS AI only: idle wander heading (`ES:24A`, order `0x10`), engine `directions` index 0–7. */
