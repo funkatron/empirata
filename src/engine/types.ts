@@ -22,6 +22,8 @@ export type Unit = {
   id: string; owner: FactionId; kind: UnitType; position: Coord;
   damage: number; spent: number; fuel: number | null; order: UnitOrder;
   aboard: string | null;
+  /** The name its player gave a ship (manual p. 25); absent, it has its generated name. */
+  name?: string;
   /**
    * Set while a unit follows an order a person gave it. `known`: enemy units and foreign cities beside it that no
    * longer stop it, by id. `stopped`: it halted beside something new and waits for the player (manual pp. 25-26, 45).

@@ -160,6 +160,11 @@ diagnosticsTitle.connectionDiagnostics	Page	a582b142093a
 diagnosticsText.diagnosticReport	Page	6ff9c920ebe2
 diagnosticsCopy.copy	Page	f16124e610a9
 diagnosticsDialog.close	Page	8901917b6cd6
+shipNameTitle.nameThisShip	Page	7e5a31ac87ec
+shipNameDialog.shipName	Page	435ff302c38c
+shipNameHint.hint	Page	3e20518907cb
+shipNameSave.save	Page	1671a49c28b9
+shipNameCancel.cancel	Page	9152eb9ad90b
 leaveTitle.leaveMatch	Page	3e83235691e2
 leaveDetail.leavingIsNotResigning	Page	f3a5bed0b381
 leaveLink.yourSeatLink	Page	0080ffb5c31f
@@ -438,6 +443,8 @@ notice.unloadHint	Messages	52c2e3d9ff85
 notice.unloading	Messages	7e9ea58538dd
 notice.zoomedIn	Messages	5edc22ee7448
 order.continue	Messages	13a3bfdc7d0d
+ship.name	Messages	395fbd90ee6e
+ship.name.label	Messages	7e5a31ac87ec
 order.clear	Messages	96718e5a3edd
 order.direction	Messages	95a309ed4748
 order.escort	Messages	fce66e78bfc1

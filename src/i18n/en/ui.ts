@@ -211,6 +211,8 @@ export const UI_EN={
   'notice.unloading':'{unit}: select a carried unit, then tap a legal landing square.',
   'notice.zoomedIn':'Zoomed in on that area — tap again to select a unit or city.',
   'order.continue':'Continue',
+  'ship.name':'Name',
+  'ship.name.label':'Name this ship',
   'order.clear':'Clear',
   'order.direction':'Direction',
   'order.escort':'Escort',

@@ -9,13 +9,13 @@ import {STATS} from './units.js';
 
 export type ReportCode=ReportKey;
 /** A unit as a report names it: enough to name it after it is gone. */
-export type UnitRef={unit:{id:string;owner:FactionId;kind:UnitType}};
+export type UnitRef={unit:{id:string;owner:FactionId;kind:UnitType;name?:string}};
 export type CityRef={city:string};
 export type TypeRef={type:UnitType};
 export type ReportArg=MessageValue|UnitRef|CityRef|TypeRef;
 export type ReportArgs=Readonly<Record<string,ReportArg>>;
 
-export const unitRef=(unit:{id:string;owner:FactionId;kind:UnitType}):UnitRef=>({unit:{id:unit.id,owner:unit.owner,kind:unit.kind}});
+export const unitRef=(unit:UnitRef['unit']):UnitRef=>({unit:{id:unit.id,owner:unit.owner,kind:unit.kind,...(unit.name===undefined?{}:{name:unit.name})}});
 export const cityRef=(city:string):CityRef=>({city});
 export const typeRef=(type:UnitType):TypeRef=>({type});
 

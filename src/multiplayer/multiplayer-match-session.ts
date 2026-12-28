@@ -19,6 +19,7 @@ import {
   setOrder,
   stayUnit,
   unloadShip,
+  nameShip,
 } from '../engine/game.js';
 import type {
   CommandEnvelope,
@@ -74,6 +75,7 @@ const COMMAND_OPS = [
   'setFlightPath',
   'loadShip',
   'unloadShip',
+  'nameShip',
   'embarkArmy',
   'disembarkArmy',
   'boardFighter',
@@ -144,6 +146,9 @@ function canonicalCommand(command: MatchCommand): string {
   }
   if (command.op === 'loadShip') return JSON.stringify({ op: 'loadShip', shipId: command.shipId });
   if (command.op === 'unloadShip') return JSON.stringify({ op: 'unloadShip', shipId: command.shipId });
+  if (command.op === 'nameShip') {
+    return JSON.stringify({ op: 'nameShip', shipId: command.shipId, name: command.name });
+  }
   if (command.op === 'embarkArmy') {
     return JSON.stringify({ op: 'embarkArmy', armyId: command.armyId, transportId: command.transportId });
   }
@@ -173,6 +178,10 @@ function runCommand(game: Game, command: MatchCommand): Game {
   if (command.op === 'setFlightPath') return setFlightPath(game, command.cityId, command.targetId);
   if (command.op === 'loadShip') return loadShip(game, command.shipId);
   if (command.op === 'unloadShip') return unloadShip(game, command.shipId);
+  if (command.op === 'nameShip') {
+    if (typeof command.name !== 'string') throw new Error('Invalid ship name.');
+    return nameShip(game, command.shipId, command.name);
+  }
   if (command.op === 'embarkArmy') return embarkArmy(game, command.armyId, command.transportId);
   if (command.op === 'disembarkArmy') return disembarkArmy(game, command.armyId, command.to);
   if (command.op === 'boardFighter') return boardFighter(game, command.fighterId, command.carrierId);

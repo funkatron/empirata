@@ -3,6 +3,7 @@ import { updateAllKnowledge } from './knowledge.js';
 import { STATS, isShip } from './units.js';
 import { STAT_KEYS } from './stats.js';
 import { playable, equal } from './world.js';
+import { cleanShipName } from './unit-names.js';
 const DATABASE='empirata-rules-lab';
 const STORE='saves';
 export function exportSave(game:Game):string {
@@ -152,6 +153,7 @@ export function importSave(json:string):Game {
         (p.metric!=='sea'&&p.metric!=='city')||!finiteInt(p.bestDistance)||p.bestDistance<0||!finiteInt(p.cargo)||p.cargo<0)
         throw new Error('Invalid AI mission progress.');
     }
+    if(u.name!==undefined&&(typeof u.name!=='string'||!u.name||!isShip(u.kind)||cleanShipName(u.name)!==u.name))throw new Error('Invalid ship name.');
     if(u.wokenAboard!==undefined&&(u.wokenAboard!==true||u.aboard===null))throw new Error('Invalid unloading state.');
     if(u.contactWatch!==undefined){
       const w=u.contactWatch;

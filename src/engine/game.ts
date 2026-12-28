@@ -3,6 +3,7 @@ import { cityRef, report, typeRef, unitRef, type ReportArgs, type ReportCode } f
 import type { City, Coord, FactionId, Game, Unit, UnitOrder, UnitType } from './types.js';
 import {MAX_FIGHTER_FUEL, movementAllowance, requiredProductionTurns, STATS, capacity, isShip } from './units.js';
 import {MAP_HEIGHT,MAP_WIDTH, makeTestTerrain, playable, index, inMap, terrainAt, cityAt, equal, isCoastal, directions } from './world.js';
+import {cleanShipName} from './unit-names.js';
 import {emptyKnowledge,updateAllKnowledge} from './knowledge.js';
 import {resolveCombat,resolveCityAssault} from './combat.js';
 import {assignFreshDosSlot, resolveCargoOverload} from './cargo-overload.js';
@@ -106,6 +107,14 @@ export function loadShip(game:Game,shipId:string,byComputer=false):Game {
   if(!byComputer)ship.contactWatch={known:[]};
   fillShip(g,ship);
   updateAllKnowledge(g);
+  return g;
+}
+/** Name an own ship, or give it back its generated name with an empty one (manual p. 25). */
+export function nameShip(game:Game,shipId:string,typed:string):Game {
+  const g=clone(game),ship=g.units.find(u=>u.id===shipId);
+  if(!ship||ship.owner!==g.active||!isShip(ship.kind))throw new Error('Only your own ships can be named, on your turn.');
+  const name=cleanShipName(typed);
+  if(name)ship.name=name;else delete ship.name;
   return g;
 }
 /** Wake embarked units; landing remains an individual, legal movement action. */

@@ -222,6 +222,8 @@ export const UI_DE={
   'notice.unloading':'{unit}: Wähle eine geladene Einheit, dann tippe auf ein erlaubtes Landefeld.',
   'notice.zoomedIn':'Auf diesen Bereich vergrößert – tippe noch einmal, um eine Einheit oder Stadt zu wählen.',
   'order.continue':'Weiter',
+  'ship.name':'Name',
+  'ship.name.label':'Schiff benennen',
   'order.clear':'Löschen',
   'order.direction':'Richtung',
   'order.escort':'Geleit',

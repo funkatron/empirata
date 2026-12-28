@@ -374,3 +374,16 @@ test('blue, who chose the map, gets its recipe in the seat view', () => {
   const computer = computerMatch();
   assert.equal(viewSession(computer.session, computer.tokens.blue).map.seed, request('computer').seed);
 });
+
+test('a seat can name its own ship; a name that is not text is refused', () => {
+  const { session, tokens } = humanMatch();
+  const ship = placeArmy(session, 'blue');
+  Object.assign(ship, { id: 'blue-ship', kind: 'destroyer' });
+  const send = (commandId, name) => applyCommand(session, tokens.blue, {
+    commandId, revision: session.revision, command: { op: 'nameShip', shipId: ship.id, name },
+  });
+  const named = send('name-1', 'Sea Vixen');
+  assert.equal(named.ok, true);
+  assert.equal(named.seat.view.ownUnits.find(u => u.id === ship.id).name, 'Sea Vixen');
+  assert.equal(send('name-2', { bad: true }).ok, false);
+});
