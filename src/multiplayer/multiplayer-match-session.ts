@@ -233,6 +233,7 @@ function seatView(session: MatchSession, faction: SeatFaction): SeatView {
     // Only Blue, who chose the map, gets its recipe: the seed would show Red the whole starting map.
     map: faction === 'blue' && game.campaignMap ? mapRecipeFromCampaign(game.campaignMap) : null,
     war: warFacts(game, faction),
+    ...(outcome.state === 'finished' ? { final: structuredClone(game) } : {}),
   };
 }
 

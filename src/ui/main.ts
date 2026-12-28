@@ -35,7 +35,7 @@ import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
-import {endTurn,labRoundSteps,exportSave,getPlayerView,warFacts,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
+import {endTurn,labRoundSteps,exportSave,getPlayerView,getWorldView,warFacts,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
   listSavedGames,loadSavedGame,setMoveTracer,writeSavedGames,exportAutosave,moveUnit,disembarkArmy,launchFighter,loadShip,unloadShip,nameShip,orderGroup,runMoveToOrders,saveLocally,selectProduction,setOrder,goHomeTarget,setFlightPath,
   combatEfficiency,cityName,factionName,localUnitName,requiredProductionTurns,gameOutcome,shownRound,readableEvent,movementAllowance,
   formatMapSeedLine,mapRecipeFromCampaign,parseMapRecipe,randomCampaignSeed,serializeMapRecipe,parseCampaignSeed,
@@ -82,6 +82,8 @@ let observer:'blue'|'red'='blue';
 let spectatorMode:'both'|'blue'|'red'='both';
 // Observer-only preference; not part of game state or either AI's knowledge.
 let revealSpectatorTerrain=true;
+/** Whose map a finished game shows (manual pp. 52-53, View): the whole world, your own chart, or the opponent's. */
+let finalMap:'world'|'own'|'opponent'='world';
 /** The production map is showing: cities as what they build, no units. Selecting a unit ends it. */
 let productionMap=false;
 /** The box of a group order being given; no unit or city is selected meanwhile. */
@@ -126,6 +128,22 @@ function normalizeSpectatorPlaybackTurn():void {
 }
 /** The side the map is drawn for: your seat in a live match, otherwise the side being viewed (Blue when both). */
 function viewerFaction():FactionId {
+  return finalMap==='opponent'&&finishedGame()?otherSide(playerFaction()):playerFaction();
+}
+const otherSide=(side:FactionId):'blue'|'red'=>side==='red'?'blue':'red';
+/** The finished game a person has on screen, theirs or their live match's; null while it runs and when watching computers. */
+function finishedGame():Game|null {
+  if(liveMatch&&seated())return liveMatch.status()?.final??null;
+  return game.scenario!=='ai-vs-ai'&&gameOutcome(game).state==='finished'?game:null;
+}
+/** A finished game as the Map shows choice has it. */
+function finalView(finished:Game):PlayerView {
+  const you=playerFaction();
+  if(finalMap==='world')return getWorldView(finished,you);
+  return getPlayerView(finished,finalMap==='own'?you:otherSide(you));
+}
+/** The side of the person at this screen. */
+function playerFaction():FactionId {
   const seat=liveMatch?.status();
   if(seat)return seat.you;
   return spectatorMode==='red'?'red':'blue';
@@ -134,6 +152,8 @@ function spectatorView():PlayerView {
   if(game.scenario==='ai-vs-ai'&&spectatorMode==='both'){
     return mergeSpectatorPlayerViews(getPlayerView(game,'blue'),getPlayerView(game,'red'));
   }
+  const finished=finishedGame();
+  if(finished)return finalView(finished);
   const faction=spectatorMode==='red'?'red':'blue';
   return getPlayerView(game,faction);
 }
@@ -362,6 +382,8 @@ function chartFor(playerView:PlayerView):Game {
   return chart as Game;
 }
 function reportsGame():Game {
+  const finished=finishedGame();
+  if(finished)return finished;
   if(seatedNow())return chartFor(view);
   return game;
 }
@@ -529,7 +551,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
 }
 /** Player units still able to move that have no standing order or stopped beside a contact, units Unload woke aboard a ship included, then cities producing nothing. */
 function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
-  if(game.scenario==='ai-vs-ai'||gameOutcome(game).state==='finished')return [];
+  if(finishedGame()||game.scenario==='ai-vs-ai')return [];
   const units=view.ownUnits.filter(u=>(!u.aboard||u.wokenAboard)&&(u.order.kind==='none'||u.contactWatch?.stopped)&&movementAllowance(u)-u.spent>0)
     .map(u=>({unit:u.id,position:u.position}));
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
@@ -537,7 +559,7 @@ function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
 }
 /** Rings End turn once nothing needs orders. The counts are on End turn and Next. */
 function showOrderStatus(items:ReturnType<typeof awaitingItems>,yourTurn:boolean):void {
-  const active=yourTurn&&game.scenario!=='ai-vs-ai'&&(!!seatedNow()||gameOutcome(game).state!=='finished');
+  const active=yourTurn&&game.scenario!=='ai-vs-ai'&&!finishedGame();
   el('nextRound').classList.toggle('orders-done',active&&!items.length);
 }
 /** Selects the first unit, or else the first city, that lacks orders. */
@@ -872,6 +894,7 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
   stopReplay();
   if(endTurnGrace!==null){uiMessage(t('notice.turnEnded'));return false;}
   if(computerTurn!==null){uiMessage(t('notice.computerMoving'));return false;}
+  if(finishedGame()){uiMessage(t('notice.gameOver'));return false;}
   if(liveMatch&&seated()){
     if(!command||!liveMatch.status())return false;
     void liveMatch.command(command);
@@ -885,7 +908,7 @@ function dispatch(operation:()=>Game,deferObserverRefresh=false,undoLabel:string
     const draws=recordUndo?game.rng.draws:0;
     game=operation();
     // An observer of a computer vs computer game hears both sides; a player hears their own side's reports.
-    playCues(soundCues(previous,game,game.scenario==='ai-vs-ai'?null:viewerFaction()));
+    playCues(soundCues(previous,game,game.scenario==='ai-vs-ai'?null:playerFaction()));
     if(snapshot){
       replacedGame=null;
       // Combat (an RNG draw) and scouting are final: what they showed cannot be taken back (plan 4.1).
@@ -1598,7 +1621,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
   }
   if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
   if(group){group.to={...pos};refresh();openSelectionPanel();return;}
-  const embarked=selectedUnit?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
+  const embarked=selectedUnit&&!finishedGame()?view.ownUnits.find(u=>u.id===selectedUnit&&u.aboard):null;
   if(embarked&&attackTargets(view,embarked).some(target=>target.at.x===pos.x&&target.at.y===pos.y)){
     startOrderMode('attack',embarked.id,pos);return;
   }
@@ -1626,7 +1649,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
     selectedCity=null;refresh();openSelectionPanel();return;
   }
   const cell=view.cells[pos.y*view.width+pos.x];
-  if(selectedUnit){
+  if(selectedUnit&&!finishedGame()){
     const unit=view.ownUnits.find(u=>u.id===selectedUnit);
     if(unit&&Math.max(Math.abs(unit.position.x-pos.x),Math.abs(unit.position.y-pos.y))===1){
       // Plan 3.3: a fight is final, so an enemy beside the unit opens the Attack preview first.
@@ -1741,8 +1764,37 @@ function stripPlayer(faction:'blue'|'red',waiting=false):string {
 function graceStrip():string|null {
   return endTurnGrace!==null?stripPlayer(endTurnGraceOpponent):null;
 }
+/** An opponent's unit or city on the finished world map, with its cargo, orders or production. */
+function revealedBlock(finished:Game):string {
+  const unit=finished.units.find(u=>u.id===spectatorContact),city=finished.cities.find(c=>c.id===spectatorCity);
+  if(unit)return spectatorUnitBlock(getPlayerView(finished,unit.owner),unit);
+  return city?spectatorCityBlock(finished,city):`<p>${t('contact.gone')}</p>`;
+}
+/** A finished game keeps looking around (cargo, Center) but gives no more orders. */
+function closeOrders():void {
+  el('inspector').querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton')&&!control.classList.contains('xy'))control.disabled=true;});
+}
+/** The result in Overview and in the game-over dialog, for the person playing `you`; hidden while the game runs (null). */
+function showResult(finished:Game|null,you:FactionId):void {
+  const outcome=finished?gameOutcome(finished):null,watching=finished?.scenario==='ai-vs-ai';
+  el('gameResult').hidden=!finished;
+  if(finished&&outcome?.state==='finished'){
+    el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':watching?`${outcome.winner}Wins`:outcome.winner===you?'won':'lost'});
+    el('gameResultDetail').textContent=t(outcome.byRoundLimit?(outcome.winner===null?'result.detail.limitDraw':'result.detail.limitWin'):outcome.winner===null?'result.detail.draw':'result.detail.win');
+    el('finalMapField').hidden=watching;
+    (el('finalMap') as HTMLSelectElement).value=finalMap;
+    el('finalMapOpponent').textContent=t('finalMap.opponent',{side:otherSide(you)});
+  }
+  // Both sides' statistics go in the game-over dialog of every game. Once a game is finished no more orders are
+  // given, so the other side's numbers no longer give anything away. While a game with a human is still running
+  // they would, so the Overview panel shows them only for a watched game.
+  el('endgameStats').hidden=!finished;
+  setHtmlIfChanged(el('endgameStats'),finished?matchStatsHtml(finished):'');
+  resultModal.update(!!finished,el('gameResultTitle').textContent??t('result.gameOver'),finished?t('result.modal',{detail:el('gameResultDetail').textContent??'',round:shownRound(finished)}):'');
+}
 function refreshSeat(seat:LiveStatus):void {
-  view=seat.view;
+  if(!seat.final)finalMap='world';
+  view=seat.final?finalView(seat.final):seat.view;
   revealSpectatorTerrain=false;
   document.body.classList.add('live-match');
   document.body.classList.remove('cvc');
@@ -1778,10 +1830,10 @@ function refreshSeat(seat:LiveStatus):void {
   const unit=view.ownUnits.find(u=>u.id===selectedUnit);
   const city=view.ownCities.find(c=>c.id===selectedCity);
   const inspector=el('inspector');
-  const chart=chartFor(view);
+  const chart=seat.final??chartFor(view);
   const inspectorKey=[
     group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
-    'live',view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
+    'live',finalMap,!!seat.final,view.round,seat.you,seat.yourTurn,seat.statusText,selectedUnit,selectedCity,spectatorContact,spectatorCity,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}|${unitsInCity(view.ownUnits,city).map(u=>`${u.id}:${u.order.kind}`).join(',')}`:'',
   ].join('|');
@@ -1789,20 +1841,21 @@ function refreshSeat(seat:LiveStatus):void {
     lastInspectorKey=inspectorKey;
     if(group)inspector.innerHTML=groupBlock(view,group);
     else if(unit)inspector.innerHTML=selectedUnitBlock(view,unit,false);
+    else if((spectatorContact||spectatorCity)&&seat.final&&finalMap==='world')inspector.innerHTML=revealedBlock(seat.final);
     else if(city)inspector.innerHTML=selectedCityBlock(chart,city,{undoAvailable:false,units:unitsInCity(view.ownUnits,city)});
     else inspector.innerHTML='<p>Tap a unit or city to inspect it, or press Next for orders.</p>';
     bindInspectorControls(unit,city);
   }
-  const eventsKey=`live|${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
+  const eventsKey=`live|${viewerFaction()}|${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
   if(eventsKey!==lastEventsKey){
     lastEventsKey=eventsKey;
     el('events').innerHTML=reportsHtml(view,chart,showLabMessages);
   }
-  el('gameResult').hidden=true;
-  resultModal.update(false,t('result.gameOver'),'');
+  showResult(seat.final,seat.you);
   if(seat.resignOffer)resignOffer.open(t('resign.computer'));
   else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds'])(el(id) as HTMLButtonElement).disabled=true;
+  if(seat.final)closeOrders();
   el('observerActions').hidden=true;
   schedulePaint();
   if(!focusedSeat){
@@ -1832,6 +1885,7 @@ function refresh():void {
     showTurnSlot(text(t('turn.notLoaded')),t('turn.notLoaded.title'));
     return;
   }
+  if(!finishedGame())finalMap='world';
   view=spectatorView();
   if(selectedUnit&&!view.ownUnits.some(u=>u.id===selectedUnit))selectedUnit=null;
   if(refreshShouldInvalidateKnowledgeLayer(game.scenario,revealSpectatorTerrain)){
@@ -1881,7 +1935,7 @@ function refresh():void {
   const inspector=el('inspector');
   const inspectorKey=[
     group?`${group.from.x},${group.from.y},${group.to.x},${group.to.y}|${groupUnits().map(u=>u.id).join(',')}`:'',
-    game.scenario,game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
+    game.scenario,finalMap,!!finishedGame(),game.round,selectedUnit,selectedCity,spectatorContact,spectatorCity,undoStack.length,
     unit?`${unit.spent}|${unit.damage}|${unit.fuel}|${unit.order.kind}|${unit.contactWatch?.stopped??''}|${unit.name??''}|${unit.position.x},${unit.position.y}`:'',
     city?`${city.production}|${city.progress}|${city.firstCycle}|${unitsInCity(view.ownUnits,city).map(u=>`${u.id}:${u.order.kind}`).join(',')}`:'',
   ].join('|');
@@ -1890,6 +1944,7 @@ function refresh():void {
     if(group)inspector.innerHTML=groupBlock(view,group);
     else if(unit)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorUnitBlock(view,unit):selectedUnitBlock(view,unit);
     else if(city)inspector.innerHTML=game.scenario==='ai-vs-ai'?spectatorCityBlock(game,city):selectedCityBlock(game,city,{discarded:discardedAt(city.id),undoAvailable:!seated(),units:unitsInCity(view.ownUnits,city)});
+    else if((spectatorContact||spectatorCity)&&finishedGame()&&finalMap==='world')inspector.innerHTML=revealedBlock(finishedGame()!);
     else if(spectatorContact){
       const enemy=view.enemies.find(u=>u.id===spectatorContact&&!u.stale);
       inspector.innerHTML=enemy?
@@ -1914,23 +1969,13 @@ function refresh():void {
     else inspector.innerHTML=`<p>${t(game.scenario==='ai-vs-ai'?'inspector.empty.observer':'inspector.empty')}</p>`;
     bindInspectorControls(unit,city);
   }
-  const eventsKey=`${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
+  const eventsKey=`${viewerFaction()}|${showLabMessages}|${view.events.map(e=>e.id).join(',')}`;
   if(eventsKey!==lastEventsKey){
     lastEventsKey=eventsKey;
     el('events').innerHTML=reportsHtml(view,game,showLabMessages);
   }
-  const outcome=gameOutcome(game),finished=outcome.state==='finished';
-  el('gameResult').hidden=!finished;
-  if(finished){
-    el('gameResultTitle').textContent=t('result.title',{outcome:outcome.winner===null?'draw':game.scenario==='ai-vs-ai'?`${outcome.winner}Wins`:outcome.winner==='blue'?'won':'lost'});
-    el('gameResultDetail').textContent=t(outcome.byRoundLimit?(outcome.winner===null?'result.detail.limitDraw':'result.detail.limitWin'):outcome.winner===null?'result.detail.draw':'result.detail.win');
-  }
-  // Both sides' statistics go in the game-over dialog of every game. Once a game is finished no more orders are
-  // given, so the other side's numbers no longer give anything away. While a game with a human is still running
-  // they would, so the Overview panel shows them only for a watched game.
-  el('endgameStats').hidden=!finished;
-  setHtmlIfChanged(el('endgameStats'),finished?matchStatsHtml(game):'');
-  resultModal.update(finished,el('gameResultTitle').textContent??t('result.gameOver'),t('result.modal',{detail:el('gameResultDetail').textContent??'',round:shownRound(game)}));
+  const finished=gameOutcome(game).state==='finished';
+  showResult(finished?game:null,playerFaction());
   const resignBlocked=hasBlockingClassicResign(game)&&game.scenario!=='ai-vs-ai';
   const pendingComputer=classicResignPendingFor(game,observer);
   if(resignBlocked&&pendingComputer){
@@ -1939,8 +1984,7 @@ function refresh():void {
   }else resignOffer.close();
   for(const id of ['autoPlay','advanceRounds']) (el(id) as HTMLButtonElement).disabled=finished||resignBlocked;
   setEndTurnBlocked(finished||resignBlocked);
-  // A finished game keeps looking around (cargo, Center) but gives no more orders.
-  if(finished)inspector.querySelectorAll<HTMLButtonElement|HTMLSelectElement>('button,select').forEach(control=>{if(!control.classList.contains('cargoButton')&&!control.classList.contains('xy'))control.disabled=true;});
+  if(finished)closeOrders();
   schedulePaint();
 }
 function pinchPoints(){if(touches.size<2)return null;const [a,b]=[...touches.values()];return pinchGestureSample(a!,b!);}
@@ -2206,13 +2250,14 @@ function syncCopySeedLabel():void{
   const unknown=seated()&&!map;
   el('thisMapHeading').hidden=unknown;el('thisMapButtons').hidden=unknown;
 }
-el('exportSave').addEventListener('click',()=>{
+el('exportSave').addEventListener('click',()=>exportGame(game));
+function exportGame(game:Game):void {
   const map=game.campaignMap;
   const name=map
     ?`empirata-${map.layout}-seed-${map.seed}-round-${game.round}.json`
     :`empirata-lab-round-${game.round}.json`;
   downloadText(name,exportSave(game));
-});
+}
 // Outside the playback slice the observer smokes run in a VM (between `let playback` and `resize`).
 el('savedGamesList').addEventListener('click',ev=>{
   const button=(ev.target as HTMLElement).closest('button[data-saved]') as HTMLButtonElement|null;
@@ -2459,12 +2504,21 @@ el('replayAttacks').addEventListener('click',()=>{
 });
 const warReportDialog=el('warReportDialog') as HTMLDialogElement;
 el('warReportButton').addEventListener('click',()=>{
-  const seat=seatedNow(),war=seat?seat.war:warFacts(game,viewerFaction());
+  const ended=finishedGame(),seat=seatedNow(),war=seat&&!ended?seat.war:warFacts(ended??game,viewerFaction());
   if(!war)return;
-  el('warReportBody').innerHTML=warReportHtml(view,war);
+  // The revealed world is not what the player explored.
+  el('warReportBody').innerHTML=warReportHtml(ended&&finalMap==='world'?getPlayerView(ended,playerFaction()):view,war);
   warReportDialog.showModal();
 });
 el('warReportClose').addEventListener('click',()=>warReportDialog.close());
+el('finalMap').addEventListener('change',()=>{
+  finalMap=(el('finalMap') as HTMLSelectElement).value as typeof finalMap;
+  cancelOrderMode();clearOrderPath();setProductionMap(false);
+  selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;
+  refresh();
+  uiMessage(t('notice.finalMap',{map:finalMap,side:otherSide(playerFaction())}));
+});
+el('endgameInspect').addEventListener('click',()=>{if(finishedGame())uiMessage(t('notice.finalMap',{map:finalMap,side:otherSide(playerFaction())}));});
 el('productionMap').addEventListener('change',()=>{
   setProductionMap((el('productionMap') as HTMLInputElement).checked);
   if(productionMap){cancelOrderMode();clearOrderPath();selectedUnit=null;uiMessage(t('notice.productionMap'));}
@@ -2507,11 +2561,15 @@ el('autoPlay').addEventListener('click',()=>{
   startRoundPlayback(true);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePlayback();});
-el('resultNewGame').addEventListener('click',()=>game.campaignMap?startCampaign(game.campaignMap.layout,game.campaignMap.seed,game.scenario==='ai-vs-ai'?'ai-vs-ai':'user-vs-computer',game.campaignMap.density,game.aiPolicy,true,game.campaignMap.size??'standard',wasEllipse(game.campaignMap.algorithm)):startScenario(game.scenario==='ai-vs-ai'?'ai-vs-ai':'close-quarters'));
+el('resultNewGame').addEventListener('click',()=>{
+  const ended=finishedGame()??game,map=ended.campaignMap,watching=ended.scenario==='ai-vs-ai';
+  if(map)startCampaign(map.layout,map.seed,watching?'ai-vs-ai':'user-vs-computer',map.density,ended.aiPolicy,true,map.size??'standard',wasEllipse(map.algorithm));
+  else startScenario(watching?'ai-vs-ai':'close-quarters');
+});
 el('resultReview').addEventListener('click',()=>resultModal.show());
-el('endgameExport').addEventListener('click',()=>el('exportSave').click());
+el('endgameExport').addEventListener('click',()=>exportGame(finishedGame()??game));
 el('endgameNewGame').addEventListener('click',()=>el('resultNewGame').click());
-el('resultExport').addEventListener('click',()=>el('exportSave').click());
+el('resultExport').addEventListener('click',()=>exportGame(finishedGame()??game));
 new ResizeObserver(resize).observe(canvas);
 el('campaignEmail').addEventListener('change',()=>{
   if(!liveMatch)return;
@@ -2628,9 +2686,13 @@ function syncSeatMode():void{
 }
 /** The last server update this seat heard, so the next one sounds only what is new. Null outside a match. */
 let heardSeat:SeatMoment|null=null;
+function seatResult(seat:LiveStatus):'won'|'lost'|null {
+  const outcome=seat.final?gameOutcome(seat.final):null;
+  return outcome?.state==='finished'?(outcome.winner===seat.you?'won':'lost'):null;
+}
 function onMatchChange():void{
   const left=wasSeated&&!seated();
-  const seat=liveMatch?.status()??null,moment:SeatMoment|null=seat?{events:seat.view.events,yourTurn:seat.yourTurn}:null;
+  const seat=liveMatch?.status()??null,moment:SeatMoment|null=seat?{events:seat.view.events,yourTurn:seat.yourTurn,result:seatResult(seat)}:null;
   if(moment)playCues(seatSoundCues(heardSeat,moment));
   heardSeat=moment;
   syncSeatMode();

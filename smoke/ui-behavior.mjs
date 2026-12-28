@@ -596,3 +596,46 @@ test('Next (button and N key) opens a closed Selection panel, on a phone and on 
     await page.close();
   }
 });
+
+test('a finished game shows the whole world, what you knew, or what Red knew',async()=>{
+  const {page,errors}=await openGame();
+  const finished=makeCloseQuartersLab();
+  finished.roundLimit=1;finished.round=2;
+  const red=finished.units.filter(u=>u.owner==='red'&&!u.aboard).length,blue=finished.units.filter(u=>u.owner==='blue').length;
+  await page.locator('#saveFile').setInputFiles({name:'finished.json',mimeType:'application/json',buffer:Buffer.from(exportSave(finished))});
+  await page.locator('#endgameDialog').waitFor({state:'visible'});
+  await page.locator('#endgameInspect').click();
+  const map=page.getByLabel('Map shows');
+  assert.equal(await map.inputValue(),'world');
+  assert.equal(await page.locator('#threatCount').textContent(),String(red),'every Red unit is in sight');
+  const explored=async()=>{
+    await page.getByRole('button',{name:'War report'}).click();
+    const text=await page.locator('#warReportBody .kv').nth(1).locator('b').textContent();
+    await page.keyboard.press('Escape');
+    return text;
+  };
+  const shownWithWorld=await explored();
+  assert.notEqual(shownWithWorld,'100%','the war report counts what you explored, not what the end reveals');
+  await map.selectOption({label:'What you knew'});
+  assert.equal(await explored(),shownWithWorld);
+  await map.selectOption({label:'What Red knew'});
+  assert.equal(await page.locator('#unitCount').textContent(),String(red),'Red\'s own units are counted as in Red\'s game');
+  await map.selectOption({label:'What you knew'});
+  assert.equal(await page.locator('#unitCount').textContent(),String(blue));
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
+test('the war report opens from Overview, sums up your side, and closes with Escape',async()=>{
+  const {page,errors}=await openGame();
+  const report=page.getByRole('dialog',{name:'War report'});
+  await page.getByRole('button',{name:'War report'}).click();
+  await report.waitFor({state:'visible'});
+  const own=await page.locator('#unitCount').textContent();
+  const serving=await report.locator('tbody tr').evaluateAll(rows=>rows.reduce((n,row)=>n+Number(row.children[3].textContent),0));
+  assert.equal(String(serving),own);
+  await page.keyboard.press('Escape');
+  await report.waitFor({state:'hidden'});
+  assert.deepEqual(errors,[]);
+  await page.close();
+});

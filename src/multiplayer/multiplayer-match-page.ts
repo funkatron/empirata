@@ -1,5 +1,5 @@
-import type { FactionId } from '../engine/types.js';
 import type { WarFacts } from '../engine/stats.js';
+import type { FactionId, Game } from '../engine/types.js';
 import type { MapRecipe } from '../engine/map-recipe.js';
 import {
   clearSeatToken,
@@ -32,6 +32,8 @@ export type LiveStatus = {
   map: MapRecipe | null;
   /** For the war report; null from a server that does not send it. */
   war: WarFacts | null;
+  /** The finished game once the match is over, else null. */
+  final: Game | null;
 };
 
 export type LiveMatch = {
@@ -67,7 +69,7 @@ function absolute(path: string): string {
 }
 
 function waitingText(seat: SeatView): string | null {
-  if (seat.yourTurn) return null;
+  if (seat.yourTurn || seat.final) return null;
   return t('match.waitingFor', { faction: seat.view.active === 'red' ? 'red' : 'blue' });
 }
 
@@ -97,6 +99,7 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
     orderPaths: seat.orderPaths,
     map: seat.map ?? null,
     war: seat.war ?? null,
+    final: seat.final ?? null,
   };
 }
 
