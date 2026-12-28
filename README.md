@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.43 — No city alone, no land without a port
+
+- On new standard-size maps every city has another city on its land, unless it stands on a one-square island, and every land with cities has a port. The original's manual requires both (pp. 58, 63), and its map builder also moved cities it did not like (p. 62).
+- Where a map broke a rule, neutral cities move to other squares. The land, the number of cities and the two homes stay as they were, and a map that already kept the rules is unchanged. Over 100 seeds of each layout at standard density, 48 Continents, 78 Islands and all Archipelago maps change, by about 0.5, 1 and 3.4 cities per map.
+- An old seed or map recipe therefore gives the same land, often with some cities elsewhere. **Saved games and live matches keep their maps.** The smaller sizes follow in the next version.
+
 ## Version 0.13.42 — Enemy routes stay hidden
 
 - **Show order paths** draws the routes of your own units only. In a game against the computer on this device it also drew those of enemy units you saw or remembered, from where they really were, which gave away what fog hides.

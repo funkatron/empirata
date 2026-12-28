@@ -698,6 +698,14 @@ function citySquareTest(
   };
 }
 
+/** A test for whether a city on a square would be a port on the main ocean. */
+function mainOceanPortTest(tiles: Terrain[], width: number, height: number): (p: Coord) => boolean {
+  const world = {width, height, tiles};
+  const ocean = mainOceanLabel(tiles, width, height);
+  // touchesMainOcean is true of an inland square, so the coast is asked for first.
+  return p => isCoastal(world, p) && touchesMainOcean(world, p, ocean.label, ocean.oceanId);
+}
+
 /** The closest a moved city may be put to another city when the usual spacing leaves no square. */
 const MIN_MOVED_CITY_SPACING = 2;
 
@@ -746,29 +754,30 @@ export function giveLoneHomesCompany(
 }
 
 /**
- * Moves one neutral city on a home's land to the shore, so that land has a port on the main ocean. Of all
- * neutral cities on the land and legal shore squares, takes the shortest move. Returns whether a city moved.
+ * Moves one city on the land of `cityOnLand` to the shore, so that land has a port on the main ocean. Of all
+ * cities on the land that are not in `fixed` and legal shore squares, takes the shortest move. Returns whether
+ * a city moved.
  */
 function moveCityToShore(
-  tiles: Terrain[], positions: Coord[], home: number, pair: readonly [number, number], layout: CampaignLayout,
+  tiles: Terrain[], positions: Coord[], cityOnLand: number, fixed: readonly number[], layout: CampaignLayout,
   minSpacing: number, width: number, height: number,
 ): boolean {
   const world = {width, height, tiles};
   const {label} = floodSizes(tiles, width, height, 'land');
   const landOf = (p: Coord) => label[p.y * width + p.x]!;
   const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
-  const homeLand = landOf(positions[home]!);
+  const land = landOf(positions[cityOnLand]!);
   const fitsCity = citySquareTest(tiles, layout, true, width, height);
   const lakeside = lakesideTest(tiles, width, height);
   const shore: Coord[] = [];
   for (let y = 2; y < height - 2; y++) for (let x = 2; x < width - 2; x++) {
     const p = {x, y};
-    if (landOf(p) === homeLand && isCoastal(world, p) && fitsCity(p) && !lakeside(p)) shore.push(p);
+    if (landOf(p) === land && isCoastal(world, p) && fitsCity(p) && !lakeside(p)) shore.push(p);
   }
   for (let spacing = minSpacing; spacing >= MIN_MOVED_CITY_SPACING; spacing--) {
     let best: {city: number; square: Coord; steps: number} | undefined;
     positions.forEach((from, city) => {
-      if (city === pair[0] || city === pair[1] || landOf(from) !== homeLand) return;
+      if (fixed.includes(city) || landOf(from) !== land) return;
       for (const square of shore) {
         const steps = distance(from, square);
         if (best && steps >= best.steps) continue;
@@ -808,12 +817,9 @@ function bestSettledPair(
     if (homesApart(positions, [a, b]) >= minDistance) pairs.push([a, b]);
   }
   pairs.sort((p, q) => homesApart(positions, q) - homesApart(positions, p));
-  const world = {width, height, tiles};
   const {label} = floodSizes(tiles, width, height, 'land');
-  const ocean = mainOceanLabel(tiles, width, height);
   const landOf = (p: Coord) => label[p.y * width + p.x]!;
-  // touchesMainOcean is true of an inland square, so the coast is asked for first.
-  const isPort = (p: Coord) => isCoastal(world, p) && touchesMainOcean(world, p, ocean.label, ocean.oceanId);
+  const isPort = mainOceanPortTest(tiles, width, height);
   const hasPort = (cities: Coord[], pair: [number, number], home: number) => {
     const opponent = pair[0] === home ? pair[1] : pair[0];
     return cities.some((p, i) => i !== opponent && landOf(p) === landOf(cities[home]!) && isPort(p));
@@ -895,6 +901,98 @@ export function settleSmallerHomes(
   return best?.pair ?? chosen;
 }
 
+/** A land that breaks one of the manual's rules for cities (pp. 58, 63); `land` is its label in `floodSizes`. */
+export type CityRuleBreak = {land: number; rule: 'alone' | 'no-port'};
+
+/**
+ * The lands that break the manual's rules for cities (pp. 58, 63): a city must have another city on its land
+ * unless it stands on a one-square island, and each land with cities needs a port on the main ocean.
+ * One-square islands are left out of both.
+ */
+export function cityRuleBreaks(
+  tiles: Terrain[], positions: readonly Coord[], width = MAP_WIDTH, height = MAP_HEIGHT,
+): CityRuleBreak[] {
+  const {label, sizes} = floodSizes(tiles, width, height, 'land');
+  const isPort = mainOceanPortTest(tiles, width, height);
+  const citiesOf = new Map<number, Coord[]>();
+  for (const p of positions) {
+    const land = label[p.y * width + p.x]!;
+    if (sizes[land] === 1) continue;
+    citiesOf.set(land, [...(citiesOf.get(land) ?? []), p]);
+  }
+  const breaks: CityRuleBreak[] = [];
+  for (const [land, cities] of citiesOf) {
+    if (cities.length === 1) breaks.push({land, rule: 'alone'});
+    if (!cities.some(isPort)) breaks.push({land, rule: 'no-port'});
+  }
+  return breaks;
+}
+
+/**
+ * Moves cities until each land keeps the manual's rules (see cityRuleBreaks). The original also moved cities it
+ * did not like (Sprinkle Cities, p. 62); how it chose their new squares is not known, so the choice here is ours.
+ * Lone cities are brought together two to an island, those on islands with no room for a second city first, by
+ * the shortest move; an odd one joins a land that has several. Then a land without a port moves one city to its
+ * shore. The city count and every index stay, and the cities in `fixed` do not move. Changes `positions` in
+ * place and returns how many cities ended on another square.
+ */
+export function validateCities(
+  tiles: Terrain[], positions: Coord[], fixed: readonly number[], layout: CampaignLayout,
+  minSpacing: number, width = MAP_WIDTH, height = MAP_HEIGHT,
+): number {
+  if (!cityRuleBreaks(tiles, positions, width, height).length) return 0;
+  const before = positions.slice();
+  const {label, sizes} = floodSizes(tiles, width, height, 'land');
+  const landOf = (p: Coord) => label[p.y * width + p.x]!;
+  const distance = (a: Coord, b: Coord) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  const fitsCity = citySquareTest(tiles, layout, true, width, height);
+  const lakeside = lakesideTest(tiles, width, height);
+  const squaresOf = new Map<number, Coord[]>(positions.map(p => [landOf(p), []]));
+  for (let y = 2; y < height - 2; y++) for (let x = 2; x < width - 2; x++) {
+    const p = {x, y};
+    const squares = squaresOf.get(landOf(p));
+    if (squares && fitsCity(p) && !lakeside(p)) squares.push(p);
+  }
+  const citiesOn = (land: number) => positions.flatMap((p, i) => (landOf(p) === land ? [i] : []));
+  const hasRoom = (land: number) => squaresOf.get(land)!.some(p =>
+    positions.every(q => distance(p, q) >= MIN_MOVED_CITY_SPACING));
+  /** The legal square of these lands nearest to a city, at the usual spacing or as near to it as they allow. */
+  const nearestSquare = (city: number, lands: number[]): Coord | undefined => {
+    const squares = lands.flatMap(land => squaresOf.get(land)!).sort((p, q) => p.y - q.y || p.x - q.x);
+    for (let spacing = minSpacing; spacing >= MIN_MOVED_CITY_SPACING; spacing--) {
+      let best: Coord | undefined;
+      for (const p of squares) {
+        if (best && distance(p, positions[city]!) >= distance(best, positions[city]!)) continue;
+        if (positions.every((q, i) => i === city || distance(p, q) >= spacing)) best = p;
+      }
+      if (best) return best;
+    }
+    return undefined;
+  };
+
+  // Each move leaves one lone land empty and makes no new one, so this ends.
+  const stuck = new Set<number>();
+  for (;;) {
+    const settled = [...new Set(positions.map(landOf))];
+    const lone = settled
+      .filter(land => sizes[land]! > 1 && citiesOn(land).length === 1)
+      .sort((a, b) => sizes[a]! - sizes[b]! || b - a);
+    const movable = lone.filter(land => !stuck.has(land) && !fixed.includes(citiesOn(land)[0]!));
+    const from = movable.find(land => !hasRoom(land)) ?? movable[0];
+    if (from === undefined) break;
+    const city = citiesOn(from)[0]!;
+    const square = nearestSquare(city, lone.filter(land => land !== from && hasRoom(land)))
+      ?? nearestSquare(city, settled.filter(land => citiesOn(land).length > 1));
+    if (square) positions[city] = square;
+    else stuck.add(from);
+  }
+  for (const {land, rule} of cityRuleBreaks(tiles, positions, width, height)) {
+    if (rule !== 'no-port') continue;
+    moveCityToShore(tiles, positions, citiesOn(land)[0]!, fixed, layout, minSpacing, width, height);
+  }
+  return positions.filter((p, i) => distance(p, before[i]!) > 0).length;
+}
+
 export function placeCampaignCities(
   tiles: Terrain[],
   layout: CampaignLayout,
@@ -951,6 +1049,7 @@ export function placeCampaignCities(
   if (options.requireOceanPorts && (options.settleHomes ?? true)) {
     pair = companionedStarts(tiles, positions, pair, options.minSpacing, width, height);
     pair = settleHomes(tiles, positions, pair, layout, options.minSpacing, width, height);
+    validateCities(tiles, positions, pair, layout, options.minSpacing, width, height);
   }
   return {positions, pair};
 }

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   analyzePlayability,
+  cityRuleBreaks,
   generateEllipseCampaign,
   generateOrganicTerrain,
   giveLoneHomesCompany,
@@ -15,6 +16,7 @@ import {
   settleSmallerHomes,
   startsHaveCompany,
   tilesToAscii,
+  validateCities,
 } from '../dist/engine/index.js';
 
 test('mapgen ellipse-v1 stays deterministic and matches sequential legacy shape', () => {
@@ -284,9 +286,9 @@ test('on a standard-size map the homes have company, are not close together and 
   assert.deepEqual(unsettled, []);
 });
 
-test('a map whose homes already had company at a distance keeps its cities and homes', () => {
-  let kept = 0;
-  for (let seed = 1; seed <= 10; seed++) {
+test('a map whose homes already had company at a distance keeps its homes, and its cities where no rule was broken', () => {
+  let kept = 0, untouched = 0;
+  for (let seed = 1; seed <= 20; seed++) {
     const before = startsBeforeMoves('continents', seed);
     const game = makeCampaignMap('continents', seed, 'ai-vs-ai', false, SPARSE);
     const {hasCompany, connected} = readStarts({...game, cities: before.positions.map(position => ({position, owner: null}))});
@@ -300,9 +302,13 @@ test('a map whose homes already had company at a distance keeps its cities and h
     kept++;
     const {positions, homes} = readStarts(game);
     assert.deepEqual(homes, widest, `continents seed ${seed}`);
+    assert.deepEqual(homes.map(i => positions[i]), widest.map(i => before.positions[i]), `continents seed ${seed}`);
+    if (brokenLands({...game, cities: before.positions.map(position => ({position}))}).length) continue;
+    untouched++;
     assert.deepEqual(positions, before.positions, `continents seed ${seed}`);
   }
-  assert.ok(kept >= 5, `only ${kept} of 10 maps had company at the widest pair`);
+  assert.ok(kept >= 10, `only ${kept} of 20 maps had company at the widest pair`);
+  assert.ok(untouched >= 5, `only ${untouched} of 20 maps already kept the city rules`);
 });
 
 const MOVE_MAP = [
@@ -432,4 +438,135 @@ test('on a small map a neutral city moves onto a lone home\'s land', () => {
     if (!hasCompany(homes)) lone++;
   }
   assert.ok(lone <= 1, `${lone} of 20 small maps have a lone home`);
+});
+
+/** Runs the city repair on a hand-drawn map; returns the cities after it and how many the repair says it moved. */
+function repaired(rows, fixed = [], {layout = 'islands', minSpacing = 2} = {}) {
+  const map = drawnMap(rows);
+  const moved = validateCities(map.tiles, map.positions, fixed, layout, minSpacing, map.width, map.height);
+  return {moved, cities: map.positions, breaks: cityRuleBreaks(map.tiles, map.positions, map.width, map.height)};
+}
+
+test('two cities alone on their islands are brought together on the larger one', () => {
+  const {moved, cities, breaks} = repaired([
+    '....................',
+    '....................',
+    '..0#####.....1##....',
+    '..######.....###....',
+    '....................',
+    '....................',
+  ]);
+  // City 1 is on the smaller island; the nearest square of the larger one is its near end.
+  assert.deepEqual(cities, [{x: 2, y: 2}, {x: 7, y: 2}]);
+  assert.equal(moved, 1);
+  assert.deepEqual(breaks, []);
+});
+
+test('a city alone on an island with no room for a second one leaves it', () => {
+  const rows = [
+    '........................',
+    '........................',
+    '..0#.....1#####...2###..',
+    '..##.....######...####..',
+    '........................',
+    '........................',
+  ];
+  const {cities, breaks} = repaired(rows);
+  assert.deepEqual(breaks, []);
+  assert.ok(cities[0].x >= 9, 'the city on the two by two island moved off it');
+  // Three lone cities: two share an island and the third joins them.
+  assert.equal(new Set(cities.map(p => (p.x < 6 ? 'west' : p.x < 16 ? 'middle' : 'east'))).size, 1);
+});
+
+test('one-square island cities and empty islands are left alone', () => {
+  const rows = [
+    '....................',
+    '....................',
+    '..0.....1##2...###..',
+    '........####...###..',
+    '....................',
+    '....................',
+  ];
+  const before = drawnMap(rows).positions;
+  const {moved, cities, breaks} = repaired(rows);
+  assert.equal(moved, 0);
+  assert.deepEqual(cities, before);
+  assert.deepEqual(breaks, []);
+});
+
+test('the repair gives a land without a port one by the shortest move, and does not move the fixed cities', () => {
+  const map = drawnMap(PORTLESS_MAP);
+  assert.deepEqual(cityRuleBreaks(map.tiles, map.positions, map.width, map.height).map(b => b.rule), ['no-port']);
+  const free = repaired(PORTLESS_MAP, [], {layout: 'continents'});
+  assert.deepEqual([free.moved, free.breaks], [1, []]);
+  assert.deepEqual(free.cities.slice(1), map.positions.slice(1), 'city 0 is one of two equally near and has the lower index');
+  const held = repaired(PORTLESS_MAP, [0, 1], {layout: 'continents'});
+  assert.deepEqual([held.moved, held.breaks], [1, []]);
+  assert.deepEqual(held.cities.slice(0, 2), map.positions.slice(0, 2));
+});
+
+test('a fixed city that is alone stays and another city comes to it', () => {
+  const rows = [
+    '....................',
+    '....................',
+    '..0####......1#####.',
+    '..#####......######.',
+    '....................',
+    '....................',
+  ];
+  const {cities, breaks} = repaired(rows, [0]);
+  assert.deepEqual(cities[0], {x: 2, y: 2});
+  assert.deepEqual(breaks, []);
+});
+
+/** The lands of a finished map that break the manual's city rules, worked out here and not by the engine. */
+function brokenLands(game) {
+  const {width, height, tiles, cities} = game;
+  const flood = start => {
+    const sea = tiles[start] === 'sea', seen = new Set([start]);
+    for (const i of seen) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = i % width + dx, y = Math.floor(i / width) + dy;
+      if (x >= 0 && y >= 0 && x < width && y < height && (tiles[y * width + x] === 'sea') === sea) seen.add(y * width + x);
+    }
+    return seen;
+  };
+  // The corner square is open water of the main ocean.
+  const ocean = flood(0);
+  const index = city => city.position.y * width + city.position.x;
+  const isPort = city => [-1, 0, 1].some(dy => [-1, 0, 1].some(dx => ocean.has(index(city) + dy * width + dx)));
+  const problems = [], done = new Set();
+  for (const city of cities) {
+    if (done.has(index(city))) continue;
+    const land = flood(index(city)), here = cities.filter(other => land.has(index(other)));
+    here.forEach(other => done.add(index(other)));
+    if (land.size === 1) continue;
+    if (here.length === 1) problems.push(`city alone at ${city.position.x},${city.position.y}`);
+    if (!here.some(isPort)) problems.push(`no port on the land of ${city.position.x},${city.position.y}`);
+  }
+  return problems;
+}
+
+test('a standard-size map has no city alone on a bigger island and no land with cities but no port', () => {
+  let repairs = 0;
+  for (const density of ['standard', 'sparse']) for (const layout of START_LAYOUTS) for (let seed = 1; seed <= 20; seed++) {
+    const label = `${density} ${layout} seed ${seed}`;
+    const options = {algorithm: 'organic-v1', density};
+    const game = makeCampaignMap(layout, seed, 'ai-vs-ai', false, options);
+    assert.deepEqual(brokenLands(game), [], label);
+
+    const {cityCount, minSpacing} = resolveMapgenOptions(options);
+    const {tiles} = generateOrganicTerrain(layout, seed, cityCount);
+    const placed = placeCampaignCities(tiles, layout, seed, {cityCount, minSpacing, requireOceanPorts: true, settleHomes: false});
+    const positions = game.cities.map(city => city.position);
+    assert.deepEqual(game.tiles, tiles, `${label}: the land is the generator's`);
+    assert.equal(positions.length, placed.positions.length, `${label}: the city count stays`);
+    const unmoved = {...game, cities: placed.positions.map(position => ({position}))};
+    if (brokenLands(unmoved).length) repairs++;
+    const lakeside = lakesideTest(tiles, game.width, game.height);
+    positions.forEach((p, i) => {
+      assert.equal(lakeside(p), false, `${label}: city ${i} is beside a lake`);
+      assert.ok(positions.every((q, j) => j === i || chebyshev(p, q) >= 2), `${label}: city ${i} touches another city`);
+    });
+  }
+  assert.ok(repairs >= 60, `only ${repairs} of 120 maps needed a repair`);
 });
