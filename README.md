@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.46 — Ports in live matches, and quicker maps
+
+- In a **live match**, tapping a city with units on it now always shows a port as a port. The list looked at the game kept on this device instead of the match, so the picture and the word could be wrong.
+- **Medium** maps are made faster: about 20 ms instead of up to half a second on the slowest setting measured. Every map stays exactly the same.
+
 ## Version 0.13.45 — Trails for the selected unit only
 
 - While you watch computers, the solid lines that show where units went in the last three rounds are now drawn for the **selected unit only**. With large armies, everyone's trails hid the map: one Archipelago game drew 822 of them at round 464. Tap a unit to see its trail.
