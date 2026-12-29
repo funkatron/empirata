@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.48 — The webpage shows the new features
+
+- The webpage has a second set of short blocks, under the screenshot: group orders, replay of attacks, ship names, the ship list, the production map, the war report, the whole map after a game, and the service record.
+- "Watch two computers" no longer promises a trail for every unit: since 0.13.45 only the selected unit has one.
+- The screenshot is new: two computers at war on an Archipelago map.
+
 ## Version 0.13.47 — Straighter routes
 
 - A unit you send with **Move To**, Patrol, Escort or Go Home now takes a plain route: on open ground the diagonal part first, then straight, with one bend at most. Before, it could swing far out and come back.
