@@ -89,6 +89,13 @@ const COMMAND_OPS = [
 
 type SeatFaction = 'blue' | 'red';
 
+/**
+ * How many accepted commands a match remembers. Each one holds the whole seat view it was answered with,
+ * so that a request repeated after a lost response gets the same answer. A page sends one command at a
+ * time, so a few are enough; an older repeat is refused as stale and the page fetches the view.
+ */
+const ACCEPTED_KEPT = 8;
+
 function cleanEmail(email: string | null): string | null {
   if (typeof email !== 'string') return null;
   if (email.length === 0) return null;
@@ -391,5 +398,10 @@ export function applyCommand(session: MatchSession, token: string, envelope: Com
   const seat = seatView(session, actor.faction);
   const accepted: AcceptedCommand = { commandId: envelope.commandId, body, seat, notice, changed, activity };
   session.accepted.set(envelope.commandId, accepted);
+  // A Map lists its keys oldest first.
+  for (const oldest of session.accepted.keys()) {
+    if (session.accepted.size <= ACCEPTED_KEPT) break;
+    session.accepted.delete(oldest);
+  }
   return { ok: true, seat, notice, changed, activity };
 }
