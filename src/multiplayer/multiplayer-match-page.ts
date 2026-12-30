@@ -11,6 +11,7 @@ import {
   postCommand,
   readInviteLink,
   readSeatToken,
+  restoreLastSeat,
   storeInviteLink,
   rememberEmail as rememberSeatEmail,
 } from './multiplayer-match-client.js';
@@ -105,7 +106,8 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
   };
 }
 
-function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<void> } {
+/** `restored`: the seat came from the device's memory, so a match the server no longer has is simply forgotten. */
+function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch; ready: Promise<void> } {
   let seat: SeatView | null = null;
   let statusText: string | null = null;
   let note: string | null = null;
@@ -152,6 +154,10 @@ function createHandle(onChange: () => void): { api: LiveMatch; ready: Promise<vo
       if (note) note = `${note} ${problem}`;
       else note = problem;
       if (error instanceof MatchRequestError && error.status === 401) {
+        if (restored) {
+          activeToken = null;
+          clearSeatToken();
+        }
         publish();
         return;
       }
@@ -330,6 +336,7 @@ function servedByMatchServer(): boolean {
  * Static hosting has no mark, so it skips the health probe and logs no 404.
  */
 export async function attachLiveMatch(onChange: () => void): Promise<LiveMatch | null> {
+  const restored = restoreLastSeat();
   const token = readSeatToken();
   if (!token && !servedByMatchServer()) return null;
   let reachable = false;
@@ -340,7 +347,7 @@ export async function attachLiveMatch(onChange: () => void): Promise<LiveMatch |
     reachable = false;
   }
   if (!token && !reachable) return null;
-  const created = createHandle(onChange);
+  const created = createHandle(onChange, restored);
   await created.ready;
   return created.api;
 }

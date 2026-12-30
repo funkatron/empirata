@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.52 — Your campaign comes back after a reload
+
+- On a match server such as empirata.com, the device now remembers the match you are in. Before, only the tab did, and when the browser reloaded the tab from scratch, as Safari on an iPad does, the page opened an older game from the device instead.
+- **Leave match** makes the device forget it. Its seat link still returns to it.
+
 ## Version 0.13.51 — Attack only when it is possible
 
 - **Attack** in Selection appears only when the unit can really attack now. Before, it was also offered to a unit with no moves left, a unit on sentry or loading, and against an enemy the unit cannot fight, such as an army beside a submarine; the game then refused it.

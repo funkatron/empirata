@@ -33,12 +33,42 @@ function matchUrl(path: string): string {
   return new URL(path, loc.origin).toString();
 }
 
+/** The seat last taken on this device. A browser may drop a tab's session storage (iPad Safari does), and nothing else leads back to a match. */
+const LAST_SEAT_KEY = 'empirata.lastSeat';
+
 export function storeSeatToken(token: string): void {
   browserStorage()?.setItem(SEAT_KEY, token);
+  try {
+    deviceStorage()?.setItem(LAST_SEAT_KEY, token);
+  } catch {
+    // The device will not store it. The tab still has its seat.
+  }
 }
 
+/** Forgets this tab's seat, and the device's too unless another tab has taken a newer one. */
 export function clearSeatToken(): void {
+  const token = browserStorage()?.getItem(SEAT_KEY) ?? null;
   browserStorage()?.removeItem(SEAT_KEY);
+  try {
+    const device = deviceStorage();
+    if (token !== null && device?.getItem(LAST_SEAT_KEY) === token) device.removeItem(LAST_SEAT_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+}
+
+/** Gives a tab without a seat the one last taken on this device. True when it did. */
+export function restoreLastSeat(): boolean {
+  if (readSeatToken()) return false;
+  let token: string | null = null;
+  try {
+    token = deviceStorage()?.getItem(LAST_SEAT_KEY) ?? null;
+  } catch {
+    return false;
+  }
+  if (!token) return false;
+  storeSeatToken(token);
+  return true;
 }
 
 const INVITE_KEY = 'empirata.inviteLink';
