@@ -500,3 +500,57 @@ test('a match after watching two computers takes orders and draws its own whole 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('a campaign on the server comes back in a tab that has lost its own memory, until the player leaves it', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-remembered-'));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    // Pages of one context share the device's storage and each have their own session storage, as tabs do.
+    const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    const url = `http://127.0.0.1:${server.address().port}/play/`;
+    const open = async () => {
+      const page = await context.newPage();
+      await page.goto(url);
+      await page.waitForSelector('body.match-server');
+      return page;
+    };
+    const seatLink = page => page.locator('#leaveLink').inputValue();
+    const first = await open();
+    await first.click('#gameMenu');
+    await first.click('#startCampaign');
+    await first.waitForSelector('body.live-match');
+    await first.close();
+
+    const second = await open();
+    await second.waitForSelector('body.live-match');
+    await second.click('#gameMenu');
+    await second.click('#gameTabSettings');
+    await second.click('#leaveMatch');
+    assert.match(await seatLink(second), /#seat=/);
+    await second.click('#leaveConfirm');
+    await second.waitForFunction(() => !document.body.classList.contains('live-match'));
+    await second.close();
+
+    const third = await open();
+    await third.waitForFunction(() => document.querySelector('#toast').textContent.length > 0);
+    assert.equal(await third.locator('body.live-match').count(), 0, 'a match that was left stays left');
+
+    // A match the server no longer has must not lock the player out of the game on the device.
+    await third.evaluate(() => localStorage.setItem('empirata.lastSeat', 'x'.repeat(43)));
+    await third.close();
+    const fourth = await open();
+    await fourth.waitForFunction(() => document.querySelector('#toast').textContent.length > 0);
+    assert.equal(await fourth.locator('body.live-match').count(), 0);
+    assert.equal(await fourth.evaluate(() => localStorage.getItem('empirata.lastSeat')), null);
+    assert.ok(await fourth.locator('#nextRound').isEnabled());
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
