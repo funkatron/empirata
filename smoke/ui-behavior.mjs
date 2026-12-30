@@ -451,6 +451,61 @@ test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},a
   await context.close();
 });
 
+test('Move To takes a finger that slides a little, and still works after a finger whose end was never reported',{skip:touchSkip},async()=>{
+  const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
+  const page=await context.newPage();
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  const box=await page.locator('#map').boundingBox();
+  const cdp=await context.newCDPSession(page);
+  const touch=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1}]});
+  const x=box.x+box.width/2-90,y=box.y+box.height/2+60;
+  assert.equal(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[x,y]),'map','sanity: the finger lands on the map');
+  const aim=async slide=>{
+    await touch('touchStart',x,y);
+    if(slide)await touch('touchMove',x+slide,y+slide);
+    await touch('touchEnd');
+  };
+  await page.getByRole('button',{name:'Move To'}).click();
+  await aim(5);
+  await page.locator('#orderConfirm').waitFor({state:'visible'});
+  await page.locator('#targetCancel').click();
+
+  // The system can take a finger over without telling the page that it lifted.
+  await page.evaluate(([x,y])=>{
+    const map=document.querySelector('#map');
+    map.setPointerCapture=()=>{};
+    map.dispatchEvent(new PointerEvent('pointerdown',{pointerId:77,pointerType:'touch',isPrimary:true,clientX:x+40,clientY:y,bubbles:true}));
+    delete map.setPointerCapture;
+  },[x,y]);
+  await page.getByRole('button',{name:'Move To'}).click();
+  await aim(0);
+  await page.locator('#orderConfirm').waitFor({state:'visible'});
+  assert.deepEqual(errors,[]);
+  await context.close();
+});
+
+test('tapping a hidden unit on the production map selects it and brings the units back',async()=>{
+  const page=await browser.newPage({viewport:{width:1194,height:834}});
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  const title=page.locator('#inspector .selection-title').first();
+  const unit=await title.innerText();
+  // Center puts the selected unit in the middle of the map, as far as the map's edges allow.
+  await page.locator('#recenter').click();
+  const at=await page.evaluate(()=>{
+    const match=document.querySelector('#inspector').innerText.match(/(\d+),\s*(\d+)/);
+    const camera=window.empirataMapPaintProbe.camera(),map=document.querySelector('#map').getBoundingClientRect();
+    return {x:map.x+map.width/2+(Number(match[1])+.5-camera.centerX)*camera.tileSize,y:map.y+map.height/2+(Number(match[2])+.5-camera.centerY)*camera.tileSize};
+  });
+  await page.getByLabel('Show production map').check();
+  await page.mouse.click(at.x,at.y);
+  assert.equal(await page.getByLabel('Show production map').isChecked(),false,'the units are back on the map');
+  assert.equal(await title.innerText(),unit);
+  await page.close();
+});
+
 test('two fingers spreading zoom the map in, and lifting them taps nothing',{skip:touchSkip},async()=>{
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();

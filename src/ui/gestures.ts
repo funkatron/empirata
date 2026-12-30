@@ -60,8 +60,12 @@ export function panCamera(startCamX: number, startCamY: number, dx: number, dy: 
   return {x: startCamX - dx, y: startCamY - dy};
 }
 
-export function exceedsPanThreshold(dx: number, dy: number, threshold = 6): boolean {
-  return Math.abs(dx) + Math.abs(dy) > threshold;
+/** How far a press may slide, across plus down in CSS pixels, and still be a tap. A fingertip rolls as it lifts; a mouse or pen does not. */
+const PAN_THRESHOLD = 6;
+const FINGER_PAN_THRESHOLD = 14;
+
+export function exceedsPanThreshold(dx: number, dy: number, pointerType = 'mouse'): boolean {
+  return Math.abs(dx) + Math.abs(dy) > (pointerType === 'touch' ? FINGER_PAN_THRESHOLD : PAN_THRESHOLD);
 }
 
 export function shouldEmitTap(options: {

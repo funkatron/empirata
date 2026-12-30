@@ -1645,8 +1645,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
   }
   if(allowPicker&&!productionMap&&showCityStack(pos))return;
   spectatorContact=null;spectatorCity=null;
-  const units=productionMap?[]:view.ownUnits.filter(u=>!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y);
   const cityHere=view.ownCities.find(c=>c.position.x===pos.x&&c.position.y===pos.y);
+  // On the production map a city's square is for its production. Elsewhere a tap on a hidden unit selects it, which brings the units back.
+  const units=productionMap&&cityHere?[]:view.ownUnits.filter(u=>!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y);
   if(units.length){
     // Cycling reaches the production screen even when friendly units occupy a city.
     if(cityHere && selectedUnit===units[units.length-1]?.id){
@@ -2007,6 +2008,8 @@ function beginPinch():void {
 canvas.addEventListener('pointerdown',ev=>{
   if(ev.pointerType==='mouse'&&ev.button!==0)return;
   clearMapCursor();
+  // A primary pointer is the only one down, so any other still listed lifted without the page being told. It would turn every later tap into a pinch.
+  if(ev.isPrimary){touches.clear();pinch=null;suppressTap=false;down=null;}
   canvas.setPointerCapture(ev.pointerId);
   touches.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
   if(shouldBeginPinch(touches.size)){beginPinch();return;}
@@ -2037,7 +2040,7 @@ canvas.addEventListener('pointermove',ev=>{
   }
   if(!down||down.id!==ev.pointerId)return;
   const dx=ev.clientX-down.x,dy=ev.clientY-down.y;
-  const firstMove=!down.moved&&exceedsPanThreshold(dx,dy);
+  const firstMove=!down.moved&&exceedsPanThreshold(dx,dy,ev.pointerType);
   if(firstMove)down.moved=true;
   // One finger, a mouse or a pen drags the map. A second finger turns the drag into a pinch.
   if(down.moved){const next=panCamera(down.cameraX,down.cameraY,dx,dy);cameraX=next.x;cameraY=next.y;clamp();schedulePaint();}
