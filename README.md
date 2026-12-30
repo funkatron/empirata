@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.50 — Matches after watching two computers
+
+- Fixed: on a match server such as empirata.com, starting a campaign after watching two computers left the page half in watching mode. **Move To** and the other orders ignored the square you tapped, **Next** stayed off, and Awaiting orders stayed at 0.
+- Fixed: in a match, the map was drawn at the size of the last game played on the device. If that game had a smaller map, land, cities and units past its edge were missing.
+- In a match, the map's frame no longer shows the seed of the last game played on the device.
+
 ## Version 0.13.49 — Taps on the map with a finger
 
 - A tap with a finger counts even when the finger slides a little as it lifts, about twice as far as before. Before, it dragged the map a few pixels and did nothing else, so **Move To** seemed to ignore the square you chose.

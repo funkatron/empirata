@@ -322,7 +322,7 @@ function spectatorPhaseMessage(phaseIndex:number):string {
   return t('phase.closing');
 }
 function overlayUnitId():string|null {
-  if(game.scenario!=='ai-vs-ai')return selectedUnit;
+  if(!watching())return selectedUnit;
   return spectatorContact??selectedUnit;
 }
 function clearOrderPath():void {
@@ -343,12 +343,20 @@ function cachedUnitPath(unit:Unit):Coord[]|null {
 function seated():boolean {
   return liveMatch?.holdsSeat()??false;
 }
+/** Two computers are on screen. In a match `game` is the local game kept for later, so its scenario says nothing about the match. */
+function watching():boolean {
+  return !seated()&&game.scenario==='ai-vs-ai';
+}
 function seatedNow():LiveStatus|null {
   if(!liveMatch)return null;
   return liveMatch.status();
 }
+/** The map is drawn from this chart too, many times for one view, so each view's chart is kept. */
+const charts=new WeakMap<PlayerView,Game>();
 /** A chart the inspector and reports can read. It has no hidden cities and no server tiles. */
 function chartFor(playerView:PlayerView):Game {
+  const known=charts.get(playerView);
+  if(known)return known;
   const tiles=playerView.cells.map(cell=>{
     if(cell?.terrain==='sea')return 'sea' as const;
     return 'land' as const;
@@ -380,6 +388,7 @@ function chartFor(playerView:PlayerView):Game {
     round:playerView.round,
     scenario:'user-vs-computer' as const,
   };
+  charts.set(playerView,chart as Game);
   return chart as Game;
 }
 function reportsGame():Game {
@@ -489,7 +498,7 @@ function drawCandidate(pos:Coord):void {
   ctx.restore();
 }
 /** Whether the map may show any unit's orders. A player sees only their own side's until the finished world is open to them. */
-const showsAllOrders=():boolean=>game.scenario==='ai-vs-ai'||finalMap==='world'&&finishedGame()!==null;
+const showsAllOrders=():boolean=>watching()||finalMap==='world'&&finishedGame()!==null;
 function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'green'}>):void {
   pathsDrawn=0;trailsDrawn=0;
   const seat=seatedNow();
@@ -554,7 +563,7 @@ function paintOrderOverlays(displayUnits:Array<{id:string;owner:'blue'|'red'|'gr
 }
 /** Player units still able to move that have no standing order or stopped beside a contact, units Unload woke aboard a ship included, then cities producing nothing. */
 function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
-  if(finishedGame()||game.scenario==='ai-vs-ai')return [];
+  if(finishedGame()||watching())return [];
   const units=view.ownUnits.filter(u=>(!u.aboard||u.wokenAboard)&&(u.order.kind==='none'||u.contactWatch?.stopped)&&movementAllowance(u)-u.spent>0)
     .map(u=>({unit:u.id,position:u.position}));
   const cities=view.ownCities.filter(c=>!c.production).map(c=>({city:c.id,position:c.position}));
@@ -562,7 +571,7 @@ function awaitingItems():Array<{unit?:string;city?:string;position:Coord}> {
 }
 /** Rings End turn once nothing needs orders. The counts are on End turn and Next. */
 function showOrderStatus(items:ReturnType<typeof awaitingItems>,yourTurn:boolean):void {
-  const active=yourTurn&&game.scenario!=='ai-vs-ai'&&!finishedGame();
+  const active=yourTurn&&!watching()&&!finishedGame();
   el('nextRound').classList.toggle('orders-done',active&&!items.length);
 }
 /** Selects the first unit, or else the first city, that lacks orders. */
@@ -576,7 +585,7 @@ function selectFirstAwaiting():void {
 function nextAwaiting():void {
   stopReplay();
   group=null;
-  if(game.scenario==='ai-vs-ai')return;
+  if(watching())return;
   const items=awaitingItems();
   if(!items.length){uiMessage(t('notice.allOrdered'));return;}
   cancelOrderMode();
@@ -586,7 +595,7 @@ function nextAwaiting():void {
   focus(item.position);refresh();openSelectionPanel();
 }
 function paintPlayerMarkers():void {
-  if(game.scenario==='ai-vs-ai')return;
+  if(watching())return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   const visible=(p:Coord)=>{const x=p.x*tileSize-cameraX,y=p.y*tileSize-cameraY;return x>-tileSize&&y>-tileSize&&x<w&&y<h;};
   ctx.save();
@@ -725,9 +734,10 @@ function refreshOverview():void {
 function buildRenderParams():RenderParams{
   const displayUnits=productionMap?[]:[...view.enemies.map(e=>({id:e.id,kind:e.kind,position:e.position,owner:e.owner,stale:e.stale})),
     ...view.ownUnits.filter(u=>!u.aboard).map(u=>({id:u.id,kind:u.kind,position:u.position,owner:u.owner,stale:false}))];
-  const map=game.campaignMap;
+  // In a match `game` is the local game kept for later: its map may be another size, and its seed is not this one's.
+  const map=seated()?null:game.campaignMap;
   const frame={title:t('frame.title'),map:map?t('stats.seed',{layout:map.layout,seed:String(map.seed)}):''};
-  return {frame,view,game,viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),productionMap,
+  return {frame,view,game:reportsGame(),viewer:viewerFaction(),tileSize,cameraX,cameraY,revealSpectatorTerrain,selectedUnit,selectedCity,spectatorContact,spectatorCity,pickable:pickableUnits(),productionMap,
     postPaint:()=>{paintOrderOverlays(displayUnits);paintPlayerMarkers();paintGroup();paintOrderPreview();paintReplay();paintMapCursor();}};
 }
 /** Corner brackets around the cursor square: a dark stroke under a white one, so they show on any terrain. */
@@ -1244,7 +1254,7 @@ function zoom(change:number):void {
 const TINY_FIT_MARGIN=2;
 function fitWorld():void {
   // A Tiny map's land lies in a small area in the middle of the grid: Fit frames that area, not the empty sea.
-  if(game.campaignMap?.density==='tiny'){
+  if(!seated()&&game.campaignMap?.density==='tiny'){
     const land=tinyRegionBounds();
     const frame=fitRegion(canvas.clientWidth,canvas.clientHeight,{left:land.left-TINY_FIT_MARGIN,top:land.top-TINY_FIT_MARGIN,width:land.width+TINY_FIT_MARGIN*2,height:land.height+TINY_FIT_MARGIN*2});
     tileSize=frame.tileSize;cameraX=frame.cameraX;cameraY=frame.cameraY;
@@ -1286,7 +1296,7 @@ function showCityStack(pos:Coord):boolean {
   if(!own.length&&!enemies.length)return false;
 
   // In a match `game` is the local game kept for later, so the coast is read from the map on screen.
-  const picker=stackPickerHtml(view,{city:{...city,position:pos},coastal:isCoastal(reportsGame(),pos),own,enemies,observing:game.scenario==='ai-vs-ai'});
+  const picker=stackPickerHtml(view,{city:{...city,position:pos},coastal:isCoastal(reportsGame(),pos),own,enemies,observing:watching()});
   el('stackTitle').textContent=picker.title;
   el('stackChoices').innerHTML=picker.body;
   stackDialog.showModal();
@@ -1302,7 +1312,7 @@ function chooseFromStack(choice:StackPick):void {
   spectatorCity=selectedCity?null:cityId;
   refresh();
   openSelectionPanel();
-  if(game.scenario==='ai-vs-ai')revealSpectatorInspector();
+  if(watching())revealSpectatorInspector();
 }
 el('stackChoices').addEventListener('click',ev=>{
   const button=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-pick]');
@@ -1588,7 +1598,7 @@ function tapTile(pos:Coord,allowPicker=true):void {
   stopReplay();
   if(allowPicker&&zoomToCellForTap(pos))return;
   clearOrderPath();
-  if(game.scenario==='ai-vs-ai'){
+  if(watching()){
     if(allowPicker&&showCityStack(pos))return;
     if(pos.x<0||pos.y<0||pos.x>=view.width||pos.y>=view.height)return;
     const own=view.ownUnits.filter(u=>!u.aboard&&u.position.x===pos.x&&u.position.y===pos.y);
@@ -2076,7 +2086,7 @@ document.addEventListener('keydown',ev=>{
   // Tab is Next only while the map has focus and something awaits orders; otherwise it moves focus as usual,
   // and Shift+Tab always leaves the map (rev 7 plan 3.4).
   if(ev.key==='Tab'){
-    if(target===canvas&&!ev.shiftKey&&game.scenario!=='ai-vs-ai'&&awaitingItems().length){ev.preventDefault();nextAwaiting();}
+    if(target===canvas&&!ev.shiftKey&&!watching()&&awaitingItems().length){ev.preventDefault();nextAwaiting();}
     return;
   }
   if(target===canvas){
@@ -2121,7 +2131,7 @@ document.querySelectorAll<HTMLElement>('[data-icon]').forEach(node=>node.insertA
 const helpCard=el('helpCard');
 let helpTopic:HelpTopic='turns';
 function renderHelp():void {
-  const help=helpHtml(helpTopic,{observing:game.scenario==='ai-vs-ai'});
+  const help=helpHtml(helpTopic,{observing:watching()});
   el('helpTitle').textContent=help.title;
   el('helpBody').innerHTML=help.body;
 }
