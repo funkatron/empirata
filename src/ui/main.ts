@@ -33,7 +33,7 @@ import {parsePick,stackPickerHtml,type StackPick} from './stack-picker.js';
 import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityOdds,unitOdds} from './attack-odds.js';
-import {attackTargets,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
+import {attackTargets,heldBack,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,getWorldView,warFacts,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -1644,6 +1644,8 @@ function tapTile(pos:Coord,allowPicker=true):void {
     startOrderMode('attack',embarked.id,pos);return;
   }
   if(embarked){
+    const held=heldBack(embarked);
+    if(held){uiMessage(t(held));return;}
     const action=embarked.kind==='fighter'?launchFighter:disembarkArmy;
     let command:MatchCommand;
     if(embarked.kind==='fighter')command={op:'launchFighter',fighterId:embarked.id,to:pos};
@@ -1673,6 +1675,9 @@ function tapTile(pos:Coord,allowPicker=true):void {
     if(unit&&Math.max(Math.abs(unit.position.x-pos.x),Math.abs(unit.position.y-pos.y))===1){
       // Plan 3.3: a fight is final, so an enemy beside the unit opens the Attack preview first.
       if(attackTargets(view,unit).some(t=>t.at.x===pos.x&&t.at.y===pos.y)){startOrderMode('attack',unit.id,pos);return;}
+      const held=heldBack(unit);
+      if(held){uiMessage(t(held));return;}
+      if(unit.kind==='fighter'&&cell?.city&&cell.city.owner!==unit.owner){uiMessage(t('notice.fighterOverCity'));return;}
       stepOrAttack(unit,pos);
       return;
     }

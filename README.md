@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.51 — Attack only when it is possible
+
+- **Attack** in Selection appears only when the unit can really attack now. Before, it was also offered to a unit with no moves left, a unit on sentry or loading, and against an enemy the unit cannot fight, such as an army beside a submarine; the game then refused it.
+- Tapping a square beside a unit that cannot move now says why: no moves left this turn, or Clear its order first.
+- Tapping a foreign city with a fighter beside it no longer flies the fighter in, where it is always shot down. A message says so instead.
+
 ## Version 0.13.50 — Matches after watching two computers
 
 - Fixed: on a match server such as empirata.com, starting a campaign after watching two computers left the page half in watching mode. **Move To** and the other orders ignored the square you tapped, **Next** stayed off, and Awaiting orders stayed at 0.

@@ -506,6 +506,24 @@ test('tapping a hidden unit on the production map selects it and brings the unit
   await page.close();
 });
 
+test('a unit that cannot attack now is not offered it, and a tap on the city says why',async()=>{
+  const page=await browser.newPage({viewport:{width:1194,height:834}});
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+  await page.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
+  // Close Quarters: the Blue army at 9,25 stands beside the neutral city Oakridge at 10,24.
+  const tap=(x,y)=>page.evaluate(at=>window.empirataMapPaintProbe.selectMapCell(at),{x,y});
+  const attack=page.locator('#inspector').getByRole('button',{name:/^Attack .*Oakridge/});
+  const army=page.locator('#inspector .meta').filter({hasText:'Army'});
+  for(let taps=0;taps<3&&!await army.count();taps++)await tap(9,25);
+  await attack.waitFor({state:'visible'});
+  await page.getByRole('button',{name:'Sentry'}).click();
+  await attack.waitFor({state:'detached'});
+  await tap(10,24);
+  assert.match(await page.locator('#toast').textContent(),/on sentry or loading/);
+  assert.ok(await page.locator('#targetCard').isHidden(),'no attack preview opens');
+  await page.close();
+});
+
 test('two fingers spreading zoom the map in, and lifting them taps nothing',{skip:touchSkip},async()=>{
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();
