@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.49 — Taps on the map with a finger
+
+- A tap with a finger counts even when the finger slides a little as it lifts, about twice as far as before. Before, it dragged the map a few pixels and did nothing else, so **Move To** seemed to ignore the square you chose.
+- Fixed: when the tablet took a touch over without telling the page that the finger had lifted, every later tap on the map was ignored.
+- With **Show production map** on, tapping the square of a unit that is not in a city selects the unit and brings all units back.
+
 ## Version 0.13.48 — The webpage shows the new features
 
 - The webpage has a second set of short blocks, under the screenshot: group orders, replay of attacks, ship names, the ship list, the production map, the war report, the whole map after a game, and the service record.

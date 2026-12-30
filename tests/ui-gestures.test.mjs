@@ -156,6 +156,8 @@ test('midpoint move pans camera when pinch distance is constant', () => {
 test('pan threshold separates tap from drag', () => {
   assert.equal(exceedsPanThreshold(3, 3), false);
   assert.equal(exceedsPanThreshold(4, 4), true);
+  assert.equal(exceedsPanThreshold(7, 7, 'touch'), false, 'a finger may slide further and still tap');
+  assert.equal(exceedsPanThreshold(8, 8, 'touch'), true);
 });
 
 test('shouldEmitTap rejects move, cancel, suppress, and pinch end', () => {
