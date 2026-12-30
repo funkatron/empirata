@@ -72,16 +72,32 @@ function orderButton(id:string,icon:LineIconName,label:UiKey,pressable=false,una
   return `<button type="button" id="${id}" class="vb"${state}>${lineIcon(icon,{size:16})}<span>${t(label)}</span></button>`;
 }
 
+/** Why a unit cannot step or attack right now, whatever lies beside it; null when it can. The engine refuses the same (`moveUnit`, `disembarkArmy`). */
+export function heldBack(unit:Unit):'notice.noMovesLeft'|'notice.clearFirst'|null {
+  if(!unit.aboard&&(unit.order.kind==='sentry'||unit.order.kind==='load-ship'))return 'notice.clearFirst';
+  return unit.spent>=movementAllowance(unit)?'notice.noMovesLeft':null;
+}
 /**
- * Visible things a unit could attack from where it stands: enemy units, and for an army, cities it does not own.
- * An army aboard a transport attacks what stands on land beside the ship, while it has a move left.
+ * Visible things a unit can attack now from where it stands, by the engine's rules: enemy units, and for an army, cities it does not own.
+ * An army aboard a transport attacks what stands on land beside the ship.
  */
 export function attackTargets(view:PlayerView,unit:Unit):{at:{x:number,y:number},html:string}[] {
-  if(unit.aboard&&(unit.kind!=='army'||unit.spent>=movementAllowance(unit)))return [];
+  if(heldBack(unit)||unit.aboard&&unit.kind!=='army')return [];
   const adjacent=(p:{x:number,y:number})=>Math.max(Math.abs(p.x-unit.position.x),Math.abs(p.y-unit.position.y))===1;
   const targets:{at:{x:number,y:number},html:string}[]=[];
-  const reachable=(p:{x:number,y:number})=>!unit.aboard||view.cells[p.y*view.width+p.x]?.terrain==='land';
-  for(const enemy of view.enemies)if(!enemy.stale&&adjacent(enemy.position)&&reachable(enemy.position))
+  const sea=(x:number,y:number)=>x>=0&&x<view.width&&y>=0&&y<view.height&&view.cells[y*view.width+x]?.terrain==='sea';
+  const coastal=(p:{x:number,y:number})=>[-1,0,1].some(dy=>[-1,0,1].some(dx=>sea(p.x+dx,p.y+dy)));
+  // The engine's rules for a fight on the enemy's square (`legalAttack`): only armies attack into a city, armies cannot
+  // reach submarines nor submarines fighters, and on land only cruisers and battleships hit, armies on the coast alone.
+  const allowed=(enemy:{kind:UnitType,position:{x:number,y:number}})=>{
+    const cell=view.cells[enemy.position.y*view.width+enemy.position.x];
+    if(cell?.city&&cell.city.owner!==unit.owner)return unit.kind==='army';
+    if(unit.kind==='army'&&enemy.kind==='submarine'||unit.kind==='submarine'&&enemy.kind==='fighter')return false;
+    if(unit.aboard)return cell?.terrain==='land';
+    if(!isShip(unit.kind)||cell?.terrain==='sea')return true;
+    return (unit.kind==='cruiser'||unit.kind==='battleship')&&enemy.kind==='army'&&coastal(enemy.position);
+  };
+  for(const enemy of view.enemies)if(!enemy.stale&&adjacent(enemy.position)&&allowed(enemy))
     targets.push({at:enemy.position,html:ownedUnitHtml(enemy.owner,enemy.kind)});
   if(unit.kind==='army')view.cells.forEach((cell,index)=>{
     const at={x:index%view.width,y:Math.floor(index/view.width)};

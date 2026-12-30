@@ -54,6 +54,42 @@ test('An army aboard a transport can attack what stands on land beside it, while
 });
 
 
+test('An attack is offered exactly when the engine carries it out',()=>{
+  const base=engine.makeCloseQuartersLab();
+  const orders=[{kind:'none'},{kind:'sentry'},{kind:'load-ship'},{kind:'move-to',destination:{x:5,y:5}}];
+  let offered=0,refused=0;
+  for(const kind of engine.UNIT_TYPES)for(const enemyKind of engine.UNIT_TYPES)for(const terrain of ['land','sea'])for(const spent of ['none','all'])for(const order of orders){
+    // Armies stand on land and ships at sea; a fighter can be over either.
+    if(engine.STATS[enemyKind].domain===(terrain==='land'?'sea':'land'))continue;
+    // One Blue unit beside one Red unit, on open squares away from every city.
+    const g=structuredClone(base);
+    g.cities=g.cities.filter(city=>city.owner);
+    const at={x:20,y:25},to={x:21,y:25};
+    g.cities.forEach((city,i)=>{city.position={x:2+i*3,y:2};});
+    g.units=[['mine','blue',kind,at],['theirs','red',enemyKind,to]].map(([id,owner,type,position])=>
+      ({id,owner,kind:type,position,damage:0,spent:0,fuel:type==='fighter'?20:null,order:{kind:'none'},aboard:null}));
+    g.tiles[to.y*g.width+to.x]=terrain;
+    g.tiles[at.y*g.width+at.x]=engine.STATS[kind].domain==='sea'?'sea':'land';
+    const mine=g.units[0];
+    mine.order=order;
+    if(spent==='all')mine.spent=engine.movementAllowance(mine);
+    engine.updateAllKnowledge(g);
+    const now=engine.getPlayerView(g,'blue');
+    if(!now.enemies.some(enemy=>!enemy.stale))continue;
+    let legal=true;
+    try{engine.moveUnit(g,'mine',to);}catch{legal=false;}
+    const shown=attackTargets(now,now.ownUnits.find(u=>u.id==='mine')).length>0;
+    assert.equal(shown,legal,`${kind} against ${enemyKind} on ${terrain}, moves used: ${spent}, order ${order.kind}`);
+    if(legal)offered++;else refused++;
+  }
+  assert.ok(offered>20&&refused>20,`both answers were tried (${offered} offered, ${refused} refused)`);
+});
+test('An army with no moves left is not offered the city beside it',()=>{
+  const spent=selectedUnitBlock(view,{...own('u1'),spent:1});
+  assert.ok(!spent.includes('grp-combat')&&!spent.includes('data-attack'));
+  assert.deepEqual(attackTargets(view,{...own('u1'),order:{kind:'sentry'}}),[]);
+});
+
 test('Panels carry no explanatory notes; the spectator view has values and no controls',()=>{
   assert.ok(!selectedUnitBlock(view,own('u2')).includes('Tap a neighbouring square'));
   const spectator=spectatorUnitBlock(view,own('u2'));

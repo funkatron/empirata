@@ -477,6 +477,9 @@ notice.terrainHidden	Messages	e4743b93add9
 notice.terrainShown	Messages	857b1c40033b
 notice.computerMoving	Messages	72602bc6afdf
 notice.cityCleared	Messages	b42cb6560315
+notice.noMovesLeft	Messages	2757a71c2a35
+notice.clearFirst	Messages	56e61e3e6edd
+notice.fighterOverCity	Messages	3c98961b46d3
 notice.turnEnded	Messages	4a69d8bd705d
 notice.undid	Messages	c9fc5f18ddd2
 notice.unloadHint	Messages	52c2e3d9ff85
