@@ -432,3 +432,71 @@ test('in a live match the stack picker shows a port as a port, whatever the loca
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('a match after watching two computers takes orders and draws its own whole map', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-watched-')), link = 'd'.repeat(43);
+  const { session } = createSession('33333333-3333-4333-8333-333333333333', { layout: 'islands', algorithm: 'organic-v1',
+    density: 'sparse', seed: 11, opponent: 'computer', grade: 1, email: null }, { blue: link, red: null });
+  const { game } = session, WATCHED_WIDTH = 30, WATCHED_HEIGHT = 18;
+  // Land beyond the edge of the smaller map that was watched, with land beside it to send the army to.
+  const land = (x, y) => game.tiles[y * game.width + x] === 'land' && !game.cities.some(city => city.position.x === x && city.position.y === y);
+  const index = game.tiles.findIndex((_, i) => {
+    const x = i % game.width, y = (i - x) / game.width;
+    return x > WATCHED_WIDTH && x < game.width - 2 && y > WATCHED_HEIGHT && y < game.height - 1 && land(x, y) && land(x + 1, y);
+  });
+  const at = { x: index % game.width, y: Math.floor(index / game.width) };
+  game.units.push({ id: `u${game.nextId++}`, owner: 'blue', kind: 'army', position: { ...at }, damage: 0, spent: 0,
+    fuel: null, order: { kind: 'none' }, aboard: null });
+  updateAllKnowledge(game);
+  await writeFile(join(directory, `${session.id}.json`), JSON.stringify(storedFromSession(session)));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    const url = `http://127.0.0.1:${server.address().port}/play/`;
+    await page.goto(url);
+    await page.waitForSelector('body.match-server');
+    await page.click('#gameMenu');
+    await page.check('#campaignOpponentWatch');
+    await page.locator('details:has(#campaignSize) > summary').click();
+    await page.selectOption('#campaignSize', 'tiny');
+    await page.click('#startCampaign');
+    await page.waitForSelector('body.cvc');
+    await waitForAsync(page, async () => (await (await import('/engine/index.js')).loadLocal())?.scenario === 'ai-vs-ai',
+      null, { what: 'the watched game to be saved' });
+    await page.goto(`${url}#seat=${link}`);
+    await page.reload();
+    await page.waitForSelector('body.live-match');
+
+    // The army and the empty city both wait for orders, and Next goes through them.
+    await page.waitForFunction(() => document.querySelector('#awaitingCount').textContent === '2');
+    assert.equal(await page.getByRole('button', { name: /^Next 2/ }).isEnabled(), true);
+    await page.evaluate(to => window.empirataMapPaintProbe.selectMapCell(to), at);
+    await page.getByRole('button', { name: 'Move To' }).click();
+    await page.evaluate(to => window.empirataMapPaintProbe.selectMapCell(to), { x: at.x + 1, y: at.y });
+    await page.locator('#orderConfirm').waitFor({ state: 'visible' });
+    await page.click('#targetCancel');
+
+    // Terrain past the watched map's edge is drawn: land is green, unexplored squares are nearly black.
+    const green = await page.evaluate(to => {
+      const probe = window.empirataMapPaintProbe, map = document.querySelector('#map');
+      probe.centerOn(to); probe.paintOnce();
+      const camera = probe.camera(), ratio = map.width / map.clientWidth;
+      const x = (map.clientWidth / 2 + (to.x + 1.5 - camera.centerX) * camera.tileSize) * ratio;
+      const y = (map.clientHeight / 2 + (to.y + 0.5 - camera.centerY) * camera.tileSize) * ratio;
+      return map.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data[1];
+    }, at);
+    assert.ok(green > 60, `the land beside the army is drawn (green ${green})`);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
