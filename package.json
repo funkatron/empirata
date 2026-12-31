@@ -18,6 +18,8 @@
     "match": "npm run build && node scripts/multiplayer-match-server.mjs",
     "dev": "npm run build && npm run start",
     "lint": "eslint src/",
+    "stage:worker": "npm run build && node scripts/stage-worker.mjs",
+    "check:worker": "npm run build && wrangler types --config workers/match/wrangler.jsonc --include-env=false workers/match/worker-configuration.d.ts && tsc -p workers/match",
     "test:coverage": "npm run build && node --experimental-test-coverage --test --test-coverage-include='dist/engine/**/*.js' --test-coverage-lines=85 --test-coverage-branches=80 tests/*.test.mjs"
   },
   "devDependencies": {
@@ -26,7 +28,8 @@
     "eslint": "^10.15.0",
     "playwright": "^1.65.1",
     "typescript": "^5.8.3",
-    "typescript-eslint": "^8.73.0"
+    "typescript-eslint": "^8.73.0",
+    "wrangler": "^4.177.0"
   },
   "dependencies": {
     "intl-messageformat": "^12.2.1",
