@@ -1,6 +1,6 @@
 # The game on Cloudflare (app.empirata.com)
 
-Status: **prepared, not live.** Nothing is deployed until the one-time setup below is done. Until then, empirata.com is served from the Lightsail box ([`DEPLOYMENT.md`](../DEPLOYMENT.md)).
+Status: **live at https://app.empirata.com and https://empirata-app.funkatron.workers.dev since 30 December 2026.** https://empirata.com is still served from the Lightsail box ([`DEPLOYMENT.md`](../DEPLOYMENT.md)) until the public site takes it over.
 
 | Address | What it serves | Repository |
 | --- | --- | --- |
@@ -30,7 +30,7 @@ Status: **prepared, not live.** Nothing is deployed until the one-time setup bel
 
 ## One-time setup
 
-Each step changes Cloudflare or the repository's settings and needs Edward's OK.
+Done on 30 December 2026. Kept for the next time a token is needed.
 
 1. In Cloudflare, open **My Profile → API Tokens → Create Token** and use the template **Edit Cloudflare Workers**, limited to the account.
 2. In this repository, open **Settings → Secrets and variables → Actions**. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
@@ -38,17 +38,11 @@ Each step changes Cloudflare or the repository's settings and needs Edward's OK.
 4. Run the **Verify and build Empirata** workflow on `main`. The first deploy creates the Worker at its `workers.dev` address only.
 5. For email, the account needs the Workers Paid plan, and `empirata.com` must be added under **Compute → Email Service → Email Sending**. The Worker needs no mail key.
 
-**Done when** a full test match works at the `workers.dev` address. Seat links in emails already name `app.empirata.com`, so they do not open until the address below is attached.
+**Done when** a full test match works at the `workers.dev` address.
 
-## Attaching app.empirata.com
+## The address
 
-The zone `empirata.com` must be active in Cloudflare first. Then add this to `workers/match/wrangler.jsonc` by pull request:
-
-```jsonc
-"routes": [{ "pattern": "app.empirata.com", "custom_domain": true }]
-```
-
-The deploy creates the DNS record and the certificate. Attach `empirata.com` to the public site only after `https://app.empirata.com/match/health` answers.
+`routes` in `workers/match/wrangler.jsonc` attaches `app.empirata.com`. The deploy token needs **Zone > Workers Routes > Write** for `empirata.com` to change it. Attach `empirata.com` to the public site only while `https://app.empirata.com/match/health` answers.
 
 ## What to know first
 
