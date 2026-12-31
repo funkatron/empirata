@@ -419,6 +419,52 @@ test('Fit centres the map and frames the empty bands; zooming in removes the fra
 
 // Real touch input goes through the Chromium debugging protocol; other engines have no equivalent here.
 const touchSkip=(process.env.EMPIRATA_SMOKE_ENGINE??'chromium')==='chromium'?false:'touch input is driven through Chromium only';
+test('zoom keeps the square under the mouse pointer in place, or the centre when the pointer is off the map',async()=>{
+  const {page,errors}=await openGame();
+  const camera=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera());
+  const box=await page.locator('#map').boundingBox();
+  const middle={x:box.x+box.width/2,y:box.y+box.height/2};
+  /** The world point drawn at a place on the screen. */
+  const worldAt=(view,point)=>({x:view.centerX+(point.x-middle.x)/view.tileSize,y:view.centerY+(point.y-middle.y)/view.tileSize});
+  const assertSame=(actual,expected,label)=>{
+    for(const axis of ['x','y'])assert.ok(Math.abs(actual[axis]-expected[axis])<0.01,`${label}: ${axis} moved from ${expected[axis]} to ${actual[axis]}`);
+  };
+  // Zoomed in on the middle of the world, so no edge of the map holds the camera.
+  const start=await camera();
+  await page.evaluate(pos=>window.empirataMapPaintProbe.centerOn(pos),{x:start.worldWidth/2,y:start.worldHeight/2});
+  for(let i=0;i<4;i++)await page.locator('#zoomIn').click();
+  await page.evaluate(pos=>window.empirataMapPaintProbe.centerOn(pos),{x:start.worldWidth/2,y:start.worldHeight/2});
+
+  const pointer={x:middle.x+90,y:middle.y-70};
+  assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,pointer),'map','no panel covers the test point');
+  await page.mouse.move(pointer.x,pointer.y);
+  await page.locator('#map').focus();
+  const steps=[
+    ['wheel in',()=>page.mouse.wheel(0,-100),1],['wheel out',()=>page.mouse.wheel(0,100),-1],
+    ['+ key',()=>page.keyboard.press('+'),1],['- key',()=>page.keyboard.press('-'),-1],
+  ];
+  for(const [label,act,direction] of steps){
+    const before=await camera();
+    await act();
+    await page.waitForFunction(size=>window.empirataMapPaintProbe.camera().tileSize!==size,before.tileSize);
+    const after=await camera();
+    assert.equal(Math.sign(after.tileSize-before.tileSize),direction,`${label} changes the zoom`);
+    assertSame(worldAt(after,pointer),worldAt(before,pointer),label);
+  }
+
+  // Off the map: the Zoom buttons, and the keys while the pointer rests on a control.
+  const offMap=[['Zoom in button',()=>page.locator('#zoomIn').click()],['+ key off the map',()=>pressOnMap(page,'+')],['Zoom out button',()=>page.locator('#zoomOut').click()]];
+  for(const [label,act] of offMap){
+    const before=await camera();
+    await act();
+    const after=await camera();
+    assert.notEqual(after.tileSize,before.tileSize,`${label} changes the zoom`);
+    assertSame(worldAt(after,middle),worldAt(before,middle),label);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
 test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},async()=>{
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();
