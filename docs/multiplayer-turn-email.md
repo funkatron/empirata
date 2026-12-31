@@ -1,6 +1,6 @@
 # Multiplayer seat link email
 
-On the deployed server, mail goes straight to Resend: see [Email (Resend)](../DEPLOYMENT.md#email-resend). The relay below is for LAN testing.
+The live game sends through Cloudflare: see [Email](cloudflare-app-hosting.md#email). The relay below is for LAN testing.
 
 Empirata can email players the link to their seat, once, when they make a match or save an address. There is no email when a turn starts. The player opts in under **Game → Email me my seat link**. Empirata sends a JSON POST with `kind`, `to` and `link` to the endpoint in `MATCH_MAIL_URL`. The relay holds the mail provider credentials and turns that request into an email. Players share the initial invite link themselves.
 

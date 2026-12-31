@@ -1,11 +1,20 @@
 # The game on Cloudflare (app.empirata.com)
 
-Status: **live at https://app.empirata.com and https://empirata-app.funkatron.workers.dev since 30 December 2026.** https://empirata.com is still served from the Lightsail box ([`DEPLOYMENT.md`](../DEPLOYMENT.md)) until the public site takes it over.
+Status: **live at https://app.empirata.com and https://empirata-app.funkatron.workers.dev since 30 December 2026.** https://empirata.com has served the public site since the same day. The old Lightsail box still runs, but no address leads to it ([`DEPLOYMENT.md`](../DEPLOYMENT.md)).
 
 | Address | What it serves | Repository |
 | --- | --- | --- |
 | https://app.empirata.com | The game and its match server: the Worker `empirata-app` in `workers/match/` | this one |
 | https://empirata.com | The public site: the Worker `empirata-site` | `meadestreet/empirata-site` |
+
+## Email
+
+| Direction | How it works |
+| --- | --- |
+| Out | The Worker sends seat links from `turns@empirata.com` through its `EMAIL` binding (Cloudflare Email Sending). Limits per 24 hours: 90 in total, 5 to one address |
+| In | Cloudflare Email Routing forwards `help@`, `info@` and every other `empirata.com` address to Edward's inbox |
+
+An address a player enters is stored with their match. The directory also lists it, to count the daily limit; entries older than a day are deleted when the next email is requested. The privacy note is on https://empirata.com, in `meadestreet/empirata-site`: change it when this changes.
 
 ## How it is built
 

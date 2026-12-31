@@ -1,4 +1,12 @@
-# Publish Empirata on GitHub Pages
+# Deploying Empirata
+
+| Address | What it serves | How it deploys |
+| --- | --- | --- |
+| https://app.empirata.com | The game, with multiplayer | Cloudflare, on a merge to `main`: [`docs/cloudflare-app-hosting.md`](docs/cloudflare-app-hosting.md) |
+| https://empirata.com | The public site | Its own repository, `meadestreet/empirata-site` |
+| https://meadestreet.github.io/empirata/ | The game without multiplayer | GitHub Pages, below |
+
+## GitHub Pages
 
 **Expected address:** `https://meadestreet.github.io/empirata/` after GitHub Pages is configured.
 
@@ -26,9 +34,9 @@ Engine files, including `presentation.ts` because it contains victory logic, dep
 
 Live since 30 December 2026. See [`docs/cloudflare-app-hosting.md`](docs/cloudflare-app-hosting.md).
 
-## Match server on AWS Lightsail (empirata.com)
+## Match server on AWS Lightsail (retired path)
 
-**The old path.** This is what serves empirata.com today. It is replaced by the Cloudflare Worker above for the game, and by `meadestreet/empirata-site` for the public site. Remove this section once the box is gone.
+**No address leads here since 30 December 2026.** The box still runs, as a way back, and still updates itself from `main`. The email steps below are for this box only: the live game sends and receives through Cloudflare. Remove this section once the box is gone.
 
 Ubuntu 24.04 with Caddy installed. Allow ports 80 and 443 in the Lightsail firewall and attach a static IP.
 
