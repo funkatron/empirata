@@ -1,6 +1,6 @@
 # Empirata interface and graphics implementation specification
 
-Status: **living plan, reconciled 2026-11-09**. Companion to [roadmap #55](https://github.com/funkatron/empirata/issues/55). Completed implementation milestones are documented separately; remaining proposals require their own approval.
+Status: **living plan, reconciled 2026-11-09**. Companion to [roadmap #55](https://github.com/meadestreet/empirata/issues/55). Completed implementation milestones are documented separately; remaining proposals require their own approval.
 
 ## Goals and non-goals
 Preserve 1987 Interstel Empire rules and recognizable map semantics while improving touch, inspection, and legibility. Do not modify movement, fog, stacking, selection semantics, AI decisions, or victory rules as a side effect of rendering changes. No faction-specific presentation advantages.
@@ -61,7 +61,7 @@ No rendering layer may disclose hidden information. A cell's click/tap hitbox re
 ## Execution packets
 ### G1: Reference and inventory (partially complete)
 1. Capture current screenshots at minimum, middle and maximum zoom on iPad and desktop.
-   - **On main (merged [PR #57](https://github.com/funkatron/empirata/pull/57)):** `smoke/map-screenshots.mjs` captures full-page WebKit shots (`01-fit-world`, `02-normal`, `03-zoomed-in`, `04-invasion`) with a manifest; CI workflow `.github/workflows/map-screenshots.yml` runs on PRs that touch the harness (Playwright **1.65.0**, `ubuntu-latest`). Artifacts are human-review baselines, not pixel gates. **Updated:** #62 added iPad viewport profiles and camera refinements; #65 desktop screenshots now include separate maximum zoom and a terrain showcase. Hardware inspection and DOS comparison remain open.
+   - **On main (merged [PR #57](https://github.com/meadestreet/empirata/pull/57)):** `smoke/map-screenshots.mjs` captures full-page WebKit shots (`01-fit-world`, `02-normal`, `03-zoomed-in`, `04-invasion`) with a manifest; CI workflow `.github/workflows/map-screenshots.yml` runs on PRs that touch the harness (Playwright **1.65.0**, `ubuntu-latest`). Artifacts are human-review baselines, not pixel gates. **Updated:** #62 added iPad viewport profiles and camera refinements; #65 desktop screenshots now include separate maximum zoom and a terrain showcase. Hardware inspection and DOS comparison remain open.
 2. Obtain legally usable 1987 DOS Empire screenshots; record version/source and uncertainties.
 3. Extract actual terrain/unit/city enum names and existing render paths (see `src/ui/map-art.ts`, `src/ui/main.ts` `paint()` layering).
 4. Produce side-by-side annotated comparison and a sprite specification table.

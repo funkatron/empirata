@@ -2,7 +2,7 @@
 
 A browser-based, classic-rules strategy wargame based on the **gameplay** of *Empire: Wargame of the Century* (Interstel DOS version 2.05).
 
-**[Play the current development build](https://funkatron.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
+**[Play the current development build](https://meadestreet.github.io/empirata/)** · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
 ## Try multiplayer locally
 
@@ -326,7 +326,7 @@ To email players when their turns start, see [Turn email setup](docs/multiplayer
 
 ## Version 0.13.0 — A webpage, and the game at /play/
 
-- The site root (https://funkatron.github.io/empirata/, and empirata.com) is now a webpage: what Empirata is, a screenshot, and a Play button. It shows in English or German, following the same language choice as the game, and has a switch to the other language.
+- The site root (https://meadestreet.github.io/empirata/, and empirata.com) is now a webpage: what Empirata is, a screenshot, and a Play button. It shows in English or German, following the same language choice as the game, and has a switch to the other language.
 - The game itself moved to `/play/`.
 - Old links still work. An address of the root with a `#seat=` or a query, such as a seat link in an earlier email, goes straight on to the game. New seat links and emails name `/play/`.
 
@@ -1271,7 +1271,7 @@ Campaign games can opt into **organic-v1** seed-deterministic worlds (noise coas
 
 ### Try it on an iPad
 
-1. Open **https://funkatron.github.io/empirata/** in Safari.
+1. Open **https://meadestreet.github.io/empirata/** in Safari.
 2. Press **New skirmish** to replace an older saved scenario (export your save first if needed).
 3. The blue army is selected. Tap the adjacent red **A** to fight, or select one of the other blue armies and tap the nearby gold city to attempt capture.
 4. Select the blue **D**, then the adjacent red **S**, for naval combat.

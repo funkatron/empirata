@@ -36,9 +36,9 @@ Pages deployment are three different states. Source-only documentation under
 
 | PR | Scope | Relationship to this plan |
 | --- | --- | --- |
-| [18](https://github.com/funkatron/empirata/pull/18) | Campaign outcome metrics and twelve-run baseline | Reuse and extend; round-boundary counters are incomplete |
-| [19](https://github.com/funkatron/empirata/pull/19) | Mobile scouting fix, idle destroyer escort/hold | Integrate before replacing role allocation |
-| [21](https://github.com/funkatron/empirata/pull/21) | City/submarine and observer-specific detection | Prerequisite for correct sentry contact behavior |
+| [18](https://github.com/meadestreet/empirata/pull/18) | Campaign outcome metrics and twelve-run baseline | Reuse and extend; round-boundary counters are incomplete |
+| [19](https://github.com/meadestreet/empirata/pull/19) | Mobile scouting fix, idle destroyer escort/hold | Integrate before replacing role allocation |
+| [21](https://github.com/meadestreet/empirata/pull/21) | City/submarine and observer-specific detection | Prerequisite for correct sentry contact behavior |
 
 These PRs were open when this plan was written. Recheck their actual heads,
 reviews and checks before integration. Do not infer merge authorization from this
