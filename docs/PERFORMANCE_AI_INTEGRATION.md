@@ -2,7 +2,7 @@
 
 ## Source of truth
 - Main baseline: `998f3ba1d9900f8d5b13d99ff06b69c6e319cf08` (merged PR #92). Recheck main before implementing; do not assume this SHA remains current.
-- PR #92: https://github.com/funkatron/empirata/pull/92
+- PR #92: https://github.com/meadestreet/empirata/pull/92
 - Original measurements and environment: `.cursor/rules/perf-ui-snappiness-log.mdc`; diagnostic harness: `scripts/bench-rounds.mjs`. Timing results are host-specific, not a CI performance guarantee.
 - Historical behavior: `docs/DOS_ALGORITHM_RULESET.md`; engineering constraints: `AGENTS.md` and `agents/`.
 

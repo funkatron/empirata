@@ -88,7 +88,7 @@ without a way to satisfy the requirement.
 PR #14's independent six paired 120-round campaigns also found no improvement
 in final city, capture or landing totals. Its generator, raw data and report
 remain available on the preserved `feat/coordinated-landings` branch in
-[PR #14](https://github.com/funkatron/empirata/pull/14). These observations concern
+[PR #14](https://github.com/meadestreet/empirata/pull/14). These observations concern
 that alternative policy, not the final consolidated implementation.
 
 Review of both implementations found the same safety regression: a first
