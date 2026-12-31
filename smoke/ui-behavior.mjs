@@ -488,6 +488,48 @@ test('one wheel step feels the same zoomed out and zoomed in',async()=>{
   await page.close();
 });
 
+test('the Zoom buttons and the + and - keys change the zoom by the same share near and far',async()=>{
+  const {page,errors}=await openGame();
+  const tileSize=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera().tileSize);
+  const share=async act=>{const before=await tileSize();await act();return await tileSize()/before;};
+  const pairs=[
+    ['buttons',()=>page.locator('#zoomIn').click(),()=>page.locator('#zoomOut').click()],
+    ['keys',()=>pressOnMap(page,'+'),()=>pressOnMap(page,'-')],
+  ];
+  const far=[];
+  for(const [label,zoomIn,zoomOut] of pairs){
+    const share1=await share(zoomIn);far.push(share1);
+    assert.ok(share1>1,`${label} zoom in`);
+    assert.ok(Math.abs(await share(zoomOut)*share1-1)<1e-6,`${label}: out undoes in`);
+  }
+  const start=await tileSize();
+  for(let i=0;i<8;i++)await page.locator('#zoomIn').click();
+  assert.ok(await tileSize()>start*2,'well zoomed in');
+  for(const [i,[label,zoomIn]] of pairs.entries()){
+    const near=await share(zoomIn);
+    assert.ok(Math.abs(near-far[i])<1e-6,`${label}: near ${near}, far ${far[i]}`);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
+test('many small trackpad scrolls zoom as far as one scroll of the same distance',async()=>{
+  const {page,errors}=await openGame();
+  const zoomAfter=events=>page.evaluate(list=>{
+    const map=document.querySelector('#map'),box=map.getBoundingClientRect(),size=()=>window.empirataMapPaintProbe.camera().tileSize;
+    const before=size();
+    // A trackpad reports three wheel units for each pixel.
+    for(const deltaY of list)map.dispatchEvent(new WheelEvent('wheel',{deltaY,wheelDeltaY:-3*deltaY,clientX:box.left+box.width/2,clientY:box.top+box.height/2,bubbles:true,cancelable:true}));
+    return size()/before;
+  },events);
+  const small=await zoomAfter(Array(20).fill(-2));
+  const back=await zoomAfter([40]);
+  assert.ok(small>1,'scrolling away zooms in');
+  assert.ok(Math.abs(small*back-1)<1e-6,`twenty small scrolls (${small}) match one long one (${1/back})`);
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
 test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},async()=>{
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();

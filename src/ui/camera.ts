@@ -83,12 +83,12 @@ export function clampCameraAxis(camera:number,worldPixels:number,viewPixels:numb
   return Math.max(0,Math.min(camera,worldPixels-viewPixels));
 }
 
-/** How much one wheel step changes the scale: about 2 px at the starting tile size of 30. */
-const WHEEL_STEP=1.07;
+/** How much one zoom step changes the scale: about 2 px at the starting tile size of 30. */
+export const ZOOM_STEP=1.07;
 
-/** The tile size after one wheel step. Each step is the same share of the scale, so zoom feels even near and far. A sideways scroll changes nothing. */
-export function wheelTileSize(tileSize:number,deltaY:number):number {
-  return tileSize*WHEEL_STEP**-Math.sign(deltaY);
+/** The tile size after a number of zoom steps, which may be a fraction; negative steps zoom out. Each step is the same share of the scale, so zoom feels even near and far. */
+export function zoomedTileSize(tileSize:number,steps:number):number {
+  return tileSize*ZOOM_STEP**steps;
 }
 
 /** The camera along one axis after a change of scale that keeps the world point under `anchor`, in view pixels, in place. */
