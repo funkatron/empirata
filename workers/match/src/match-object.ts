@@ -7,7 +7,7 @@ import {
   storedFromSession,
   viewSession,
 } from './session';
-import { createSender, validAddress } from '../../../scripts/match-mail.mjs';
+import { createBindingSender, createSender, validAddress } from '../../../scripts/match-mail.mjs';
 import packageFile from '../../../package.json';
 import type {
   AcceptedCommand,
@@ -21,12 +21,10 @@ import type {
   MatchCreated,
   MatchEvent,
   RejectReason,
-  TurnNotice,
 } from '../../../src/multiplayer/multiplayer-match-protocol.js';
 import { DIRECTORY_NAME, json, readBody, refuse, tokenFrom, type Env } from './shared';
 
 type Seat = 'blue' | 'red';
-type MailKind = 'seat' | 'turn';
 /** One open live-update stream. `close` forgets it and records why. */
 type Stream = { controller: ReadableStreamDefaultController<Uint8Array>; close: (cause: string) => void };
 type MatchRow = { match_id: string; revision: number; game: string; blue: string; red: string | null };
@@ -188,12 +186,14 @@ export class MatchObject extends DurableObject<Env> {
     }
   }
 
-  /** Sends a seat link or a turn notice. A failure is recorded and never stops the game. */
-  private async sendMail(session: MatchSession, token: string, kind: MailKind, to: string, round: number): Promise<void> {
-    const label = kind === 'turn' ? 'turn mail' : 'seat mail';
+  /** Sends a seat link, the only mail the game sends. A failure is recorded and never stops the game. */
+  private async sendMail(session: MatchSession, token: string, to: string): Promise<void> {
+    const label = 'seat mail';
     try {
       const publicUrl = (this.env.MATCH_PUBLIC_URL ?? '').replace(/\/+$/, '');
-      const send = createSender({ resendKey: this.env.RESEND_API_KEY, from: this.env.MAIL_FROM, publicUrl, mailUrl: this.env.MATCH_MAIL_URL ?? '' });
+      const send = this.env.MATCH_MAIL_URL
+        ? createSender({ resendKey: '', from: '', publicUrl, mailUrl: this.env.MATCH_MAIL_URL })
+        : createBindingSender(this.env.EMAIL, this.env.MAIL_FROM);
       if (!send) {
         this.recordIdentity(session, token, `${label} skipped, no mail relay`);
         return;
@@ -202,11 +202,11 @@ export class MatchObject extends DurableObject<Env> {
         this.recordIdentity(session, token, `${label} skipped, address not usable`);
         return;
       }
-      if (!(await this.env.DIRECTORY.getByName(DIRECTORY_NAME).allowMail(to, kind))) {
+      if (!(await this.env.DIRECTORY.getByName(DIRECTORY_NAME).allowMail(to, 'seat'))) {
         this.recordIdentity(session, token, `${label} skipped, daily limit`);
         return;
       }
-      await send({ kind, to, round, link: `${publicUrl}/play/#seat=${token}` });
+      await send({ kind: 'seat', to, link: `${publicUrl}/play/#seat=${token}` });
       this.recordIdentity(session, token, `${label} handed to relay`);
     } catch (error) {
       console.log(`match ${session.id} mail failed`);
@@ -215,14 +215,8 @@ export class MatchObject extends DurableObject<Env> {
   }
 
   /** Not awaited by the request: the player does not wait for the mail service. */
-  private mail(session: MatchSession, token: string, kind: MailKind, to: string, round: number): void {
-    this.ctx.waitUntil(this.sendMail(session, token, kind, to, round));
-  }
-
-  private mailTurn(session: MatchSession, notice: TurnNotice | null): void {
-    if (!notice) return;
-    const token = notice.faction === 'blue' ? session.blue.token : session.red?.token;
-    if (token) this.mail(session, token, 'turn', notice.email, notice.round);
+  private mail(session: MatchSession, token: string, to: string): void {
+    this.ctx.waitUntil(this.sendMail(session, token, to));
   }
 
   /** Called once, by the Worker, for a match the directory has just reserved. Null when the request is not valid. */
@@ -237,8 +231,8 @@ export class MatchObject extends DurableObject<Env> {
     this.save(made.session);
     this.session = made.session;
     console.log(`match ${id}`);
-    const { blue, game } = made.session;
-    if (blue.email) this.mail(made.session, blue.token, 'seat', blue.email, game.round);
+    const { blue } = made.session;
+    if (blue.email) this.mail(made.session, blue.token, blue.email);
     return made.created;
   }
 
@@ -260,7 +254,7 @@ export class MatchObject extends DurableObject<Env> {
     Object.assign(session, updated);
     this.recordIdentity(session, token, 'email preference saved');
     const email = session[seat]?.email;
-    if (email && email !== before) this.mail(session, token, 'seat', email, session.game.round);
+    if (email && email !== before) this.mail(session, token, email);
     return json(200, view);
   }
 
@@ -300,7 +294,6 @@ export class MatchObject extends DurableObject<Env> {
       }
       Object.assign(session, updated);
       this.publishViews(session, token, beforeActive, applied.changed);
-      this.mailTurn(session, applied.notice);
     }
     this.record(session, token, applied.ok
       ? `command ${String(body.command.op)} accepted revision=${applied.seat.revision}`

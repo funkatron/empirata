@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
 import { createHmac } from 'node:crypto';
-import { createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
+import { createBindingSender, createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
 
 function campaign(overrides = {}) {
   return {
@@ -260,61 +260,25 @@ test('a second match cannot read the first match with its own token', async (t) 
   assert.notDeepEqual(firstView.body.view.ownCities, secondView.body.view.ownCities);
 });
 
-test("one human turn with mail configured sends one notice, and the link hash holds that seat's token", async (t) => {
+test('ending a turn sends no email, even to a seat with an address', { timeout: 120000 }, async (t) => {
   const sent = [];
-  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
-  const created = await postMatch(base, campaign());
-  const redToken = created.body.joinPath.slice('/play/#seat='.length);
+  const { base } = await start(t, { mail: (notice) => { sent.push(notice); } });
+  const human = await postMatch(base, campaign());
+  const redToken = human.body.joinPath.slice('/play/#seat='.length);
   const joined = await fetch(`${base}/match/join`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...bearer(redToken) },
     body: JSON.stringify({ email: 'red@example.com' }),
   });
   assert.equal(joined.status, 200);
-  const ended = await postCommand(base, created.body.token, {
-    commandId: 'end-mail',
-    revision: 0,
-    command: { op: 'endTurn' },
-  });
-  assert.equal(ended.status, 200);
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].to, 'red@example.com');
-  assert.equal(sent[0].round, ended.body.view.round);
-  assert.equal(sent[0].link.endsWith(`/play/#seat=${redToken}`), true);
-  const replay = await postCommand(base, created.body.token, {
-    commandId: 'end-mail',
-    revision: 0,
-    command: { op: 'endTurn' },
-  });
-  assert.equal(replay.status, 200);
-  assert.equal(sent.length, 1);
-});
-
-test('no notice is sent when the mail address is unset', async (t) => {
-  const sent = [];
-  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
-  const created = await postMatch(base, campaign());
-  const ended = await postCommand(base, created.body.token, {
-    commandId: 'end-blank',
-    revision: 0,
-    command: { op: 'endTurn' },
-  });
-  assert.equal(ended.status, 200);
-  assert.equal(sent.length, 0);
-});
-
-test('no notice is sent for a computer seat', { timeout: 120000 }, async (t) => {
-  const sent = [];
-  const { base } = await start(t, { mail: (notice) => { if (notice.kind === 'turn') sent.push(notice); } });
-  const created = await postMatch(base, campaign({ opponent: 'computer', email: 'blue@example.com', seed: 13 }));
-  const ended = await postCommand(base, created.body.token, {
-    commandId: 'end-computer',
-    revision: 0,
-    command: { op: 'endTurn' },
-  });
-  assert.equal(ended.status, 200);
-  assert.equal(ended.body.yourTurn, true);
-  assert.equal(sent.length, 0);
+  const computer = await postMatch(base, campaign({ opponent: 'computer', email: 'blue@example.com', seed: 13 }));
+  const seatLinks = sent.length;
+  assert.equal(seatLinks, 2);
+  for (const token of [human.body.token, computer.body.token]) {
+    assert.equal((await postCommand(base, token, { commandId: 'end', revision: 0, command: { op: 'endTurn' } })).status, 200);
+  }
+  assert.equal((await getView(base, redToken)).body.yourTurn, true);
+  assert.equal(sent.length, seatLinks);
 });
 
 test('the create after the snapshot cap is rejected and the directory count stays', async (t) => {
@@ -430,14 +394,28 @@ test('Resend is used only with a key, a sender, and a public address', async () 
   const fetcher = async (url, init) => { calls.push({ url, init }); return { ok: true }; };
   assert.equal(createSender({ resendKey: 're_test', from: 'E <e@x.com>', publicUrl: '', fetcher }), null);
   const send = createSender({ resendKey: 're_test', from: 'E <e@x.com>', publicUrl: 'https://x.com', fetcher });
-  await send({ kind: 'turn', to: 'a@x.com', round: 3, link: 'https://x.com/#seat=t' });
+  await send({ kind: 'seat', to: 'a@x.com', link: 'https://x.com/#seat=t' });
   assert.equal(calls[0].url, 'https://api.resend.com/emails');
   assert.equal(calls[0].init.headers.authorization, 'Bearer re_test');
   const body = JSON.parse(calls[0].init.body);
   assert.equal(body.to, 'a@x.com');
-  assert.match(body.subject, /round 3/);
+  assert.match(body.subject, /seat link/);
   assert.match(body.text, /https:\/\/x\.com\/#seat=t/);
   assert.equal(validAddress('a@x.com,b@x.com'), false);
+});
+
+test('the Cloudflare binding gets the sender as a name and an address, and its failure reaches the caller', async () => {
+  const sent = [];
+  const send = createBindingSender({ send: async (message) => { sent.push(message); } }, 'Empirata <turns@x.com>');
+  await send({ kind: 'seat', to: 'a@x.com', link: 'https://x.com/#seat=t' });
+  assert.deepEqual(sent[0].from, { email: 'turns@x.com', name: 'Empirata' });
+  assert.equal(sent[0].to, 'a@x.com');
+  assert.match(sent[0].subject, /seat link/);
+  assert.match(sent[0].text, /https:\/\/x\.com\/#seat=t/);
+  const failing = createBindingSender({ send: async () => { throw new Error('daily limit'); } }, 'Empirata <turns@x.com>');
+  await assert.rejects(failing({ kind: 'seat', to: 'a@x.com', link: 'x' }), /daily limit/);
+  assert.equal(createBindingSender(undefined, 'Empirata <turns@x.com>'), null);
+  assert.equal(createBindingSender({ send: async () => undefined }, ''), null);
 });
 
 const SECRET_BYTES = Buffer.from('empirata-inbound-test-secret');

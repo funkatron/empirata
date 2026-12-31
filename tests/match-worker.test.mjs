@@ -368,42 +368,22 @@ test('the create after the match cap is refused, and a refused create does not u
   assert.equal((await getView(base, first.body.token)).status, 200);
 });
 
-test("one human turn sends one notice, and its link holds that seat's token", { timeout: 60000 }, async (t) => {
-  const relay = await startRelay(t);
-  const { base } = await start(t, { vars: { MATCH_MAIL_URL: relay.url, MATCH_PUBLIC_URL: 'https://play.example/' } });
-  const created = await postMatch(base, campaign());
-  const redToken = redTokenOf(created);
-  assert.equal((await saveEmail(base, redToken, 'red@example.com')).status, 200);
-  const ended = await postCommand(base, created.body.token, endTurn('end-mail', 0));
-  assert.equal(ended.status, 200);
-  assert.equal((await postCommand(base, created.body.token, endTurn('end-mail', 0))).status, 200);
-  // Blue's seat link is sent last, so every notice the turn caused has been asked for before it.
-  assert.equal((await saveEmail(base, created.body.token, 'blue@example.com')).status, 200);
-  await relay.received(3);
-  await diagnosticLine(base, created.body.token, /seat mail handed to relay/);
-  const turns = relay.sent.filter((notice) => notice.kind === 'turn');
-  assert.equal(turns.length, 1, 'the repeated command sends no second notice');
-  assert.equal(turns[0].to, 'red@example.com');
-  assert.equal(turns[0].round, ended.body.view.round);
-  assert.equal(turns[0].link, `https://play.example/play/#seat=${redToken}`);
-  assert.equal(relay.sent.length, 3);
-});
-
-test('no turn notice is sent to a seat without an address, or for a computer seat', { timeout: 120000 }, async (t) => {
+test('ending a turn sends no email, even to a seat with an address', { timeout: 120000 }, async (t) => {
   const relay = await startRelay(t);
   const { base } = await start(t, { vars: { MATCH_MAIL_URL: relay.url } });
   const human = await postMatch(base, campaign());
-  assert.equal((await postCommand(base, human.body.token, endTurn('end-blank', 0))).status, 200);
+  const redToken = redTokenOf(human);
+  assert.equal((await saveEmail(base, redToken, 'red@example.com')).status, 200);
   const computer = await postMatch(base, campaign({ opponent: 'computer', email: 'blue@example.com', seed: 13 }));
-  const ended = await postCommand(base, computer.body.token, endTurn('end-computer', 0));
-  assert.equal(ended.status, 200);
-  assert.equal(ended.body.yourTurn, true);
-  // A later seat link marks the point by which any turn notice would have been asked for.
-  assert.equal((await saveEmail(base, human.body.token, 'late@example.com')).status, 200);
   await relay.received(2);
+  assert.equal((await postCommand(base, human.body.token, endTurn('end-human', 0))).status, 200);
+  assert.equal((await postCommand(base, computer.body.token, endTurn('end-computer', 0))).status, 200);
+  assert.equal((await getView(base, redToken)).body.yourTurn, true);
+  // A seat link asked for after the turns marks the point by which a turn email would have been sent.
+  assert.equal((await saveEmail(base, human.body.token, 'late@example.com')).status, 200);
+  await relay.received(3);
   await diagnosticLine(base, human.body.token, /seat mail handed to relay/);
-  assert.equal(relay.sent.filter((notice) => notice.kind === 'turn').length, 0);
-  assert.equal(relay.sent.length, 2);
+  assert.equal(relay.sent.map((notice) => notice.to).join(' '), 'red@example.com blue@example.com late@example.com');
 });
 
 test('a seat link is mailed on create and on a newly saved address, with the public address', { timeout: 60000 }, async (t) => {
@@ -438,8 +418,15 @@ test('the sixth seat link to one address in a day is not sent', { timeout: 12000
   assert.equal(relay.sent.length, 5);
 });
 
-test('with no mail service set, the match goes on and the seat link is recorded as skipped', { timeout: 60000 }, async (t) => {
+test('without a test relay, the seat link goes to the Cloudflare email binding', { timeout: 60000 }, async (t) => {
   const { base } = await start(t);
+  const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
+  assert.equal(created.status, 201);
+  assert.match(await diagnosticLine(base, created.body.token, /seat mail/), /seat mail handed to relay/);
+});
+
+test('with no usable sender address, the match goes on and the seat link is recorded as skipped', { timeout: 60000 }, async (t) => {
+  const { base } = await start(t, { vars: { MAIL_FROM: '' } });
   const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
   assert.equal(created.status, 201);
   assert.match(await diagnosticLine(base, created.body.token, /seat mail/), /seat mail skipped, no mail relay/);

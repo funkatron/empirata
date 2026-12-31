@@ -1,4 +1,4 @@
-/** Mail for seat links and turns: Resend when a key is set, else the MATCH_MAIL_URL relay. */
+/** Mail for seat links: Resend when a key is set, else the MATCH_MAIL_URL relay. */
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 // Resend's free plan allows 100 a day. These stay under it and stop one address taking it all.
@@ -25,13 +25,19 @@ export function validAddress(to) {
 }
 
 export function resendMessage(from, notice) {
-  const turn = notice.kind === 'turn';
   return {
     from,
     to: notice.to,
-    subject: turn ? `Empirata: your turn in round ${notice.round}` : 'Empirata: your seat link',
-    text: `${turn ? 'It is your turn.' : 'Keep this email to return to your match.'}\n\n${notice.link}\n\nAnyone with this link can play your seat.`,
+    subject: 'Empirata: your seat link',
+    text: `Keep this email to return to your match.\n\n${notice.link}\n\nAnyone with this link can play your seat.`,
   };
+}
+
+/** Sends through a Cloudflare Email Service binding. `from` is written `Name <address>`. Failures throw with a `code`. */
+export function createBindingSender(binding, from) {
+  const [, name, email] = /^(.+?)\s*<([^<>]+)>$/.exec(from ?? '') ?? [];
+  if (!binding || !email) return null;
+  return async (notice) => { await binding.send(resendMessage({ email, name }, notice)); };
 }
 
 /** Returns `send(notice)`, or null when no mail service is configured. */

@@ -125,7 +125,7 @@ export const PAGE_EN={
   'campaignOpponent.computer':'Computer',
   'campaignOpponent.anotherPlayer':'Another player',
   'campaignOpponent.watchComputers':'Watch computers',
-  'gameMenuDialog.emailForYourTurn':'Email for your turn (optional)',
+  'gameMenuDialog.emailForYourTurn':'Email me my seat link (optional)',
   'page.seedSource':'Seed',
   'campaignSeedSource.randomOnStart':'Random',
   'campaignSeedSource.customSeed':'Custom',
