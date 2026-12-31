@@ -400,3 +400,39 @@ test('a seat can give one order to several units; a malformed group is refused',
   assert.equal(given.ok, true);
   assert.deepEqual(given.seat.view.ownUnits.map(u => u.order.kind), ['sentry', 'sentry']);
 });
+
+test('only the most recent accepted commands are kept, so a saved match stops growing', () => {
+  const { session, tokens } = humanMatch();
+  const ids = [];
+  for (let turn = 0; turn < 20; turn += 1) {
+    const token = session.game.active === 'blue' ? tokens.blue : tokens.red;
+    const commandId = `end-${turn}`;
+    ids.push(commandId);
+    const result = applyCommand(session, token, { commandId, revision: session.revision, command: { op: 'endTurn' } });
+    assert.equal(result.ok, true);
+  }
+  const stored = storedFromSession(session);
+  assert.equal(stored.accepted.length, 8);
+  assert.deepEqual(stored.accepted.map(command => command.commandId), ids.slice(-8));
+});
+
+test('a repeated command is still answered while it is among the most recent, and is stale after that', () => {
+  const { session, tokens } = humanMatch();
+  const envelopes = [];
+  for (let turn = 0; turn < 9; turn += 1) {
+    const token = session.game.active === 'blue' ? tokens.blue : tokens.red;
+    const envelope = { commandId: `end-${turn}`, revision: session.revision, command: { op: 'endTurn' } };
+    envelopes.push({ token, envelope });
+    assert.equal(applyCommand(session, token, envelope).ok, true);
+  }
+  const revision = session.revision;
+  const latest = envelopes[8];
+  const repeated = applyCommand(session, latest.token, latest.envelope);
+  assert.equal(repeated.ok, true);
+  assert.equal(repeated.seat.revision, revision);
+  const oldest = envelopes[0];
+  const forgotten = applyCommand(session, oldest.token, oldest.envelope);
+  assert.equal(forgotten.ok, false);
+  assert.equal(forgotten.reason, 'stale');
+  assert.equal(session.revision, revision);
+});
