@@ -24,7 +24,7 @@ Engine files, including `presentation.ts` because it contains victory logic, dep
 
 ## The game on Cloudflare (app.empirata.com)
 
-Prepared, not live. See [`docs/cloudflare-app-hosting.md`](docs/cloudflare-app-hosting.md).
+Live since 30 December 2026. See [`docs/cloudflare-app-hosting.md`](docs/cloudflare-app-hosting.md).
 
 ## Match server on AWS Lightsail (empirata.com)
 

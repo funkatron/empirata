@@ -1,11 +1,14 @@
 // The game and its match server as a Cloudflare Worker, for https://app.empirata.com.
 // The public site at https://empirata.com is a separate repository, meadestreet/empirata-site.
-// There are no routes here on purpose: until the cutover it can only be reached at its workers.dev address.
+// The deploy creates the DNS record and the certificate for the address in "routes".
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   "name": "empirata-app",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-30",
+  "routes": [{ "pattern": "app.empirata.com", "custom_domain": true }],
+  // Kept as a second address until the move is finished.
+  "workers_dev": true,
   // `site/` is made by scripts/stage-worker.mjs from the tested build in dist/.
   "assets": {
     "directory": "./site",
