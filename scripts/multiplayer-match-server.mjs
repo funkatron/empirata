@@ -259,15 +259,9 @@ export async function listen(options = {}) {
     }
   }
 
-  function tokenForNotice(session, notice) {
-    if (notice.faction === 'blue') return session.blue.token;
-    if (notice.faction === 'red' && session.red) return session.red.token;
-    return null;
-  }
-
-  /** Sends a seat link or a turn notice. A failure is logged and never stops the game. */
-  async function sendMail(session, token, kind, to, round, origin) {
-    const label = kind === 'turn' ? 'turn mail' : 'seat mail';
+  /** Sends a seat link, the only mail the game sends. A failure is logged and never stops the game. */
+  async function sendMail(session, token, to, origin) {
+    const label = 'seat mail';
     try {
       if (!mail) {
         recordIdentity(session, token, `${label} skipped, no mail relay`);
@@ -277,22 +271,16 @@ export async function listen(options = {}) {
         recordIdentity(session, token, `${label} skipped, address not usable`);
         return;
       }
-      if (!allowMail(to, kind)) {
+      if (!allowMail(to, 'seat')) {
         recordIdentity(session, token, `${label} skipped, daily limit`);
         return;
       }
-      await mail({ kind, to, round, link: `${publicUrl || origin}/play/#seat=${token}` });
+      await mail({ kind: 'seat', to, link: `${publicUrl || origin}/play/#seat=${token}` });
       recordIdentity(session, token, `${label} handed to relay`);
     } catch (error) {
       log(`match ${session.id} mail failed`);
       recordIdentity(session, token, `${label} failed ${error instanceof Error ? error.message : ''}`.trim());
     }
-  }
-
-  async function mailTurn(session, notice, origin) {
-    if (!notice) return;
-    const token = tokenForNotice(session, notice);
-    if (token) await sendMail(session, token, 'turn', notice.email, notice.round, origin);
   }
 
   function logCreated(session) {
@@ -408,9 +396,9 @@ export async function listen(options = {}) {
     }
     logCreated(created.session);
     sendJson(res, 201, created.created);
-    const { blue, game } = created.session;
+    const { blue } = created.session;
     // Not awaited: the player does not wait for the mail service.
-    if (blue.email) void sendMail(created.session, blue.token, 'seat', blue.email, game.round, `http://${req.headers.host}`);
+    if (blue.email) void sendMail(created.session, blue.token, blue.email, `http://${req.headers.host}`);
   }
 
   async function joinMatch(req, res, token) {
@@ -444,7 +432,7 @@ export async function listen(options = {}) {
         recordIdentity(session, token, 'email preference saved');
         const email = session[seatOf(session, token)].email;
         if (email && email !== before) {
-          void sendMail(session, token, 'seat', email, session.game.round, `http://${req.headers.host}`);
+          void sendMail(session, token, email, `http://${req.headers.host}`);
         }
       }
       return view;
@@ -473,7 +461,6 @@ export async function listen(options = {}) {
       sendJson(res, 400, { reason: 'bad-request' });
       return;
     }
-    const origin = `http://${req.headers.host}`;
     const result = await enqueue(session.id, async () => {
       const beforeActive = session.game.active;
       const updated = { ...session, accepted: new Map(session.accepted) };
@@ -499,7 +486,6 @@ export async function listen(options = {}) {
           throw error;
         }
         Object.assign(session, updated);
-        await mailTurn(session, applied.notice, origin);
         publishViews(session, token, beforeActive, applied);
       }
       return applied;

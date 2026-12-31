@@ -12,7 +12,11 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 
 For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On the other device, open `http://<server-LAN-IP>:4173/`. Replace `localhost` in terminal seat links with the same LAN IP, or share the invite shown when you create the match from the LAN address.
 
-To email players when their turns start, see [Turn email setup](docs/multiplayer-turn-email.md).
+To email players their seat links, see [Seat link email setup](docs/multiplayer-turn-email.md).
+
+## Version 0.13.53 — Email at the start of a match only
+
+- A player who enters an address is emailed their seat link once, when they make the match or save the address. There is no longer an email each time a turn starts.
 
 ## Version 0.13.52 — Your campaign comes back after a reload
 

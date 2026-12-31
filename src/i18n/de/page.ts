@@ -130,7 +130,7 @@ export const PAGE_DE={
   'campaignOpponent.computer':'Computer',
   'campaignOpponent.anotherPlayer':'Andere Person',
   'campaignOpponent.watchComputers':'Computern zusehen',
-  'gameMenuDialog.emailForYourTurn':'E-Mail, wenn du am Zug bist (optional)',
+  'gameMenuDialog.emailForYourTurn':'Link zu meinem Platz per E-Mail (optional)',
   'page.seedSource':'Startwert',
   'campaignSeedSource.randomOnStart':'Zufällig',
   'campaignSeedSource.customSeed':'Eigener',
