@@ -1,12 +1,12 @@
 # Publish Empirata on GitHub Pages
 
-**Expected address:** `https://funkatron.github.io/empirata/` after GitHub Pages is configured.
+**Expected address:** `https://meadestreet.github.io/empirata/` after GitHub Pages is configured.
 
-1. Create a **public** GitHub repository named `empirata` under `funkatron`. Initialize with a README, leaving the default branch as `main`.
+1. Create a **public** GitHub repository named `empirata` under `meadestreet`. Initialize with a README, leaving the default branch as `main`.
 2. Commit the contents of this project repository (source files and `.github/workflows/pages.yml`) to `main`.
 3. Under GitHub **Settings → Pages**, choose **Source: GitHub Actions**.
 4. Open the **Actions** tab and check the **Test and publish Empirata** workflow. Use **Run workflow** if the earlier automatic run failed before Pages was enabled.
-5. Open `https://funkatron.github.io/empirata/`.
+5. Open `https://meadestreet.github.io/empirata/`.
 
 No local server is needed. The workflow builds and publishes changes whenever `main` is updated.
 
@@ -22,7 +22,13 @@ CI selects verification from the complete base-to-tested-commit diff for PRs and
 
 Engine files, including `presentation.ts` because it contains victory logic, dependency files, workflows, build scripts, unknown paths, and mixed changes require the full engine suite and coverage gates. Manual runs, empty diffs, missing history, and initial pushes also default to full. Renames include both source and destination paths. The job summary records which mode ran. Docs-only main pushes retain the existing workflow exclusion.
 
+## The game on Cloudflare (app.empirata.com)
+
+Prepared, not live. See [`docs/cloudflare-app-hosting.md`](docs/cloudflare-app-hosting.md).
+
 ## Match server on AWS Lightsail (empirata.com)
+
+**The old path.** This is what serves empirata.com today. It is replaced by the Cloudflare Worker above for the game, and by `meadestreet/empirata-site` for the public site. Remove this section once the box is gone.
 
 Ubuntu 24.04 with Caddy installed. Allow ports 80 and 443 in the Lightsail firewall and attach a static IP.
 
