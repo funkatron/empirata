@@ -480,7 +480,8 @@ test('one wheel step feels the same zoomed out and zoomed in',async()=>{
   const far=await wheel(-100);
   assert.ok(far>1,'the wheel zooms in');
   assert.ok(Math.abs(await wheel(100)*far-1)<1e-6,'one step out undoes one step in');
-  for(let i=0;i<20;i++)await wheel(-100);
+  // Browsers report different distances for the same scroll, so zoom by result, not by count: too many steps reach the limit.
+  while(await tileSize()<=start*2)await wheel(-100);
   assert.ok(await tileSize()>start*2,'well zoomed in');
   const near=await wheel(-100);
   assert.ok(Math.abs(near-far)<1e-6,`a step near (${near}) matches a step far (${far})`);
