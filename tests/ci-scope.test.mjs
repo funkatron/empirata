@@ -10,6 +10,15 @@ test('Known display paths qualify; mixed logic and unknown paths require full ve
   assert.equal(verificationScope(['public/styles.css',path]),'full',path);
  assert.equal(verificationScope([]),'full');
 });
+test('Multiplayer, Worker and site changes skip the engine suite, unless anything else changed with them',()=>{
+ const multiplayer=['src/multiplayer/multiplayer-match-session.ts','workers/match/wrangler.jsonc','workers/match/src/index.ts',
+  'scripts/multiplayer-match-server.mjs','scripts/match-mail.mjs','scripts/match-inbound.mjs','scripts/stage-worker.mjs','scripts/publish-site.mjs',
+  'tests/match-server.test.mjs','tests/match-worker.test.mjs','smoke/match-worker.mjs','smoke/live-local.mjs','smoke/published-site.mjs'];
+ for(const path of multiplayer)assert.equal(verificationScope([path]),'focused',path);
+ assert.equal(verificationScope([...multiplayer,'docs/cloudflare-app-hosting.md','public/play/index.html']),'focused');
+ for(const path of ['src/engine/game.ts','package-lock.json','.github/workflows/verify.yml','scripts/copy-assets.mjs','tests/golden-parity.mjs'])
+  assert.equal(verificationScope([...multiplayer,path]),'full',path);
+});
 test('PR and multi-commit push selection uses the full base-to-tested-HEAD comparison',()=>{
  for(const [name,event] of [['pull_request',{pull_request:{base:{sha}}}],['push',{before:sha}]]){
   assert.equal(selectScope(name,event,base=>{assert.equal(base,sha);return ['public/index.html'];}),'focused');
