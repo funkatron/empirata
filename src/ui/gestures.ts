@@ -1,4 +1,4 @@
-import {clampTileSize} from './camera.js';
+import {ZOOM_STEP,clampTileSize} from './camera.js';
 
 export type Point = {x: number; y: number};
 
@@ -112,4 +112,34 @@ export function anchoredClientPoint(
 export function exceedsZoomThreshold(startDistance: number, currentDistance: number): boolean {
   if (startDistance <= 0) return false;
   return Math.abs(currentDistance / startDistance - 1) > 0.08;
+}
+
+/** The parts of a wheel event that say how far to zoom. Browsers all send `wheelDeltaY`, but it is not in the standard. */
+export type WheelScroll = {deltaY: number; deltaMode: number; ctrlKey: boolean; wheelDeltaY?: number};
+
+/** What one notch of a mouse wheel measures in each unit a browser may report. */
+const NOTCH_WHEEL_UNITS = 120;
+const NOTCH_PIXELS = 100;
+const NOTCH_LINES = 3;
+const LINE_MODE = 1;
+/** The most steps one event may zoom, so a flung wheel does not jump across the whole range. */
+const MAX_WHEEL_STEPS = 4;
+/** A pinch arrives as Ctrl plus small pixel distances. At or past this distance it is a real wheel with Ctrl held. */
+const PINCH_MAX_PIXELS = 50;
+
+/**
+ * Zoom steps for one wheel event: positive zooms in. One mouse notch is one step. A trackpad sends many small
+ * events, so each counts only for the distance it covers.
+ */
+export function wheelZoomSteps(scroll: WheelScroll): number {
+  const {deltaY, deltaMode, ctrlKey, wheelDeltaY = 0} = scroll;
+  if (deltaY === 0) return 0;
+  const distance = Math.abs(deltaY);
+  let steps: number;
+  // Browsers send a trackpad pinch as deltaY = -100 * ln(spread), so this follows the fingers exactly.
+  if (ctrlKey && deltaMode === 0 && distance < PINCH_MAX_PIXELS) steps = distance / 100 / Math.log(ZOOM_STEP);
+  // Preferred over deltaY, which is only about 4 pixels for a slow mouse notch on a Mac. Its sign is opposite.
+  else if (wheelDeltaY * deltaY < 0) steps = Math.abs(wheelDeltaY) / NOTCH_WHEEL_UNITS;
+  else steps = distance / (deltaMode === LINE_MODE ? NOTCH_LINES : NOTCH_PIXELS);
+  return -Math.sign(deltaY) * Math.min(MAX_WHEEL_STEPS, steps);
 }

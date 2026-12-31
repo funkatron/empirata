@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,wheelTileSize,zoomCameraAxis,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomCameraAxis,zoomInForMapTap,zoomedTileSize} from '../dist/ui/camera.js';
 import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
@@ -120,12 +120,13 @@ test('zoomCameraAxis keeps the world point under the anchor in place',()=>{
   assert.equal(zoomCameraAxis(600,150,30,30),600);
 });
 
-test('a wheel step changes the scale by the same share at every zoom, and a step back undoes it',()=>{
-  const share=wheelTileSize(30,-100)/30;
-  assert.ok(share>1.05&&share<1.1,'about 2 px at the starting tile size of 30, as before');
+test('a zoom step changes the scale by the same share at every zoom, and a step back undoes it',()=>{
+  const share=zoomedTileSize(30,1)/30;
+  assert.ok(share>1.05&&share<1.1,'about 2 px at the starting tile size of 30');
   for(const size of [8,30,300]){
-    assert.ok(Math.abs(wheelTileSize(size,-100)/size-share)<1e-9,`same share in at ${size}`);
-    assert.ok(Math.abs(wheelTileSize(wheelTileSize(size,-100),100)-size)<1e-9,`in then out returns to ${size}`);
+    assert.ok(Math.abs(zoomedTileSize(size,1)/size-share)<1e-9,`same share in at ${size}`);
+    assert.ok(Math.abs(zoomedTileSize(zoomedTileSize(size,1.5),-1.5)-size)<1e-9,`in then out returns to ${size}`);
   }
-  assert.equal(wheelTileSize(30,0),30,'a sideways scroll does not zoom');
+  assert.ok(Math.abs(zoomedTileSize(zoomedTileSize(30,0.25),0.75)-zoomedTileSize(30,1))<1e-9,'parts of a step add up to a step');
+  assert.equal(zoomedTileSize(30,0),30);
 });

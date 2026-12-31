@@ -14,6 +14,12 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.56 — Even zoom everywhere
+
+- The `+` and `-` keys and the **Zoom +** and **Zoom −** buttons change the zoom by the same percentage each time, as the mouse wheel does. Before, they made big jumps when zoomed far out and small ones when zoomed far in.
+- On a trackpad, zoom follows how far you scroll. Before, every small movement counted as a full step of a mouse wheel.
+- Pinching on a trackpad follows your fingers in browsers that report a pinch as a wheel with Ctrl held, such as Chrome.
+
 ## Version 0.13.55 — Even wheel zoom
 
 - Each step of the mouse wheel changes the zoom by the same percentage. Before, a step was a big jump when zoomed far out and barely visible when zoomed far in.

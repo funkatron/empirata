@@ -1,4 +1,4 @@
-import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,wheelTileSize,zoomCameraAxis,zoomInForMapTap} from './camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,zoomCameraAxis,zoomInForMapTap,zoomedTileSize} from './camera.js';
 import {
   exceedsPanThreshold,
   panCamera,
@@ -6,6 +6,7 @@ import {
   pinchGestureSample,
   pinchWorldAnchor,
   exceedsZoomThreshold,
+  wheelZoomSteps,
   shouldBeginPinch,
   shouldEmitTap,
   shouldSuppressMultiTouch,
@@ -1245,16 +1246,17 @@ function zoomToCellForTap(pos:Coord):boolean{
   uiMessage(t('notice.zoomedIn'));
   return true;
 }
-/** Zoom on the mouse pointer while it is over the map, otherwise on the centre of the view. */
-function zoomTo(size:number):void {
+/** Zoom steps for one press of a key and of a Zoom button. */
+const KEY_ZOOM_STEPS=1.5,BUTTON_ZOOM_STEPS=2;
+/** Zoom in (or out, for negative steps) on the mouse pointer while it is over the map, otherwise on the centre of the view. */
+function zoom(steps:number):void {
   const old=tileSize,w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
   const anchorX=mapPointer?mapPointer.x-rect.left:w/2,anchorY=mapPointer?mapPointer.y-rect.top:h/2;
-  tileSize=clampTileSize(size,w,h,view.width,view.height);
+  tileSize=clampTileSize(zoomedTileSize(tileSize,steps),w,h,view.width,view.height);
   cameraX=zoomCameraAxis(cameraX,anchorX,old,tileSize);
   cameraY=zoomCameraAxis(cameraY,anchorY,old,tileSize);
   clamp();schedulePaint();
 }
-function zoom(change:number):void{zoomTo(tileSize+change);}
 /** Squares of open sea kept round a Tiny map's land area when Fit frames it. */
 const TINY_FIT_MARGIN=2;
 function fitWorld():void {
@@ -2092,7 +2094,7 @@ for(const type of ['pointerenter','pointermove'] as const)canvas.addEventListene
 canvas.addEventListener('pointerleave',ev=>{if(ev.pointerType!=='touch')mapPointer=null;});
 // A finger takes over from a mouse or trackpad that was left resting on the map.
 document.addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch')mapPointer=null;},true);
-canvas.addEventListener('wheel',ev=>{ev.preventDefault();mapPointer={x:ev.clientX,y:ev.clientY};beginZoomGesture();zoomTo(wheelTileSize(tileSize,ev.deltaY));},{passive:false});
+canvas.addEventListener('wheel',ev=>{ev.preventDefault();mapPointer={x:ev.clientX,y:ev.clientY};beginZoomGesture();zoom(wheelZoomSteps(ev));},{passive:false});
 document.addEventListener('keydown',ev=>{
   if(stackDialog.open||warReportDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;
@@ -2121,8 +2123,8 @@ document.addEventListener('keydown',ev=>{
     if(group){endGroup();return;}
     selectedUnit=null;selectedCity=null;spectatorContact=null;spectatorCity=null;refresh();return;
   }
-  if(ev.key==='+'||ev.key==='='){beginZoomGesture();zoom(3);return;}
-  if(ev.key==='-'){beginZoomGesture();zoom(-3);return;}
+  if(ev.key==='+'||ev.key==='='){beginZoomGesture();zoom(KEY_ZOOM_STEPS);return;}
+  if(ev.key==='-'){beginZoomGesture();zoom(-KEY_ZOOM_STEPS);return;}
   const delta=moves[ev.key];if(!delta||!selectedUnit)return;
   const u=view.ownUnits.find(u=>u.id===selectedUnit);if(!u)return;
   ev.preventDefault();tapTile({x:u.position.x+delta.x,y:u.position.y+delta.y},false);
@@ -2199,8 +2201,8 @@ el('nextRound').addEventListener('click',()=>{
   beginEndTurnGrace(computerTakesTurn,'red');
 });
 el('undoEndTurn').addEventListener('click',()=>{undoEndTurn();canvas.focus({preventScroll:true});});
-el('zoomIn').addEventListener('click',()=>{beginZoomGesture();zoom(4);});
-el('zoomOut').addEventListener('click',()=>{beginZoomGesture();zoom(-4);});
+el('zoomIn').addEventListener('click',()=>{beginZoomGesture();zoom(BUTTON_ZOOM_STEPS);});
+el('zoomOut').addEventListener('click',()=>{beginZoomGesture();zoom(-BUTTON_ZOOM_STEPS);});
 // Selection: a coordinate chip centres the map; Attack does exactly what tapping the target square does.
 el('inspector').addEventListener('click',ev=>{
   const control=(ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-center],button[data-attack]');
