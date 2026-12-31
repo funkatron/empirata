@@ -18,7 +18,7 @@ The accompanying `empirata-v0.2-single-file.html` is self-contained. In an empty
 
 ## Verification scope
 
-CI selects verification from the complete base-to-tested-commit diff for PRs and main pushes. Known display-only changes (UI, public assets, unit naming, selected naming/smoke tests, and documentation) run TypeScript, focused naming/result tests, standalone build, and all bundle/observer smoke checks. The same `verify` job gates deployment in both modes.
+CI selects verification from the complete base-to-tested-commit diff for PRs and main pushes. Known display-only changes (UI, public assets, unit naming, selected naming/smoke tests, and documentation) and multiplayer changes (`src/multiplayer/`, the Cloudflare Worker, the match server, how the site is staged, and their tests) run TypeScript, focused naming/result and match tests, standalone build, and all bundle/observer smoke checks. The same `verify` job gates deployment in both modes.
 
 Engine files, including `presentation.ts` because it contains victory logic, dependency files, workflows, build scripts, unknown paths, and mixed changes require the full engine suite and coverage gates. Manual runs, empty diffs, missing history, and initial pushes also default to full. Renames include both source and destination paths. The job summary records which mode ran. Docs-only main pushes retain the existing workflow exclusion.
 
