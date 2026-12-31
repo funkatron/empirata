@@ -465,6 +465,29 @@ test('zoom keeps the square under the mouse pointer in place, or the centre when
   await page.close();
 });
 
+test('one wheel step feels the same zoomed out and zoomed in',async()=>{
+  const {page,errors}=await openGame();
+  const tileSize=()=>page.evaluate(()=>window.empirataMapPaintProbe.camera().tileSize);
+  const box=await page.locator('#map').boundingBox();
+  await page.mouse.move(box.x+box.width/2+90,box.y+box.height/2-70);
+  const wheel=async delta=>{
+    const before=await tileSize();
+    await page.mouse.wheel(0,delta);
+    await page.waitForFunction(size=>window.empirataMapPaintProbe.camera().tileSize!==size,before);
+    return await tileSize()/before;
+  };
+  const start=await tileSize();
+  const far=await wheel(-100);
+  assert.ok(far>1,'the wheel zooms in');
+  assert.ok(Math.abs(await wheel(100)*far-1)<1e-6,'one step out undoes one step in');
+  for(let i=0;i<20;i++)await wheel(-100);
+  assert.ok(await tileSize()>start*2,'well zoomed in');
+  const near=await wheel(-100);
+  assert.ok(Math.abs(near-far)<1e-6,`a step near (${near}) matches a step far (${far})`);
+  assert.deepEqual(errors,[]);
+  await page.close();
+});
+
 test('one finger drags the map; a short touch is still a tap',{skip:touchSkip},async()=>{
   const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true});
   const page=await context.newPage();

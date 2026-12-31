@@ -1,4 +1,4 @@
-import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,zoomCameraAxis,zoomInForMapTap} from './camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,wheelTileSize,zoomCameraAxis,zoomInForMapTap} from './camera.js';
 import {
   exceedsPanThreshold,
   panCamera,
@@ -1246,14 +1246,15 @@ function zoomToCellForTap(pos:Coord):boolean{
   return true;
 }
 /** Zoom on the mouse pointer while it is over the map, otherwise on the centre of the view. */
-function zoom(change:number):void {
+function zoomTo(size:number):void {
   const old=tileSize,w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
   const anchorX=mapPointer?mapPointer.x-rect.left:w/2,anchorY=mapPointer?mapPointer.y-rect.top:h/2;
-  tileSize=clampTileSize(tileSize+change,w,h,view.width,view.height);
+  tileSize=clampTileSize(size,w,h,view.width,view.height);
   cameraX=zoomCameraAxis(cameraX,anchorX,old,tileSize);
   cameraY=zoomCameraAxis(cameraY,anchorY,old,tileSize);
   clamp();schedulePaint();
 }
+function zoom(change:number):void{zoomTo(tileSize+change);}
 /** Squares of open sea kept round a Tiny map's land area when Fit frames it. */
 const TINY_FIT_MARGIN=2;
 function fitWorld():void {
@@ -2091,7 +2092,7 @@ for(const type of ['pointerenter','pointermove'] as const)canvas.addEventListene
 canvas.addEventListener('pointerleave',ev=>{if(ev.pointerType!=='touch')mapPointer=null;});
 // A finger takes over from a mouse or trackpad that was left resting on the map.
 document.addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch')mapPointer=null;},true);
-canvas.addEventListener('wheel',ev=>{ev.preventDefault();mapPointer={x:ev.clientX,y:ev.clientY};beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
+canvas.addEventListener('wheel',ev=>{ev.preventDefault();mapPointer={x:ev.clientX,y:ev.clientY};beginZoomGesture();zoomTo(wheelTileSize(tileSize,ev.deltaY));},{passive:false});
 document.addEventListener('keydown',ev=>{
   if(stackDialog.open||warReportDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;

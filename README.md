@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.55 — Even wheel zoom
+
+- Each step of the mouse wheel changes the zoom by the same percentage. Before, a step was a big jump when zoomed far out and barely visible when zoomed far in.
+- Scrolling sideways over the map no longer zooms it out.
+
 ## Version 0.13.54 — Zoom where the mouse points
 
 - The mouse wheel and the `+` and `-` keys zoom on the square under the mouse pointer while it is over the map. Before, they always zoomed on the center of the map.
