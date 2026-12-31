@@ -7,3 +7,7 @@ docs/evaluation/mapgen-previews/*.txt
 docs/evaluation/mapgen-previews/*.pgm
 agents/evaluation/**/*.sav
 agents/evaluation/**/*.d64
+# The Cloudflare Worker: its staged site, local state, and generated runtime types
+workers/match/site/
+.wrangler/
+workers/match/worker-configuration.d.ts

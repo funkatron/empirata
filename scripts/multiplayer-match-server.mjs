@@ -16,7 +16,7 @@ import { createForwardCap, createInbound, createSeen } from './match-inbound.mjs
 import { createMailLimiter, createSender, validAddress } from './match-mail.mjs';
 
 const root = resolve('dist');
-const MATCH_MARK = '<meta name="empirata-match-server" content="1"/>';
+export const MATCH_MARK = '<meta name="empirata-match-server" content="1"/>';
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',

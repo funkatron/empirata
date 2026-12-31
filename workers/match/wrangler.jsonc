@@ -1,0 +1,27 @@
+// The game and its match server as a Cloudflare Worker, for https://app.empirata.com.
+// The public site at https://empirata.com is a separate repository, meadestreet/empirata-site.
+// There are no routes here on purpose: until the cutover it can only be reached at its workers.dev address.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "empirata-app",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-30",
+  // `site/` is made by scripts/stage-worker.mjs from the tested build in dist/.
+  "assets": {
+    "directory": "./site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/match", "/match/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "MATCH", "class_name": "MatchObject" },
+      { "name": "DIRECTORY", "class_name": "DirectoryObject" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchObject", "DirectoryObject"] }],
+  // RESEND_API_KEY is a secret, set by hand. Without it no mail is sent.
+  "vars": {
+    "MATCH_PUBLIC_URL": "https://app.empirata.com",
+    "MAIL_FROM": "Empirata <turns@empirata.com>"
+  }
+}

@@ -1,6 +1,6 @@
 /** Mail for seat links and turns: Resend when a key is set, else the MATCH_MAIL_URL relay. */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+export const DAY_MS = 24 * 60 * 60 * 1000;
 // Resend's free plan allows 100 a day. These stay under it and stop one address taking it all.
 export const MAIL_LIMITS = { total: 90, perAddress: 40, seatPerAddress: 5 };
 const ADDRESS = /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/;
