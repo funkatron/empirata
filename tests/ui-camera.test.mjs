@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomInForMapTap} from '../dist/ui/camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,frameMargin,isOverviewTileScale,maxTileSize,minTileSize,zoomCameraAxis,zoomInForMapTap} from '../dist/ui/camera.js';
 import {frameLayout} from '../dist/ui/map-frame.js';
 
 test('fitTileSize shows entire 100×60 world in representative viewports',()=>{
@@ -107,4 +107,15 @@ test('fitRegion shows the whole region as large as it fits, centred',()=>{
   }
   // A tiny region on a big view stops at the largest zoom.
   assert.equal(fitRegion(2000,2000,{left:0,top:0,width:1,height:1}).tileSize,maxTileSize(2000,2000));
+});
+
+test('zoomCameraAxis keeps the world point under the anchor in place',()=>{
+  // Tile 30 with the camera at 600: the point 150 px into the view is world tile 25.
+  // At tile 60 that tile starts at 1500, so the camera is 1350. Worked out by hand.
+  assert.equal(zoomCameraAxis(600,150,30,60),1350);
+  // Anchored on the view's edge, the camera scales with the map.
+  assert.equal(zoomCameraAxis(600,0,30,15),300);
+  // The frame around a small map makes the camera negative; the same rule holds.
+  assert.equal(zoomCameraAxis(-100,100,10,20),-100);
+  assert.equal(zoomCameraAxis(600,150,30,30),600);
 });

@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.54 — Zoom where the mouse points
+
+- The mouse wheel and the `+` and `-` keys zoom on the square under the mouse pointer while it is over the map. Before, they always zoomed on the center of the map.
+- When the pointer is not over the map, as when you press **Zoom +** or **Zoom −**, the map still zooms on its center. Pinching with two fingers is unchanged.
+
 ## Version 0.13.53 — Email at the start of a match only
 
 - A player who enters an address is emailed their seat link once, when they make the match or save the address. There is no longer an email each time a turn starts.

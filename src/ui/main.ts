@@ -1,4 +1,4 @@
-import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,zoomInForMapTap} from './camera.js';
+import {clampCameraAxis,clampTileSize,fitRegion,fitTileSize,isOverviewTileScale,zoomCameraAxis,zoomInForMapTap} from './camera.js';
 import {
   exceedsPanThreshold,
   panCamera,
@@ -177,6 +177,8 @@ let down:{id:number;x:number;y:number;cameraX:number;cameraY:number;moved:boolea
 const touches=new Map<number,{x:number;y:number}>();
 let pinch:{distance:number;scale:number;worldX:number;worldY:number;zooming:boolean}|null=null;
 let suppressTap=false;
+/** The mouse pointer or a hovering pen in client pixels while it is over the map, else null. Zooming keeps the square under it in place. */
+let mapPointer:{x:number;y:number}|null=null;
 let hydrated=false;
 type OrderModeKind='move-to'|'patrol'|'go-direction'|'escort'|'attack';
 /** A visible, cancellable order mode: first tap previews, second tap (or Confirm) commits. */
@@ -1243,11 +1245,13 @@ function zoomToCellForTap(pos:Coord):boolean{
   uiMessage(t('notice.zoomedIn'));
   return true;
 }
+/** Zoom on the mouse pointer while it is over the map, otherwise on the centre of the view. */
 function zoom(change:number):void {
-  const old=tileSize,w=canvas.clientWidth,h=canvas.clientHeight;
+  const old=tileSize,w=canvas.clientWidth,h=canvas.clientHeight,rect=canvas.getBoundingClientRect();
+  const anchorX=mapPointer?mapPointer.x-rect.left:w/2,anchorY=mapPointer?mapPointer.y-rect.top:h/2;
   tileSize=clampTileSize(tileSize+change,w,h,view.width,view.height);
-  cameraX=(cameraX+w/2)*(tileSize/old)-w/2;
-  cameraY=(cameraY+h/2)*(tileSize/old)-h/2;
+  cameraX=zoomCameraAxis(cameraX,anchorX,old,tileSize);
+  cameraY=zoomCameraAxis(cameraY,anchorY,old,tileSize);
   clamp();schedulePaint();
 }
 /** Squares of open sea kept round a Tiny map's land area when Fit frames it. */
@@ -2081,7 +2085,13 @@ function finishPointer(ev:PointerEvent,cancelled:boolean):void {
 canvas.addEventListener('pointerup',ev=>finishPointer(ev,false));
 canvas.addEventListener('pointercancel',ev=>finishPointer(ev,true));
 el('fitWorld').addEventListener('click',fitWorld);
-canvas.addEventListener('wheel',ev=>{ev.preventDefault();beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
+for(const type of ['pointerenter','pointermove'] as const)canvas.addEventListener(type,ev=>{
+  if(ev.pointerType!=='touch')mapPointer={x:ev.clientX,y:ev.clientY};
+});
+canvas.addEventListener('pointerleave',ev=>{if(ev.pointerType!=='touch')mapPointer=null;});
+// A finger takes over from a mouse or trackpad that was left resting on the map.
+document.addEventListener('pointerdown',ev=>{if(ev.pointerType==='touch')mapPointer=null;},true);
+canvas.addEventListener('wheel',ev=>{ev.preventDefault();mapPointer={x:ev.clientX,y:ev.clientY};beginZoomGesture();zoom(ev.deltaY<0?2:-2);},{passive:false});
 document.addEventListener('keydown',ev=>{
   if(stackDialog.open||warReportDialog.open||resignOffer.isOpen()||(el('endgameDialog') as HTMLDialogElement).open||gameMenuDialog.open||ev.altKey)return;
   const target=ev.target as HTMLElement;

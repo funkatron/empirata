@@ -83,6 +83,11 @@ export function clampCameraAxis(camera:number,worldPixels:number,viewPixels:numb
   return Math.max(0,Math.min(camera,worldPixels-viewPixels));
 }
 
+/** The camera along one axis after a change of scale that keeps the world point under `anchor`, in view pixels, in place. */
+export function zoomCameraAxis(camera:number,anchor:number,oldTileSize:number,newTileSize:number):number {
+  return (camera+anchor)*(newTileSize/oldTileSize)-anchor;
+}
+
 /** A rectangle of squares on the map. */
 export type TileRect = {left: number; top: number; width: number; height: number};
 
