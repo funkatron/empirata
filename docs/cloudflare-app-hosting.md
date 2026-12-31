@@ -23,7 +23,7 @@ An address a player enters is stored with their match. The directory also lists 
 | `workers/match/src/index.ts` | Answers `/match` and `/match/*`. Everything else is a static file |
 | `MatchObject` | One Durable Object per match: the game, the last eight accepted commands, 200 diagnostic lines per seat, and live updates |
 | `DirectoryObject` | One object for all matches: which match a seat belongs to, the limit of 300 matches, and the daily mail limits. It stores a hash of each seat token, never the token |
-| `scripts/stage-worker.mjs` | Copies `dist/` to `workers/match/site/`, marks the game page, sends the root to `/play/`, and points the game's website link at empirata.com |
+| `scripts/stage-worker.mjs` | Copies `dist/` to `workers/match/site/`, marks the game page and puts it at the root, sends `/play/` to the root, and points the game's website link at empirata.com |
 
 `npm run match` still runs the Node server for local play. Both must answer the match routes the same way: `tests/match-server.test.mjs` and `tests/match-worker.test.mjs` hold the same cases. A change to one server needs the same change in the other.
 

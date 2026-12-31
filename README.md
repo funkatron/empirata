@@ -2,7 +2,7 @@
 
 A browser-based, classic-rules strategy wargame based on the **gameplay** of *Empire: Wargame of the Century* (Interstel DOS version 2.05).
 
-**[Play Empirata](https://app.empirata.com/play/)** · [Website](https://empirata.com/) · [Copy without multiplayer, on GitHub Pages](https://meadestreet.github.io/empirata/) · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
+**[Play Empirata](https://app.empirata.com/)** · [Website](https://empirata.com/) · [Copy without multiplayer, on GitHub Pages](https://meadestreet.github.io/empirata/) · [Classic rules specification](docs/Empirata_Classic_Rules_Specification_v0.1.md) · [Implementation status](docs/ENGINE_STATUS.md) · [Development roadmap](docs/ROADMAP.md)
 
 ## Try multiplayer locally
 
@@ -13,6 +13,11 @@ A browser-based, classic-rules strategy wargame based on the **gameplay** of *Em
 For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On the other device, open `http://<server-LAN-IP>:4173/`. Replace `localhost` in terminal seat links with the same LAN IP, or share the invite shown when you create the match from the LAN address.
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
+
+## Version 0.13.57 — The game at app.empirata.com
+
+- The live game is now at https://app.empirata.com/ itself. Before, that address sent you on to `/play/`.
+- Old links still work: `/play/` goes to the new address, and seat links open the same match.
 
 ## Version 0.13.56 — Even zoom everywhere
 

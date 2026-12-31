@@ -479,20 +479,25 @@ test('a body over the size limit is refused', { timeout: 60000 }, async (t) => {
   assert.equal((await postMatch(base, campaign({ padding: 'x'.repeat(900_000) }))).status, 201);
 });
 
-test('the root opens the marked game page, whose website link goes to the public site', { timeout: 60000 }, async (t) => {
+test('the root is the marked game page, whose website link goes to the public site', { timeout: 60000 }, async (t) => {
   const { base } = await start(t);
-  const page = await (await fetch(`${base}/play/`)).text();
+  const root = await fetch(`${base}/`, { redirect: 'manual' });
+  assert.equal(root.status, 200);
+  const page = await root.text();
   assert.match(page, /<head><meta name="empirata-match-server" content="1"\/>/);
   assert.equal(page.match(/empirata-match-server/g).length, 1);
   assert.match(page, /<a [^>]*id="siteLink" href="https:\/\/empirata\.com\/"/);
-  const root = await fetch(`${base}/`, { redirect: 'manual' });
-  assert.equal(root.status, 302);
-  assert.equal(root.headers.get('location'), '/play/');
-  const bare = await fetch(`${base}/play`, { redirect: 'manual' });
-  assert.equal(bare.status >= 300 && bare.status < 400, true, 'the game folder without its slash is sent to it with one');
-  assert.equal(bare.headers.get('location'), '/play/');
   const css = await fetch(`${base}/styles.css`);
   assert.equal(css.status, 200);
   assert.doesNotMatch(await css.text(), /empirata-match-server/);
   assert.equal((await fetch(`${base}/no-such-file.txt`)).status, 404);
+});
+
+test("the game's old address /play/ goes to the root and keeps its query", { timeout: 60000 }, async (t) => {
+  const { base } = await start(t);
+  for (const [from, to] of [['/play', '/'], ['/play/', '/'], ['/play/index.html', '/'], ['/play/?from=bookmark', '/?from=bookmark']]) {
+    const moved = await fetch(`${base}${from}`, { redirect: 'manual' });
+    assert.equal(moved.status, 302, from);
+    assert.equal(new URL(moved.headers.get('location'), base).href, new URL(to, base).href, from);
+  }
 });
