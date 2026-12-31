@@ -29,7 +29,7 @@ test('two players play three rounds through the Worker, each seeing the other mo
   });
   t.after(() => worker.dispose());
   await worker.ready;
-  const base = new URL('/play/', await worker.url).href;
+  const base = new URL('/', await worker.url).href;
   const browser = await launchSmokeBrowser('chromium');
   t.after(() => browser.close());
 
@@ -60,6 +60,7 @@ test('two players play three rounds through the Worker, each seeing the other mo
 
   const red = await open('red', redLink);
   await red.waitForSelector('body.live-match');
+  assert.equal(red.url(), base, 'the seat link leads to the game at the root, without the seat in the address');
   assert.equal(await red.evaluate(() => document.body.classList.contains('your-turn')), false, 'Red waits for Blue');
 
   const round = (page) => page.locator('#round').textContent();
