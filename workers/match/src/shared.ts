@@ -7,8 +7,9 @@ export interface Env {
   DIRECTORY: DurableObjectNamespace<DirectoryObject>;
   MATCH_PUBLIC_URL?: string;
   MAIL_FROM?: string;
-  RESEND_API_KEY?: string;
-  /** A relay that receives each notice as JSON, as in the Node server. For tests and local runs; never set in production. */
+  /** Cloudflare Email Service. */
+  EMAIL?: SendEmail;
+  /** A relay that receives each notice as JSON instead of EMAIL. For tests and local runs; never set in production. */
   MATCH_MAIL_URL?: string;
   /** How many matches the directory accepts. Unset in production, where the default applies. */
   MATCH_CAP?: string;

@@ -7,7 +7,7 @@ import {
   storedFromSession,
   viewSession,
 } from './session';
-import { createSender, validAddress } from '../../../scripts/match-mail.mjs';
+import { createBindingSender, createSender, validAddress } from '../../../scripts/match-mail.mjs';
 import packageFile from '../../../package.json';
 import type {
   AcceptedCommand,
@@ -193,7 +193,9 @@ export class MatchObject extends DurableObject<Env> {
     const label = kind === 'turn' ? 'turn mail' : 'seat mail';
     try {
       const publicUrl = (this.env.MATCH_PUBLIC_URL ?? '').replace(/\/+$/, '');
-      const send = createSender({ resendKey: this.env.RESEND_API_KEY, from: this.env.MAIL_FROM, publicUrl, mailUrl: this.env.MATCH_MAIL_URL ?? '' });
+      const send = this.env.MATCH_MAIL_URL
+        ? createSender({ resendKey: '', from: '', publicUrl, mailUrl: this.env.MATCH_MAIL_URL })
+        : createBindingSender(this.env.EMAIL, this.env.MAIL_FROM);
       if (!send) {
         this.recordIdentity(session, token, `${label} skipped, no mail relay`);
         return;

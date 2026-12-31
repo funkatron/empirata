@@ -438,8 +438,15 @@ test('the sixth seat link to one address in a day is not sent', { timeout: 12000
   assert.equal(relay.sent.length, 5);
 });
 
-test('with no mail service set, the match goes on and the seat link is recorded as skipped', { timeout: 60000 }, async (t) => {
+test('without a test relay, the seat link goes to the Cloudflare email binding', { timeout: 60000 }, async (t) => {
   const { base } = await start(t);
+  const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
+  assert.equal(created.status, 201);
+  assert.match(await diagnosticLine(base, created.body.token, /seat mail/), /seat mail handed to relay/);
+});
+
+test('with no usable sender address, the match goes on and the seat link is recorded as skipped', { timeout: 60000 }, async (t) => {
+  const { base } = await start(t, { vars: { MAIL_FROM: '' } });
   const created = await postMatch(base, campaign({ email: 'blue@example.com' }));
   assert.equal(created.status, 201);
   assert.match(await diagnosticLine(base, created.body.token, /seat mail/), /seat mail skipped, no mail relay/);

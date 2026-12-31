@@ -36,7 +36,7 @@ Each step changes Cloudflare or the repository's settings and needs Edward's OK.
 2. In this repository, open **Settings → Secrets and variables → Actions**. Add the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
 3. On the **Variables** tab, add `CLOUDFLARE_APP_DEPLOY` with the value `on`.
 4. Run the **Verify and build Empirata** workflow on `main`. The first deploy creates the Worker at its `workers.dev` address only.
-5. Set the mail key. Wrangler asks for it, so it is not kept in the shell's history: `npx wrangler secret put RESEND_API_KEY --config workers/match/wrangler.jsonc`
+5. For email, the account needs the Workers Paid plan, and `empirata.com` must be added under **Compute → Email Service → Email Sending**. The Worker needs no mail key.
 
 **Done when** a full test match works at the `workers.dev` address. Seat links in emails already name `app.empirata.com`, so they do not open until the address below is attached.
 

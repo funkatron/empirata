@@ -34,6 +34,13 @@ export function resendMessage(from, notice) {
   };
 }
 
+/** Sends through a Cloudflare Email Service binding. `from` is written `Name <address>`. Failures throw with a `code`. */
+export function createBindingSender(binding, from) {
+  const [, name, email] = /^(.+?)\s*<([^<>]+)>$/.exec(from ?? '') ?? [];
+  if (!binding || !email) return null;
+  return async (notice) => { await binding.send(resendMessage({ email, name }, notice)); };
+}
+
 /** Returns `send(notice)`, or null when no mail service is configured. */
 export function createSender({ resendKey, from, publicUrl, mailUrl, fetcher = fetch }) {
   let url = mailUrl;

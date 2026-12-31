@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listen } from '../scripts/multiplayer-match-server.mjs';
 import { createHmac } from 'node:crypto';
-import { createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
+import { createBindingSender, createMailLimiter, createSender, validAddress } from '../scripts/match-mail.mjs';
 
 function campaign(overrides = {}) {
   return {
@@ -438,6 +438,20 @@ test('Resend is used only with a key, a sender, and a public address', async () 
   assert.match(body.subject, /round 3/);
   assert.match(body.text, /https:\/\/x\.com\/#seat=t/);
   assert.equal(validAddress('a@x.com,b@x.com'), false);
+});
+
+test('the Cloudflare binding gets the sender as a name and an address, and its failure reaches the caller', async () => {
+  const sent = [];
+  const send = createBindingSender({ send: async (message) => { sent.push(message); } }, 'Empirata <turns@x.com>');
+  await send({ kind: 'turn', to: 'a@x.com', round: 3, link: 'https://x.com/#seat=t' });
+  assert.deepEqual(sent[0].from, { email: 'turns@x.com', name: 'Empirata' });
+  assert.equal(sent[0].to, 'a@x.com');
+  assert.match(sent[0].subject, /round 3/);
+  assert.match(sent[0].text, /https:\/\/x\.com\/#seat=t/);
+  const failing = createBindingSender({ send: async () => { throw new Error('daily limit'); } }, 'Empirata <turns@x.com>');
+  await assert.rejects(failing({ kind: 'seat', to: 'a@x.com', round: 1, link: 'x' }), /daily limit/);
+  assert.equal(createBindingSender(undefined, 'Empirata <turns@x.com>'), null);
+  assert.equal(createBindingSender({ send: async () => undefined }, ''), null);
 });
 
 const SECRET_BYTES = Buffer.from('empirata-inbound-test-secret');

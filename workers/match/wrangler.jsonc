@@ -19,7 +19,8 @@
     ]
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["MatchObject", "DirectoryObject"] }],
-  // RESEND_API_KEY is a secret, set by hand. Without it no mail is sent.
+  // Cloudflare Email Service sends the seat links and turn notices. Local runs only log them.
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["turns@empirata.com"] }],
   "vars": {
     "MATCH_PUBLIC_URL": "https://app.empirata.com",
     "MAIL_FROM": "Empirata <turns@empirata.com>"
