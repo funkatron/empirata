@@ -73,7 +73,7 @@ export function restoreLastSeat(): boolean {
 
 const INVITE_KEY = 'empirata.inviteLink';
 
-function deviceStorage(): Storage | null {
+export function deviceStorage(): Storage | null {
   try {
     const candidate = globalThis.localStorage;
     if (!candidate || typeof candidate.getItem !== 'function') return null;

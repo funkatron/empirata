@@ -134,6 +134,8 @@ export const PAGE_EN={
   'currentGameCallout.currentGame':'Current game',
   'startCampaign.startNewCampaign':'Start new campaign',
   'savedGamesHint.thisDeviceKeepsThe':'This device keeps the 12 most recent games. Load keeps the current game here too. The ⋯ menu has Rename, Keep copy and Delete.',
+  'matchesLeftHeading.matchesYouLeft':'Matches you left ·',
+  'matchesLeftHint.anyoneUsingThis':'Anyone using this device can open these matches. Remove erases a match from this device only; after that, only its link opens it.',
   'serviceRecord.heading':'Service record',
   'serviceRecord.hint':'Campaigns played on this device. A game you leave counts once a side holds more cities than are still neutral: the side with more cities wins. Finishing it later replaces that\u00a0result.',
   'exportSave.exportJson':'Export JSON',

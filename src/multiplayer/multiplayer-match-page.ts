@@ -4,6 +4,7 @@ import type { MapRecipe } from '../engine/map-recipe.js';
 import {
   clearSeatToken,
   createMatch,
+  deviceStorage,
   fetchDiagnostics,
   fetchView,
   MatchRequestError,
@@ -13,9 +14,11 @@ import {
   readSeatToken,
   restoreLastSeat,
   storeInviteLink,
+  storeSeatToken,
   rememberEmail as rememberSeatEmail,
 } from './multiplayer-match-client.js';
 import { history, note as record } from './multiplayer-diagnostics.js';
+import { forgetMatch, matchesLeft, readMatches, rememberMatch, type RememberedMatch } from './remembered-matches.js';
 import { t } from '../ui/text.js';
 import type { CreateMatchRequest, MatchCommand, SeatView } from './multiplayer-match-protocol.js';
 
@@ -38,6 +41,9 @@ export type LiveStatus = {
   opponent: SeatView['opponent'];
 };
 
+/** A match this device played and is not playing now. The seat token stays behind. */
+export type MatchLeft = Omit<RememberedMatch, 'token'>;
+
 export type LiveMatch = {
   command(command: MatchCommand): Promise<void>;
   begin(request: CreateMatchRequest): Promise<void>;
@@ -53,6 +59,14 @@ export type LiveMatch = {
   takeInvite(): string | null;
   /** Drops the seat in this browser only. The match stays on the server. */
   leave(): void;
+  /** The matches this device can return to, last seen first. */
+  matchesLeft(): MatchLeft[];
+  /** Opens one of them, dropping the seat held now. */
+  openLeft(id: string): Promise<void>;
+  /** Erases one from this device. The match stays on the server. */
+  removeLeft(id: string): void;
+  /** True when the match being played will be in the list after leaving it. */
+  remembered(): boolean;
   commandNotice(): string | null;
   takeNote(): string | null;
   diagnostics(): Promise<string>;
@@ -106,7 +120,12 @@ function statusFrom(seat: SeatView, statusText: string | null): LiveStatus {
   };
 }
 
-/** `restored`: the seat came from the device's memory, so a match the server no longer has is simply forgotten. */
+/**
+ * Where a seat came from. One from the device's memory (`lastSeat`, or `list` for a match that was left) is
+ * forgotten when the server no longer has its match. One from a `link` is kept, so the error stays in view.
+ */
+type SeatSource = 'link' | 'lastSeat' | 'list';
+
 function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch; ready: Promise<void> } {
   let seat: SeatView | null = null;
   let statusText: string | null = null;
@@ -131,9 +150,10 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
     record(`view revision ${next.revision} applied, ${next.yourTurn ? 'your turn' : 'waiting'}`);
     seat = next;
     statusText = waitingText(next);
+    rememberMatch(deviceStorage(), token, next, Date.now());
   }
 
-  async function connect(nextToken: string): Promise<void> {
+  async function connect(nextToken: string, source: SeatSource): Promise<void> {
     if (!nextToken) {
       note = t('match.error.seatLink');
       publish();
@@ -148,14 +168,16 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
       updateSeat(nextToken, await fetchView(nextToken));
     } catch (error) {
       if (activeToken !== nextToken) return;
-      const problem = messageFor(error);
+      const gone = error instanceof MatchRequestError && error.status === 401;
+      const problem = gone && source === 'list' ? t('match.error.gone') : messageFor(error);
       // eslint-disable-next-line no-restricted-syntax -- the diagnostics log is a developer report, kept in English
       record(`loading the seat failed: ${problem}`);
       if (note) note = `${note} ${problem}`;
       else note = problem;
-      if (error instanceof MatchRequestError && error.status === 401) {
-        if (restored) {
+      if (gone) {
+        if (source !== 'link') {
           activeToken = null;
+          forgetMatch(deviceStorage(), nextToken);
           clearSeatToken();
         }
         publish();
@@ -210,6 +232,24 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
       clearSeatToken();
       publish();
     },
+    matchesLeft() {
+      return matchesLeft(readMatches(deviceStorage()), activeToken).map(({ token: _token, ...match }) => match);
+    },
+    async openLeft(id) {
+      const match = readMatches(deviceStorage()).find(known => known.id === id);
+      if (!match) return;
+      // Left first, and published, so the page clears what belongs to the match on screen.
+      if (activeToken !== null) api.leave();
+      storeSeatToken(match.token);
+      await connect(match.token, 'list');
+    },
+    removeLeft(id) {
+      const match = readMatches(deviceStorage()).find(known => known.id === id);
+      if (match) forgetMatch(deviceStorage(), match.token);
+    },
+    remembered() {
+      return readMatches(deviceStorage()).some(match => match.token === activeToken);
+    },
     commandNotice() {
       return commandBlocked ? t('match.stillSending') : null;
     },
@@ -262,7 +302,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
         publish();
         return;
       }
-      await connect(createdToken);
+      await connect(createdToken, 'link');
     },
     async remember(email) {
       const token = readSeatToken();
@@ -316,11 +356,11 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
   globalThis.addEventListener?.('hashchange', () => {
     if (!globalThis.location?.hash.startsWith('#seat=')) return;
     const linked = readSeatToken();
-    if (linked && linked !== activeToken) void connect(linked);
+    if (linked && linked !== activeToken) void connect(linked, 'link');
   });
 
   const token = readSeatToken();
-  const ready = token ? connect(token) : Promise.resolve();
+  const ready = token ? connect(token, restored ? 'lastSeat' : 'link') : Promise.resolve();
   return { api, ready };
 }
 

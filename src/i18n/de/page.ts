@@ -139,6 +139,8 @@ export const PAGE_DE={
   'currentGameCallout.currentGame':'Aktuelles Spiel',
   'startCampaign.startNewCampaign':'Neue Kampagne starten',
   'savedGamesHint.thisDeviceKeepsThe':'Dieses Gerät behält die 12 neuesten Spiele. Laden behält auch das aktuelle Spiel hier. Das Menü ⋯ enthält Umbenennen, Kopie behalten und Löschen.',
+  'matchesLeftHeading.matchesYouLeft':'Verlassene Partien ·',
+  'matchesLeftHint.anyoneUsingThis':'Wer dieses Gerät benutzt, kann diese Partien öffnen. Entfernen löscht eine Partie nur von diesem Gerät; danach öffnet sie nur noch ihr Link.',
   'serviceRecord.heading':'Dienstakte',
   'serviceRecord.hint':'Auf diesem Gerät gespielte Kampagnen. Ein Spiel, das du verlässt, zählt, sobald eine Seite mehr Städte hält, als noch neutral sind: Die Seite mit mehr Städten gewinnt. Spielst du es später zu Ende, ersetzt das neue Ergebnis das\u00a0alte.',
   'exportSave.exportJson':'JSON exportieren',
