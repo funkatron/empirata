@@ -159,7 +159,7 @@ export async function listen(options = {}) {
   function identity(session, token) {
     const email = session[seatOf(session, token)].email;
     return {
-      link: dev ? `http://${urlHost}:${boundPort}/play/#seat=${token}` : `#seat=${mask(token)}`,
+      link: dev ? `http://${urlHost}:${boundPort}/#seat=${token}` : `#seat=${mask(token)}`,
       email: email ? (dev ? email : mask(email)) : 'none',
     };
   }
@@ -275,7 +275,7 @@ export async function listen(options = {}) {
         recordIdentity(session, token, `${label} skipped, daily limit`);
         return;
       }
-      await mail({ kind: 'seat', to, link: `${publicUrl || origin}/play/#seat=${token}` });
+      await mail({ kind: 'seat', to, link: `${publicUrl || origin}/#seat=${token}` });
       recordIdentity(session, token, `${label} handed to relay`);
     } catch (error) {
       log(`match ${session.id} mail failed`);
@@ -286,8 +286,8 @@ export async function listen(options = {}) {
   function logCreated(session) {
     log(`match ${session.id}`);
     if (!dev) return;
-    log(`match ${session.id} http://${urlHost}:${boundPort}/play/#seat=${session.blue.token}`);
-    if (session.red) log(`match ${session.id} http://${urlHost}:${boundPort}/play/#seat=${session.red.token}`);
+    log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.blue.token}`);
+    if (session.red) log(`match ${session.id} http://${urlHost}:${boundPort}/#seat=${session.red.token}`);
   }
 
   async function serveFile(res, pathname) {

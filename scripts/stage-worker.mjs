@@ -13,7 +13,7 @@ import { MATCH_MARK } from './multiplayer-match-server.mjs';
 const HEAD = '<head>';
 const PUBLIC_SITE = 'https://empirata.com/';
 const SITE_LINK = 'id="siteLink" href="../"';
-/** Read by Cloudflare's static hosting. Seat links name /play/; their `#seat=` part survives a redirect. */
+/** Read by Cloudflare's static hosting. Seat links from before v0.13.58 name /play/; their `#seat=` part survives a redirect. */
 const REDIRECTS = ['/play', '/play/', '/play/index.html'].map((from) => `${from} / 302\n`).join('');
 
 function replaceOnce(text, from, to) {

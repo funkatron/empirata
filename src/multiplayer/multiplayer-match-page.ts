@@ -185,7 +185,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
       return activeToken !== null;
     },
     seatLink() {
-      return activeToken === null ? null : absolute(`/play/#seat=${encodeURIComponent(activeToken)}`);
+      return activeToken === null ? null : absolute(`/#seat=${encodeURIComponent(activeToken)}`);
     },
     inviteLink() {
       if (activeToken === null) return null;
