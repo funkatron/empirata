@@ -14,6 +14,7 @@ import {
   storeInviteLink,
 } from '../dist/multiplayer/multiplayer-match-client.js';
 import { attachLiveMatch } from '../dist/multiplayer/multiplayer-match-page.js';
+import { REMEMBERED_MATCHES_CAP } from '../dist/multiplayer/remembered-matches.js';
 
 let chain = Promise.resolve();
 
@@ -403,6 +404,33 @@ test('the link for Red is kept with the seat it belongs to, and a refusing devic
   assert.equal(storeInviteLink('blue-1', 'x', null), false);
 });
 
+test('each match made on this device keeps its own link for Red', () => {
+  const storage = memoryStorage();
+  storeInviteLink('blue-1', 'link-1', storage);
+  storeInviteLink('blue-2', 'link-2', storage);
+  assert.equal(readInviteLink('blue-1', storage), 'link-1');
+  assert.equal(readInviteLink('blue-2', storage), 'link-2');
+});
+
+test('a link for Red stored before 0.13.60 is still read, and stays when another is added', () => {
+  const storage = memoryStorage({ 'empirata.inviteLink': JSON.stringify({ seat: 'old', link: 'old-link' }) });
+  assert.equal(readInviteLink('old', storage), 'old-link');
+  storeInviteLink('new', 'new-link', storage);
+  assert.equal(readInviteLink('old', storage), 'old-link');
+  assert.equal(readInviteLink('new', storage), 'new-link');
+});
+
+test('damaged links for Red are passed over, and the list of them stays as short as the list of matches', () => {
+  const mixed = [null, 7, { seat: 'a' }, { seat: 'a', link: 7 }, { seat: 'good', link: 'good-link' }];
+  const storage = memoryStorage({ 'empirata.inviteLink': JSON.stringify(mixed) });
+  assert.equal(readInviteLink('a', storage), null);
+  assert.equal(readInviteLink('good', storage), 'good-link');
+  for (let i = 0; i < REMEMBERED_MATCHES_CAP; i++) storeInviteLink(`seat-${i}`, `link-${i}`, storage);
+  assert.equal(readInviteLink('good', storage), null, 'the oldest link makes room');
+  assert.equal(readInviteLink('seat-0', storage), 'link-0');
+  assert.equal(JSON.parse(storage.getItem('empirata.inviteLink')).length, REMEMBERED_MATCHES_CAP);
+});
+
 serial('a match for two players hands the page the link for Red once, and keeps it for this seat', { timeout: 15_000 }, async () => {
   const directory = await mkdtemp(join(tmpdir(), 'empirata-invite-'));
   const server = await listen({ directory, port: 0, dev: true, log: () => {} });
@@ -619,7 +647,9 @@ serial('removing a match erases its seat and its link for Red wherever the devic
     live.leave();
     // Another tab took this seat last, so a new tab would return to it.
     globalThis.localStorage.setItem('empirata.lastSeat', 'seat-a');
+    storeInviteLink('seat-c', 'link-c');
     live.removeLeft(live.matchesLeft()[0].id);
+    assert.equal(readInviteLink('seat-c'), 'link-c', 'the link of another match stays');
     for (const key of ['empirata.matches', 'empirata.lastSeat', 'empirata.inviteLink']) {
       assert.doesNotMatch(globalThis.localStorage.getItem(key) ?? '', /seat-a|red-a/, key);
     }
