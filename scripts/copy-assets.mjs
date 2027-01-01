@@ -15,6 +15,8 @@ copyFileSync('public/unit-portraits-blue.webp','dist/unit-portraits-blue.webp');
 copyFileSync('public/unit-portraits-red.webp','dist/unit-portraits-red.webp');
 copyFileSync('public/city-port-portraits.jpg','dist/city-port-portraits.jpg');
 copyFileSync('public/terrain-showcase.html','dist/terrain-showcase.html');
+mkdirSync('dist/terrain',{recursive:true});
+for(const file of readdirSync('public/terrain'))copyFileSync(`public/terrain/${file}`,`dist/terrain/${file}`);
 mkdirSync('dist/fonts',{recursive:true});
 for(const file of ['Iosevka-Regular.woff2','Iosevka-Bold.woff2','IosevkaEtoile-Regular.woff2','IosevkaEtoile-Bold.woff2','OFL.txt'])copyFileSync(`public/fonts/${file}`,`dist/fonts/${file}`);
 mkdirSync('dist/sounds',{recursive:true});
