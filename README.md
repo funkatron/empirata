@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.58 — Shorter seat links
+
+- New invite links and emailed seat links name the address itself, `https://app.empirata.com/#seat=…`, without `/play/`.
+- Links that were already sent still open the same seat.
+
 ## Version 0.13.57 — The game at app.empirata.com
 
 - The live game is now at https://app.empirata.com/ itself. Before, that address sent you on to `/play/`.

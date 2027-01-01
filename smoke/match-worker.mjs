@@ -34,7 +34,7 @@ test('two players play three rounds through the Worker, each seeing the other mo
   t.after(() => browser.close());
 
   const errors = [];
-  const reloads = { blue: 0, red: 0 };
+  const reloads = { blue: 0, red: 0, earlier: 0 };
   const open = async (seat, address) => {
     // A context each, so the two windows share no storage, as two players' devices do not.
     const page = await (await browser.newContext({ viewport: { width: 1180, height: 820 } })).newPage();
@@ -55,12 +55,17 @@ test('two players play three rounds through the Worker, each seeing the other mo
   await blue.waitForSelector('body.live-match.your-turn');
   await blue.waitForSelector('#inviteDialog[open]');
   const redLink = await blue.inputValue('#inviteLink');
-  assert.match(redLink, /\/play\/#seat=./);
+  assert.ok(redLink.startsWith(`${base}#seat=`), 'the invite link names the root');
   await blue.click('#inviteDone');
+
+  const earlier = await open('earlier', redLink.replace('/#seat=', '/play/#seat='));
+  await earlier.waitForSelector('body.live-match');
+  assert.equal(earlier.url(), base, 'a link sent before the move still opens its seat');
+  await earlier.close();
 
   const red = await open('red', redLink);
   await red.waitForSelector('body.live-match');
-  assert.equal(red.url(), base, 'the seat link leads to the game at the root, without the seat in the address');
+  assert.equal(red.url(), base, 'the seat is taken out of the address');
   assert.equal(await red.evaluate(() => document.body.classList.contains('your-turn')), false, 'Red waits for Blue');
 
   const round = (page) => page.locator('#round').textContent();

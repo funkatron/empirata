@@ -206,7 +206,7 @@ export class MatchObject extends DurableObject<Env> {
         this.recordIdentity(session, token, `${label} skipped, daily limit`);
         return;
       }
-      await send({ kind: 'seat', to, link: `${publicUrl}/play/#seat=${token}` });
+      await send({ kind: 'seat', to, link: `${publicUrl}/#seat=${token}` });
       this.recordIdentity(session, token, `${label} handed to relay`);
     } catch (error) {
       console.log(`match ${session.id} mail failed`);
