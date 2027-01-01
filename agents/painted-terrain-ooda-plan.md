@@ -2,7 +2,7 @@
 
 **Tier:** Standard. Display only: no game rule, save format or match message changes.
 
-**Status:** approved by Edward on January 1, 2027 (Gate 1). Pull request A (#505) added this plan, the approved pictures and the prototype code. Pull request B changed steps 3, 7 and 8 of the field in section 7; each change is marked there.
+**Status:** approved by Edward on January 1, 2027 (Gate 1). Pull request A (#505) added this plan, the approved pictures and the prototype code. Pull request B changed steps 3, 7 and 8 of the field in section 7; each change is marked there. Pull request C changed four details of its own section, listed at its end.
 
 **Revision 2** adds the two changes Edward asked for: the drawing is optimized and measured again (section 3), and the phone size is drawn and checked (C13).
 
@@ -237,8 +237,15 @@ export function paintTerrain(out: Uint8ClampedArray, fields: TerrainFields, rect
    ```
    With textures: `cache.ensure(codes, rect)` → `paintTerrain` from `cache.fields` into `ctx.createImageData` → `putImageData(dx, dy)`. Without: one `fillRect` per square in `MAP.land` or `MAP.sea`. Last, every unknown square is covered with `MAP.voidTile`, which keeps C10.
 4. **Changed `scripts/copy-assets.mjs`**: copy `public/terrain/` to `dist/terrain/`. **Changed `smoke/bundle.mjs`**: the three files in `dist/terrain/` equal those in `public/terrain/`.
-5. **Rewritten `public/terrain-showcase.html`**: keeps its demo island and its `window.__terrainShowcaseReady` flag (used by `smoke/published-site.mjs`), draws with `paintBlock` at 32 and 128 px per square, and shows a table with the median of 5 runs for the rows in section 8. It also prints the device pixel ratio.
+5. **Rewritten `public/terrain-showcase.html`**: keeps its demo island and its `window.__terrainShowcaseReady` flag (used by `smoke/map-screenshots.mjs`), draws with `paintBlock` at 32 and 128 px per square, and shows a table with the median of 5 runs for the rows in section 8. It also prints the device pixel ratio.
 6. **New `smoke/terrain.mjs`**, added to both browser lists in `.github/workflows/verify.yml` (lines 81 and 106): on the showcase page the textures load, a land center is green-dominant, a sea center is blue-dominant, the table has a number in every row, and there are no page errors. With the texture requests blocked, the island still draws in flat colors (C6). CI checks no time limits, because CI machines vary.
+
+**Changed in C:**
+
+- The two smaller texture levels are made by taking the mean of four pixels, not by drawing the picture smaller: the result is the same on every browser.
+- The row for the slowest 10 × 10 block includes its field, because the game does both in one frame. The 4.9 ms in section 8 is painting alone.
+- The showcase has a row without a budget for loading the textures, and a few unexplored squares.
+- The tests of PR B joined the focused list in `verify.yml`, so that a change to `src/ui/` alone runs them too.
 
 **Done when:** the commands of PR B pass, plus `node --test smoke/terrain.mjs smoke/bundle.mjs smoke/published-site.mjs`. **Then Edward** opens `https://app.empirata.com/terrain-showcase.html` on the iPad and sends a screenshot of the table.
 
@@ -324,4 +331,3 @@ If memory is the problem: keep sand and water at half size, then lower the detai
 - File sizes from Chromium's WebP encoder (measured with Pillow's).
 - Memory use on a device; the figures in section 8 are arithmetic.
 - How the painted map reads for color-blind players.
-- That the showcase page is served at `app.empirata.com/terrain-showcase.html` (*inferred* from `scripts/publish-site.mjs`).
