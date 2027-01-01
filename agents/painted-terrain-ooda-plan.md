@@ -2,7 +2,7 @@
 
 **Tier:** Standard. Display only: no game rule, save format or match message changes.
 
-**Status:** approved by Edward on January 1, 2027 (Gate 1). Pull request A adds this plan, the approved pictures and the prototype code.
+**Status:** approved by Edward on January 1, 2027 (Gate 1). Pull request A (#505) added this plan, the approved pictures and the prototype code. Pull request B changed steps 3, 7 and 8 of the field in section 7; each change is marked there.
 
 **Revision 2** adds the two changes Edward asked for: the drawing is optimized and measured again (section 3), and the phone size is drawn and checked (C13).
 
@@ -162,12 +162,12 @@ Steps inside `terrainFields`, in this order (prototype: `fields`):
 
 1. `kind(x, y)` = `codes & 3` at coordinates clamped to the map.
 2. Fill: an unknown square with at least one known neighbor (8 directions) counts as the majority kind of those neighbors; a tie counts as land. Other unknown squares stay 0.
-3. Seed a grid of `COARSE` samples per square over `rect` grown by 3 squares: +1 land, -1 sea, 0 unknown.
+3. Seed a grid of `COARSE` samples per square over `rect` grown by 3 squares: +1 land, -1 sea, 0 unknown. *Changed in B:* a sample on a border takes the mean of the squares that meet there. The prototype gave it to the square on the right or below, which moved every coast an eighth of a square and failed the mirror and straight-coast tests.
 4. Blur 7 times with the kernel 1-2-1 in x, then y, clamping at the grid edge. After each pass, samples within 0.26 of a filled square's center are held at 0.1 or more of that square's sign. (Prototype: `blur`.)
 5. Refine once to `SAMPLES` per square: even points `(left + 6 × center + right) / 8`, odd points the mean of their two neighbors, in x, then y. (Prototype: `refine`.)
 6. Turn the result into distance: `value / sqrt(gradient² + 0.02)`, clamped to -1..1, then the mean over 3 × 3 samples.
-7. Center margin: for samples within 0.2 of a known square's center, if `shore × sign < 0.12`, set it to `0.12 × sign`.
-8. `open`: for each square, the share of sea among filled squares in the 5 × 5 around it (1 when there are none); seed at `COARSE`, blur 4 times with no hold, refine once, clamp to 0..1.
+7. Center margin (*changed in B*): a known square with other terrain beside it keeps `shore × sign` at `0.3 - d` or more, where `d` is the distance from its center, for every sample up to `d` = 1.3. The prototype kept 0.12 within 0.2 of the center. That failed C1: a pixel at 0.19 also reads samples farther out. A fixed margin over a wider circle passes C1 but makes the coast bumpy.
+8. `open`: for each square, the share of sea among filled squares in the 5 × 5 around it (1 when there are none); seed at `COARSE` (borders as in step 3), blur 4 times with no hold, refine once, clamp to 0..1.
 9. Cut both grids down to `rect`.
 
 Shortcut: when every filled kind in the grown `rect` is land, or every one is sea, and none is unknown, skip steps 3 to 8 and fill `shore` with +1 or -1 and `open` with 0 or 1.
