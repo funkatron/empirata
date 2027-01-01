@@ -70,7 +70,11 @@ test('two players play three rounds through the Worker, each seeing the other mo
 
   const round = (page) => page.locator('#round').textContent();
   const endTurn = async (mover, other) => {
+    // The page drops a command while the one before it has no answer yet, and the live update can show the other
+    // player's whole turn before that answer comes. So a turn is over here only when its answer has arrived.
+    const answered = mover.waitForResponse((response) => new URL(response.url()).pathname === '/match/commands', WAIT);
     await mover.click('#nextRound');
+    await (await answered).finished();
     await mover.waitForFunction(() => !document.body.classList.contains('your-turn'), null, WAIT);
     await other.waitForSelector('body.live-match.your-turn', WAIT);
   };
