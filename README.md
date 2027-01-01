@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.61 — Terrain showcase
+
+- The terrain showcase at [app.empirata.com/terrain-showcase.html](https://app.empirata.com/terrain-showcase.html) shows the painted map that is being built, and times it on your device. The game itself looks as before.
+
 ## Version 0.13.60 — A link for Red in every match
 
 - Each match you make for two players keeps its own link for Red on your device. Before, making a second match hid the first one's link.

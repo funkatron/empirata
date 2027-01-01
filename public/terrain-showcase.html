@@ -1,45 +1,142 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Empirata · Terrain Art Showcase</title>
-<style>body{margin:0;background:#0b1823;color:#dce7dd;font:16px system-ui;padding:16px}header{max-width:1000px;margin:auto}h1{font-size:22px;margin:0 0 8px}p{color:#b5c8c6;margin:6px 0 12px}.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:12px 0}canvas{display:block;width:100%;max-width:1000px;image-rendering:pixelated;border:1px solid #426278;background:#123c60}main{max-width:1000px;margin:auto}.note{font-size:13px}</style>
-<header><h1>Empirata · Terrain Artwork Showcase</h1><p>Seam-compatible 32-pixel pixel-art sprites. Decorative forests and hills do not affect the original land/sea rules.</p></header>
-<main><section aria-label="Repeatability tests" style="display:flex;gap:24px;flex-wrap:wrap;margin:14px 0"><div><strong>Grassland: 3 × 3 identical tile</strong><canvas id="repeat-grass" width="288" height="288" style="width:288px;height:288px"></canvas></div><div><strong>Ocean: 3 × 3 identical tile</strong><canvas id="repeat-ocean" width="288" height="288" style="width:288px;height:288px"></canvas></div><div><strong>Grassland: 3 × 3 mixed variants</strong><canvas id="mix-grass" width="288" height="288" style="width:288px;height:288px"></canvas></div><div><strong>Ocean: 3 × 3 mixed variants</strong><canvas id="mix-ocean" width="288" height="288" style="width:288px;height:288px"></canvas></div></section><div class="controls"><label>Zoom <input id="zoom" type="range" min="1" max="4" step="1" value="2"></label><output id="value">2×</output><label><input id="grid" type="checkbox"> Show tile grid</label></div><canvas id="map" width="896" height="576" aria-label="Fully revealed sample island map"></canvas><p class="note">Fully revealed synthetic demonstration map, not a gameplay save. Sprite assets: <a style="color:#a8d7e5" href="./terrain-atlas.svg">terrain-atlas.png</a>. All zoom levels use nearest-neighbor scaling.</p></main>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empirata · Terrain showcase</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:16px;background:#0b1823;color:#dce7dd;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1024px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px}
+p{margin:4px 0 12px;color:#b5c8c6}
+canvas{display:block;width:100%;height:auto;background:#080e15}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;text-align:start;border-bottom:1px solid #2b4355}
+thead th{color:#b5c8c6;font-weight:600}
+tbody th{font-weight:400}
+.number{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.over{color:#f0a868;font-weight:600}
+button{min-height:44px;margin-top:12px;padding:0 18px;border:1px solid #6d8ea3;border-radius:6px;background:#17303f;color:inherit;font:inherit}
+button:disabled{opacity:.6}
+button:focus-visible{outline:3px solid #fff0a4;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"intl-messageformat":"./vendor/intl-messageformat.js"}}</script></head>
+<body><main>
+<h1>Empirata · Terrain showcase</h1>
+<p>The painted map, before it is part of the game. This is a made-up island, not a saved game.</p>
+
+<h2>Timings on this device</h2>
+<p role="status" id="status">Loading the textures…</p>
+<table data-testid="timings" aria-busy="true">
+<thead><tr><th scope="col">Work</th><th scope="col" class="number">Time</th><th scope="col" class="number">Budget</th><th scope="col">Result</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="device"></p>
+<button type="button" id="again" disabled>Measure again</button>
+
+<h2>Island, 32 pixels per square</h2>
+<canvas data-testid="island" role="img" aria-label="A painted island with sandy shores. Some squares in the lower right corner are unexplored and black."></canvas>
+<h2>Close up, 128 pixels per square</h2>
+<canvas id="closeUp" role="img" aria-label="Part of the same island's coast, closer."></canvas>
+</main>
 <script type="module">
-import {drawTerrain,drawCoast,isTerrainAtlasReady} from './ui/map-art.js';
-const canvas=document.querySelector('#map'),ctx=canvas.getContext('2d'),zoom=document.querySelector('#zoom'),grid=document.querySelector('#grid'),value=document.querySelector('#value');
-const W=28,H=18;
+import {makeCampaignMap} from './engine/index.js';
+import {createFieldCache,DEPENDENCY_RADIUS,FIELD_BLOCK} from './ui/terrain-field.js';
+import {paintBlock} from './ui/terrain-canvas.js';
+import {loadTerrainTextures} from './ui/terrain-textures.js';
+
+const UNEXPLORED=0,LAND=1,SEA=2;
+const byId=id=>document.getElementById(id);
+
+// The island.
+const WIDTH=28,HEIGHT=18;
 const hash=(x,y)=>((Math.imul(x,73856093)^Math.imul(y,19349663))>>>0);
-function land(x,y){
+function codeAt(x,y){
+  if(x>=24&&y>=13&&x+y>=40)return UNEXPLORED;
   const islands=[[8,8,7.8,6.7],[19,9,5.2,5.1],[23,3,2.6,2.3],[3,14,2.2,2.1]];
   return islands.some(([cx,cy,rx,ry])=>{
     const dx=(x-cx)/rx,dy=(y-cy)/ry;
     return dx*dx+dy*dy<.85+(hash(x,y)%30)/100;
-  });
+  })?LAND:SEA;
 }
-function repeatTests(){
-  for(const [id,kind,mixed] of [['repeat-grass','land',false],['repeat-ocean','sea',false],['mix-grass','land',true],['mix-ocean','sea',true]]){
-    const c=document.getElementById(id),p=c.getContext('2d');
-    p.imageSmoothingEnabled=false;
-    for(let y=0;y<3;y++)for(let x=0;x<3;x++){
-      // Use exact same tile for the first two tests, randomized variants for others.
-      drawTerrain(p,kind,x*96,y*96,96,mixed?x:0,mixed?y:0);
-    }
+const island=Uint8Array.from({length:WIDTH*HEIGHT},(_,i)=>codeAt(i%WIDTH,Math.floor(i/WIDTH)));
+const islandField=createFieldCache(WIDTH,HEIGHT);
+function drawIsland(){
+  const draw=(canvas,rect,pxPerCell)=>{
+    canvas.width=(rect.x1-rect.x0)*pxPerCell;canvas.height=(rect.y1-rect.y0)*pxPerCell;
+    paintBlock(canvas.getContext('2d'),islandField,island,rect,pxPerCell,0,0);
+  };
+  draw(document.querySelector('[data-testid="island"]'),{x0:0,y0:0,x1:WIDTH,y1:HEIGHT},32);
+  draw(byId('closeUp'),{x0:19,y0:1,x1:27,y1:6},128);
+}
+// For smoke/terrain.mjs: one square of each kind, away from any coast.
+window.terrainShowcase={width:WIDTH,squares:{land:{x:8,y:8},sea:{x:27,y:8},unexplored:{x:27,y:17}}};
+
+// The timings. They use a standard map and the calls that the game will make.
+const RUNS=5;
+const nextFrame=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done)));
+const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+const timed=work=>{const from=performance.now();work();return performance.now()-from;};
+function measurements(){
+  const game=makeCampaignMap('continents',83,'ai-vs-ai',false,{algorithm:'organic-v1'}),{width,height}=game;
+  const codes=Uint8Array.from(game.tiles,tile=>(tile?.terrain??tile)==='land'?LAND:SEA),map={x0:0,y0:0,x1:width,y1:height};
+  const field=createFieldCache(width,height);
+  const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c.getContext('2d');};
+  const layer=canvas(width*32,height*32),detail=canvas(512,512);
+  const moved={x0:5,y0:41,x1:14,y1:50};
+  const blocks=[];
+  for(let y=0;y<height;y+=FIELD_BLOCK)for(let x=0;x<width;x+=FIELD_BLOCK)
+    blocks.push({x0:x,y0:y,x1:Math.min(width,x+FIELD_BLOCK),y1:Math.min(height,y+FIELD_BLOCK)});
+  const detailPicture=(pxPerCell,x,y)=>({name:`Close-up picture, ${pxPerCell} px per square`,budget:33,run(){
+    field.ensure(codes,map);
+    return timed(()=>paintBlock(detail,field,codes,{x0:x,y0:y,x1:x+512/pxPerCell,y1:y+512/pxPerCell},pxPerCell,0,0));
+  }});
+  return [
+    {name:'Coast field, whole map',budget:150,run(){field.clear();return timed(()=>field.ensure(codes,map));}},
+    {name:'Whole map painted',budget:400,run(){field.ensure(codes,map);return timed(()=>paintBlock(layer,field,codes,map,32,0,0));}},
+    {name:'Slowest 10 × 10 block, with its field',budget:16,run(){
+      field.clear();
+      return Math.max(...blocks.map(block=>timed(()=>paintBlock(layer,field,codes,block,32,block.x0*32,block.y0*32))));
+    }},
+    {name:'9 × 9 squares after a move, with their field',budget:16,run(){
+      field.ensure(codes,map);
+      return timed(()=>{field.invalidate(moved);paintBlock(layer,field,codes,moved,32,moved.x0*32,moved.y0*32);});
+    }},
+    detailPicture(64,8,40),detailPicture(128,8,42),detailPicture(256,3,44),detailPicture(512,4,44),
+  ];
+}
+function addRow(name,time,budget){
+  const row=byId('rows').insertRow(),head=document.createElement('th');
+  head.scope='row';head.textContent=name;row.append(head);
+  const cell=(text,className)=>{const c=row.insertCell();c.textContent=text;if(className)c.className=className;return c;};
+  cell(`${time<100?time.toFixed(1):Math.round(time)} ms`,'number').dataset.testid='time';
+  cell(budget?`${budget} ms`:'none','number');
+  cell(!budget?'':time<=budget?'Within':'Over',budget&&time>budget?'over':'');
+}
+async function measure(loadTime){
+  const table=document.querySelector('[data-testid="timings"]');
+  table.setAttribute('aria-busy','true');byId('again').disabled=true;
+  byId('status').textContent='Measuring. Please wait…';byId('rows').replaceChildren();
+  let over=0;
+  for(const {name,budget,run} of measurements()){
+    const times=[];
+    for(let n=0;n<RUNS;n++){await nextFrame();times.push(run());}
+    const time=median(times);
+    addRow(name,time,budget);if(time>budget)over++;
   }
+  addRow('Loading the textures (once)',loadTime,0);
+  byId('status').textContent=over?`Done. Over budget: ${over}.`:'Done. Every timing is within its budget.';
+  byId('device').textContent=`Each time with a budget is the middle one of ${RUNS} runs. Screen: ${innerWidth} × ${innerHeight} points, ${devicePixelRatio} device pixels per point.`;
+  table.setAttribute('aria-busy','false');byId('again').disabled=false;
 }
-function draw(){
-  const z=Number(zoom.value);
-  value.textContent=z+'×';
-  canvas.width=W*32;canvas.height=H*32;ctx.imageSmoothingEnabled=false;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const isLand=land(x,y),px=x*32,py=y*32;
-    drawTerrain(ctx,isLand?'land':'sea',px,py,32,x,y);
-    if(isLand)drawCoast(ctx,px,py,32,!land(x,y-1),!land(x+1,y),!land(x,y+1),!land(x-1,y));
-    if(grid.checked){ctx.strokeStyle='#c3d5d033';ctx.strokeRect(px+.5,py+.5,31,31);}
-  }
-  canvas.style.width=(W*32*z/2)+'px';canvas.style.maxWidth='none';
-  canvas.parentElement.style.overflowX='auto';
+
+drawIsland();
+const from=performance.now(),textures=await loadTerrainTextures(),loadTime=performance.now()-from;
+drawIsland();
+window.__terrainShowcaseReady=true;
+if(textures){
+  byId('again').onclick=()=>void measure(loadTime);
+  await measure(loadTime);
+}else{
+  byId('status').textContent='The textures did not load, so the island has flat colors and nothing was measured. Reload the page to try again.';
+  document.querySelector('[data-testid="timings"]').setAttribute('aria-busy','false');
 }
-window.addEventListener('empirata-terrain-ready',()=>{repeatTests();draw();window.__terrainShowcaseReady=true;});
-zoom.oninput=draw;grid.onchange=draw;
-if(isTerrainAtlasReady()){repeatTests();draw();window.__terrainShowcaseReady=true;}else{draw();}
-</script></html>
+</script></body></html>

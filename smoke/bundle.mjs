@@ -125,6 +125,14 @@ test('The terrain atlas is published unchanged',()=>{
   // That the page finds it, one folder above its files, is checked in a browser: smoke/published-site.mjs.
 });
 
+test('The terrain textures are published unchanged',()=>{
+  for(const name of ['grass','sand','water']){
+    const source=readFileSync(new URL(`../public/terrain/${name}.webp`,import.meta.url));
+    assert.ok(readFileSync(new URL(`terrain/${name}.webp`,site)).equals(source),name);
+  }
+  // That a page finds them, one folder above its files, is checked in a browser: smoke/published-site.mjs.
+});
+
 test('The portrait sheets are published unchanged',()=>{
   // That each unit type and each city or port shows its own picture from them is checked in a browser:
   // smoke/page-structure.mjs.

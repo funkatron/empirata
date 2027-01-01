@@ -91,8 +91,10 @@ test('The published layout loads and plays with every file under the fingerprint
     await page.goto(`${origin}/?from=bookmark`);
     await page.waitForURL(`${origin}/play/?from=bookmark`);
 
+    asked.length=0;
     await page.goto(`${origin}/terrain-showcase.html`);
-    await page.waitForLoadState('load');
+    await page.waitForFunction(()=>window.__terrainShowcaseReady===true);
+    assert.equal(asked.filter(path=>path.startsWith(`/${folder}/terrain/`)).length,3,'the textures come from the fingerprinted folder');
     assert.deepEqual(failed,[]);
     assert.deepEqual(errors,[]);
   }finally{
