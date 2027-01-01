@@ -80,7 +80,7 @@ Kept for the classic computer player history and standing notes; the section abo
 
 **UI (rev 7, December 2026):** The rev 7 interface, built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md), shipped in **v0.8.0**: map-first shell, floating and docked panels, Selection, Reports, Help, targeting previews, Undo rules with a 3-second Undo end turn, and an accessibility pass to WCAG 2.2 AA (see [ACCESSIBILITY.md](ACCESSIBILITY.md) for checks and known gaps).
 
-**Art backlog (separate from rev 7 steps):** empty. The coastline redesign shipped in v0.8.10, and the combined-arms army portrait in v0.8.9.
+**Art backlog (separate from rev 7 steps):** painted terrain. Bright grass, decorative woods, a smooth coastline and a clearer grid replace the pixel-art land and sea. Edward approved the plan on 2027-01-01: [agents/painted-terrain-ooda-plan.md](../agents/painted-terrain-ooda-plan.md), with the approved look in [docs/design/terrain](design/terrain/README.md). Done earlier: the coastline redesign (v0.8.10) and the combined-arms army portrait (v0.8.9).
 
 **Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap and [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and use [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
 
