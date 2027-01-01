@@ -1,5 +1,6 @@
 import type { CommandEnvelope, CreateMatchRequest, MatchCreated, MatchEvent, SeatView } from './multiplayer-match-protocol.js';
 import { note } from './multiplayer-diagnostics.js';
+import { REMEMBERED_MATCHES_CAP } from './remembered-matches.js';
 
 const SEAT_KEY = 'empirata.seat';
 
@@ -83,14 +84,33 @@ export function deviceStorage(): Storage | null {
   }
 }
 
+type InviteLink = { seat: string; link: string };
+
+function isInviteLink(value: unknown): value is InviteLink {
+  if (typeof value !== 'object' || value === null) return false;
+  const { seat, link } = value as Record<keyof InviteLink, unknown>;
+  return typeof seat === 'string' && typeof link === 'string';
+}
+
+/** Every link for Red on this device, newest first. Before 0.13.60 the device kept one, not in a list. */
+function readInviteLinks(storage: Storage | null): InviteLink[] {
+  try {
+    const stored: unknown = JSON.parse(storage?.getItem(INVITE_KEY) ?? '[]');
+    return (Array.isArray(stored) ? stored : [stored]).filter(isInviteLink);
+  } catch {
+    return [];
+  }
+}
+
 /**
  * Keeps the link for the other player on this device, with the seat it belongs to, so Settings can show it
  * again after a reload or a rejoin. Returns false when the device will not store it.
  */
 export function storeInviteLink(seat: string, link: string, storage: Storage | null = deviceStorage()): boolean {
   if (!storage) return false;
+  const others = readInviteLinks(storage).filter(known => known.seat !== seat);
   try {
-    storage.setItem(INVITE_KEY, JSON.stringify({ seat, link }));
+    storage.setItem(INVITE_KEY, JSON.stringify([{ seat, link }, ...others].slice(0, REMEMBERED_MATCHES_CAP)));
     return true;
   } catch {
     return false;
@@ -99,14 +119,7 @@ export function storeInviteLink(seat: string, link: string, storage: Storage | n
 
 /** The stored link for the other player, only when it was made for `seat`. */
 export function readInviteLink(seat: string, storage: Storage | null = deviceStorage()): string | null {
-  try {
-    const raw = storage?.getItem(INVITE_KEY);
-    if (!raw) return null;
-    const stored = JSON.parse(raw) as { seat?: unknown; link?: unknown };
-    return stored.seat === seat && typeof stored.link === 'string' ? stored.link : null;
-  } catch {
-    return null;
-  }
+  return readInviteLinks(storage).find(known => known.seat === seat)?.link ?? null;
 }
 
 /** Erases what the device keeps for one seat beside the list of matches: the last seat and the link for Red. */
@@ -114,7 +127,8 @@ export function forgetSeat(token: string): void {
   try {
     const device = deviceStorage();
     if (device?.getItem(LAST_SEAT_KEY) === token) device.removeItem(LAST_SEAT_KEY);
-    if (readInviteLink(token, device) !== null) device?.removeItem(INVITE_KEY);
+    const links = readInviteLinks(device), others = links.filter(known => known.seat !== token);
+    if (others.length < links.length) device?.setItem(INVITE_KEY, JSON.stringify(others));
   } catch {
     // Nothing was stored.
   }

@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.60 — A link for Red in every match
+
+- Each match you make for two players keeps its own link for Red on your device. Before, making a second match hid the first one's link.
+- Return to a match from Game › Saved, and its link for Red is in Game › Settings again.
+
 ## Version 0.13.59 — Matches you left
 
 - Game › Saved lists the matches you left on this device, and any match you replaced by opening another seat link or starting a new match. Open returns to one without its link.
