@@ -8,11 +8,11 @@ This file holds what is particular to this project. `AGENTS.md` holds the practi
 - **Test environments:** GitHub Actions CI (`.github/workflows/verify.yml`) *(found)*. Manual targets: iPad Safari (primary) and desktop Chrome. *(assumed default, Edward 2026-12-12)*
 - **Commands:** install `npm ci`; run `npm run dev`; multiplayer `MATCH_DEV=1 npm run match`; test `npm test` (builds first; engine coverage must stay at or above 85% lines and 80% branches); lint `npm run lint`; build `npm run build`. *(found: `package.json`, `README.md`)*
 - **Supported locales:** English, and German as a preview translation that no fluent speaker has reviewed. Text lives in the catalogs in `src/i18n/`. Follow `docs/LOCALIZATION.md`. *(found: `docs/LOCALIZATION.md`, 2026-12-30)*
-- **Branch and merge policy:** Never push to `main`. Feature branch, then a PR with `gh pr create`; check GitHub CI and Copilot reviews; merge only when Edward asks. *(found: rules above)*
+- **Branch and merge policy:** Never push to `main`. Feature branch, then a PR made with the GitHub connector, not `gh`: in Claude's cloud sessions `gh` adds a Claude footer to the description, also when it edits one; check GitHub CI and Copilot reviews; merge only when Edward asks. *(found: rules above)*
 
 ## Overrides
 
-Empirata's own rules, kept word for word from this repository's `AGENTS.md` (2026-12-31), so that `AGENTS.md` can be the copy from `meadestreet/project-template`.
+Empirata's own rules, kept word for word from this repository's `AGENTS.md` (2026-12-31; how to open a PR changed 2027-01-01, Edward), so that `AGENTS.md` can be the copy from `meadestreet/project-template`.
 
 ### Empirata rules
 
@@ -25,7 +25,7 @@ Empirata's own rules, kept word for word from this repository's `AGENTS.md` (202
 - **Promote ALG rows to `[D]` only with binary or DOSBox evidence** (not manual + architecture alone). Private unpacked image SHA-256 `0a06eba8…`; never commit game bytes. Use `tools/disasm_alg_ai_002_3adc.py --report` or trace docs under `agents/` for open questions. Preserve modern AI as a selectable experimental difficulty, but freeze its strategic development. Keep shared engine rules and performance optimizations for both policies. Do not switch gameplay to an incomplete classic AI without a clearly marked staged implementation.
 - For post-review continuation (architecture, doc drift, recommended sequence, semver iteration), use [`agents/extended-review-chatgpt-handoff.md`](extended-review-chatgpt-handoff.md). Iterate semantic version when coherent milestones ship; do not leave the product stuck on an outdated 0.x label.
 - **Semver (0.x):** Bump the **patch** (e.g. 0.5.1 → 0.5.2) when shipped user-visible behavior or UI changes land—even small ones. Reserve **minor** bumps for broader feature themes. Keep `package.json`, `public/play/index.html` banner/title, the version in `public/index.html`, and README “Version” section in sync.
-- Do not push commits straight to `main`. Use a feature branch and open a PR (`gh pr create`); merge only when asked.
+- Do not push commits straight to `main`. Use a feature branch and open a PR (with the GitHub connector, not `gh`; see Branch and merge policy above); merge only when asked.
 
 ### UI layout stability (product priority)
 
