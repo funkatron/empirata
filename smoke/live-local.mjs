@@ -554,3 +554,160 @@ test('a campaign on the server comes back in a tab that has lost its own memory,
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('matches you left are listed in Saved, open again, switch with the Leave question, and can be removed', { timeout: 90_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-left-'));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const context = await browser.newContext({ viewport: { width: 1180, height: 820 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+    await page.waitForSelector('body.match-server');
+    const openSaved = async () => {
+      await page.click('#gameMenu');
+      await page.click('#gameTabSaved');
+    };
+    const list = page.locator('#matchesLeftList');
+    const rows = list.getByRole('listitem');
+    const startMatch = async layout => {
+      await page.click('#gameMenu');
+      await page.check(`input[name="campaignLayout"][value="${layout}"]`);
+      await page.click('#startCampaign');
+      await page.waitForSelector('body.live-match.your-turn');
+    };
+    const leave = async () => {
+      await page.click('#leaveConfirm');
+      await page.waitForFunction(() => !document.body.classList.contains('live-match'));
+    };
+    const seatToken = () => page.evaluate(() => sessionStorage.getItem('empirata.seat'));
+
+    await openSaved();
+    assert.equal(await page.locator('#matchesLeft').isVisible(), false, 'nothing was left, so there is no section');
+    await page.keyboard.press('Escape');
+
+    // Leave one match: the dialog says where it goes, and it comes back after a reload.
+    await startMatch('islands');
+    const islands = await seatToken();
+    await openSaved();
+    assert.equal(await page.locator('#matchesLeft').isVisible(), false, 'the match being played is not one you left');
+    await page.click('#gameTabSettings');
+    await page.click('#leaveMatch');
+    assert.match(await page.locator('#leaveDetail').textContent(), /Saved/);
+    await leave();
+    await page.reload();
+    await page.waitForSelector('body.match-server');
+    await openSaved();
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.first().textContent(), /Blue against the computer · Islands.*Round 1 ·/);
+    assert.ok(!(await page.content()).includes(islands), 'the page does not hold the seat token');
+    await list.getByRole('button', { name: /^Open / }).click();
+    await page.waitForSelector('body.live-match.your-turn');
+    assert.equal(await seatToken(), islands);
+
+    // A match started from inside another one replaces it: the first is listed, not lost.
+    await page.click('#gameMenu');
+    await page.check('input[name="campaignLayout"][value="continents"]');
+    await page.click('#startCampaign');
+    await page.waitForFunction(token => sessionStorage.getItem('empirata.seat') !== token, islands);
+    await page.waitForSelector('body.live-match.your-turn');
+
+    // Switch while seated: Cancel stays, confirming changes places.
+    const continents = await seatToken();
+    assert.notEqual(continents, islands);
+    await page.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await page.click('#nextRound');
+    await page.waitForSelector('#undoEndTurn', { state: 'visible' });
+    await openSaved();
+    await list.getByRole('button', { name: /^Open .*Islands/ }).click();
+    await page.click('#leaveCancel');
+    assert.equal(await seatToken(), continents);
+    await openSaved();
+    await list.getByRole('button', { name: /^Open .*Islands/ }).click();
+    await page.click('#leaveConfirm');
+    await page.waitForFunction(token => sessionStorage.getItem('empirata.seat') === token, islands);
+    await page.waitForSelector('body.live-match.your-turn');
+    assert.ok(await page.locator('#undoEndTurn').isHidden(), 'the End turn waiting in the other match is dropped');
+    await openSaved();
+    assert.equal(await rows.count(), 1);
+    assert.match(await rows.first().textContent(), /Continents/);
+
+    // The rows fit, with full-size targets that do not move while Remove asks, in both languages.
+    for (const language of ['en', 'de']) {
+      await page.keyboard.press('Escape');
+      await page.click('#gameMenu');
+      await page.click('#gameTabSettings');
+      await Promise.all([
+        page.waitForEvent('load'),
+        page.selectOption('#interfaceLanguage', language === 'en' ? 'en' : 'de'),
+      ]);
+      await page.waitForSelector('body.live-match.your-turn');
+      for (const width of [320, 390, 820, 1180]) {
+        await page.setViewportSize({ width, height: 820 });
+        if (!await page.locator('#gameMenuDialog').evaluate(dialog => dialog.open)) await openSaved();
+        const boxes = () => list.locator('button').evaluateAll(buttons => buttons.map(button => {
+          const { x, y, width: w, height } = button.getBoundingClientRect();
+          return { x, y, w, height };
+        }));
+        const calm = await boxes();
+        assert.ok(calm.every(box => box.height >= 44 && box.x >= 0 && box.x + box.w <= width), `${language} ${width}: ${JSON.stringify(calm)}`);
+        const overflow = await list.evaluate(node => node.scrollWidth - node.clientWidth);
+        assert.ok(overflow <= 0, `${language} ${width}: the list does not scroll sideways`);
+        await list.locator('button').last().click();
+        assert.deepEqual(await boxes(), calm, `${language} ${width}: nothing moves while Remove asks`);
+        await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+        const violations = await page.evaluate(async () => (await window.axe.run('#gameMenuDialog')).violations.map(found => found.id));
+        assert.deepEqual(violations, [], `${language} ${width}`);
+        if (process.env.EMPIRATA_SHOTS) {
+          await page.locator('#matchesLeft').scrollIntoViewIfNeeded();
+          await page.screenshot({ path: join(process.env.EMPIRATA_SHOTS, `saved-${language}-${width}.png`) });
+        }
+        await page.keyboard.press('Escape');
+      }
+    }
+    await page.setViewportSize({ width: 1180, height: 820 });
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
+    await Promise.all([page.waitForEvent('load'), page.selectOption('#interfaceLanguage', 'en')]);
+    await page.waitForSelector('body.live-match.your-turn');
+
+    // Remove asks, takes the question back, and on a second press erases the seat from the device.
+    await openSaved();
+    const remove = list.getByRole('button', { name: /^Remove/ });
+    await remove.click();
+    assert.match(await remove.getAttribute('aria-label'), /^Remove\?/);
+    await list.getByRole('button', { name: /^Remove [^?]/ }).waitFor({ timeout: 10_000 });
+    assert.equal(await rows.count(), 1, 'the match stays when the question runs out');
+    await remove.click();
+    await remove.click();
+    assert.equal(await page.locator('#matchesLeft').isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'gameTabSaved');
+    assert.ok(!(await page.evaluate(() => JSON.stringify({ ...localStorage }))).includes(continents));
+    await page.keyboard.press('Escape');
+
+    // A match the server no longer has is taken off the list, and the game on the device is back.
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
+    await page.click('#leaveMatch');
+    await leave();
+    await page.evaluate(token => localStorage.setItem('empirata.matches', localStorage.getItem('empirata.matches').replace(token, 'x'.repeat(43))), islands);
+    await openSaved();
+    await list.getByRole('button', { name: /^Open / }).click();
+    await page.waitForFunction(() => /no longer has that match/.test(document.querySelector('#toast').textContent));
+    assert.equal(await page.locator('body.live-match').count(), 0);
+    assert.ok(await page.locator('#nextRound').isEnabled());
+    await openSaved();
+    assert.equal(await page.locator('#matchesLeft').isVisible(), false);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});

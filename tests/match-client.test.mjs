@@ -450,3 +450,157 @@ serial('a match for two players hands the page the link for Red once, and keeps 
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+/** A match server with two known seats, on a device that keeps what it is given. `gone` seats answer 401; `down` answers nothing. */
+function fakeMatches() {
+  const state = { gone: new Set(), down: false, final: new Set() };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith('/match/health')) return jsonResponse({ ok: true });
+    if (state.down) throw new TypeError('network');
+    const token = new Headers(init.headers).get('authorization').slice('Bearer '.length);
+    if (state.gone.has(token)) return jsonResponse({ reason: 'unknown seat' }, 401);
+    if (url.endsWith('/match/events')) return idleEvents();
+    const view = seat(0, true, 'blue');
+    if (url.endsWith('/match/view')) return jsonResponse({ ...view, view: { ...view.view, round: token === 'seat-a' ? 4 : 7 }, ...(state.final.has(token) ? { final: {} } : {}) });
+    throw new Error(url);
+  };
+  globalThis.document = { querySelector: () => ({}) , addEventListener() {} };
+  globalThis.localStorage = memoryStorage();
+  const handles = [];
+  return {
+    state,
+    /** A page load at `hash`, in a tab with no memory of its own. */
+    async load(hash = '') {
+      const location = { origin: 'http://match.test', hash, pathname: '/', search: '' };
+      globalThis.location = location;
+      globalThis.history = { replaceState() { location.hash = ''; } };
+      globalThis.sessionStorage = memoryStorage();
+      const live = await attachLiveMatch(() => {});
+      handles.push(live);
+      return live;
+    },
+    restore() {
+      for (const handle of handles) handle.leave();
+      globalThis.fetch = realFetch;
+      delete globalThis.document;
+      delete globalThis.localStorage;
+      delete globalThis.history;
+    },
+  };
+}
+
+const rounds = live => live.matchesLeft().map(match => match.round);
+
+serial('a match that was left is listed, without its seat token, and opens again', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    assert.deepEqual(rounds(live), [], 'the match being played is not listed');
+    assert.equal(live.remembered(), true);
+    live.leave();
+    assert.deepEqual(rounds(live), [4]);
+    assert.ok(!JSON.stringify(live.matchesLeft()).includes('seat-a'), 'the list hands out no seat token');
+    await live.openLeft(live.matchesLeft()[0].id);
+    assert.equal(live.status().view.round, 4);
+    assert.deepEqual(rounds(live), []);
+    assert.equal(readSeatToken(), 'seat-a');
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a match replaced by another seat link is listed, also when the link loads a new page', async () => {
+  const matches = fakeMatches();
+  try {
+    (await matches.load('#seat=seat-a'));
+    const live = await matches.load('#seat=seat-b');
+    assert.equal(live.status().view.round, 7);
+    assert.deepEqual(rounds(live), [4]);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('opening a listed match from another one shows no seat in between, and lists the other', async () => {
+  const matches = fakeMatches();
+  try {
+    await matches.load('#seat=seat-a');
+    const location = { origin: 'http://match.test', hash: '#seat=seat-b', pathname: '/', search: '' };
+    globalThis.location = location;
+    globalThis.history = { replaceState() { location.hash = ''; } };
+    const shown = [];
+    let live;
+    live = await attachLiveMatch(() => { if (live) shown.push(live.holdsSeat()); });
+    await live.openLeft(live.matchesLeft()[0].id);
+    assert.equal(shown[0], false, 'the page hears that the first match is over before the next one opens');
+    assert.equal(live.status().view.round, 4);
+    assert.deepEqual(rounds(live), [7]);
+    live.leave();
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a listed match the server no longer has is taken off the list, and no seat is held', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    live.leave();
+    matches.state.gone.add('seat-a');
+    await live.openLeft(live.matchesLeft()[0].id);
+    assert.equal(live.holdsSeat(), false);
+    assert.deepEqual(rounds(live), []);
+    assert.equal(live.takeNote(), 'The server no longer has that match. It was removed from your list.');
+    assert.equal(readSeatToken(), null);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a listed match is kept while the server does not answer', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    live.leave();
+    matches.state.down = true;
+    await live.openLeft(live.matchesLeft()[0].id);
+    assert.equal(live.holdsSeat(), true);
+    assert.equal(live.takeNote(), 'The match server is not answering.');
+    live.leave();
+    assert.deepEqual(rounds(live), [4]);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a removed match is off this device; a link that never loaded is never listed', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    live.leave();
+    live.removeLeft(live.matchesLeft()[0].id);
+    assert.deepEqual(rounds(live), []);
+    assert.ok(!(globalThis.localStorage.getItem('empirata.matches') ?? '').includes('seat-a'));
+    matches.state.gone.add('bad');
+    const bad = await matches.load('#seat=bad');
+    assert.equal(bad.remembered(), false);
+    bad.leave();
+    assert.deepEqual(rounds(bad), []);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a finished match is listed as finished', async () => {
+  const matches = fakeMatches();
+  try {
+    matches.state.final.add('seat-a');
+    const live = await matches.load('#seat=seat-a');
+    live.leave();
+    assert.equal(live.matchesLeft()[0].finished, true);
+  } finally {
+    matches.restore();
+  }
+});
