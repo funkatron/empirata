@@ -7,6 +7,7 @@ import {
   deviceStorage,
   fetchDiagnostics,
   fetchView,
+  forgetSeat,
   MatchRequestError,
   openEvents,
   postCommand,
@@ -134,6 +135,8 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
   let commandBlocked = false;
   let stopEvents: (() => void) | null = null;
   let activeToken: string | null = null;
+  // Counts the seats taken and dropped here, so an answer that arrives late for an earlier one is known.
+  let seatCount = 0;
   // The invite for the match made here: kept in memory too, for a device that will not store it.
   let invite: { seat: string; link: string } | null = null;
   let freshInvite: string | null = null;
@@ -153,6 +156,32 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
     rememberMatch(deviceStorage(), token, next, Date.now());
   }
 
+  function dropSeat(): void {
+    seatCount += 1;
+    freshInvite = null;
+    stopEvents?.();
+    stopEvents = null;
+    activeToken = null;
+    seat = null;
+    statusText = null;
+    note = null;
+    busy = false;
+    commandBlocked = false;
+  }
+
+  /** Before another match takes the page: published without a seat, so the page clears what belongs to this one. */
+  function endCurrent(): void {
+    if (activeToken === null) return;
+    dropSeat();
+    publish();
+  }
+
+  /** Erases every copy of a seat that this device keeps. */
+  function eraseSeat(token: string): void {
+    forgetMatch(deviceStorage(), token);
+    forgetSeat(token);
+  }
+
   async function connect(nextToken: string, source: SeatSource): Promise<void> {
     if (!nextToken) {
       note = t('match.error.seatLink');
@@ -162,12 +191,14 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
     stopEvents?.();
     stopEvents = null;
     activeToken = nextToken;
+    seatCount += 1;
+    const mine = seatCount;
     seat = null;
     statusText = null;
     try {
       updateSeat(nextToken, await fetchView(nextToken));
     } catch (error) {
-      if (activeToken !== nextToken) return;
+      if (mine !== seatCount) return;
       const gone = error instanceof MatchRequestError && error.status === 401;
       const problem = gone && source === 'list' ? t('match.error.gone') : messageFor(error);
       // eslint-disable-next-line no-restricted-syntax -- the diagnostics log is a developer report, kept in English
@@ -177,15 +208,16 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
       if (gone) {
         if (source !== 'link') {
           activeToken = null;
-          forgetMatch(deviceStorage(), nextToken);
+          eraseSeat(nextToken);
           clearSeatToken();
         }
         publish();
         return;
       }
     }
-    if (activeToken !== nextToken) return;
+    if (mine !== seatCount) return;
     stopEvents = openEvents(nextToken, (event) => {
+      if (mine !== seatCount) return;
       if (event.type === 'activity') {
         const you = seat ? seat.you : 'blue';
         statusText = movingText(event.who, you);
@@ -221,14 +253,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
     },
     leave() {
       record('left the match');
-      freshInvite = null;
-      stopEvents?.();
-      stopEvents = null;
-      activeToken = null;
-      seat = null;
-      statusText = null;
-      note = null;
-      commandBlocked = false;
+      dropSeat();
       clearSeatToken();
       publish();
     },
@@ -238,14 +263,13 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
     async openLeft(id) {
       const match = readMatches(deviceStorage()).find(known => known.id === id);
       if (!match) return;
-      // Left first, and published, so the page clears what belongs to the match on screen.
-      if (activeToken !== null) api.leave();
+      endCurrent();
       storeSeatToken(match.token);
       await connect(match.token, 'list');
     },
     removeLeft(id) {
       const match = readMatches(deviceStorage()).find(known => known.id === id);
-      if (match) forgetMatch(deviceStorage(), match.token);
+      if (match) eraseSeat(match.token);
     },
     remembered() {
       return readMatches(deviceStorage()).some(match => match.token === activeToken);
@@ -291,6 +315,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
       try {
         const created = await createMatch(request);
         createdToken = created.token;
+        endCurrent();
         if (created.joinPath) {
           const link = absolute(created.joinPath);
           invite = { seat: created.token, link };
@@ -324,6 +349,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
         return;
       }
       busy = true;
+      const mine = seatCount;
       const revision = seat.revision;
       try {
         try {
@@ -332,6 +358,7 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
           const commandId = Array.from(randomWords, word => word.toString(16).padStart(8, '0')).join('');
           updateSeat(token, await postCommand(token, { revision, commandId, command }));
         } catch (error) {
+          if (mine !== seatCount) return;
           record(`command ${command.op} failed: ${error instanceof MatchRequestError ? `${error.status} ${error.reason}` : 'no answer'}`);
           if (error instanceof MatchRequestError && error.status === 409) {
             try {
@@ -339,15 +366,18 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
             } catch {
               // Keep the seat already on screen.
             }
+            if (mine !== seatCount) return;
             note = t('match.outOfDate');
           } else {
             note = messageFor(error);
           }
         }
       } finally {
-        busy = false;
-        commandBlocked = false;
-        publish();
+        if (mine === seatCount) {
+          busy = false;
+          commandBlocked = false;
+          publish();
+        }
       }
     },
   };
@@ -356,7 +386,10 @@ function createHandle(onChange: () => void, restored: boolean): { api: LiveMatch
   globalThis.addEventListener?.('hashchange', () => {
     if (!globalThis.location?.hash.startsWith('#seat=')) return;
     const linked = readSeatToken();
-    if (linked && linked !== activeToken) void connect(linked, 'link');
+    if (linked && linked !== activeToken) {
+      endCurrent();
+      void connect(linked, 'link');
+    }
   });
 
   const token = readSeatToken();

@@ -18,10 +18,10 @@ test('A row says the round and when it was last seen, and whether it is finished
 test('Each button names its match, and a first press on Remove asks again on that row only',()=>{
   const rows=[match(),match({id:'m2',round:3})];
   const calm=html(rows);
-  assert.match(calm,/data-match="open:m1" aria-label="Open Blue against the computer · Islands, round 14"/);
-  assert.match(calm,/data-match="remove:m2" aria-label="Remove Blue against the computer · Islands, round 3"/);
+  assert.match(calm,/data-match="open:m1" aria-label="Open Blue against the computer · Islands, round 14, Dec 31, 5:20 PM"/);
+  assert.match(calm,/data-match="remove:m2" aria-label="Remove Blue against the computer · Islands, round 3, Dec 31, 5:20 PM"/);
   const asking=html(rows,'m2');
-  assert.match(asking,/data-match="remove:m2" aria-label="Remove\? Blue against the computer · Islands, round 3"/);
+  assert.match(asking,/data-match="remove:m2" aria-label="Remove\? Blue against the computer · Islands, round 3, Dec 31, 5:20 PM"/);
   assert.match(asking,/data-match="remove:m1" aria-label="Remove Blue/);
 });
 

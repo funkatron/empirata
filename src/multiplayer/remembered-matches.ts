@@ -21,6 +21,9 @@ export type RememberedMatch = {
 export const REMEMBERED_MATCHES_KEY = 'empirata.matches';
 export const REMEMBERED_MATCHES_CAP = 50;
 
+/** The furthest a date can be from 1970, in milliseconds; formatting one beyond it throws. */
+const LAST_DATE_MS = 8.64e15;
+
 const LAYOUTS: readonly unknown[] = ['continents', 'islands', 'archipelago'] satisfies CampaignLayout[];
 
 function isRememberedMatch(value: unknown): value is RememberedMatch {
@@ -33,7 +36,7 @@ function isRememberedMatch(value: unknown): value is RememberedMatch {
     && (match.layout === null || LAYOUTS.includes(match.layout))
     && Number.isFinite(match.round)
     && typeof match.finished === 'boolean'
-    && Number.isFinite(match.seenAt);
+    && typeof match.seenAt === 'number' && Math.abs(match.seenAt) <= LAST_DATE_MS;
 }
 
 export function readMatches(storage: Storage | null): RememberedMatch[] {

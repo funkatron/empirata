@@ -17,8 +17,9 @@ export interface MatchesLeftState {
 export function matchesLeftHtml(matches:readonly MatchLeft[],state:MatchesLeftState={}):string{
   const {confirmRemove=null,format=formatSavedAt}=state;
   return matches.map(match=>{
-    const name={match:matchLeftTitle(match),round:match.round},confirming=confirmRemove===match.id;
-    const when=t(match.finished?'matchesLeft.finished':'matchesLeft.when',{round:match.round,when:format(match.seenAt)});
+    const seen=format(match.seenAt),confirming=confirmRemove===match.id;
+    const name={match:matchLeftTitle(match),round:match.round,when:seen};
+    const when=t(match.finished?'matchesLeft.finished':'matchesLeft.when',{round:match.round,when:seen});
     const button=(action:string,label:string,text:string,className='')=>
       `<button type="button"${className?` class="${className}"`:''} data-match="${escapeHtml(`${action}:${match.id}`)}" aria-label="${escapeHtml(label)}">${text}</button>`;
     return `<li class="match-link"><span class="match-link-text"><b>${escapeHtml(name.match)}</b><small>${escapeHtml(when)}</small></span>`+

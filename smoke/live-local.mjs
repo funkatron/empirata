@@ -600,6 +600,7 @@ test('matches you left are listed in Saved, open again, switch with the Leave qu
     await page.click('#leaveMatch');
     assert.match(await page.locator('#leaveDetail').textContent(), /Saved/);
     await leave();
+    assert.match(await page.locator('#toast').textContent(), /Return to it from Game › Saved/);
     await page.reload();
     await page.waitForSelector('body.match-server');
     await openSaved();
@@ -610,17 +611,21 @@ test('matches you left are listed in Saved, open again, switch with the Leave qu
     await page.waitForSelector('body.live-match.your-turn');
     assert.equal(await seatToken(), islands);
 
-    // A match started from inside another one replaces it: the first is listed, not lost.
+    // A match started from inside another one replaces it: the first is listed, not lost, and its pending
+    // End turn is dropped rather than sent to the new match.
+    await page.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
+    await page.click('#nextRound');
+    await page.waitForSelector('#undoEndTurn', { state: 'visible' });
     await page.click('#gameMenu');
     await page.check('input[name="campaignLayout"][value="continents"]');
     await page.click('#startCampaign');
     await page.waitForFunction(token => sessionStorage.getItem('empirata.seat') !== token, islands);
     await page.waitForSelector('body.live-match.your-turn');
+    assert.ok(await page.locator('#undoEndTurn').isHidden(), 'the End turn waiting in the first match is dropped');
 
     // Switch while seated: Cancel stays, confirming changes places.
     const continents = await seatToken();
     assert.notEqual(continents, islands);
-    await page.evaluate(() => { window.empirataEndTurnGraceMs = 600000; });
     await page.click('#nextRound');
     await page.waitForSelector('#undoEndTurn', { state: 'visible' });
     await openSaved();
@@ -704,6 +709,45 @@ test('matches you left are listed in Saved, open again, switch with the Leave qu
     await openSaved();
     assert.equal(await page.locator('#matchesLeft').isVisible(), false);
     assert.deepEqual(errors, []);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
+
+test('a device that refuses to store the match says to keep the link, and lists nothing', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-refused-'));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (this === window.localStorage) throw new Error('denied');
+        set.call(this, key, value);
+      };
+    });
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+    await page.waitForSelector('body.match-server');
+    if (!await page.locator('#gameMenuDialog').evaluate(dialog => dialog.open)) await page.click('#gameMenu');
+    await page.click('#startCampaign');
+    await page.waitForSelector('body.live-match.your-turn');
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
+    await page.click('#leaveMatch');
+    assert.doesNotMatch(await page.locator('#leaveDetail').textContent(), /Saved/);
+    await page.click('#leaveConfirm');
+    await page.waitForFunction(() => !document.body.classList.contains('live-match'));
+    assert.match(await page.locator('#toast').textContent(), /your seat link returns to it/);
+    await page.click('#gameMenu');
+    await page.click('#gameTabSaved');
+    assert.equal(await page.locator('#matchesLeft').isVisible(), false);
   } finally {
     await browser?.close();
     server.closeAllConnections?.();

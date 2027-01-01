@@ -453,7 +453,7 @@ serial('a match for two players hands the page the link for Red once, and keeps 
 
 /** A match server with two known seats, on a device that keeps what it is given. `gone` seats answer 401; `down` answers nothing. */
 function fakeMatches() {
-  const state = { gone: new Set(), down: false, final: new Set() };
+  const state = { gone: new Set(), down: false, final: new Set(), streams: 0, views: null, command: null };
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
     const url = String(input);
@@ -461,8 +461,14 @@ function fakeMatches() {
     if (state.down) throw new TypeError('network');
     const token = new Headers(init.headers).get('authorization').slice('Bearer '.length);
     if (state.gone.has(token)) return jsonResponse({ reason: 'unknown seat' }, 401);
-    if (url.endsWith('/match/events')) return idleEvents();
+    if (url.endsWith('/match/events')) {
+      state.streams += 1;
+      init.signal.addEventListener('abort', () => { state.streams -= 1; });
+      return idleEvents();
+    }
+    if (url.endsWith('/match/commands')) return state.command;
     const view = seat(0, true, 'blue');
+    if (url.endsWith('/match/view')) await state.views;
     if (url.endsWith('/match/view')) return jsonResponse({ ...view, view: { ...view.view, round: token === 'seat-a' ? 4 : 7 }, ...(state.final.has(token) ? { final: {} } : {}) });
     throw new Error(url);
   };
@@ -601,6 +607,96 @@ serial('a finished match is listed as finished', async () => {
     live.leave();
     assert.equal(live.matchesLeft()[0].finished, true);
   } finally {
+    matches.restore();
+  }
+});
+
+serial('removing a match erases its seat and its link for Red wherever the device kept them', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    storeInviteLink('seat-a', 'http://match.test/play/#seat=red-a');
+    live.leave();
+    // Another tab took this seat last, so a new tab would return to it.
+    globalThis.localStorage.setItem('empirata.lastSeat', 'seat-a');
+    live.removeLeft(live.matchesLeft()[0].id);
+    for (const key of ['empirata.matches', 'empirata.lastSeat', 'empirata.inviteLink']) {
+      assert.doesNotMatch(globalThis.localStorage.getItem(key) ?? '', /seat-a|red-a/, key);
+    }
+    storeInviteLink('seat-b', 'http://match.test/play/#seat=red-b');
+    globalThis.localStorage.setItem('empirata.lastSeat', 'seat-b');
+    live.removeLeft('no such match');
+    assert.equal(readInviteLink('seat-b'), 'http://match.test/play/#seat=red-b', 'another match keeps its own');
+    assert.equal(globalThis.localStorage.getItem('empirata.lastSeat'), 'seat-b');
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a match opened twice while it loads keeps one connection, and none after leaving', async () => {
+  const matches = fakeMatches();
+  try {
+    const live = await matches.load('#seat=seat-a');
+    live.leave();
+    await waitFor(() => matches.state.streams === 0);
+    let answer;
+    matches.state.views = new Promise((resolve) => { answer = resolve; });
+    const { id } = live.matchesLeft()[0];
+    const first = live.openLeft(id);
+    live.leave();
+    const second = live.openLeft(id);
+    answer();
+    await Promise.all([first, second]);
+    await waitFor(() => matches.state.streams > 0);
+    assert.equal(matches.state.streams, 1);
+    live.leave();
+    await waitFor(() => matches.state.streams === 0);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a command still on its way in one match neither blocks nor reports in the next', async () => {
+  const matches = fakeMatches();
+  try {
+    await matches.load('#seat=seat-a');
+    const live = await matches.load('#seat=seat-b');
+    let answer;
+    matches.state.command = new Promise((resolve) => { answer = resolve; });
+    const sent = live.command({ op: 'endTurn' });
+    await live.openLeft(live.matchesLeft()[0].id);
+    matches.state.command = Promise.resolve(jsonResponse({ reason: 'rejected' }, 422));
+    await live.command({ op: 'endTurn' });
+    assert.equal(live.takeNote(), 'The match refused that command.', 'the next match takes its own command');
+    answer(jsonResponse({ reason: 'rejected' }, 422));
+    await sent;
+    assert.equal(live.takeNote(), null, 'the answer for the match that was left is not shown here');
+    assert.equal(live.commandNotice(), null);
+  } finally {
+    matches.restore();
+  }
+});
+
+serial('a seat link pasted into an open match ends that match on the page before the next one opens', async () => {
+  const matches = fakeMatches();
+  const realAdd = globalThis.addEventListener;
+  const listeners = [];
+  globalThis.addEventListener = (type, listener) => { if (type === 'hashchange') listeners.push(listener); };
+  try {
+    await matches.load('#seat=seat-a');
+    listeners.length = 0;
+    const shown = [];
+    let live;
+    live = await attachLiveMatch(() => { if (live) shown.push(live.holdsSeat()); });
+    globalThis.location.hash = '#seat=seat-b';
+    listeners[0]();
+    await waitFor(() => live.status()?.view.round === 7);
+    assert.equal(shown[0], false);
+    assert.equal(readSeatToken(), 'seat-b');
+    assert.deepEqual(rounds(live), [4]);
+    live.leave();
+  } finally {
+    globalThis.addEventListener = realAdd;
     matches.restore();
   }
 });

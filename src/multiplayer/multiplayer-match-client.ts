@@ -109,6 +109,17 @@ export function readInviteLink(seat: string, storage: Storage | null = deviceSto
   }
 }
 
+/** Erases what the device keeps for one seat beside the list of matches: the last seat and the link for Red. */
+export function forgetSeat(token: string): void {
+  try {
+    const device = deviceStorage();
+    if (device?.getItem(LAST_SEAT_KEY) === token) device.removeItem(LAST_SEAT_KEY);
+    if (readInviteLink(token, device) !== null) device?.removeItem(INVITE_KEY);
+  } catch {
+    // Nothing was stored.
+  }
+}
+
 /** The seat token from `#seat=`, which is then stored and removed from the address. */
 export function readSeatToken(): string | null {
   const loc = pageLocation();

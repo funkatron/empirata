@@ -1232,10 +1232,12 @@ function redrawMatchesLeft():void{
   if(focused)el('matchesLeftList').querySelector<HTMLButtonElement>(`[data-match="${CSS.escape(focused)}"]`)?.focus();
 }
 async function openMatchLeft(id:string):Promise<void>{
+  // Another tab may have removed it since this menu opened: show the list as it is now, and leave nothing.
+  if(!liveMatch?.matchesLeft().some(match=>match.id===id)){renderMatchesLeft();el('gameTabSaved').focus();return;}
   closeGameMenu();
   if(seated()){askToLeave(()=>void openMatchLeft(id));return;}
-  await liveMatch?.openLeft(id);
-  if(liveMatch?.status())uiMessage(t('notice.matchRestored'));
+  await liveMatch.openLeft(id);
+  if(liveMatch.status())uiMessage(t('notice.matchRestored'));
 }
 function removeMatchLeft(id:string):void{
   const again=confirmRemoveMatch===id;

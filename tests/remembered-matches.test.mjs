@@ -84,7 +84,7 @@ test('damaged text, damaged entries and refused storage do no harm', () => {
   const storage = memoryStorage();
   rememberMatch(storage, 'good', seat(), 1);
   const good = readMatches(storage)[0];
-  const mixed = [good, null, { ...good, round: 'many' }, { ...good, you: 'green' }, { ...good, token: '' }, { ...good, layout: 'moon' }, { ...good, seenAt: null }];
+  const mixed = [good, null, { ...good, round: 'many' }, { ...good, you: 'green' }, { ...good, token: '' }, { ...good, layout: 'moon' }, { ...good, seenAt: null }, { ...good, seenAt: 1e300 }];
   assert.deepEqual(readMatches(memoryStorage({ [REMEMBERED_MATCHES_KEY]: JSON.stringify(mixed) })), [good]);
   const refusing = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() {} };
   assert.deepEqual(readMatches(refusing), []);
