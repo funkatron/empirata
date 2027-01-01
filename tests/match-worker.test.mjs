@@ -19,7 +19,7 @@ process.env.WRANGLER_SEND_METRICS = 'false';
 const { unstable_startWorker: startWorker } = await import('wrangler');
 
 const CONFIG = fileURLToPath(new URL('../workers/match/wrangler.jsonc', import.meta.url));
-const SEAT_PREFIX = '/play/#seat=';
+const SEAT_PREFIX = '/#seat=';
 
 before(async () => {
   await stageWorker(
@@ -398,9 +398,9 @@ test('a seat link is mailed on create and on a newly saved address, with the pub
   await saveEmail(base, created.body.token, 'second@example.com');
   await relay.received(3);
   assert.equal(relay.sent.map((notice) => `${notice.kind} ${notice.to} ${notice.link}`).join('\n'), [
-    `seat blue@example.com https://play.example/play/#seat=${created.body.token}`,
-    `seat red@example.com https://play.example/play/#seat=${redToken}`,
-    `seat second@example.com https://play.example/play/#seat=${created.body.token}`,
+    `seat blue@example.com https://play.example/#seat=${created.body.token}`,
+    `seat red@example.com https://play.example/#seat=${redToken}`,
+    `seat second@example.com https://play.example/#seat=${created.body.token}`,
   ].join('\n'));
 });
 

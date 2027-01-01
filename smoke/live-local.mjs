@@ -128,7 +128,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await loadLocalGame();
     await page.waitForSelector('#leaveDialog[open]');
     const link = await page.inputValue('#leaveLink');
-    assert.match(link, /\/play\/#seat=./);
+    assert.equal(new URL(link).pathname, '/');
     await page.click('#leaveCancel');
     assert.equal(await text('scenarioName'), 'LIVE MATCH');
 
@@ -158,8 +158,8 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     await until(() => document.getElementById('scenarioName').textContent.includes('COMPUTER'));
     assert.equal(await page.locator('body.live-match').count(), 0);
 
-    // A seat link from before v0.13.0 names the site root: the webpage there forwards it to the game, which rejoins.
-    await page.goto(link.replace('/play/#seat=', '/#seat='));
+    // A seat link names the site root. On this server the webpage is there: it forwards the link to the game, which rejoins.
+    await page.goto(link);
     await page.waitForSelector('body.live-match');
     await until(() => document.getElementById('scenarioName').textContent === 'LIVE MATCH');
 
@@ -189,7 +189,7 @@ test('local play with a match server, then join, leave, and rejoin', { timeout: 
     // The invite sheet opens with Red's link, focused on Copy; Copy answers in the reserved status line.
     await noticePage.waitForSelector('#inviteDialog[open]');
     const redLink = await noticePage.inputValue('#inviteLink');
-    assert.match(redLink, /\/play\/#seat=./);
+    assert.equal(new URL(redLink).pathname, '/');
     assert.equal(await noticePage.evaluate(() => document.activeElement?.id), 'inviteCopy');
     const statusBox = await noticePage.locator('#inviteStatus').boundingBox();
     await noticePage.click('#inviteCopy');

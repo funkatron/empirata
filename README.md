@@ -14,12 +14,17 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
-## Version 0.13.58 — Matches you left
+## Version 0.13.59 — Matches you left
 
 - Game › Saved lists the matches you left on this device, and any match you replaced by opening another seat link or starting a new match. Open returns to one without its link.
 - A finished match stays in the list, marked Finished.
 - Remove erases a match from this device only. After that, only its seat link opens it.
 - Matches left before this version are not listed.
+
+## Version 0.13.58 — Shorter seat links
+
+- New invite links and emailed seat links name the address itself, `https://app.empirata.com/#seat=…`, without `/play/`.
+- Links that were already sent still open the same seat.
 
 ## Version 0.13.57 — The game at app.empirata.com
 
