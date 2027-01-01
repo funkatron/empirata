@@ -35,6 +35,7 @@ import {helpHtml,topicForPanel,type HelpTopic} from './help.js';
 import {attackCardHtml,directionRingHtml,placeTargetCard,ringRadius,targetCardHtml,turnsToReach} from './target-card.js';
 import {cityOdds,unitOdds} from './attack-odds.js';
 import {attackTargets,heldBack,cityHeading,ownedUnitHtml,typeName,unitHeading,knownUnitName,ownerName,selectedUnitBlock,selectedCityBlock,spectatorUnitBlock,spectatorCityBlock,text,unitsInCity,type DiscardedProduction} from './inspector-panel.js';
+import {matchLeftTitle,matchesLeftHtml,parseMatchLeftAction} from './matches-left.js';
 import {CURRENT_ROW,SAVED_GAMES_CAP,savedMenuId,cleanSavedName,displayTitle,newSlotId,parseSavedAction,removeSavedGame,renameSavedGame,savedGameTitle,savedGamesCount,savedGamesHtml,shouldKeep,upsertSavedGame} from './saved-games.js';
 import {initGameTabs,initLabTools,initLanguageMenu,firstVisit,storeWelcomed,applyAiPolicyToMenu,applyRecipeToMenu,showRecipeInMenu,shownFromEllipse,currentGameNote,currentMenuRecipe,layoutChoice,opponentChoice,readCampaignAiPolicy,roundLimitChoice,seedSource,setLayoutChoice,showGameTab,syncCampaignSeedControls,syncMoreOptionsSummary} from './game-menu.js';
 import {endTurn,labRoundSteps,exportSave,getPlayerView,getWorldView,warFacts,importSave,loadLocal,makeRulesLab,makeCloseQuartersLab,makeAiInvasionLab,makeAiVsAiLab,makeAiVsAiSkirmishLab,makeCampaignMap,mergeSpectatorPlayerViews,
@@ -1211,6 +1212,47 @@ function deleteSlot(id:string):void{
   el('gameTabSaved').focus();
   if(meta)uiMessage(t('notice.deleted',{title:displayTitle(meta),round:meta.round}));
 }
+/** The match whose Remove waits for a second press, and the timer that takes the question back. */
+let confirmRemoveMatch:string|null=null,confirmRemoveTimer:ReturnType<typeof setTimeout>|null=null;
+function cancelRemoveConfirm():void{
+  if(confirmRemoveTimer){clearTimeout(confirmRemoveTimer);confirmRemoveTimer=null;}
+  confirmRemoveMatch=null;
+}
+/** Saved › Matches you left. Only a match server can open them again, so without one they stay hidden. */
+function renderMatchesLeft():void{
+  const matches=liveMatch?.matchesLeft()??[];
+  el('matchesLeft').hidden=matches.length===0;
+  el('matchesLeftCount').textContent=String(matches.length);
+  el('matchesLeftList').innerHTML=matchesLeftHtml(matches,{confirmRemove:confirmRemoveMatch});
+}
+/** Draws the list again and keeps focus on the button that had it. */
+function redrawMatchesLeft():void{
+  const focused=document.activeElement instanceof HTMLElement?document.activeElement.dataset.match:undefined;
+  renderMatchesLeft();
+  if(focused)el('matchesLeftList').querySelector<HTMLButtonElement>(`[data-match="${CSS.escape(focused)}"]`)?.focus();
+}
+async function openMatchLeft(id:string):Promise<void>{
+  // Another tab may have removed it since this menu opened: show the list as it is now, and leave nothing.
+  if(!liveMatch?.matchesLeft().some(match=>match.id===id)){renderMatchesLeft();el('gameTabSaved').focus();return;}
+  closeGameMenu();
+  if(seated()){askToLeave(()=>void openMatchLeft(id));return;}
+  await liveMatch.openLeft(id);
+  if(liveMatch.status())uiMessage(t('notice.matchRestored'));
+}
+function removeMatchLeft(id:string):void{
+  const again=confirmRemoveMatch===id;
+  cancelRemoveConfirm();
+  if(!again){
+    confirmRemoveMatch=id;redrawMatchesLeft();
+    confirmRemoveTimer=setTimeout(()=>{cancelRemoveConfirm();redrawMatchesLeft();},4000);
+    return;
+  }
+  const match=liveMatch?.matchesLeft().find(known=>known.id===id);
+  liveMatch?.removeLeft(id);
+  renderMatchesLeft();
+  el('gameTabSaved').focus();
+  if(match)uiMessage(t('notice.matchRemoved',{match:matchLeftTitle(match),round:match.round}));
+}
 function resize():void{
   const rect=canvas.getBoundingClientRect(),ratio=window.devicePixelRatio||1;
   canvas.width=Math.max(1,Math.floor(rect.width*ratio));canvas.height=Math.max(1,Math.floor(rect.height*ratio));
@@ -2343,6 +2385,11 @@ el('savedGamesList').addEventListener('keydown',ev=>{
   ev.preventDefault();ev.stopPropagation();
   endRename(form.dataset.rename!);
 });
+el('matchesLeftList').addEventListener('click',ev=>{
+  const action=parseMatchLeftAction((ev.target as HTMLElement).closest<HTMLButtonElement>('button[data-match]')?.dataset.match);
+  if(action?.kind==='open')void openMatchLeft(action.id);
+  else if(action?.kind==='remove')removeMatchLeft(action.id);
+});
 el('importSave').addEventListener('click',()=>(el('saveFile') as HTMLInputElement).click());
 el('saveFile').addEventListener('change',async()=>{
   const input=el('saveFile') as HTMLInputElement,file=input.files?.[0];if(!file)return;
@@ -2403,6 +2450,7 @@ function openGameMenu():void{
   syncMenuFromMapOnScreen();
   syncCurrentGameNote();
   cancelDeleteConfirm();renamingSlot=null;savedMenu=null;renderSavedGames();
+  cancelRemoveConfirm();renderMatchesLeft();
   el('serviceRecord').innerHTML=serviceRecordHtml(readRecord());
   syncCampaignEmailField();
   syncMoreOptionsSummary();
@@ -2685,6 +2733,9 @@ let afterLeave:(()=>void)|null=null;
 function askToLeave(then:(()=>void)|null=null):void{
   afterLeave=then;
   el('leaveStatus').textContent=' ';
+  // A match that never loaded, or a device that stores nothing, leaves only the link to return by.
+  translatePage(el('leaveDialog'));
+  if(liveMatch?.remembered())el('leaveDetail').textContent=t('match.leaveListed');
   (el('leaveLink') as HTMLInputElement).value=liveMatch?.seatLink()??'';
   leaveDialog.showModal();
 }
@@ -2700,9 +2751,10 @@ el('leaveCancel').addEventListener('click',()=>{afterLeave=null;leaveDialog.clos
 el('leaveConfirm').addEventListener('click',()=>{
   const then=afterLeave;afterLeave=null;
   leaveDialog.close();
+  const listed=liveMatch?.remembered()??false;
   liveMatch?.leave();
   if(then)then();
-  else uiMessage(t('notice.leftMatch'));
+  else uiMessage(t(listed?'notice.leftMatchListed':'notice.leftMatch'));
 });
 /** Clears what belongs to one game when the screen moves between local and live play. */
 let wasSeated=false;

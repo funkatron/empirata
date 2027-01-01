@@ -64,7 +64,7 @@ export function removeSavedGame(index:readonly SavedGameMeta[],id:string):SavedG
   return index.filter(m=>m.id!==id);
 }
 
-const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
+export const escapeHtml=(s:string)=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]!);
 
 export function formatSavedAt(ms:number):string{
   return new Intl.DateTimeFormat(uiLocale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(ms);

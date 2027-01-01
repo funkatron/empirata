@@ -73,7 +73,7 @@ export function restoreLastSeat(): boolean {
 
 const INVITE_KEY = 'empirata.inviteLink';
 
-function deviceStorage(): Storage | null {
+export function deviceStorage(): Storage | null {
   try {
     const candidate = globalThis.localStorage;
     if (!candidate || typeof candidate.getItem !== 'function') return null;
@@ -106,6 +106,17 @@ export function readInviteLink(seat: string, storage: Storage | null = deviceSto
     return stored.seat === seat && typeof stored.link === 'string' ? stored.link : null;
   } catch {
     return null;
+  }
+}
+
+/** Erases what the device keeps for one seat beside the list of matches: the last seat and the link for Red. */
+export function forgetSeat(token: string): void {
+  try {
+    const device = deviceStorage();
+    if (device?.getItem(LAST_SEAT_KEY) === token) device.removeItem(LAST_SEAT_KEY);
+    if (readInviteLink(token, device) !== null) device?.removeItem(INVITE_KEY);
+  } catch {
+    // Nothing was stored.
   }
 }
 

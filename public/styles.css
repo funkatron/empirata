@@ -697,6 +697,10 @@ body:not(.match-server) #matchSettings{display:none}
 .match-link-text small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
 #inviteRowLink{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .match-link button{flex:none}
+.matches-left{display:grid;gap:inherit}
+.matches-left[hidden]{display:none}
+.game-dialog .match-left-remove{display:inline-grid;gap:0;justify-items:center;align-content:center}
+.match-left-room{block-size:0;overflow:hidden;visibility:hidden}
 .match-link-status{margin:0;min-height:1.45em;font-size:12px;line-height:1.45;color:var(--muted)}
 body:not(.live-match) :is(#matchLinks,#matchLinkStatus,#leaveNote){display:none}
 .invite-dialog{display:none;gap:var(--space-3)}
