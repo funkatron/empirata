@@ -755,3 +755,43 @@ test('a device that refuses to store the match says to keep the link, and lists 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('each two-player match shows its own link for Red after you return to it', { timeout: 60_000 }, async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'empirata-live-red-links-'));
+  const running = await listen({ port: 0, host: '127.0.0.1', directory });
+  const server = running.server ?? running;
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
+  let browser;
+  try {
+    browser = skipFirstVisit(await chromium.launch(executablePath ? { executablePath } : {}));
+    const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+    await page.goto(`http://127.0.0.1:${server.address().port}/play/`);
+    await page.waitForSelector('body.match-server');
+    const invite = async () => {
+      await page.click('#gameMenu');
+      await page.check('#campaignOpponentHuman');
+      await page.click('#startCampaign');
+      await page.waitForSelector('#inviteDialog[open]');
+      const link = await page.inputValue('#inviteLink');
+      await page.click('#inviteDone');
+      return link;
+    };
+    const first = await invite();
+    const second = await invite();
+    assert.notEqual(first, second);
+    await page.click('#gameMenu');
+    await page.click('#gameTabSaved');
+    await page.locator('#matchesLeftList').getByRole('button', { name: /^Open / }).click();
+    await page.click('#leaveConfirm');
+    await page.waitForSelector('body.live-match.your-turn');
+    await page.click('#gameMenu');
+    await page.click('#gameTabSettings');
+    assert.equal(await page.locator('#inviteRow').isVisible(), true);
+    assert.equal(await page.locator('#inviteRowLink').textContent(), first);
+  } finally {
+    await browser?.close();
+    server.closeAllConnections?.();
+    await new Promise(done => server.close(done));
+    await rm(directory, { recursive: true, force: true });
+  }
+});
