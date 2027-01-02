@@ -15,6 +15,7 @@ copyFileSync('public/unit-portraits-blue.webp','dist/unit-portraits-blue.webp');
 copyFileSync('public/unit-portraits-red.webp','dist/unit-portraits-red.webp');
 copyFileSync('public/city-port-portraits.jpg','dist/city-port-portraits.jpg');
 copyFileSync('public/terrain-showcase.html','dist/terrain-showcase.html');
+copyFileSync('public/unit-showcase.html','dist/unit-showcase.html');
 mkdirSync('dist/terrain',{recursive:true});
 for(const file of readdirSync('public/terrain'))copyFileSync(`public/terrain/${file}`,`dist/terrain/${file}`);
 mkdirSync('dist/fonts',{recursive:true});

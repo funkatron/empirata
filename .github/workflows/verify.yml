@@ -47,7 +47,7 @@ jobs:
         if: steps.scope.outputs.scope == 'focused'
         run: |
           npm run build
-          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs tests/ui-symbol-form.test.mjs tests/ui-module-boundary.test.mjs tests/final-map.test.mjs tests/terrain-*.test.mjs tests/match-*.test.mjs
+          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs tests/ui-symbol-*.test.mjs tests/ui-module-boundary.test.mjs tests/final-map.test.mjs tests/terrain-*.test.mjs tests/match-*.test.mjs
       - name: Check the built site and its page logic
         run: node --test smoke/bundle.mjs smoke/observer-batching.mjs smoke/cvc-autoplay-classic.mjs smoke/ui-load.mjs
       # The site is the dist/ folder as built and tested above, with every file but the page moved into a
@@ -78,7 +78,7 @@ jobs:
         run: npm run build
       - name: Browser smoke on Chromium (observer, live match, layout, accessibility, behaviour, page structure)
         timeout-minutes: 6
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/terrain.mjs smoke/match-stats.mjs smoke/sound.mjs smoke/published-site.mjs smoke/match-worker.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=chromium EMPIRATA_LAYOUT_ENGINES=chromium node --test smoke/observer.mjs smoke/live-local.mjs smoke/layout.mjs smoke/a11y.mjs smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/terrain.mjs smoke/unit-symbols.mjs smoke/match-stats.mjs smoke/sound.mjs smoke/published-site.mjs smoke/match-worker.mjs
 
   # WebKit stands in for iPad Safari. It runs on main only and does not block deploy:
   # a failure here is a signal to look at, not a reason to hold a release.
@@ -103,7 +103,7 @@ jobs:
         run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_LAYOUT_ENGINES=webkit node --test smoke/layout.mjs
       - name: Behaviour, page structure and game-over smoke on WebKit
         timeout-minutes: 6
-        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=webkit node --test smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/terrain.mjs smoke/match-stats.mjs
+        run: EMPIRATA_PLAYWRIGHT_MODULE=playwright EMPIRATA_SMOKE_ENGINE=webkit node --test smoke/ui-behavior.mjs smoke/page-structure.mjs smoke/map-art.mjs smoke/terrain.mjs smoke/unit-symbols.mjs smoke/match-stats.mjs
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

@@ -12,7 +12,7 @@ import {join,relative,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 /** Pages keep stable addresses; they are the only files a visitor asks for by name. The game is at play/. */
-export const PAGES=['index.html','play/index.html','terrain-showcase.html'];
+export const PAGES=['index.html','play/index.html','terrain-showcase.html','unit-showcase.html'];
 
 function files(folder,root=folder){
   return readdirSync(folder).sort().flatMap(name=>{
