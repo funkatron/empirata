@@ -44,6 +44,50 @@ test('coast water is the sea artwork, also when the atlas arrives after the firs
   await page.close();
 });
 
+// Unit symbols (agents/unit-symbols-ooda-plan.md, C3): what two unit types share must leave enough to tell them apart.
+test('no two unit types look alike, flat at 24 px or tiny at 12 px',async()=>{
+  const page=await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`,{waitUntil:'domcontentloaded'});
+  const pairs=await page.evaluate(async()=>{
+    const {drawUnit}=await import('../ui/map-art.js'),{UNIT_TYPES}=await import('../engine/index.js');
+    // White fill on the dark outline: a bright pixel belongs to the unit's own shape.
+    const filled=(kind,size,form)=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+      const ctx=canvas.getContext('2d');drawUnit(ctx,kind,0,0,size,'#ffffff',form);
+      const {data}=ctx.getImageData(0,0,size,size);
+      return Array.from({length:size*size},(_,i)=>data[i*4]>127);
+    };
+    return [['flat',24],['tiny',12]].flatMap(([form,size])=>{
+      const shapes=UNIT_TYPES.map(kind=>({kind,pixels:filled(kind,size,form)}));
+      return shapes.flatMap((a,i)=>shapes.slice(i+1).map(b=>{
+        let either=0,differ=0;
+        a.pixels.forEach((on,n)=>{if(on||b.pixels[n])either++;if(on!==b.pixels[n])differ++;});
+        return {form,pair:`${a.kind} and ${b.kind}`,share:differ/either};
+      }));
+    });
+  });
+  const LEAST={flat:.12,tiny:.2};
+  assert.equal(pairs.length,2*28,'sanity: eight unit types');
+  for(const {form,pair,share} of pairs)assert.ok(share>=LEAST[form],`${form}: ${pair} differ in ${(share*100).toFixed(1)}% of their area`);
+  await page.close();
+});
+
+test('a faded unit has one opacity where its outline and fill overlap',async()=>{
+  const page=await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/play/`,{waitUntil:'domcontentloaded'});
+  const highest=await page.evaluate(async()=>{
+    const {drawUnit}=await import('../ui/map-art.js');
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=48;
+    const ctx=canvas.getContext('2d');ctx.globalAlpha=.48;
+    return ['flat','tiny'].map(form=>{
+      ctx.clearRect(0,0,48,48);drawUnit(ctx,'fighter',0,0,48,'#ffffff',form);
+      return Math.max(...ctx.getImageData(0,0,48,48).data.filter((_,i)=>i%4===3));
+    });
+  });
+  for(const alpha of highest)assert.ok(Math.abs(alpha-.48*255)<=2,`opacity ${alpha} of 255`);
+  await page.close();
+});
+
 // No text on the map canvas under 12 px (docs/ACCESSIBILITY.md). Checked from what the page draws, at every zoom
 // step from Fit to fully zoomed in, so it holds however the drawing code is written.
 test('every label drawn on the map is at least 12 px, from Fit to fully zoomed in',async()=>{

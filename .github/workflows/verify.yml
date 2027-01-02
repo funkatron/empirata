@@ -47,7 +47,7 @@ jobs:
         if: steps.scope.outputs.scope == 'focused'
         run: |
           npm run build
-          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs tests/ui-module-boundary.test.mjs tests/final-map.test.mjs tests/terrain-*.test.mjs tests/match-*.test.mjs
+          node --test tests/unit-names.test.mjs tests/presentation.test.mjs tests/ui-camera.test.mjs tests/ui-structure.test.mjs tests/ui-icons.test.mjs tests/ui-symbol-form.test.mjs tests/ui-module-boundary.test.mjs tests/final-map.test.mjs tests/terrain-*.test.mjs tests/match-*.test.mjs
       - name: Check the built site and its page logic
         run: node --test smoke/bundle.mjs smoke/observer-batching.mjs smoke/cvc-autoplay-classic.mjs smoke/ui-load.mjs
       # The site is the dist/ folder as built and tested above, with every file but the page moved into a
