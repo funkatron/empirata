@@ -21,8 +21,6 @@ import {warReportHtml} from './war-report.js';
 import {computerOpponent,readRecord,recordWar,serviceRecordHtml,warFor} from './service-record.js';
 import {boxBounds,groupBlock,unitsInBox,type GroupBox} from './group.js';
 import {replayFrames,type ReplayFrame} from './attack-replay.js';
-import {drawUnit} from './map-art.js';
-import {drawnForm} from './symbol-form.js';
 import {seatSoundCues,soundCues,type SeatMoment} from './sound-cues.js';
 import {playCues,setSoundSettings,soundSettings,unlockSoundOnFirstGesture} from './sound.js';
 import {resignModal} from './resign.js';
@@ -706,7 +704,7 @@ function paintReplay():void {
   const fighter=(where:{x:number;y:number},side:{owner:string;kind:UnitType},left:number,struck:boolean,lost:boolean):void=>{
     ctx.fillStyle=MARK.outline;ctx.fillRect(where.x,where.y,s,s);
     ctx.globalAlpha=lost?.35:1;
-    drawUnit(ctx,side.kind,where.x,where.y,s,ownerColor(side.owner),drawnForm(s,s));
+    renderer.drawReplayUnit(side.kind,where.x,where.y,s,ownerColor(side.owner));
     ctx.globalAlpha=1;
     ctx.font=`bold ${Math.max(12,s*.34)}px ui-monospace, monospace`;ctx.textAlign='right';ctx.textBaseline='top';
     ctx.strokeStyle=MARK.outline;ctx.lineWidth=3;ctx.fillStyle=MARK.stackCount;

@@ -1,13 +1,17 @@
-import type {FactionId,Game,PlayerView} from '../engine/index.js';
+import type {FactionId,Game,PlayerView,UnitType} from '../engine/index.js';
 import {productionFigure,type MapFigure} from './production-map.js';
-import {drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
+import {drawCargoMark,drawCity,drawCoast,drawTerrain,drawUnit} from './map-art.js';
 import {coastMaskAt} from './coast-shape.js';
 import {unitAlpha} from './pick-dim.js';
 import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey} from './observer-map.js';
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
 import {drawOwnerMark} from './owner-mark.js';
 import {drawChartFrame} from './map-frame.js';
-import {drawnForm} from './symbol-form.js';
+import {CLOSE_TILE,drawnForm} from './symbol-form.js';
+import {createSymbolPictures,pictureSize,type PictureSize} from './symbol-pictures.js';
+
+/** Time in each frame for painting close symbols that are still missing. */
+const SYMBOL_WORK_MS=8;
 
 export interface RenderParams {
   view: PlayerView;
@@ -49,7 +53,8 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
   let paintRaf:number|null=null;
   let lastParams:RenderParams|null=null;
   let gestureTimer:ReturnType<typeof setTimeout>|null=null;
-  const mapPaintStats={terrainRebuilds:0,lastEnsureMs:0,lastPaintMs:0,lastRebuild:false,fullRebuilds:0,lastStampedCells:0};
+  const pictures=createSymbolPictures();
+  const mapPaintStats={terrainRebuilds:0,lastEnsureMs:0,lastPaintMs:0,lastRebuild:false,fullRebuilds:0,lastStampedCells:0,symbolPictures:0,pendingSymbols:0};
 
   /** Draw the part of a whole-map layer that falls inside the viewport. */
   function blitWorldLayer(
@@ -155,6 +160,25 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     ctx.strokeStyle=MAP.grid;ctx.lineWidth=1;ctx.stroke();
   }
 
+  /** The size of close symbols in squares of `tile` points, or null while the squares are too small for them. */
+  function closeSize(tile:number):PictureSize|null{
+    return tile>=CLOSE_TILE?pictureSize(tile*Math.abs(ctx.getTransform().a||1)):null;
+  }
+  /**
+   * The close symbols of one square, or null until all of them are painted: a square never mixes the two looks.
+   * A unit in a city stands in front of it, with the city dimmed.
+   */
+  function closeSymbols(size:PictureSize,city:{kind:'city'|'port';ink:string}|null,unit:{kind:UnitType;ink:string}|null){
+    const cityPicture=city&&pictures.get(city.kind,city.ink,unit?'behind':'open',size);
+    const unitPicture=unit&&pictures.get(unit.kind,unit.ink,city?'garrison':'open',size);
+    return city&&!cityPicture||unit&&!unitPicture?null:{city:cityPicture,unit:unitPicture};
+  }
+
+  function requestPaint():void{
+    if(paintRaf!==null)return;
+    paintRaf=requestAnimationFrame(()=>{paintRaf=null;if(lastParams)paintFrameWith(lastParams);});
+  }
+
   function paintFrameWith(p:RenderParams):void {
     const paintStarted=performance.now();
     const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -181,31 +205,43 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       !cellAt(c.position.x,c.position.y)?.city).map(c=>c.position.y*p.view.width+c.position.x):[]);
     blitWorldLayer(ensureTerrainLayer(p),LAYER_TILE,p,w,h);
     strokeGrid(p,w,h,sx,ex,sy,ey);
+    pictures.beginFrame();
+    const symbolSize=closeSize(p.tileSize);
     for(let y=sy;y<ey;y++)for(let x=sx;x<ex;x++){
       const i=y*p.view.width+x,c=p.view.cells[i]!;
       const px=x*p.tileSize-p.cameraX,py=y*p.tileSize-p.cameraY;
       const stack=unitsByCell.get(i);
-      if(concealedCityCells.has(i)){
-        const coastal=neighbors.some(([dx,dy])=>displayTerrain(x+dx,y+dy)==='sea');
+      const u=stack&&(stack.find(unit=>unit.id===p.selectedUnit||unit.id===p.spectatorContact)??stack.filter(unit=>!unit.stale).at(-1)??stack[stack.length-1]!);
+      const concealedCity=concealedCityCells.has(i),hasCity=concealedCity||!!c.city;
+      if(!u&&!hasCity)continue;
+      const coastal=hasCity&&neighbors.some(([dx,dy])=>displayTerrain(x+dx,y+dy)==='sea');
+      const symbols=symbolSize&&closeSymbols(symbolSize,
+        hasCity?{kind:coastal?'port':'city',ink:ownerColor(c.city?.owner)}:null,u?{kind:u.kind,ink:ownerColor(u.owner)}:null);
+      if(symbols?.city)ctx.drawImage(symbols.city,px,py,p.tileSize,p.tileSize);
+      else if(concealedCity){
         drawCity(ctx,coastal,px+p.tileSize*.13,py+p.tileSize*.13,p.tileSize*.74,PLAYER.neutral);
       }
       if(c.city){
-        const coastal=neighbors.some(([dx,dy])=>displayTerrain(x+dx,y+dy)==='sea');
-        const size=p.tileSize*(stack?.44:.74);
-        const offset=p.tileSize*(stack?.04:.13);
-        drawCity(ctx,coastal,px+offset,py+offset,size,ownerColor(c.city.owner));
+        if(!symbols){
+          const size=p.tileSize*(stack?.44:.74);
+          const offset=p.tileSize*(stack?.04:.13);
+          drawCity(ctx,coastal,px+offset,py+offset,size,ownerColor(c.city.owner));
+        }
         drawOwnerMark(ctx,c.city.owner,p.viewer,px,py,p.tileSize);
         if(c.city.id===p.selectedCity||c.city.id===p.spectatorCity){
           ctx.strokeStyle=MARK.selectedCity;ctx.lineWidth=2;ctx.strokeRect(px+2,py+2,Math.max(1,p.tileSize-4),Math.max(1,p.tileSize-4));
         }
       }
-      if(!stack)continue;
-      const u=stack.find(unit=>unit.id===p.selectedUnit||unit.id===p.spectatorContact)??stack.filter(unit=>!unit.stale).at(-1)??stack[stack.length-1]!;
+      if(!stack||!u)continue;
       ctx.globalAlpha=unitAlpha(u,p.selectedUnit,p.pickable);
-      const scale=c.city?.66:1;
-      const offset=p.tileSize*(c.city?.28:(1-scale)/2);
-      const drawn=p.tileSize*scale;
-      drawUnit(ctx,u.kind,px+offset,py+offset,drawn,ownerColor(u.owner),drawnForm(p.tileSize,drawn),!u.stale&&loadedShips.has(u.id));
+      const inCity=symbols?hasCity:!!c.city;
+      const drawn=p.tileSize*(inCity?.66:1);
+      const offset=inCity?p.tileSize*.28:0;
+      const loaded=!u.stale&&loadedShips.has(u.id);
+      if(symbols?.unit){
+        ctx.drawImage(symbols.unit,px,py,p.tileSize,p.tileSize);
+        if(loaded)drawCargoMark(ctx,px+offset,py+offset,drawn);
+      }else drawUnit(ctx,u.kind,px+offset,py+offset,drawn,ownerColor(u.owner),drawnForm(p.tileSize,drawn),loaded);
       drawOwnerMark(ctx,u.owner,p.viewer,px,py,p.tileSize);
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;
@@ -223,6 +259,8 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     blitWorldLayer(ensureFogLayer(p),1,p,w,h);
     p.postPaint?.();
     mapPaintStats.lastPaintMs=performance.now()-paintStarted;
+    if(pictures.work(SYMBOL_WORK_MS))requestPaint();
+    mapPaintStats.symbolPictures=pictures.count;mapPaintStats.pendingSymbols=pictures.pending;
   }
 
 
@@ -234,8 +272,13 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
     },
     schedulePaint(p:RenderParams):void{
       lastParams=p;
-      if(paintRaf!==null)return;
-      paintRaf=requestAnimationFrame(()=>{paintRaf=null;if(lastParams)paintFrameWith(lastParams);});
+      requestPaint();
+    },
+    /** A unit on the dark square of the attack replay, where a ship has no wake. Call it from `postPaint`. */
+    drawReplayUnit(kind:UnitType,x:number,y:number,size:number,ink:string):void{
+      const symbolSize=closeSize(size),picture=symbolSize&&pictures.get(kind,ink,'dry',symbolSize);
+      if(picture)ctx.drawImage(picture,x,y,size,size);
+      else drawUnit(ctx,kind,x,y,size,ink,drawnForm(size,size));
     },
     paint(p:RenderParams):void{
       lastParams=p;
