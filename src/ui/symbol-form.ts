@@ -13,7 +13,7 @@ export const TINY_TILE=20;
 /** A unit in a city is drawn smaller than its square; below this many points its flat details are lost. */
 export const TINY_DRAWN=16;
 /** Squares from this many points on hold close symbols. */
-export const CLOSE_TILE=96;
+export const CLOSE_TILE=38;
 
 /** The form to draw where there is no close symbol, or not yet: flat in its place. */
 export function drawnForm(tile:number,drawn:number):DrawnForm {

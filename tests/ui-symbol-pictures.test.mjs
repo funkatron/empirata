@@ -10,7 +10,7 @@ const painter=()=>{
 const finish=pictures=>{let steps=0;while(pictures.work(0)){steps++;assert.ok(steps<1000,'painting comes to an end');}return steps;};
 
 test('a picture is at most a quarter larger on screen than it was painted, up to the largest size',()=>{
-  for(const [devicePx,size] of [[1,128],[128,128],[160,128],[161,256],[320,256],[321,512],[640,512],[641,1024],[3000,1024]])
+  for(const [devicePx,size] of [[1,64],[64,64],[80,64],[81,128],[160,128],[161,256],[320,256],[321,512],[640,512],[641,1024],[3000,1024]])
     assert.equal(pictureSize(devicePx),size,`${devicePx}`);
 });
 

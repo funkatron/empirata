@@ -2,7 +2,7 @@
 import type {SymbolKind} from './symbol-parts.js';
 import {paintSymbolPicture,type SymbolState} from './symbol-paint.js';
 
-const SIZES=[128,256,512,1024] as const;
+const SIZES=[64,128,256,512,1024] as const;
 export type PictureSize=typeof SIZES[number];
 /** All pictures together: 64 MB at 4 bytes a pixel. */
 export const MAX_PICTURE_PIXELS=16_777_216;

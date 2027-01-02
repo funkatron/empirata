@@ -117,15 +117,15 @@ async function openRenderer(){
   return {map,failures};
 }
 
-test('C5: close symbols begin at 96 points, and a pan paints no new ones',async()=>{
+test('C5: close symbols begin at 38 points, and a pan paints no new ones',async()=>{
   const {map,failures}=await openRenderer();
-  const below=await map.evaluate(()=>window.draw({tile:95.9}));
+  const below=await map.evaluate(()=>window.draw({tile:37.9}));
   assert.deepEqual([below.symbolPictures,below.pendingSymbols],[0,0]);
-  const at=await map.evaluate(()=>window.draw({tile:96,fresh:false}));
+  const at=await map.evaluate(()=>window.draw({tile:38,fresh:false}));
   assert.ok(at.symbolPictures>=4,`the port, the transport in it, the cruiser and the army: ${at.symbolPictures} pictures`);
   const before=await map.evaluate(()=>{window.painted=0;const make=document.createElement.bind(document);
     document.createElement=(...args)=>{if(args[0]==='canvas')window.painted++;return make(...args);};
-    return window.draw({tile:96,fresh:false,pan:48}).then(()=>window.painted);});
+    return window.draw({tile:38,fresh:false,pan:19}).then(()=>window.painted);});
   assert.equal(before,0,'no canvas is made for a symbol during the pan');
   assert.deepEqual(failures,[]);
   await map.close();
@@ -137,7 +137,7 @@ test('C6: a square changes from flat to close at once, never to a mix of the two
     // A clock that leaps makes the renderer paint exactly one picture in each frame.
     let now=0;performance.now=()=>now+=1000;
     const seen=new Set(),pictures=[];
-    await window.draw({tile:96,settle:false});pictures.push(window.renderer.mapPaintStats.symbolPictures);seen.add(window.square(window.place.port).join());
+    await window.draw({tile:38,settle:false});pictures.push(window.renderer.mapPaintStats.symbolPictures);seen.add(window.square(window.place.port).join());
     while(window.renderer.mapPaintStats.pendingSymbols){await window.frames(1);seen.add(window.square(window.place.port).join());}
     await window.frames(3);seen.add(window.square(window.place.port).join());
     return {looks:seen.size,first:pictures[0]};
@@ -150,12 +150,12 @@ test('C6: a square changes from flat to close at once, never to a mix of the two
 test('C8: a unit dimmed while another is picked fades as one picture',async()=>{
   const {map,failures}=await openRenderer();
   const worst=await map.evaluate(async()=>{
-    const look=async options=>{await window.draw({tile:96,...options});return window.square(window.place.sea);};
+    const look=async options=>{await window.draw({tile:38,...options});return window.square(window.place.sea);};
     const water=await look({units:['docked','tank']}),full=await look({}),dimmed=await look({pickable:new Set()});
     const changed=full.filter((v,i)=>v!==water[i]).length;
     return {changed,off:Math.max(...dimmed.map((v,i)=>Math.abs(v-(.55*water[i]+.45*full[i]))))};
   });
-  assert.ok(worst.changed>1000,`sanity: the cruiser shows, ${worst.changed} values`);
+  assert.ok(worst.changed>500,`sanity: the cruiser shows, ${worst.changed} values`);
   assert.ok(worst.off<=3,`off by ${worst.off} of 255`);
   assert.deepEqual(failures,[]);
   await map.close();
@@ -199,7 +199,7 @@ test('C12: a symbol stays inside its own square',async()=>{
 });
 
 for(const [name,options] of [['an iPad',{viewport:{width:1194,height:834}}],['a phone',{viewport:{width:390,height:844},deviceScaleFactor:3}]])
-  test(`in the game on ${name}, zooming in and out past 96 points always settles`,async()=>{
+  test(`in the game on ${name}, zooming in and out past 38 points always settles`,async()=>{
     const game=await browser.newPage(options),failures=[];game.on('pageerror',e=>failures.push(e.message));
     await game.goto(`http://127.0.0.1:${server.address().port}/play/`);
     await game.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
@@ -212,8 +212,8 @@ for(const [name,options] of [['an iPad',{viewport:{width:1194,height:834}}],['a 
     await game.waitForFunction(()=>document.querySelector('#toast').textContent.length>0);
     for(const close of await game.locator('.panel-close').all())if(await close.isVisible())await close.click();
     const tile=()=>game.evaluate(()=>window.empirataMapPaintProbe.camera().tileSize),stats=()=>game.evaluate(()=>window.empirataMapPaintProbe.stats());
-    for(let n=0;n<60&&await tile()<96;n++)await game.locator('#zoomIn').click();
-    assert.ok(await tile()>=96,'sanity: zoomed in');
+    for(let n=0;n<60&&await tile()<38;n++)await game.locator('#zoomIn').click();
+    assert.ok(await tile()>=38,'sanity: zoomed in');
     await game.evaluate(at=>window.empirataMapPaintProbe.centerOn(at),home);
     for(let n=0;n<5;n++){await game.locator('#zoomOut').click();await game.locator('#zoomIn').click();}
     await game.waitForFunction(()=>{const {symbolPictures,pendingSymbols}=window.empirataMapPaintProbe.stats();return symbolPictures>0&&pendingSymbols===0;});
