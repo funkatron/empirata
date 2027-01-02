@@ -35,8 +35,6 @@ export const MARK={
   outline:'#0b1b25',
   /** Sprite and city detail fill. */
   detail:'#203543',
-  /** City windows and other light sprite details. */
-  detailLight:'#d5dfd7',
   /** Cargo pips on a loaded transport. */
   cargo:'#ffe49a',
   stackCount:'#f2e5ba',

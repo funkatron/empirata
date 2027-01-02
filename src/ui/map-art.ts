@@ -4,6 +4,7 @@ import {paintUnitSprite} from './unit-sprites.js';
 import {MAP,MARK} from './palette.js';
 import {SHORE_SIZE,shoreRimPixels,shoreWaterPixels} from './coast-shape.js';
 import {CITY_PATHS,OUTLINE} from './sprite-paths.js';
+import type {DrawnForm} from './symbol-form.js';
 
 const cityPaths=(kind:'city'|'port')=>({small:new Path2D(CITY_PATHS[kind].small),large:new Path2D(CITY_PATHS[kind].large),detail:new Path2D(CITY_PATHS[kind].detail)});
 const cityIcon = cityPaths('city');
@@ -96,11 +97,11 @@ export function drawCoast(ctx:CanvasRenderingContext2D,x:number,y:number,size:nu
   ctx.imageSmoothingEnabled=smoothing;
 }
 
-function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,loaded=false):void {
+function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,form:DrawnForm,loaded=false):void {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
-  paintUnitSprite(ctx,kind,ink,size);
+  paintUnitSprite(ctx,kind,ink,form);
   if(loaded){
     ctx.fillStyle=MARK.outline;
     ctx.fillRect(1,1,7,6);
@@ -113,9 +114,9 @@ function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number
 
 let staleLayer:CanvasRenderingContext2D|undefined;
 
-export function drawUnit(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,loaded=false):void {
+export function drawUnit(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,form:DrawnForm,loaded=false):void {
   if(ctx.globalAlpha===1){
-    drawSymbol(ctx,kind,x,y,size,ink,loaded);
+    drawSymbol(ctx,kind,x,y,size,ink,form,loaded);
     return;
   }
 
@@ -133,7 +134,7 @@ export function drawUnit(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:n
   if(layer.canvas.height!==height)layer.canvas.height=height;
   layer.clearRect(0,0,width,height);
   layer.setTransform(scaleX,0,0,scaleY,offsetX-left,offsetY-top);
-  drawSymbol(layer,kind,x,y,size,ink,loaded);
+  drawSymbol(layer,kind,x,y,size,ink,form,loaded);
 
   ctx.save();
   ctx.resetTransform();

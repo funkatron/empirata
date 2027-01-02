@@ -7,6 +7,7 @@ import {fogLayerCacheKey,observerFogOpacity,observerTerrain,terrainLayerCacheKey
 import {MAP,MARK,PLAYER,ownerColor} from './palette.js';
 import {drawOwnerMark} from './owner-mark.js';
 import {drawChartFrame} from './map-frame.js';
+import {drawnForm} from './symbol-form.js';
 
 export interface RenderParams {
   view: PlayerView;
@@ -203,7 +204,8 @@ export function createRenderer(canvas:HTMLCanvasElement,ctx:CanvasRenderingConte
       ctx.globalAlpha=unitAlpha(u,p.selectedUnit,p.pickable);
       const scale=c.city?.66:1;
       const offset=p.tileSize*(c.city?.28:(1-scale)/2);
-      drawUnit(ctx,u.kind,px+offset,py+offset,p.tileSize*scale,ownerColor(u.owner),!u.stale&&loadedShips.has(u.id));
+      const drawn=p.tileSize*scale;
+      drawUnit(ctx,u.kind,px+offset,py+offset,drawn,ownerColor(u.owner),drawnForm(p.tileSize,drawn),!u.stale&&loadedShips.has(u.id));
       drawOwnerMark(ctx,u.owner,p.viewer,px,py,p.tileSize);
       ctx.globalAlpha=1;
       const count=stack.filter(unit=>!unit.stale).length;

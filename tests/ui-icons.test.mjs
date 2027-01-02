@@ -20,6 +20,16 @@ test('Icons take the design sizes and are decorative unless labelled',()=>{
   assert.doesNotMatch(labelled,/aria-hidden/);
 });
 
+// Edward, 2027-01-02: panels use the flat form at every size (agents/unit-symbols-ooda-plan.md, Q1).
+test('A game icon has the same shapes at every panel size',()=>{
+  const shapes=markup=>[...markup.matchAll(/ d="([^"]+)"/g)].map(m=>m[1]);
+  for(const kind of kinds){
+    const largest=shapes(gameIcon(kind,'blue',{size:28}));
+    assert.ok(largest.length>=2,`${kind}: an outline and its details`);
+    for(const size of [16,24])assert.deepEqual(shapes(gameIcon(kind,'blue',{size})),largest,`${kind} ${size}`);
+  }
+});
+
 test('Every line icon is a stroked shape in the current colour',()=>{
   for(const name of Object.keys(LINE_ICONS)){
     const markup=lineIcon(name);
