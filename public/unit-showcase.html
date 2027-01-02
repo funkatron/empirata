@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empirata · Unit showcase</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;padding:16px;background:#0b1823;color:#dce7dd;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1024px;margin:auto}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:18px;margin:24px 0 8px}
+p{margin:4px 0 12px;color:#b5c8c6}
+canvas{display:block;max-width:100%;height:auto}
+.symbols{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.large{grid-template-columns:repeat(auto-fill,minmax(min(256px,100%),1fr))}
+.symbols b{display:block;font-weight:600;margin-bottom:4px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;text-align:start;border-bottom:1px solid #2b4355}
+thead th{color:#b5c8c6;font-weight:600}
+tbody th{font-weight:400}
+.number{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.over{color:#f0a868;font-weight:600}
+button{min-height:44px;margin-top:12px;padding:0 18px;border:1px solid #6d8ea3;border-radius:6px;background:#17303f;color:inherit;font:inherit}
+button:disabled{opacity:.6}
+button:focus-visible{outline:3px solid #fff0a4;outline-offset:2px}
+</style>
+<script type="importmap">{"imports":{"intl-messageformat":"./vendor/intl-messageformat.js"}}</script></head>
+<body><main>
+<h1>Empirata · Unit showcase</h1>
+<p>The symbols for the zoomed-in map, before they are part of the game.</p>
+
+<h2>Timings on this device</h2>
+<p role="status" id="status">Drawing the symbols…</p>
+<table data-testid="timings" aria-busy="true">
+<thead><tr><th scope="col">Work</th><th scope="col" class="number">Time</th><th scope="col" class="number">Budget</th><th scope="col">Result</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+<p id="device"></p>
+<button type="button" id="again" disabled>Measure again</button>
+
+<h2>96 points per square</h2>
+<p>Blue, red, green, without wake and smoke, and in a city or port.</p>
+<ul class="symbols" id="small"></ul>
+<h2>256 points per square</h2>
+<ul class="symbols large" id="large"></ul>
+</main>
+<script type="module">
+import {MAP,PLAYER} from './ui/palette.js';
+import {paintSymbolPicture} from './ui/symbol-paint.js';
+import {pictureSize} from './ui/symbol-pictures.js';
+
+const KINDS=['army','fighter','transport','destroyer','submarine','cruiser','carrier','battleship','city','port'];
+const ON_LAND=new Set(['army','city','port']);
+const byId=id=>document.getElementById(id);
+const nameOf=kind=>kind[0].toUpperCase()+kind.slice(1);
+
+/** One canvas with a square for each list of pictures, as the map draws them: painted at a fixed size, then scaled. */
+function drawSquares(squares,points,label){
+  const ratio=devicePixelRatio||1,gap=8,canvas=document.createElement('canvas'),width=squares.length*(points+gap)-gap;
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(points*ratio);
+  canvas.style.width=`${width}px`;canvas.setAttribute('role','img');canvas.setAttribute('aria-label',label);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(ratio,ratio);
+  squares.forEach(({land,pictures},i)=>{
+    const x=i*(points+gap);
+    ctx.fillStyle=land?MAP.land:MAP.sea;ctx.fillRect(x,0,points,points);
+    for(const [kind,ink,state] of pictures)ctx.drawImage(paintSymbolPicture(kind,ink,state,pictureSize(points*ratio)),x,0,points,points);
+  });
+  return canvas;
+}
+function addSymbol(list,kind,canvas){
+  const item=document.createElement('li'),name=document.createElement('b');
+  name.textContent=nameOf(kind);item.append(name,canvas);byId(list).append(item);
+}
+function drawSymbols(){
+  for(const kind of KINDS){
+    const land=ON_LAND.has(kind),place=kind==='city'||kind==='port',{blue,red,green}=PLAYER;
+    const last=place?[[kind,blue,'behind']]:[[land||kind==='fighter'?'city':'port',blue,'behind'],[kind,blue,'garrison']];
+    addSymbol('small',kind,drawSquares([
+      ...[blue,red,green].map(ink=>({land,pictures:[[kind,ink,'open']]})),
+      {land,pictures:[[kind,blue,'dry']]},{land:true,pictures:last},
+    ],96,`${nameOf(kind)} in five versions`));
+    addSymbol('large',kind,drawSquares([{land,pictures:[[kind,blue,'open']]}],256,`${nameOf(kind)}, large`));
+  }
+}
+
+// The timings. A device's clock may have steps of 1 ms, so short work is repeated and the time divided.
+const RUNS=3;
+const nextFrame=()=>new Promise(done=>requestAnimationFrame(()=>setTimeout(done)));
+const median=values=>[...values].sort((a,b)=>a-b)[Math.floor(values.length/2)];
+/** Milliseconds for one call of `draw`, which gives a canvas. Reading a pixel makes the device finish drawing. */
+function timed(times,draw){
+  const from=performance.now();
+  for(let i=0;i<times;i++)draw().getContext('2d').getImageData(0,0,1,1);
+  return (performance.now()-from)/times;
+}
+async function medianOfRuns(times,draw){
+  const runs=[];
+  for(let n=0;n<RUNS;n++){await nextFrame();runs.push(timed(times,draw));}
+  return median(runs);
+}
+async function slowestSymbol(size,times){
+  let slowest={kind:'',time:0};
+  for(const kind of KINDS){
+    const time=await medianOfRuns(times,()=>paintSymbolPicture(kind,PLAYER.blue,'open',size));
+    if(time>=slowest.time)slowest={kind,time};
+  }
+  return slowest;
+}
+function addRow(name,time,budget){
+  const row=byId('rows').insertRow(),head=document.createElement('th');
+  head.scope='row';head.textContent=name;row.append(head);
+  const cell=(text,className)=>{const c=row.insertCell();c.textContent=text;if(className)c.className=className;return c;};
+  cell(`${time<100?time.toFixed(1):Math.round(time)} ms`,'number').dataset.testid='time';
+  cell(`${budget} ms`,'number');
+  cell(time<=budget?'Within':'Over',time>budget?'over':'');
+  return time>budget;
+}
+async function measure(){
+  const table=document.querySelector('[data-testid="timings"]');
+  table.setAttribute('aria-busy','true');byId('again').disabled=true;
+  byId('status').textContent='Measuring. Please wait…';byId('rows').replaceChildren();
+  let over=0;
+  for(const [size,times,budget] of [[128,10,8],[256,10,16],[512,4,33],[1024,2,100]]){
+    const {kind,time}=await slowestSymbol(size,times);
+    over+=addRow(`One picture, ${size} px (slowest: ${kind})`,time,budget);
+  }
+  const everyPicture=()=>{let last;for(const ink of [PLAYER.blue,PLAYER.red,PLAYER.green])for(const kind of KINDS){last=paintSymbolPicture(kind,ink,'open',256);last.getContext('2d').getImageData(0,0,1,1);}return last;};
+  over+=addRow('All 10 symbols in 3 colors, 256 px',await medianOfRuns(1,everyPicture),400);
+  const view=document.createElement('canvas'),ratio=devicePixelRatio||1,square=96*ratio;
+  view.width=12*square;view.height=9*square;
+  const ctx=view.getContext('2d'),pictures=KINDS.map(kind=>paintSymbolPicture(kind,PLAYER.blue,'open',256));
+  over+=addRow('100 finished pictures drawn',await medianOfRuns(10,()=>{
+    for(let i=0;i<100;i++)ctx.drawImage(pictures[i%pictures.length],i%12*square,Math.floor(i/12)*square,square,square);
+    return view;
+  }),4);
+  byId('status').textContent=over?`Done. Over budget: ${over}.`:'Done. Every timing is within its budget.';
+  byId('device').textContent=`Each time is the middle one of ${RUNS} runs. Screen: ${innerWidth} × ${innerHeight} points, ${ratio} device pixels per point.`;
+  table.setAttribute('aria-busy','false');byId('again').disabled=false;
+}
+
+drawSymbols();
+window.__unitShowcaseReady=true;
+byId('again').onclick=()=>void measure();
+await measure();
+</script></body></html>
