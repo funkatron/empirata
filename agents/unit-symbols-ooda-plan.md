@@ -262,6 +262,8 @@ Named S1 to S4, so they are not confused with terrain A to H.
 - C5 to C8 and C12 are checked on the renderer itself, over a charted stretch of a real map, where the square size can be set exactly. The game is checked for settling after zooming in and out at both sizes.
 - `closeSymbols` in `render.ts` asks for a square's pictures together, so that one missing picture keeps the whole square flat.
 
+**Changed after S4** (Edward, January 2, 2027, 13:26): the realistic symbols start at **38** points per square in place of 96. He saw 96 in the game and found it too late; the zoom he marked in a screenshot measures 39. `CLOSE_TILE` is 38, and pictures gain a size of 64 px for these squares. Everywhere else in this plan, read 96 as 38. A unit in a city takes the close arrangement from 38 as well. Flat icons now serve squares of 20 to 37 points, which includes the starting zoom of 30.
+
 ## 8. Budgets
 
 | Row in the showcase table | Cloud server, slowest symbol (*ran*) | Budget on the iPad |

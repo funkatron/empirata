@@ -6,10 +6,10 @@ They are copies of the artboards "Empirata unit symbol directions": https://clau
 
 ## What was decided
 
-- Three forms by square size: tiny below 20 points, flat from 20, realistic from 96.
+- Three forms by square size: tiny below 20 points, flat from 20, realistic from 38 (96 until Edward saw it in the game on January 2, 2027; the pictures below still show 96).
 - Every unit is modern. The port is the city with a tower crane. The flat city icon stays.
-- Full player colors. From 96 points, a symbol fills its square.
-- A unit in a city: from 96 points the city is full size and dimmed behind it. Below 96, a small city stands in the upper left corner.
+- Full player colors. From 38 points, a symbol fills its square.
+- A unit in a city: from 38 points the city is full size and dimmed behind it. Below 38, a small city stands in the upper left corner.
 - Panels use the flat form at every size.
 
 ## The set

@@ -14,6 +14,10 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.65 — Realistic units sooner
+
+- The realistic units, cities and ports now appear a few steps of Zoom + from the starting zoom, in place of about 18.
+
 ## Version 0.13.64 — Realistic units up close
 
 - Zoom in to see units, cities and ports as realistic symbols: ships with a wake and smoke, tanks that raise dust, and cities that fill their square.
