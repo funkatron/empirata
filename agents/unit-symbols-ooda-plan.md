@@ -75,7 +75,7 @@ sprite-paths.ts ─┬─▶ unit-sprites.ts paintUnitSprite ─▶ map-art.ts d
 | --- | --- | --- | --- | --- |
 | Fastest to slowest symbol | 1.8 to 2.5 ms | 3.2 to 5.0 ms | 7.8 to 13.8 ms | 22 to 44 ms |
 
-Stamping a finished picture takes about 0.02 to 0.2 ms at 300 to 600 px. A flat icon takes about 0.05 ms. So each picture must be painted once and reused.
+Stamping a finished picture takes about 0.02 to 0.2 ms at 300 to 600 px when it is not scaled (*corrected in S3*: scaled, 0.1 to 0.4 ms). A flat icon takes about 0.05 ms. So each picture must be painted once and reused.
 
 **Worth watching:** the flat transport and cruiser are the most alike of the new set. At 24 px, 15% of their combined area differs; the next pair differs by 24%.
 
@@ -227,13 +227,20 @@ Named S1 to S4, so they are not confused with terrain A to H.
 
 **Done when:** S2's commands and `node --test smoke/unit-symbols.mjs smoke/bundle.mjs smoke/published-site.mjs` pass, and the showcase matches **The whole set, chosen**. **Then Edward** opens `https://app.empirata.com/unit-showcase.html` on the iPad and sends a screenshot of the table.
 
+**Changed in S3**
+
+- `scripts/publish-site.mjs` lists the new page in `PAGES`. The plan had missed it; without it the page is not published.
+- Gradient boxes are kept in one table beside the parts and joined to them when the module loads.
+- The painter was compared with the prototype: ten symbols in four states at 96 and 256 px have identical pixels.
+- Drawing finished pictures is slower than inferred when they are scaled, because the server has no graphics chip. The default smoothing quality is enough: a picture is never shown below 0.6 of its painted size. If the iPad misses this budget, the next step is to paint at the exact size once a zoom has settled.
+
 ### S4: close zoom in the game
 
 1. **`src/ui/map-art.ts`:** export `drawCargoMark(ctx,x,y,size)`, taken out of `drawSymbol`, which now calls it.
 2. **`src/ui/render.ts`:** the renderer owns one `createSymbolPictures()`.
    - At the start of a frame: `beginFrame()`; `size=pictureSize(p.tileSize*Math.abs(ctx.getTransform().a||1))`.
    - In the cell loop, when `p.tileSize>=CLOSE_TILE`, ask for the square's pictures first: a city alone `open`; a unit alone `open`; both: the city `behind` and the unit `garrison`. A city that only the observer sees follows the same rule.
-   - If every picture is there, draw the square with them: `ctx.drawImage(picture,px,py,p.tileSize,p.tileSize)` with smoothing on and `imageSmoothingQuality='high'`. The unit's picture uses `unitAlpha`. If any is missing, use today's code for the whole square (C6).
+   - If every picture is there, draw the square with them: `ctx.drawImage(picture,px,py,p.tileSize,p.tileSize)` with smoothing on, at the default quality. The unit's picture uses `unitAlpha`. If any is missing, use today's code for the whole square (C6).
    - Cargo mark: at `px,py` and full size, or at offset 0.28 and size 0.66 in a city. Owner mark, selection frames and stack count keep their code and order.
    - After `postPaint`: `if(pictures.work(8))`, schedule another frame with the same parameters, through the existing animation-frame path, so that a newer call to `paint` still wins.
    - `mapPaintStats` gains `symbolPictures` and `pendingSymbols`.
@@ -258,8 +265,8 @@ Named S1 to S4, so they are not confused with terrain A to H.
 | One picture, 256 px (first close zoom on the iPad) | 5.0 ms | 16 ms |
 | One picture, 512 px | 13.8 ms | 33 ms |
 | One picture, 1024 px (closest zoom) | 44 ms | 100 ms |
-| All 10 symbols in 3 colors at 256 px | not measured; about 125 ms (*inferred*) | 400 ms, spread over frames |
-| 100 finished pictures drawn | about 2 ms (*inferred*) | 4 ms |
+| All 10 symbols in 3 colors at 256 px | 108 to 162 ms (*ran* in S3) | 400 ms, spread over frames |
+| 100 finished pictures drawn | 13 ms scaled, 3 ms not scaled (*ran* in S3; the plan had inferred 2 ms) | 4 ms |
 
 If a budget is missed, in this order: leave out the 1024 size; draw the 420 grain marks from one shared picture; cut the halo from 4 draws to 2; paint the soft shadow once for the whole symbol instead of once per part. The last two change the look and need Edward's OK.
 
