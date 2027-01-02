@@ -257,7 +257,12 @@ Named S1 to S4, so they are not confused with terrain A to H.
 
 **Done when:** all commands above and the Chromium list in `verify.yml` pass. Afterwards Edward plays a few turns zoomed in on the iPad.
 
-## 8. Budgets (proposed)
+**Changed in S4**
+
+- C5 to C8 and C12 are checked on the renderer itself, over a charted stretch of a real map, where the square size can be set exactly. The game is checked for settling after zooming in and out at both sizes.
+- `closeSymbols` in `render.ts` asks for a square's pictures together, so that one missing picture keeps the whole square flat.
+
+## 8. Budgets
 
 | Row in the showcase table | Cloud server, slowest symbol (*ran*) | Budget on the iPad |
 | --- | --- | --- |
@@ -267,6 +272,17 @@ Named S1 to S4, so they are not confused with terrain A to H.
 | One picture, 1024 px (closest zoom) | 44 ms | 100 ms |
 | All 10 symbols in 3 colors at 256 px | 108 to 162 ms (*ran* in S3) | 400 ms, spread over frames |
 | 100 finished pictures drawn | 13 ms scaled, 3 ms not scaled (*ran* in S3; the plan had inferred 2 ms) | 4 ms |
+
+**Edward's iPad** (*ran*, January 2, 2027, 12:42; Safari, 1180 × 730 points, 2 device pixels per point): every row is within budget.
+
+| Row | Time | Budget |
+| --- | --- | --- |
+| One picture, 128 px (slowest: port) | 5.3 ms | 8 ms |
+| One picture, 256 px (slowest: fighter) | 6.3 ms | 16 ms |
+| One picture, 512 px (slowest: port) | 15.5 ms | 33 ms |
+| One picture, 1024 px (slowest: port) | 50.5 ms | 100 ms |
+| All 10 symbols in 3 colors, 256 px | 176 ms | 400 ms |
+| 100 finished pictures drawn | 2.6 ms | 4 ms |
 
 If a budget is missed, in this order: leave out the 1024 size; draw the 420 grain marks from one shared picture; cut the halo from 4 draws to 2; paint the soft shadow once for the whole symbol instead of once per part. The last two change the look and need Edward's OK.
 
@@ -283,8 +299,7 @@ If a budget is missed, in this order: leave out the 1024 size; draw the 420 grai
 
 ## 10. Not established
 
-- Every iPad number for the symbols. All timings above are from a server.
-- Safari: none of this has run there.
+- How smooth zooming and panning feel in the game on the iPad. Only the pieces were timed there.
 - A real phone; the phone size is checked in Chromium only.
 - How the icons read for color-blind players. Shape and the opponent triangle carry the meaning today; neither depends on this plan.
 - Woods were drawn with the terrain prototype, not with the final code of terrain pull request E.
