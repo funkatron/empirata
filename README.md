@@ -14,6 +14,11 @@ For a private LAN match, start with `HOST=0.0.0.0 MATCH_DEV=1 npm run match`. On
 
 The live game runs on Cloudflare: see [The game on Cloudflare](docs/cloudflare-app-hosting.md). To email players their seat links from a local server, see [Seat link email setup](docs/multiplayer-turn-email.md).
 
+## Version 0.13.64 — Realistic units up close
+
+- Zoom in to see units, cities and ports as realistic symbols: ships with a wake and smoke, tanks that raise dust, and cities that fill their square.
+- A unit in a city stands in front of it, with the city dimmed.
+
 ## Version 0.13.63 — Unit showcase
 
 - The unit showcase at [app.empirata.com/unit-showcase.html](https://app.empirata.com/unit-showcase.html) shows the realistic symbols that are being built for the zoomed-in map, and times them on your device. The game itself looks as before.

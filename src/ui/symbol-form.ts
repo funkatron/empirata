@@ -15,7 +15,7 @@ export const TINY_DRAWN=16;
 /** Squares from this many points on hold close symbols. */
 export const CLOSE_TILE=96;
 
-/** The form until the map has close symbols (plan, S4): flat where they will be. */
+/** The form to draw where there is no close symbol, or not yet: flat in its place. */
 export function drawnForm(tile:number,drawn:number):DrawnForm {
   const form=symbolForm(tile,drawn);
   return form==='close'?'flat':form;

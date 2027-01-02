@@ -12,7 +12,7 @@
 
 Use this section for **what to work on now**. Older dated sections below are historical context and detailed specifications.
 
-**Product (v0.13.63):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
+**Product (v0.13.64):** New campaigns use **Classic DOS**, grade 1 or grade 2, on an **Organic** map. The Game menu does not offer Modern or the Ellipse generator. Rules-lab saves without `aiPolicy` keep modern for fixture compatibility, and a campaign save that already uses it keeps that executor. A saved Ellipse game still loads.
 
 ### Shipped since v0.12.3 (2026-12-15)
 
@@ -80,7 +80,7 @@ Kept for the classic computer player history and standing notes; the section abo
 
 **UI (rev 7, December 2026):** The rev 7 interface, built from the frozen design in [docs/design/rev7](design/rev7/README.md) by the step plan in [agents/rev7-ui-ooda-plan.md](../agents/rev7-ui-ooda-plan.md), shipped in **v0.8.0**: map-first shell, floating and docked panels, Selection, Reports, Help, targeting previews, Undo rules with a 3-second Undo end turn, and an accessibility pass to WCAG 2.2 AA (see [ACCESSIBILITY.md](ACCESSIBILITY.md) for checks and known gaps).
 
-**Art backlog (separate from rev 7 steps):** painted terrain. Bright grass, decorative woods, a smooth coastline and a clearer grid replace the pixel-art land and sea. Edward approved the plan on 2027-01-01: [agents/painted-terrain-ooda-plan.md](../agents/painted-terrain-ooda-plan.md), with the approved look in [docs/design/terrain](design/terrain/README.md). Modern unit, city and port symbols, realistic from 96 points per square: approved on 2027-01-02, [agents/unit-symbols-ooda-plan.md](../agents/unit-symbols-ooda-plan.md), with the approved look in [docs/design/units](design/units/README.md). Done earlier: the coastline redesign (v0.8.10) and the combined-arms army portrait (v0.8.9).
+**Art backlog (separate from rev 7 steps):** painted terrain. Bright grass, decorative woods, a smooth coastline and a clearer grid replace the pixel-art land and sea. Edward approved the plan on 2027-01-01: [agents/painted-terrain-ooda-plan.md](../agents/painted-terrain-ooda-plan.md), with the approved look in [docs/design/terrain](design/terrain/README.md). Modern unit, city and port symbols, realistic from 96 points per square: done in v0.13.64, [agents/unit-symbols-ooda-plan.md](../agents/unit-symbols-ooda-plan.md), with the approved look in [docs/design/units](design/units/README.md). Done earlier: the coastline redesign (v0.8.10) and the combined-arms army portrait (v0.8.9).
 
 **Docs debt:** `ENGINE_STATUS.md` is a milestone archive with a stale banner — prefer this roadmap and [WORKSTREAM_STATUS.md](WORKSTREAM_STATUS.md), and use [ENGINE_STATUS.md](ENGINE_STATUS.md) only for deep history.
 

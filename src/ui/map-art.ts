@@ -97,19 +97,26 @@ export function drawCoast(ctx:CanvasRenderingContext2D,x:number,y:number,size:nu
   ctx.imageSmoothingEnabled=smoothing;
 }
 
+/** Two bars in the upper left corner of a unit that is drawn at (x,y): it has units aboard. */
+export function drawCargoMark(ctx:CanvasRenderingContext2D,x:number,y:number,size:number):void {
+  ctx.save();
+  ctx.translate(x,y);
+  ctx.scale(size/24,size/24);
+  ctx.fillStyle=MARK.outline;
+  ctx.fillRect(1,1,7,6);
+  ctx.fillStyle=MARK.cargo;
+  ctx.fillRect(2,2,2,4);
+  ctx.fillRect(5,2,2,4);
+  ctx.restore();
+}
+
 function drawSymbol(ctx:CanvasRenderingContext2D,kind:UnitType,x:number,y:number,size:number,ink:string,form:DrawnForm,loaded=false):void {
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(size/24,size/24);
   paintUnitSprite(ctx,kind,ink,form);
-  if(loaded){
-    ctx.fillStyle=MARK.outline;
-    ctx.fillRect(1,1,7,6);
-    ctx.fillStyle=MARK.cargo;
-    ctx.fillRect(2,2,2,4);
-    ctx.fillRect(5,2,2,4);
-  }
   ctx.restore();
+  if(loaded)drawCargoMark(ctx,x,y,size);
 }
 
 let staleLayer:CanvasRenderingContext2D|undefined;
