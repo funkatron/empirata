@@ -12,7 +12,7 @@
  */
 import type {UnitType} from '../engine/index.js';
 import {MARK,ownerColor} from './palette.js';
-import {CITY_PATHS,FIGHTER_PATHS,OUTLINE,UNIT_PATHS} from './sprite-paths.js';
+import {CITY_PATHS,OUTLINE,UNIT_PATHS} from './sprite-paths.js';
 
 export type IconSize=16|22|24|28;
 export type IconOptions={size?:IconSize;label?:string;className?:string};
@@ -88,11 +88,10 @@ export function lineIcon(name:LineIconName,options:IconOptions={}):string {
 export function gameIcon(kind:GameIconKind,owner:string|null|undefined,options:IconOptions={}):string {
   const fill=ownerColor(owner);
   const outline=(d:string,width:number,evenodd=false)=>
-    `<path d="${d}" fill="${fill}" stroke="${MARK.outline}" stroke-width="${width}" stroke-linejoin="${kind==='army'?'miter':'round'}" paint-order="stroke"${evenodd?' fill-rule="evenodd"':''}/>`;
-  const detail=(d:string,color:string=MARK.detail)=>`<path d="${d}" fill="${color}"/>`;
+    `<path d="${d}" fill="${fill}" stroke="${MARK.outline}" stroke-width="${width}" stroke-linejoin="round" paint-order="stroke"${evenodd?' fill-rule="evenodd"':''}/>`;
+  const detail=(d:string)=>`<path d="${d}" fill="${MARK.detail}"/>`;
   let body:string;
-  if(kind==='fighter')body=outline(FIGHTER_PATHS.large,OUTLINE.unit)+detail(FIGHTER_PATHS.detail)+detail(FIGHTER_PATHS.canopy,MARK.detailLight);
-  else if(kind==='city'||kind==='port')body=outline(CITY_PATHS[kind].large,OUTLINE.city,true)+detail(CITY_PATHS[kind].detail);
+  if(kind==='city'||kind==='port')body=outline(CITY_PATHS[kind].large,OUTLINE.city,true)+detail(CITY_PATHS[kind].detail);
   else body=outline(UNIT_PATHS[kind].large,OUTLINE.unit)+detail(UNIT_PATHS[kind].detail);
   return svg(body,'',options);
 }
